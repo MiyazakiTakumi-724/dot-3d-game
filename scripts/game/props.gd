@@ -416,6 +416,114 @@ static func rain_ring(r: float) -> VoxelModel:
 		_cache[key] = m
 	return _cache[key]
 
+## ボスの攻撃が落ちる所の印（2026-11-27）。当たる広さ r（ゲームの座標のpx）の赤い輪で、
+## 中を埋める円が、落ちるまでに広がっていく（k は 0〜WARN_STEPS。WARN_STEPS で中がいっぱい）。
+const WARN_STEPS := 5
+static func warn_mark(r: float, k: int) -> VoxelModel:
+	var key := "warn|%d|%d" % [ceili(r), k]
+	if not _cache.has(key):
+		var rr := ceili(r) * 2.0  # ボクセルで
+		var n := int(rr) * 2 + 2
+		var fill := rr * float(k) / WARN_STEPS
+		var m := VoxelModel.new()
+		m.size = Vector3i(n, n, 1)
+		for y in n:
+			for x in n:
+				var d := Vector2(x - n / 2.0 + 0.5, y - n / 2.0 + 0.5).length()
+				if d <= rr and d >= rr - 2.0:
+					m.set_voxel(Vector3i(x, y, 0), Color(1.0, 0.28, 0.2, 0.85))
+				elif d < fill and d >= fill - 2.0 and k < WARN_STEPS:
+					m.set_voxel(Vector3i(x, y, 0), Color(1.0, 0.55, 0.35, 0.6))  # 広がっていく円のふち
+				elif d < fill:
+					m.set_voxel(Vector3i(x, y, 0), Color(1.0, 0.3, 0.22, 0.22 + 0.06 * k))
+		_cache[key] = m
+	return _cache[key]
+
+## 攻撃が落ちたときや、ボスがまわりを払ったときに広がる衝撃の輪（細い輪と、内側のうすい輪）。
+static func shock_ring(r: float, tint := Color(1.0, 0.92, 0.75)) -> VoxelModel:
+	var key := "shock|%d|%s" % [ceili(r), tint.to_html()]
+	if not _cache.has(key):
+		var rr := ceili(r) * 2.0
+		var n := int(rr) * 2 + 2
+		var m := VoxelModel.new()
+		m.size = Vector3i(n, n, 1)
+		for y in n:
+			for x in n:
+				var d := Vector2(x - n / 2.0 + 0.5, y - n / 2.0 + 0.5).length()
+				if d <= rr and d >= rr - 2.0:
+					m.set_voxel(Vector3i(x, y, 0), Color(tint, 0.9))
+				elif d < rr - 2.0 and d >= rr - 6.0:
+					m.set_voxel(Vector3i(x, y, 0), Color(tint, 0.3))
+		_cache[key] = m
+	return _cache[key]
+
+## 背の高い模型（火柱・光の柱・闇の柱）の、下から frac だけの写し。地面から立ち上がって見せるのに使う。
+static func grown(m: VoxelModel, frac: float) -> VoxelModel:
+	var key := "grown|%d|%d" % [m.get_instance_id(), int(frac * 100.0)]
+	if not _cache.has(key):
+		var g := VoxelModel.new()
+		g.size = m.size
+		var top := int(ceil(m.size.z * frac))
+		var vox := m.voxels()
+		for p: Vector3i in vox:
+			if p.z < top:
+				g.set_voxel(p, vox[p])
+		_cache[key] = g
+	return _cache[key]
+
+## 光の柱（ブライト・らせん塔の番人の光、2026-11-27）。白く光る芯と、tint の色のすけたふち、足元の光の輪。
+static func light_beam(tint := Color(1.0, 0.86, 0.45)) -> VoxelModel:
+	var key := "beam|%s" % tint.to_html()
+	if not _cache.has(key):
+		var m := VoxelModel.new()
+		m.size = Vector3i(18, 18, 96)
+		for z in 96:
+			var wob := 0.6 * sin(z * 0.35)
+			for y in 18:
+				for x in 18:
+					var d := Vector2(x - 8.5, y - 8.5).length()
+					if d <= 2.2 + wob * 0.3:
+						m.set_voxel(Vector3i(x, y, z), Color(1.0, 1.0, 0.94))
+					elif d <= 4.6 + wob:
+						m.set_voxel(Vector3i(x, y, z), Color(tint.lerp(Color.WHITE, 0.35), 0.8))
+					elif d <= 6.4 and VoxelDraw.hash3(x, y, z, 5) == 0:
+						m.set_voxel(Vector3i(x, y, z), Color(tint, 0.45))  # まわりに舞う光の粒
+					elif z <= 1 and d <= 8.5:
+						m.set_voxel(Vector3i(x, y, z), Color(tint, 0.55))
+		m.set_meta("glow_tint", tint.lerp(Color.WHITE, 0.3))
+		_cache[key] = m
+	return _cache[key]
+
+## 闇の柱（闇の王の剣・ブライトの闇の手、2026-11-27）。黒紫の柱で、ふちが紫に光り、上は指のように分かれる。
+static func dark_pillar() -> VoxelModel:
+	if not _cache.has("dark_pillar"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(16, 16, 60)
+		var core := Color("1c1028")
+		var rim := Color("8a4fe0")
+		for z in 60:
+			var t := z / 60.0
+			for y in 16:
+				for x in 16:
+					var v := Vector2(x - 7.5, y - 7.5)
+					var d := v.length()
+					var r := 6.5 - 2.0 * t
+					if t > 0.65:
+						# 上の方は5本の指：向きが指の間なら空ける
+						var a := wrapf(v.angle() * 5.0 / TAU, 0.0, 1.0)
+						if absf(a - 0.5) > 0.28 or d < 2.0:
+							continue
+						r = 6.0 - (t - 0.65) * 8.0
+					if d > r:
+						continue
+					var c := rim if d > r - 1.2 else core
+					if d <= r - 1.2 and VoxelDraw.hash3(x, y, z, 9) == 0:
+						c = Color("4a2a78")
+					m.set_voxel(Vector3i(x, y, z), c)
+		m.set_meta("glow_tint", Color(0.65, 0.4, 1.0))
+		_cache["dark_pillar"] = m
+	return _cache["dark_pillar"]
+
 ## ボスが開ける奈落の、先に出るひび（地面の上に、明るい割れ目の線）。2026-11-25 夜の2回目の直し。
 static func crack_mark() -> VoxelModel:
 	if not _cache.has("crack_mark"):

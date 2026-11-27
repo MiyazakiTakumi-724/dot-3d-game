@@ -508,7 +508,7 @@ func _giant(delta: float, p: Player) -> void:
 	_chase(delta, p)
 	var same := p.mover.height == walker.height
 	if _windup(delta, 0.8, "stomp", same and _dist(p) < 36.0) == "stomp":
-		field.effect_at(Props.rain_ring(30.0), walker.pos, walker.height, 0.3)
+		field.shockwave(walker.pos, walker.height, 30.0)
 		_boom(3.0)
 		if _dist(p) < 30.0 and p.mover.height == walker.height:
 			field.hurt_player(attack)
@@ -536,7 +536,7 @@ func _giant(delta: float, p: Player) -> void:
 	if _clock1 >= (GIANT_QUAKE if phase == 1 else GIANT_QUAKE_2) and _wind < 0.0:
 		_clock1 = 0.0
 		_boom(3.5)
-		field.effect_at(Props.rain_ring(30.0), walker.pos, walker.height, 0.3)
+		field.shockwave(walker.pos, walker.height, 30.0)
 		field.boss_pits(_quake_cells(p), PIT_WARN, PIT_OPEN)
 
 ## 巨人の地割れで開くマス。1段目は主人公の足元を含む2×2、2段目はそれに巨人から主人公へ向かう列を足す。
@@ -574,7 +574,7 @@ func _snake(delta: float, p: Player) -> void:
 			if map.in_bounds(c) and not map.is_wall(c) and not map.is_pit(c) and not map.is_water(c):
 				walker.pos = _burrow_spot
 				walker.height = map.get_height(c)
-			field.effect_at(Props.rain_ring(14.0), walker.pos, walker.height, 0.3)
+			field.shockwave(walker.pos, walker.height, 14.0)
 			_boom(2.5)
 			if _near(p, 14.0):
 				field.hurt_player(attack)
@@ -601,7 +601,7 @@ func _snake(delta: float, p: Player) -> void:
 	var tail := _moves % 3 == 2
 	if _windup(delta, 0.7 if tail else 0.6, "tail" if tail else "bite", _near(p, 22.0)) != "":
 		if tail:
-			field.effect_at(Props.rain_ring(26.0), walker.pos, walker.height, 0.25)  # 尾で払う（まわり）
+			field.shockwave(walker.pos, walker.height, 26.0)  # 尾で払う（まわり）
 			if _near(p, 28.0):
 				field.hurt_player(attack)
 		elif _near(p, 24.0):
@@ -660,7 +660,7 @@ func _knight(delta: float, p: Player) -> void:
 		return
 	_chase(delta, p)
 	if _windup(delta, 0.9, "sweep", _dist(p) < 30.0) == "sweep":
-		field.effect_at(Props.rain_ring(34.0), walker.pos, walker.height, 0.25)
+		field.shockwave(walker.pos, walker.height, 34.0)
 		# 横に広く斬る。しゃがむか、騎士より高い所にいればよけられる
 		if _dist(p) < 36.0 and not p.crouching and Damage.can_hit(walker.height, p.mover.height):
 			field.hurt_player(attack)
@@ -691,14 +691,14 @@ func _golem(delta: float, p: Player) -> void:
 		if bumped:
 			stunned = STUN_SECONDS  # 壁にぶつかって目を回す（その間は2倍）
 			_boom(3.0)
-			field.effect_at(Props.rain_ring(16.0), walker.pos, walker.height, 0.3)
+			field.shockwave(walker.pos, walker.height, 16.0)
 		if _dash_time <= 0.0:
 			_wind_kind = ""
 		return
 	_chase(delta, p)
 	if _windup(delta, 0.8, "slam", _dist(p) < 26.0) == "slam":
 		_boom(3.0)
-		field.effect_at(Props.rain_ring(24.0), walker.pos, walker.height, 0.3)
+		field.shockwave(walker.pos, walker.height, 24.0)
 		if _near(p, 26.0):
 			field.hurt_player(attack)
 	if int(_t / 4.0) != int((_t - delta) / 4.0):
@@ -854,7 +854,7 @@ func _guardian(delta: float, p: Player) -> void:
 	# 2段目：ためて、まわりを薙ぐ（離れればよけられる）
 	if phase == 2 and _windup(delta, 0.9, "spin", _clock2 >= 6.0 and to_p.length() < 60.0) == "spin":
 		_clock2 = 0.0
-		field.effect_at(Props.rain_ring(32.0), walker.pos, walker.height, 0.3)
+		field.shockwave(walker.pos, walker.height, 32.0)
 		if _near(p, 34.0):
 			field.hurt_player(attack)
 
@@ -883,7 +883,7 @@ func _bright(delta: float, p: Player) -> void:
 			_clock2 = 0.0
 			for i in 5:
 				var at := p.mover.pos + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * TAU / 4.0 + randf()) * randf_range(14.0, 30.0))
-				field.boss_strike(at, 1.0, 10.0, attack, Props.pillar())
+				field.boss_strike(at, 1.0, 10.0, attack, Props.light_beam())
 		if _summon >= 12.0:
 			_summon = 0.0
 			_call_minions(EnemyKind.Kind.SHADOW, 2)
@@ -895,7 +895,7 @@ func _bright(delta: float, p: Player) -> void:
 			for k in 4:
 				var d := Vector2.from_angle(base + k * PI / 2.0)
 				for r in range(1, 5):
-					field.boss_strike(walker.pos + d * r * 14.0, 0.6 + r * 0.15, 8.0, attack, Props.pillar())
+					field.boss_strike(walker.pos + d * r * 14.0, 0.6 + r * 0.15, 8.0, attack, Props.light_beam())
 
 ## ブライトが別の所へ移る（もとの所のまわりの、同じ高さで歩けるマス）。煙が出る。
 func _teleport() -> void:
@@ -907,10 +907,10 @@ func _teleport() -> void:
 			continue
 		if map.get_height(c) != walker.height:
 			continue
-		field.effect_at(Props.rain_ring(14.0), walker.pos, walker.height, 0.35)
+		field.shockwave(walker.pos, walker.height, 14.0)
 		Sfx.play("teleport", walker.pos)
 		walker.pos = HeightMap.cell_center(c)
-		field.effect_at(Props.rain_ring(14.0), walker.pos, walker.height, 0.35)
+		field.shockwave(walker.pos, walker.height, 14.0)
 		return
 
 func _queen(delta: float, p: Player) -> void:
@@ -929,7 +929,7 @@ func _queen(delta: float, p: Player) -> void:
 		if _dash_time <= 0.0:
 			_wind_kind = ""
 			landed = QUEEN_LANDED
-			field.effect_at(Props.rain_ring(14.0), walker.pos, walker.height, 0.3)
+			field.shockwave(walker.pos, walker.height, 14.0)
 			_fan(p, 60.0, 8, TAU / 8.0)  # 降りたときにも針を8方向
 		return
 	# 主人公のまわりを回る
@@ -974,7 +974,7 @@ func _chest_king(delta: float, p: Player) -> void:
 	# 本物だけが噛みつく
 	if _windup(delta, 0.5, "bite", _dist(p) < CHEST_BITE - 2.0 and absi(p.mover.height - walker.height) <= 1) == "bite":
 		open_time = 0.8
-		field.effect_at(Props.rain_ring(16.0), walker.pos, walker.height, 0.2)
+		field.shockwave(walker.pos, walker.height, 16.0)
 		if _near(p, CHEST_BITE):
 			field.hurt_player(attack)
 
@@ -1149,7 +1149,7 @@ func _leap_home(seconds: float) -> void:
 ## 跳んで着いた（まわりに衝撃。land で技が足される）。
 func _land(p: Player) -> void:
 	_boom(3.0)
-	field.effect_at(Props.rain_ring(28.0), walker.pos, walker.height, 0.3)
+	field.shockwave(walker.pos, walker.height, 28.0)
 	if _near(p, 26.0):
 		field.hurt_player(attack)
 	match _leap_land:
@@ -1276,11 +1276,11 @@ func _blink_near(p: Player) -> void:
 			continue
 		if absi(map.get_height(c) - p.mover.height) > 1:
 			continue
-		field.effect_at(Props.rain_ring(14.0), walker.pos, walker.height, 0.35)
+		field.shockwave(walker.pos, walker.height, 14.0)
 		Sfx.play("teleport", walker.pos)
 		walker.pos = HeightMap.cell_center(c)
 		_fix_height()
-		field.effect_at(Props.rain_ring(14.0), walker.pos, walker.height, 0.35)
+		field.shockwave(walker.pos, walker.height, 14.0)
 		return
 
 ## ボスごとの大技。
@@ -1446,8 +1446,8 @@ func _sp_knight(p: Player) -> void:
 		"swords":
 			var c := p.mover.pos
 			for k in 4:
-				_strike(c + Vector2.from_angle(k * PI / 2.0 + PI / 4.0) * 22.0, 0.9, 9.0, Props.pillar())
-			_strike(c, 1.3, 10.0, Props.pillar())
+				_strike(c + Vector2.from_angle(k * PI / 2.0 + PI / 4.0) * 22.0, 0.9, 9.0, Props.dark_pillar())
+			_strike(c, 1.3, 10.0, Props.dark_pillar())
 		"dark_ring":
 			_telegraph(0.5, _ring.bind(12, 60.0, randf() * TAU))
 			_later(1.0, _ring.bind(12, 60.0, randf() * TAU))
@@ -1554,8 +1554,9 @@ func _sp_guardian(p: Player) -> void:
 			_telegraph(0.4, _ring.bind(12, 55.0, randf() * TAU))
 			_later(1.0, _ring.bind(12, 55.0, randf() * TAU))
 
+const GUARD_BEAM := Color(0.55, 0.85, 1.0)  ## らせん塔の番人の光線の色
 func _beam(angle: float, delay: float) -> void:
-	_strike_line(walker.pos, Vector2.from_angle(angle), 5, HeightMap.CELL_PX, delay, 0.0, 8.0, Props.pillar())
+	_strike_line(walker.pos, Vector2.from_angle(angle), 5, HeightMap.CELL_PX, delay, 0.0, 8.0, Props.light_beam(GUARD_BEAM))
 
 func _gears(p: Player) -> void:
 	field.boss_roll(Vector2(4.0, p.mover.pos.y), Vector2(1, 0), attack)
@@ -1575,13 +1576,13 @@ func _sp_bright(p: Player) -> void:
 				_later(i * 0.25, _aimed_shot.bind(p, 0.4, 85.0))
 		"dark_hands":
 			for i in 3:
-				_later(i * 0.5, _strike_on.bind(p, 0.8, 11.0, Props.pillar()))
+				_later(i * 0.5, _strike_on.bind(p, 0.8, 11.0, Props.dark_pillar()))
 		"blink":
 			_blink_near(p)
 			_later(0.4, _fan.bind(p, 80.0, 5, 0.2))
 		"star":
 			for k in 8:
-				_strike_line(walker.pos, Vector2.from_angle(k * TAU / 8.0 + randf() * 0.2), 5, 14.0, 0.6, 0.12, 8.0, Props.pillar())
+				_strike_line(walker.pos, Vector2.from_angle(k * TAU / 8.0 + randf() * 0.2), 5, 14.0, 0.6, 0.12, 8.0, Props.light_beam())
 
 # 女王蜂：急降下（2段目は3回続けて）・針の雨・らせんの針・2段目は蜂を呼ぶ
 var _dives_left := 0

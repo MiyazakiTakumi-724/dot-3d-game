@@ -511,34 +511,97 @@ func add_boss_part(n: Node) -> void:
 	_area_root.add_child(n)
 
 ## 少しあとに落ちてくる攻撃（溶岩の火柱・ブライトの光の雨）。落ちる所に印が出て、delay 秒後にそこにいるとダメージ。
-var _strikes: Array = []  # [位置, 高さ, 残り秒, 広さ, ダメージ, 落ちたときの絵]
+## 印は当たる広さの赤い輪で、中の円が落ちるまでに広がる（2026-11-27）。岩は上から落ちてきて、柱は地面から立ち上がり、炎はゆらめく。
+## 落ちると衝撃の輪が広がり、そばなら画面がゆれる。
+var _strikes: Array = []  # [位置, 高さ, 残り秒, 広さ, ダメージ, 落ちたときの絵, 印の絵, はじめの秒, 落ちてくる岩の絵]
 ## 落ちた攻撃の数（テスト用）
 var strikes_done := 0
+## 画面の確認（--strikes）で、攻撃の絵をその時のまま止める
+var _fx_frozen := false
+const STRIKE_FALL := 0.3  ## 岩が見えてから落ちるまでの秒数
+const STRIKE_FALL_PX := 90.0  ## 岩が見えはじめる高さ
 func boss_strike(at: Vector2, delay: float, radius: float, dmg: int, model: VoxelModel) -> void:
 	var c := HeightMap.world_to_cell(at)
 	if not map.in_bounds(c) or map.is_wall(c):
 		return
 	var h := map.get_height(c)
-	_effect_sprite(Props.aim_shadow(), at, h, 0.0, delay).set_meta("steady", true)
-	_strikes.append([at, h, delay, radius, dmg, model])
+	var mark := _effect_sprite(Props.warn_mark(radius, 0), at, h, 0.0, delay + 0.1)
+	mark.set_meta("steady", true)
+	mark.set_meta("hold", true)
+	_strikes.append([at, h, delay, radius, dmg, model, mark, maxf(delay, 0.01), null])
 	Sfx.play("warn", at, -4.0)
 
 func strikes_count() -> int:
 	return _strikes.size()
 
 func _step_strikes(delta: float) -> void:
+	var shook := false
 	for i in range(_strikes.size() - 1, -1, -1):
-		_strikes[i][2] -= delta
-		if _strikes[i][2] > 0.0:
-			continue
 		var s = _strikes[i]
+		s[2] -= delta
+		if s[2] > 0.0:
+			if is_instance_valid(s[6]):
+				var k := clampi(int((1.0 - s[2] / s[7]) * (Props.WARN_STEPS + 1)), 0, Props.WARN_STEPS)
+				if s[6].get_meta("fill", 0) != k:
+					s[6].set_meta("fill", k)
+					s[6].set_model(Props.warn_mark(s[3], k))
+			if s[5] == Props.crack_rock() and s[2] < STRIKE_FALL:
+				if s[8] == null:
+					s[8] = _effect_sprite(s[5], s[0], s[1], STRIKE_FALL_PX, STRIKE_FALL + 0.2)
+					s[8].set_meta("steady", true)
+					s[8].set_meta("hold", true)
+				if is_instance_valid(s[8]):
+					s[8].lift_px = STRIKE_FALL_PX * s[2] / STRIKE_FALL
+			continue
 		_strikes.remove_at(i)
 		strikes_done += 1
-		_effect_sprite(s[5], s[0], s[1], 0.0, 0.35)
+		if is_instance_valid(s[6]):
+			s[6].queue_free()
+		if s[8] != null and is_instance_valid(s[8]):
+			s[8].queue_free()
+		_strike_landed(s[5], s[0], s[1], s[3])
 		Sfx.play("strike", s[0], -3.0)
+		if not shook and player.mover.pos.distance_to(s[0]) < 48.0:
+			camera.shake(1.2)
+			shook = true
 		if area_state.result == AreaState.Result.PLAYING and player.mover.pos.distance_to(s[0]) < s[3] \
 				and absi(player.mover.height - s[1]) <= 1:
 			hurt_player(s[4])
+
+## 落ちた攻撃の絵：炎はゆらめき、背の高い柱は地面から立ち上がり、岩は土ぼこりを上げる。どれも衝撃の輪が広がる。
+func _strike_landed(model: VoxelModel, at: Vector2, h: int, radius: float) -> void:
+	var flames := [Props.flame(0), Props.flame(1), Props.flame(2)]
+	if flames.has(model):
+		var f := _effect_sprite(model, at, h, 0.0, 0.45)
+		_animate(f, flames, 0.08, true)
+		shockwave(at, h, radius * 1.1, Color(1.0, 0.6, 0.25))
+	elif model.size.z >= 40:
+		var col := _effect_sprite(Props.grown(model, 0.3), at, h, 0.0, 0.5)
+		col.set_meta("steady", true)
+		_animate(col, [Props.grown(model, 0.3), Props.grown(model, 0.65), model], 0.05, false)
+		shockwave(at, h, radius * 1.2, model.get_meta("glow_tint", Color(1.0, 0.6, 0.25)))
+	else:
+		_effect_sprite(model, at, h, 0.0, 0.35)
+		shockwave(at, h, radius * 1.2)
+		if model == Props.crack_rock():
+			var dust := ImpactDust.new()
+			dust.setup(camera, at, h, 2)
+			_area_root.add_child(dust)
+
+## 広がる衝撃の輪（落ちた攻撃・ボスがまわりを払う・踏みつける）。r まで 0.2 秒で広がって消える。
+func shockwave(at: Vector2, h: int, r: float, tint := Color(1.0, 0.92, 0.75)) -> StackSprite:
+	var frames := [Props.shock_ring(r * 0.4, tint), Props.shock_ring(r * 0.7, tint), Props.shock_ring(r, tint)]
+	var s := _effect_sprite(frames[0], at, h, 0.0, 0.3)
+	s.set_meta("steady", true)
+	_animate(s, frames, 0.07, false)
+	return s
+
+## 出している絵の模型を、step 秒ごとに frames の順に替える（loop なら最後のあと最初へ戻る）。
+func _animate(s: StackSprite, frames: Array, step: float, loop: bool) -> void:
+	for e in _effects:
+		if e[0] == s:
+			e.append_array([frames, step, loop, 0.0])
+			return
 
 ## 転がる大岩（岩転がしの巨人の2段目）。まっすぐ転がり、低い所へは落ち、高い所や壁で止まって砕ける。
 var _rollers: Array = []  # [位置, 向き, 待ち秒, ダメージ, 絵, 高さ]
@@ -1081,7 +1144,8 @@ func _process(delta: float) -> void:
 			respawn()
 		_step_bullets(delta)
 		_step_lobs(delta)
-		_step_strikes(delta)
+		if not _fx_frozen:
+			_step_strikes(delta)
 		_step_rollers(delta)
 		_step_boulders(delta)
 		_step_phantom(delta)
@@ -1090,7 +1154,8 @@ func _process(delta: float) -> void:
 		_step_shots(delta)
 		_step_bolts(delta)
 		_step_fires(delta)
-		_step_effects(delta)
+		if not _fx_frozen:
+			_step_effects(delta)
 		_step_poison(delta)
 		_step_bombs(delta)
 		_step_boss_floor(delta)
@@ -1756,7 +1821,15 @@ func _step_effects(delta: float) -> void:
 			_effects.remove_at(i)
 			continue
 		var flicker := 1.0 if s.has_meta("steady") else 0.85 + 0.15 * sin(_arrow_blink * 20.0)  # 炎はゆらめく
-		s.modulate.a = clampf(_effects[i][1] * 4.0, 0.0, 1.0) * flicker
+		s.modulate.a = (1.0 if s.has_meta("hold") else clampf(_effects[i][1] * 4.0, 0.0, 1.0)) * flicker
+		if _effects[i].size() >= 6:  # 模型を替えて動かす（[絵, 残り秒, 模型の列, 1枚の秒, くり返すか, たった秒]）
+			var e: Array = _effects[i]
+			var frames: Array = e[2]
+			var before := int(e[5] / e[3])
+			e[5] += delta
+			var k := int(e[5] / e[3])
+			if k != before:
+				s.set_model(frames[k % frames.size()] if e[4] else frames[mini(k, frames.size() - 1)])
 
 ## 敵の落とし物を置く（このエリアにいる間だけ残る）。
 func spawn_drop(cell: Vector2i, id: String, amount: int) -> void:
@@ -2713,6 +2786,17 @@ func _maybe_screenshot() -> void:
 				b.wake()
 		elif a == "--zoo":
 			get_tree().create_timer(0.02).timeout.connect(_show_zoo)
+		elif a.begins_with("--strikes="):  # ボスの攻撃の絵（beam・dark・fire・flame・rock・ring[,秒]）を主人公のまわりに出す（2026-11-27）
+			var parts := a.trim_prefix("--strikes=").split(",")
+			var models := {"beam": Props.light_beam(), "dark": Props.dark_pillar(), "fire": Props.pillar(), "flame": Props.flame(0),
+				"rock": Props.crack_rock(), "ring": Props.rain_ring(10.0), "guard": Props.light_beam(Color(0.55, 0.85, 1.0))}
+			var m: VoxelModel = models.get(parts[0], Props.pillar())
+			for i in 6:
+				boss_strike(player.mover.pos + Vector2.from_angle(i * TAU / 6.0) * 30.0, 0.3 + i * 0.2, 10.0, 0, m)
+			for i in int(float(parts[1] if parts.size() > 1 else "0.6") / 0.05):
+				_step_strikes(0.05)
+				_step_effects(0.05)
+			_fx_frozen = true
 		elif a.begins_with("--hold="):
 			hotbar.select_slot(int(a.trim_prefix("--hold=")), run.inventory.equipment)
 		elif a == "--map":

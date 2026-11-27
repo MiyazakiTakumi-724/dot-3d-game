@@ -501,3 +501,38 @@ func test_dark_king_uses_knight_specials():
 		b._special = 0.0
 		_run(1.2)
 	assert_gt(b.specials_used.size(), 0)
+
+# ---------------------------------------------------------------- 2026-11-27 ボスの攻撃の絵
+
+## 落ちる所の印は当たる広さの輪で、落ちるまでに中が埋まっていく。落ちると印は消え、衝撃の輪が広がる
+func test_strike_mark_fills_then_shockwave():
+	_enter("ブライト")
+	var at: Vector2 = f.player.mover.pos + Vector2(30, 0)
+	f.boss_strike(at, 1.0, 10.0, 1, Props.light_beam())
+	var mark: StackSprite = f._strikes[0][6]
+	assert_same(mark._layers, Props.warn_mark(10.0, 0).textures())
+	f._step_strikes(0.6)
+	assert_false(mark._layers == Props.warn_mark(10.0, 0).textures())
+	f._step_strikes(0.5)
+	assert_eq(f.strikes_count(), 0)
+	assert_true(mark.is_queued_for_deletion())
+	var moving: Array = f._effects.filter(func(e): return e.size() >= 6 and is_instance_valid(e[0]))
+	assert_gte(moving.size(), 2)  # 立ち上がる柱と、広がる輪
+
+## 光の柱は下から立ち上がる（はじめは低い）。闇の柱・光の柱は火柱と色が違う
+func test_columns_grow_from_the_ground():
+	var full := Props.light_beam()
+	assert_lt(Props.grown(full, 0.3).voxels().size(), full.voxels().size())
+	assert_ne(Props.dark_pillar().get_meta("glow_tint"), Props.light_beam().get_meta("glow_tint"))
+
+## 落ちてくる岩は、落ちる少し前に上から見えて、下りてくる
+func test_rock_rain_falls_from_above():
+	_enter("岩転がしの巨人")
+	var at: Vector2 = f.player.mover.pos + Vector2(30, 0)
+	f.boss_strike(at, 1.0, 10.0, 1, Props.crack_rock())
+	f._step_strikes(0.8)
+	var rock: StackSprite = f._strikes[0][8]
+	assert_not_null(rock)
+	var high: float = rock.lift_px
+	f._step_strikes(0.1)
+	assert_lt(rock.lift_px, high)
