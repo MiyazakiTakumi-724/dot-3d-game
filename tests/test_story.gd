@@ -60,7 +60,7 @@ func test_beats_hints_and_ending() -> void:
 		if g != "ブライト":
 			assert_gt(Story.boss_beat(g).size(), 0, "%s を倒したあとの言葉" % g)
 	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size())
-	assert_gt(Story.PROLOGUE.size(), 3)
+	assert_between(Story.PROLOGUE.size(), 2, 3, "はじまりの言葉は短く（2026-11-29、#233）")
 	var a := Story.ending({"all_frags": true})
 	var b := Story.ending({"all_frags": false})
 	assert_ne(a, b, "記憶のかけらを すべて集めたかで終わりの言葉が変わる（2026-11-27）")

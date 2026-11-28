@@ -370,3 +370,33 @@ func test_mist_valley():
 			for e in world.area(id).enemies:
 				found = found or e[2] == k
 		assert_true(found, EnemyKind.name_of(k))
+
+## 町を出てすぐの丘陵で、高さの強みを地形で教える（2026-11-29、桜井さんの原則 #085）。
+## 町の側の入口から近い所にスライムがいて、その横に2段以上高い、歩いて登れるマスがある（上から鉄球を落とせる）。
+## スライムは1段しか登れないので、そこへは来られない。
+func test_hills_teaches_dropping_from_above():
+	var id := "hills"
+	var a := world.area(id)
+	var m: HeightMap = maps[id]
+	var entry := Vector2i(-1, -1)
+	for ex in a.exits:
+		if ex.target == "town":
+			entry = _mid(id, ex, 1)
+	assert_ne(entry, Vector2i(-1, -1), "丘陵に町への出口がある")
+	var fwd := Reach.reachable(m, rules, entry)
+	var found := false
+	for e in a.enemies:
+		if e[2] != EnemyKind.Kind.WEAK or Vector2(e[0] - entry).length() > 8.0:
+			continue
+		var lane: Array[Vector2i] = [e[0]]
+		for k in range(1, 4):
+			for s in [1, -1]:
+				var c: Vector2i = e[0] + Vector2i(e[1]) * k * s
+				if m.get_height(c) <= m.get_height(e[0]) + 1:
+					lane.append(c)
+		for c in lane:
+			for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				var hi: Vector2i = c + d
+				if fwd.has(hi) and m.get_height(hi) - m.get_height(c) >= 2:
+					found = true
+	assert_true(found, "丘陵の町の入口の近くに、高い所から鉄球を落とせるスライム")

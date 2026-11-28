@@ -43,29 +43,54 @@ func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	var turn := 0.0
 	if not locked:
-		if Input.is_physical_key_pressed(KEY_Q):
+		if KeyBinds.pressed("cam_left"):  # はじめは Q（キーの割り当て、2026-11-29）
 			turn -= 1.0
-		if Input.is_physical_key_pressed(KEY_E):
+		if KeyBinds.pressed("cam_right"):  # はじめは E
 			turn += 1.0
 	angle = wrapf(angle + turn * TURN_SPEED * real, -PI, PI)
 	_drag_left = maxf(0.0, _drag_left - real)
 	turning = turn != 0.0 or _drag_left > 0.0
-	_update_shake(delta)
+	_update_shake(real)
 
-## 画面を amp（ゲームの座標のpx）だけ、SHAKE_TIME の間ゆらす。だんだん弱くなる。
-func shake(amp: float) -> void:
+## 画面を amp（ゲームの座標のpx）だけ、SHAKE_TIME の間ゆらす。最初に強く、すぐ収まる。
+## ゆれ方は大きさで変える（2026-11-29、桜井さんの原則 #103）：小さいゆれは縦だけ、中くらいは縦に少し横、大きいゆれは横にも。
+## kind で向きを決めることもできる（鉄球の着地は縦、ぶつかる大技は横）。
+enum ShakeKind { AUTO, VERTICAL, HORIZONTAL }
+var _shake_axes := Vector2.ONE
+
+func shake(amp: float, kind := ShakeKind.AUTO) -> void:
 	if not shake_enabled:
 		return
-	_shake_amp = maxf(amp, _shake_amp if _shake_t > 0.0 else 0.0)
+	if _shake_t > 0.0 and amp < _shake_amp:
+		return  # 強いゆれの途中なら、弱いゆれで上書きしない
+	_shake_amp = amp
+	_shake_axes = shake_axes(amp, kind)
 	_shake_t = SHAKE_TIME
 
-func _update_shake(delta: float) -> void:
-	_shake_t = maxf(0.0, _shake_t - delta)
+## ゆれの向きの重み（x は横、y は縦）。
+static func shake_axes(amp: float, kind := ShakeKind.AUTO) -> Vector2:
+	match kind:
+		ShakeKind.VERTICAL:
+			return Vector2(0.2, 1.0)
+		ShakeKind.HORIZONTAL:
+			return Vector2(1.0, 0.3)
+	if amp < 2.0:
+		return Vector2(0.0, 1.0)
+	if amp < 3.5:
+		return Vector2(0.5, 1.0)
+	return Vector2(1.0, 1.0)
+
+## real は本当の時間（ヒットストップの間もゆれ続ける）。
+func _update_shake(real: float) -> void:
+	_shake_t = maxf(0.0, _shake_t - real)
 	if _shake_t <= 0.0:
 		shake_offset = Vector2.ZERO
 		return
-	var a := _shake_amp * _shake_t / SHAKE_TIME
-	shake_offset = (Vector2(randf_range(-a, a), randf_range(-a, a)) * PIXEL_SCALE).round() / PIXEL_SCALE
+	var k := _shake_t / SHAKE_TIME
+	var a := _shake_amp * k * k
+	var flip := 1.0 if int(_shake_t * 60.0) % 2 == 0 else -1.0  # 行ったり来たり（少しだけばらつかせる）
+	var v := Vector2(flip * randf_range(0.6, 1.0) * _shake_axes.x, -flip * randf_range(0.6, 1.0) * _shake_axes.y) * a
+	shake_offset = (v * PIXEL_SCALE).round() / PIXEL_SCALE
 
 func _unhandled_input(event: InputEvent) -> void:
 	if locked:

@@ -91,7 +91,7 @@ func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode in [KEY_F, KEY_ESCAPE, KEY_TAB]:
+		if event.physical_keycode in [KEY_F, KEY_ESCAPE, KEY_TAB] or KeyBinds.event_is(event, "interact") or KeyBinds.event_is(event, "inventory"):
 			get_viewport().set_input_as_handled()
 			close()
 		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:

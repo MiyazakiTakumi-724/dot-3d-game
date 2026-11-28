@@ -93,7 +93,7 @@ var _t := 0.0
 var _cool := 1.5
 var _wind := -1.0  ## ためている残り秒（負ならためていない）
 var _wind_kind := ""
-var _hit_flash := 0.0
+var _hit_flash := 0.0  ## 当たった光（白）
 var _visible_body := true
 var _rocks: Array = []  # 岩窟のぬしの落とす岩 [位置, 残り秒]
 var _trail_clock := 0.0
@@ -183,7 +183,8 @@ func setup(f: Node, name_: String, cell: Vector2i, map: HeightMap, cam: StackCam
 	shadow_radius = 16.0 if group != "宝箱の王" else 12.0
 	voxel_scale = BossModels.DRAW_SCALE
 	walker.touch_radius = EnemyWalker.TOUCH_RADIUS + BossModels.BODY_EXTRA
-	outline_color = Player.OUTLINE_COLOR
+	outline_color = Tint.ENEMY_OUTLINE
+	shadow_alpha = Tint.ENEMY_SHADOW
 	set_model(BossModels.model(group))
 	walker.died.connect(_on_died)
 
@@ -393,10 +394,13 @@ func _dispatch(delta: float, p: Player) -> void:
 		"女王蜂": _queen(delta, p)
 		"宝箱の王": _chest_king(delta, p)
 
-## 色と姿（ためている間は光る。目を回していると黄色く点滅。2段目は少し赤い）。
+## 色と姿（当たったら白、ためている間は赤く点滅（Tint）。目を回していると黄色く点滅。2段目は少し赤い）。
 func _look() -> void:
-	if _wind >= 0.0 or _hit_flash > 0.0 or _glow or (_tele > 0.0 and int(_tele * 10.0) % 2 == 0):
-		self_modulate = Color(1.8, 1.8, 1.8)
+	white_flash = Tint.hurt_flash(_hit_flash)
+	if _hit_flash > 0.0:
+		self_modulate = Color.WHITE
+	elif _wind >= 0.0 or _glow or _tele > 0.0:
+		self_modulate = Tint.windup(_t)
 	elif stunned > 0.0:
 		self_modulate = Color(1.3, 1.2, 0.6) if int(_t * 8.0) % 2 == 0 else Color.WHITE
 	elif walker.is_poisoned():

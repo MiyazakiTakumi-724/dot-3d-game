@@ -41,7 +41,23 @@ func _init() -> void:
 	size = Vector2(320, 180)
 
 func _process(_delta: float) -> void:
+	_deny_t = maxf(0.0, _deny_t - _delta / maxf(Engine.time_scale, 0.01))
 	queue_redraw()
+
+## 持っていない武器の箱を選ぼうとした（2026-11-29）。その箱を少しの間、赤く揺らす。
+const DENY_SECONDS := 0.4
+var _deny_slot := -1
+var _deny_t := 0.0
+
+func deny(i: int) -> void:
+	_deny_slot = i
+	_deny_t = DENY_SECONDS
+
+## 揺れている箱のずれ（ゲームの座標のpx）。
+func deny_offset(i: int) -> Vector2:
+	if i != _deny_slot or _deny_t <= 0.0:
+		return Vector2.ZERO
+	return Vector2(roundf(sin(_deny_t * 60.0) * 2.0 * _deny_t / DENY_SECONDS), 0.0)
 
 func _font() -> Font:
 	return UiText.SMALL_FONT
@@ -125,10 +141,12 @@ func _draw_hotbar() -> void:
 	for i in Hotbar.SLOTS.size():
 		var item: Hotbar.Item = Hotbar.SLOTS[i]
 		var info: Dictionary = field.hotbar_slot(item)
-		var at := slot_pos(i)
+		var at := slot_pos(i) + deny_offset(i)
 		var sel: bool = item == hb.selected
 		var id: String = info.get("id", "")
 		var frame := Color("f0e0a0") if sel else (ItemIcons.rank_color(id) if id != "" else Color("3a3f4a"))
+		if i == _deny_slot and _deny_t > 0.0:
+			frame = Color("ff6b6b")
 		draw_rect(Rect2(at - Vector2.ONE, Vector2(SLOT + 2, SLOT + 2)), UiText.OUTLINE_COLOR)
 		draw_rect(Rect2(at, Vector2(SLOT, SLOT)), Color(0.18, 0.2, 0.26, 0.92) if sel else SLOT_BG)
 		draw_rect(Rect2(at, Vector2(SLOT, SLOT)), frame, false, 1.0)

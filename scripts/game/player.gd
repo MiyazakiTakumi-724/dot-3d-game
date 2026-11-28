@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 	self_modulate = Color(1.0 + 0.8 * f, 1.0 - 0.45 * f, 1.0 - 0.45 * f, alpha)
 	_swing_t = maxf(0.0, _swing_t - delta)
 	_spin_t = maxf(0.0, _spin_t - delta)
-	var want_crouch := can_crouch and hp > 0 and controllable and (Input.is_physical_key_pressed(KEY_C) or Input.is_physical_key_pressed(KEY_CTRL))
+	var want_crouch := can_crouch and hp > 0 and controllable and KeyBinds.pressed("crouch")
 	var was_crouching := crouching
 	crouching = crouch.update(want_crouch, delta)
 	if was_crouching and not crouching and want_crouch:
@@ -173,10 +173,10 @@ func _process(delta: float) -> void:
 	var before := mover.pos
 	if hp > 0 and controllable:
 		var dir := Vector2.ZERO
-		if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A): dir.x -= 1
-		if Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D): dir.x += 1
-		if Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W): dir.y -= 1
-		if Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S): dir.y += 1
+		# キーの割り当て（KeyBinds、2026-11-29）。ゲームパッドの左スティックも同じ動作に入っている
+		dir = Vector2(_axis("move_left", "move_right"), _axis("move_up", "move_down"))
+		if dir.length() > 1.0:
+			dir = dir.normalized()
 		if dir != Vector2.ZERO:
 			var spd := SPEED * speed_mult * (CROUCH_SPEED if crouching else 1.0) * (Bow.DRAW_MOVE if charge >= 0.0 else 1.0)
 			mover.move(camera.screen_dir_to_world(dir.normalized()) * spd * delta, delta)
@@ -271,3 +271,10 @@ func _draw_action_effects(rot: float, skip: int, offset: Vector2) -> void:
 			var d := 0.5  # 本当の画面の1px
 			draw_rect(Rect2(p - Vector2(d * 1.5, d * 0.5), Vector2(d * 3.0, d)), c)
 			draw_rect(Rect2(p - Vector2(d * 0.5, d * 1.5), Vector2(d, d * 3.0)), c)
+
+## 歩く向きの1軸（-1〜1）。キーの割り当てとゲームパッドの左スティック（KeyBinds）。
+## InputMap にまだ動作がなければ（試作1）、はじめのキーで調べる。
+func _axis(neg: String, pos: String) -> float:
+	if InputMap.has_action(neg) and InputMap.has_action(pos):
+		return Input.get_axis(neg, pos)
+	return (1.0 if KeyBinds.pressed(pos) else 0.0) - (1.0 if KeyBinds.pressed(neg) else 0.0)

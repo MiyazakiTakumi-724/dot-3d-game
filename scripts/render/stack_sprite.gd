@@ -35,6 +35,22 @@ var always_redraw := false
 var _drawn_angle := NAN
 ## 0より大きければ、足元（lift_px の分だけ下の地面）に、この半径の影を描く
 var shadow_radius := 0.0
+## 足元の影の濃さ（敵は濃くして地面から浮かせる。Tint.ENEMY_SHADOW）
+var shadow_alpha := 0.3
+## 白く光らせる強さ（0〜1。当たったとき。2026-11-29）。modulate で明るくするだけだと赤い敵は赤いままなので、
+## flash.gdshader で本当に白へ寄せる。はじめて0より大きくしたときに、このスプライトだけの材質を付ける。
+const FLASH_SHADER := preload("res://scripts/render/flash.gdshader")
+var white_flash := 0.0:
+	set(v):
+		if v == white_flash:
+			return
+		white_flash = v
+		if v > 0.0 and material == null:
+			var m := ShaderMaterial.new()
+			m.shader = FLASH_SHADER
+			material = m
+		if material is ShaderMaterial and (material as ShaderMaterial).shader == FLASH_SHADER:
+			(material as ShaderMaterial).set_shader_parameter("flash", v)
 ## 地面の柱の上の面のふちに引く明るい線（隣が低い辺。1＝北、2＝東、4＝南、8＝西）と、上の面の輪切りの番号・色
 var rim_sides := 0
 var rim_layer := 0
@@ -78,13 +94,34 @@ func set_model(m: VoxelModel) -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
+	if _jolt_t > 0.0:
+		_jolt_t = maxf(0.0, _jolt_t - _delta / maxf(Engine.time_scale, 0.01))
 	refresh()
+
+## 当たったときに、見た目だけ横に震える（2026-11-29、ヒットストップの間。当たり判定は動かさない。#047）。
+## seconds は本当の時間。power は震えの強さ（1 でふつう）。
+const JOLT_PX := 1.5
+var _jolt_t := 0.0
+var _jolt_len := 0.0
+var _jolt_amp := 0.0
+
+func hit_shake(seconds: float, power := 1.0) -> void:
+	_jolt_len = seconds + 0.05
+	_jolt_t = _jolt_len
+	_jolt_amp = JOLT_PX * power
+
+## 今の震え（画面の横向き。大きい方から小さくなっていく）。
+func jolt() -> Vector2:
+	if _jolt_t <= 0.0 or _jolt_len <= 0.0:
+		return Vector2.ZERO
+	var side := 1.0 if int(_jolt_t * 50.0) % 2 == 0 else -1.0
+	return Vector2(side * _jolt_amp * _jolt_t / _jolt_len, 0.0)
 
 ## 画面上の位置と描く順番を今の状態に合わせる。
 func refresh() -> void:
 	if camera == null:
 		return
-	position = camera.world_to_screen(world_pos, base_height * LEVEL_PX + lift_px)
+	position = camera.world_to_screen(world_pos, base_height * LEVEL_PX + lift_px) + jolt()
 	var was_visible := visible
 	visible = not force_hidden and _on_screen()
 	if not visible:
@@ -114,9 +151,9 @@ func _draw_shadow() -> void:
 	var dir := (-ShadowMap.SUN).normalized().rotated(-camera.angle)
 	var cast := ShadowMap.SHADE_COLOR
 	draw_set_transform(Vector2(0, lift_px) + dir * shadow_radius * 0.8, dir.angle(), Vector2(1.6, 0.7))
-	draw_circle(Vector2.ZERO, shadow_radius, Color(cast.r, cast.g, cast.b, 0.3), true, -1.0, false)
+	draw_circle(Vector2.ZERO, shadow_radius, Color(cast.r, cast.g, cast.b, shadow_alpha), true, -1.0, false)
 	draw_set_transform(Vector2(0, lift_px), 0.0, Vector2(1.0, 0.6))
-	draw_circle(Vector2.ZERO, shadow_radius, Color(0, 0, 0, 0.3), true, -1.0, false)
+	draw_circle(Vector2.ZERO, shadow_radius, Color(0, 0, 0, shadow_alpha), true, -1.0, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func needs_redraw() -> bool:

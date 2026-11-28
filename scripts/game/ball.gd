@@ -53,7 +53,7 @@ func _on_picked_up() -> void:
 func _on_landed(pos: Vector2, _damage: int) -> void:
 	var levels := rules_ball.fall_levels
 	if camera != null:
-		camera.shake(minf(SHAKE_MAX, SHAKE_BASE + SHAKE_PER_LEVEL * levels))
+		camera.shake(minf(SHAKE_MAX, SHAKE_BASE + SHAKE_PER_LEVEL * levels), StackCamera.ShakeKind.VERTICAL)  # 上から落ちるので縦にゆれる
 	var parent := get_parent()
 	if parent != null and camera != null:
 		var dust := ImpactDust.new()
