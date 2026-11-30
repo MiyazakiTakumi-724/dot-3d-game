@@ -181,6 +181,7 @@ func _ready() -> void:
 	ball = Ball.new()
 	ball.rules_ball.landed.connect(_on_ball_landed)
 	add_child(ball)
+	add_child(OverlapSorter.new(self))
 	aim_marker = StackSprite.new()
 	aim_marker.camera = camera
 	aim_marker.sort_by_cell = true
@@ -478,6 +479,7 @@ func spawn_minion(kind: EnemyKind.Kind, at: Vector2) -> Enemy:
 	e.exploded.connect(_on_enemy_exploded.bind(e))
 	e.lobbed.connect(_on_enemy_lobbed.bind(e))
 	_wire_enemy(e)
+	e.aware.hurt()  # 呼ばれた手下は、はじめから主人公に気づいている
 	_area_root.add_child(e)
 	enemies.append(e)
 	_effect_sprite(Props.rain_ring(8.0), e.walker.pos, e.walker.height, 0.0, 0.3)
@@ -490,6 +492,14 @@ func _wire_enemy(e: Enemy) -> void:
 	e.knocked_down.connect(_on_enemy_knocked.bind(e))
 	e.split.connect(_on_slime_split)
 	e.summon.connect(_on_enemy_summon)
+	e.noticed.connect(_on_enemy_noticed.bind(e))
+
+## 敵が主人公に気づいた（2026-11-30）。頭の上に「！」を出す。
+func _on_enemy_noticed(e: Enemy) -> void:
+	if not is_instance_valid(e) or not e.walker.alive:
+		return
+	_popup_text(e.walker.pos, e.walker.height, "！", Color("ffcf4a"))
+	Sfx.play("warn", e.walker.pos, -12.0)
 
 ## 倒した敵の最後の姿（DefeatFx）。敵そのものは、このあと消える（Enemy._on_died の queue_free）。
 ## 高い所から鉄球で倒した・崖から落として倒したときは、大きく飛ばしてほめる（#095）。
@@ -2932,7 +2942,8 @@ func _maybe_screenshot() -> void:
 			var n := int(a.trim_prefix("--tip="))
 			get_tree().create_timer(0.2).timeout.connect(func():
 				if menu.is_open() and n < menu._items_box.get_child_count():
-					menu._items_box.get_child(n).mouse_entered.emit())
+					menu._items_box.get_child(n).mouse_entered.emit()
+					menu.tip._process(ItemTip.HOVER_DELAY + 0.01))  # 待たずに出す
 		elif a == "--boss":
 			for b in bosses:
 				b.wake()
@@ -2981,6 +2992,11 @@ func _maybe_screenshot() -> void:
 		elif a.begins_with("--walk="):  # 町の人を その秒だけ 歩かせてから写す（2026-11-27）
 			for i in int(float(a.trim_prefix("--walk=")) / 0.05):
 				_step_people(0.05)
+		elif a.begins_with("--near="):  # 人の id の左上のマスに立つ（--offset と使って描く順を見る。2026-11-30）
+			var who := a.trim_prefix("--near=")
+			for pp in _people:
+				if pp["person"]["id"] == who:
+					place = pp["cell"] + Vector2i(-1, -1)
 		elif a.begins_with("--talk="):
 			var who := a.trim_prefix("--talk=")
 			for pp in _people:
@@ -3211,6 +3227,14 @@ func _place_story(info: Dictionary) -> void:
 		if walks(p["look"]):
 			entry["walker"] = Wanderer.make(c, _wander_cells(c, reach, avoid), hash([area.id, p["id"]]))
 		_people.append(entry)
+
+## そばにいると描く順を本当の足元でそろえる動くもの（OverlapSorter が使う。2026-11-30）。
+func overlap_sprites() -> Array:
+	var out: Array = [player, ball]
+	out.append_array(enemies)
+	for pp in _people:
+		out.append(pp["node"])
+	return out
 
 ## 仕掛けのヒントの看板を置いたエリアを覚える flags のキー。
 static func hint_flag(kind: int) -> String:

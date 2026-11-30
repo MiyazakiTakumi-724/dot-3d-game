@@ -375,8 +375,8 @@ func _refresh_equip() -> void:
 		var item_id: String = id
 		var b := _button(_rank_box, text, Vector2.ZERO, func(): choose(item_id))
 		b.icon = ItemIcons.texture(id)
-		b.mouse_entered.connect(func(): tip.show_item(item_id, 1, b.global_position + Vector2(-174, 0)))
-		b.mouse_exited.connect(tip.hide_tip)
+		b.mouse_entered.connect(func(): tip.hover(item_id, 1, b, func(): return b.global_position, true))
+		b.mouse_exited.connect(func(): tip.unhover(b))
 	for id in in_grave:
 		var l := _label(_rank_box, "× %s：墓石の中" % ItemCatalog.label(id), Vector2.ZERO)
 		l.modulate.a = 0.7

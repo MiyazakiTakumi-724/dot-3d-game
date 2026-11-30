@@ -1121,6 +1121,8 @@ func test_shop_tip_waits_while_scrolling_and_rows_fit():
 	var sm: ShopMenu = f.shop_menu
 	var b: Button = sm._box.get_child(0)
 	b.mouse_entered.emit()
+	assert_false(sm.tip.visible, "すぐには出ない（2026-11-30）")
+	sm.tip._process(ItemTip.HOVER_DELAY + 0.05)
 	assert_true(sm.tip.visible)
 	sm._scroll.get_v_scroll_bar().value_changed.emit(30.0)
 	assert_false(sm.tip.visible, "スクロールすると消える")
@@ -1130,7 +1132,8 @@ func test_shop_tip_waits_while_scrolling_and_rows_fit():
 	sm.tip._process(ItemTip.QUIET_SECONDS + 0.05)
 	var motion := InputEventMouseMotion.new()
 	sm.tip._input(motion)
-	assert_true(sm.tip.visible, "止まってからカーソルを動かすと出る")
+	sm.tip._process(ItemTip.HOVER_DELAY + 0.05)
+	assert_true(sm.tip.visible, "止まってからしばらく合わせると出る")
 	assert_eq(sm.tip.item_id, Recipes.LIST[3][0])
 	for c in sm._box.get_children():
 		assert_lte((c as Button).get_combined_minimum_size().x, ShopMenu.ROW_W + 0.5, "行は枠に収まる")
@@ -1437,6 +1440,7 @@ func test_items_page_lists_icons_with_tips():
 	assert_eq(f.menu._items_box.get_child_count(), 6)
 	var slot: Button = f.menu._items_box.get_child(2)
 	slot.mouse_entered.emit()
+	f.menu.tip._process(ItemTip.HOVER_DELAY + 0.05)
 	assert_true(f.menu.tip.visible)
 	assert_eq(f.menu.tip.item_id, "sword_flame")
 	var t: Array = f.menu.tip.texts("sword_flame")

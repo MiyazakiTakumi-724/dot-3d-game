@@ -32,6 +32,7 @@ func _setup(kind: EnemyKind.Kind, dist: float) -> Enemy:
 	e.set_process(false)
 	e.walker.pos = f.player.mover.pos + Vector2(dist, 0)
 	e.face = Vector2.LEFT
+	e.aware.alert = true  # 技の確かめは、もう主人公に気づいている所から（気づく前は技を使わない）
 	f.enemies.append(e)
 	return e
 
@@ -222,3 +223,32 @@ func test_dark_knight_blocks_arrows_from_the_front() -> void:
 	assert_eq(e.hit_rule("arrow", f.player.mover.pos), "block")
 	assert_eq(e.hit_rule("magic", f.player.mover.pos), "")
 	assert_eq(e.hit_rule("arrow", e.walker.pos + Vector2(40, 0)), "", "背中からは入る")
+
+
+## 2026-11-30 感知範囲：気づく前は、遠くからナイフを投げない。撃たれると気づいて、「！」を出す
+func test_unaware_goblin_does_not_throw_from_afar() -> void:
+	var e := _setup(EnemyKind.Kind.MELEE, 90.0)
+	e.aware.alert = false
+	var shots := []
+	e.shot.connect(func(b): shots.append(b))
+	for i in 40:
+		e.walker.pos = f.player.mover.pos + Vector2(90.0, 0)
+		_run(e, 0.05)
+	assert_eq(shots.size(), 0)
+	assert_false("knife" in e.moves_used)
+	watch_signals(e)
+	e.on_hit("arrow")
+	_run(e, 0.05)
+	assert_true(e.aware.alert)
+	assert_signal_emitted(e, "noticed")
+
+## 気づいたあと、見つける距離の少し外へ出ても追ってくる
+func test_noticed_enemy_keeps_chasing() -> void:
+	var e := _setup(EnemyKind.Kind.WEAK, 40.0)
+	e.aware.alert = false
+	_run(e, 0.1)
+	assert_true(e.aware.alert)
+	e.walker.pos = f.player.mover.pos + Vector2(70.0, 0)  # 見つける距離（56）の外
+	var before := e.walker.pos.distance_to(f.player.mover.pos)
+	_run(e, 0.5)
+	assert_lt(e.walker.pos.distance_to(f.player.mover.pos), before)

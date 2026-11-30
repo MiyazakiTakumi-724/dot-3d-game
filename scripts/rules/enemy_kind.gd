@@ -87,6 +87,12 @@ static func speed_mult(k: Kind) -> float:
 static func chase_range(k: Kind) -> float:
 	return DATA[k][9]
 
+## 主人公に気づく距離（px、2026-11-30）。寄ってくる敵はその距離、寄らない敵（射手・投石兵・魔術師・イノシシ）は 88。
+## 画面の外から気づかないよう、Awareness.SCREEN_CAP までにする。
+static func notice_range(k: Kind) -> float:
+	var r: float = DATA[k][9]
+	return minf(r if r > 0.0 else 88.0, Awareness.SCREEN_CAP)
+
 ## 浮いている敵（段差・水・奈落を越える。剣と鉄球は当たらない）
 static func flies(k: Kind) -> bool:
 	return k == Kind.FLYER or k == Kind.WASP

@@ -132,3 +132,60 @@ func test_ball_on_ledge_draws_before_player_below():
 	ball.refresh()
 	unit.refresh()
 	assert_lt(ball.z_index, unit.z_index)
+
+## 村人がマスの真ん中に立ち、主人公が奥のマスの手前のふちに立つと、足元がかかる手前のマスで奥行きを決めるので
+## 主人公が上に描かれていた（ユーザーの指摘 2026-11-30）。order_overlaps が本当の足元の奥行きでそろえる。
+func _unit(cam: StackCamera, m: HeightMap, pos: Vector2, bias: int) -> StackSprite:
+	var s: StackSprite = autofree(StackSprite.new())
+	s.camera = cam
+	s.sort_by_cell = true
+	s.sort_map = m
+	s.draw_bias = bias
+	s.world_pos = pos
+	s.refresh()
+	return s
+
+func _villager_map() -> HeightMap:
+	var m := _flat_map()
+	m.set_blocker(Vector2i(3, 3), HeightMap.Blocker.NPC)
+	return m
+
+func test_villager_in_front_draws_over_hero_at_back_edge():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _villager_map()
+	var hero := _unit(cam, m, HeightMap.cell_center(Vector2i(2, 2)) + Vector2(4, 7), 2)
+	var villager := _unit(cam, m, HeightMap.cell_center(Vector2i(3, 3)), 1)
+	StackSprite.order_overlaps([hero, villager])
+	assert_gt(villager.z_index, hero.z_index)
+
+## カメラを回すと、主人公の足元がかかる左のマスの方が、村人のマスより手前になることがある。
+func test_villager_in_front_draws_over_hero_with_turned_camera():
+	for angle in [0.3, 0.6, -0.4, 1.2]:
+		var cam: StackCamera = autofree(StackCamera.new())
+		cam.angle = angle
+		var m := _villager_map()
+		var hero := _unit(cam, m, HeightMap.cell_center(Vector2i(2, 2)) + Vector2(4, 7), 2)
+		var villager := _unit(cam, m, HeightMap.cell_center(Vector2i(3, 3)), 1)
+		if cam.depth_key(villager.world_pos) <= cam.depth_key(hero.world_pos):
+			continue
+		StackSprite.order_overlaps([villager, hero])
+		assert_gt(villager.z_index, hero.z_index, "angle %s" % angle)
+
+func test_hero_in_front_of_villager_still_draws_over():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _villager_map()
+	var hero := _unit(cam, m, HeightMap.cell_center(Vector2i(3, 4)), 2)
+	var villager := _unit(cam, m, HeightMap.cell_center(Vector2i(3, 3)), 1)
+	StackSprite.order_overlaps([hero, villager])
+	assert_gt(hero.z_index, villager.z_index)
+
+func test_order_overlaps_leaves_far_apart_sprites():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _flat_map()
+	var hero := _unit(cam, m, HeightMap.cell_center(Vector2i(1, 1)), 2)
+	var enemy := _unit(cam, m, HeightMap.cell_center(Vector2i(4, 4)), 1)
+	var hz := hero.z_index
+	var ez := enemy.z_index
+	StackSprite.order_overlaps([hero, enemy])
+	assert_eq(hero.z_index, hz)
+	assert_eq(enemy.z_index, ez)

@@ -69,7 +69,7 @@ var tuft_mesh: ArrayMesh
 const VISIBLE_MARGIN := 24.0
 
 ## 奥行き1pxあたりの z_index。この中で draw_bias（0〜7）で順番を決める。
-## 地面 0、目印 1、敵・墓石 2、プレイヤー 2、鉄球・弾 3、木や岩 5（Terrain.DECO_BIAS）。
+## 地面 0、目印・敵・村人 1、プレイヤー 2、鉄球・弾 3、木や岩 5（Terrain.DECO_BIAS）。動くものどうしは order_overlaps で直す。
 const Z_PER_PX := 8
 
 ## 足元の円がかかるマスのうち、高さが h と同じで壁でないマス（と自分のマス）の、一番手前の中心の奥行き。
@@ -84,6 +84,31 @@ static func sort_depth(cam: StackCamera, map: HeightMap, pos: Vector2, h: int, r
 			continue
 		best = maxf(best, cam.depth_key(HeightMap.cell_center(c)))
 	return best
+
+## そばにいる動くもの（プレイヤー・敵・村人・鉄球）どうしの描く順を、本当の足元の奥行きでそろえる（2026-11-30）。
+## sort_depth は足元がかかる手前のマスまで奥行きを進めるので、奥のマスのふちに立つ主人公が、
+## 手前のマスの真ん中に立つ村人より後に描かれることがあった。refresh のあとに呼ぶ。手前にいる方の z_index だけを上げる。
+const OVERLAP_PX := 24.0
+
+static func order_overlaps(sprites: Array) -> void:
+	var live: Array = []
+	for s in sprites:
+		if s != null and is_instance_valid(s) and s.visible and s.camera != null:
+			live.append(s)
+	if live.size() < 2:
+		return
+	var cam: StackCamera = live[0].camera
+	live.sort_custom(func(a, b): return cam.depth_key(a.world_pos) < cam.depth_key(b.world_pos))
+	for i in range(1, live.size()):
+		var front: StackSprite = live[i]
+		for j in i:
+			var back: StackSprite = live[j]
+			if absi(front.base_height - back.base_height) > 1:
+				continue
+			if front.world_pos.distance_to(back.world_pos) > OVERLAP_PX:
+				continue
+			if front.z_index <= back.z_index:
+				front.z_index = mini(back.z_index + 1, 4000)
 
 ## 奥行きを決めるのに使う地図。動くもの（プレイヤー・敵・鉄球）は自分の地図を返すよう上書きする。
 func _sort_map() -> HeightMap:

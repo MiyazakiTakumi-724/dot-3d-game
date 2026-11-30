@@ -147,6 +147,10 @@ var _was_faded := false
 var small := false
 ## 使った技の名前（テスト用）
 var moves_used: Array = []
+## 主人公に気づいているか（2026-11-30 感知範囲の調整。Awareness）。気づいた時に「！」を出す（noticed）
+var aware: Awareness
+signal noticed
+
 ## 狼：遠吠えのあと速い残り時間（秒）と、もう遠吠えしたか
 var frenzy := 0.0
 var _howled := false
@@ -159,6 +163,7 @@ func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, 
 	walker.chase_range = EnemyKind.chase_range(kind)
 	walker.speed_mult = EnemyKind.speed_mult(kind)
 	walker.flying = EnemyKind.flies(kind)
+	aware = Awareness.new(EnemyKind.notice_range(kind))
 	can_shoot = kind == EnemyKind.Kind.SHOOTER
 	target = p
 	camera = cam
@@ -222,6 +227,7 @@ func hit_rule(source: String, from: Vector2) -> String:
 
 ## 攻撃が当たったあと（甲虫は鉄球でひっくり返る。擬態箱は目を覚ます）。
 func on_hit(source: String) -> void:
+	aware.hurt()  # 撃たれたら、どこからでも気づいて寄ってくる
 	if kind == EnemyKind.Kind.BEETLE and source in ["ball", "bomb", "boulder"]:
 		flipped = EnemyKind.FLIP_SECONDS
 		_end_act()
@@ -242,6 +248,7 @@ func _wake_mimic() -> void:
 		Sfx.play("bite", walker.pos)
 		walker.chase_range = EnemyKind.chase_range(kind)
 		walker.speed_mult = EnemyKind.speed_mult(kind)
+		aware.hurt()  # 起きたら、すぐ襲いかかる
 		_rest = 0.4
 		outline_color = Tint.ENEMY_OUTLINE
 		shadow_alpha = Tint.ENEMY_SHADOW
@@ -282,7 +289,18 @@ func _process(delta: float) -> void:
 		return
 	var alive_target := target.hp > 0
 	if kind == EnemyKind.Kind.GHOST:
-		walker.chase_range = EnemyKind.hearing(kind, target.crouching)
+		aware.notice = minf(EnemyKind.hearing(kind, target.crouching), Awareness.SCREEN_CAP)
+	# 気づく前は寄らず、技も使わない。気づいたら少し遠くまで追い、見失うと戻る（2026-11-30）
+	if awake and alive_target:
+		aware.update(delta, _to_target().length())
+		if aware.just_noticed:
+			noticed.emit()
+	elif not alive_target:
+		aware.alert = false
+	if awake and EnemyKind.chase_range(kind) > 0.0:
+		walker.chase_range = aware.chase_range()
+	alive_target = alive_target and (aware.alert or not awake)
+	if kind == EnemyKind.Kind.GHOST:
 		_phase_t += delta
 		faded = fmod(_phase_t, EnemyKind.GHOST_SOLID + EnemyKind.GHOST_FADED) >= EnemyKind.GHOST_SOLID
 		if _was_faded and not faded and alive_target:
