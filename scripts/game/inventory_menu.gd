@@ -148,7 +148,7 @@ func _build_items_page() -> void:
 	_items_box.add_theme_constant_override("h_separation", 2)
 	_items_box.add_theme_constant_override("v_separation", 2)
 	scroll.add_child(_items_box)
-	_items_hint = _label(_items_root, "カーソルを合わせると説明　道具は 5 で持ってクリックで使う", Vector2(6, 154))
+	_items_hint = _label(_items_root, "カーソルを合わせると説明　道具は 5 で持ち、クリックで使う", Vector2(6, 154))
 	_items_hint.modulate.a = 0.7
 
 ## 持ち物のページに並べる品物 [[id, 数], ...]：お金・装備（枠とランクの順）・大事な物・道具・矢・素材。
@@ -281,7 +281,7 @@ func _add_arrow_choices() -> void:
 		var mark := "●" if inv.arrow_kind == kind else "○"
 		var text := "%s %s ×%d" % [mark, Arrow.NAMES[kind], inv.arrow_count(kind)]
 		if not Arrow.usable(kind, run.stats.skills_in(PlayerStats.Stat.BOW)):
-			text += " 要技能"
+			text += "（技能が要る）"
 		var b := _button(_rank_box, text, Vector2.ZERO, func(): choose_arrow(kind))
 		b.disabled = not Arrow.usable(kind, run.stats.skills_in(PlayerStats.Stat.BOW))
 

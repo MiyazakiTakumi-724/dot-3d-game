@@ -1942,7 +1942,7 @@ func drops_left() -> int:
 func _on_skill_learned(skill: String) -> void:
 	Sfx.play("skill")
 	var how := {
-		"しゃがみ": "%s：しゃがむ（撃つ敵の弾をよける）" % " か ".join(_keys_of("crouch")),
+		"しゃがみ": "%s：しゃがむ（敵の弾をよける）" % " か ".join(_keys_of("crouch")),
 		"回転斬り": "剣を持って %s：回転斬り" % _k("spin"),
 		"よじ登り": "2段の段差に向かって歩き続けると登れる",
 		"受け身": "4段まで飛び降りられる",
@@ -1975,7 +1975,7 @@ func use_tool() -> bool:
 	var inv := run.inventory
 	var id := inv.current_tool()
 	if id == "":
-		notice("道具を持っていない\nお店で買うか、鍛冶屋で作れる", 1.5)
+		notice("道具を持っていない\nお店で買えるし、鍛冶屋でも作れる", 1.5)
 		return false
 	var d: Dictionary = ItemCatalog.TOOLS[id]
 	if d.has("heal"):
@@ -2742,7 +2742,7 @@ func hotbar_text() -> String:
 func door_hint(door_id: String) -> String:
 	if RunState.BOSS_DOORS.has(door_id):
 		var seal: String = RunState.BOSS_DOORS[door_id]
-		return "%sが %d個 そろうと開く（あと%d個）\n寄り道のエリアで探す" % [ItemCatalog.label(seal), RunState.SEALS_PER_DOOR, run.seals_left(door_id)]
+		return "%sが %d個 そろうと開く（あと%d個）\n寄り道のエリアで 探そう" % [ItemCatalog.label(seal), RunState.SEALS_PER_DOOR, run.seals_left(door_id)]
 	if door_id == Story.MIST_DOOR:
 		return "霧が濃くて 進めない\n地方のぬしを あと%d体 倒すと 霧が薄くなる" % run.mist_bosses_left()
 	if door_id == Story.KEEP_DOOR:
@@ -3571,7 +3571,7 @@ func use_hook(screen = null) -> bool:
 		var d: Vector2 = mv.pos - e.walker.pos
 		e.walker.knock(d, maxf(0.0, d.length() - Hook.PULL_STOP) * minf(1.0, mult * 1.5))
 		if e.walker.height > mv.height:
-			_popup_text(e.walker.pos, e.walker.height + 2, "引きずり下ろせ！", Color("ffd54a"))
+			_popup_text(e.walker.pos, e.walker.height + 2, "引きずり下ろした！", Color("ffd54a"))
 		return true
 	var c := Hook.ledge(map, mv.pos, mv.height, aim["point"] if e == null else e.walker.pos)
 	if c.x < 0:

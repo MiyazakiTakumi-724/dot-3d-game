@@ -89,7 +89,10 @@ func choose(i: int) -> bool:
 		_say("%sを%s" % [ItemCatalog.name_of(id), "作った" if shop_id == "smith" else "買った"])
 		bought.emit(id)
 	else:
-		_say("持っているか、足りない")
+		if (ItemCatalog.exists(id) and run.inventory.equipment.has(id)) or (ItemCatalog.is_key(id) and run.inventory.count(id) > 0):
+			_say("もう持っている")
+		else:
+			_say("お金か素材が足りない" if shop_id == "smith" else "お金が足りない")
 	refresh()
 	return ok
 

@@ -97,8 +97,8 @@ const MATERIALS := {
 	"mist_moss": {"name": "霧のこけ", "where": "霧の谷"},
 	"dark_shard": {"name": "闇のかけら", "where": "霧の谷"},
 	# 強い敵だけが落とす素材（ランク4・5を作るのに要る。地方は問わない）
-	"power_crystal": {"name": "力の結晶", "where": "Lv6以上の敵（ランク4を作るのに要る）"},
-	"ancient_crystal": {"name": "いにしえの結晶", "where": "Lv10以上の敵（ランク5を作るのに要る）"},
+	"power_crystal": {"name": "力の結晶", "where": "Lv6以上の敵（ランク4の材料）"},
+	"ancient_crystal": {"name": "いにしえの結晶", "where": "Lv10以上の敵（ランク5の材料）"},
 	# ボスの素材
 	"giant_core": {"name": "巨人の核", "where": "岩転がしの巨人"},
 	"serpent_fang": {"name": "大蛇の牙", "where": "草むらの大蛇"},
@@ -123,12 +123,12 @@ const KEYS := {
 	"keepsake": {"name": "村のお守り", "info": "灯りの村の家の跡に残っていた。闇の砦の門が開く"},
 	"hook": {"name": "鉤縄", "short": "R：1〜3段上へ登る・敵を引き寄せる", "info": "R でカーソルの所へ投げる。1〜3段上の地面へ体を引き上げ、敵は手前へ引き寄せる（高い所の敵は引きずり下ろす）"},
 	# 装飾品（2026-11-26 独自の開発1、Charms）。幻の橋の向こうの宝箱にある。持っているだけで効く
-	"charm_cape": {"name": "羽根のマント", "info": "装飾品。飛び降りられる段数が 2つ増える"},
+	"charm_cape": {"name": "羽根のマント", "info": "装飾品。飛び降りられる高さが 2段増える"},
 	"charm_gloves": {"name": "岩の手袋", "info": "装飾品。敵を押す距離と、転がる岩のダメージが 1.5倍"},
 	"charm_hawk": {"name": "鷹の目", "info": "装飾品。弓の届く距離が 1.25倍"},
 	"charm_ring": {"name": "月の指輪", "info": "装飾品。マナの戻りが 1.5倍"},
-	"charm_quiver": {"name": "狩人の矢筒", "short": "装飾品：4本に1本、矢が減らない", "info": "装飾品。4本に1本、矢が減らない"},
-	"charm_eye": {"name": "瞳の首飾り", "info": "装飾品。幻の橋が、広い向きから見える"},
+	"charm_quiver": {"name": "狩人の矢筒", "short": "装飾品。4本に1本、矢が減らない", "info": "装飾品。4本に1本、矢が減らない"},
+	"charm_eye": {"name": "瞳の首飾り", "info": "装飾品。幻の橋が、より広い向きから見える"},
 	"charm_boots": {"name": "登山靴", "info": "装飾品。2段の段差を すばやく よじ登れる"},
 }
 
@@ -217,7 +217,7 @@ const ARROW_INFO := {
 ## カーソルを合わせたときに出す説明（何に使うか・どこで手に入るか）。空にはならない。
 static func describe(id: String) -> String:
 	if id == MONEY:
-		return "お店で買い物をし、鍛冶屋で作るのに使う。死ぬと半分を墓石に残す"
+		return "お店での買い物や、鍛冶屋で作るのに使う。死ぬと半分が墓石に残る"
 	if ITEMS.has(id):
 		var lines: Array[String] = []
 		var t := trait_of(id)
@@ -238,9 +238,9 @@ static func describe(id: String) -> String:
 		lines.append("手に入る所：" + "・".join(how))
 		return "\n".join(lines)
 	if MATERIALS.has(id):
-		return "素材（鍛冶屋で使う）。出る所：%s" % MATERIALS[id]["where"]
+		return "素材（鍛冶屋で使う）。手に入る所：%s" % MATERIALS[id]["where"]
 	if TOOLS.has(id):
-		return TOOLS[id]["info"] + "（5で持って使う）"
+		return TOOLS[id]["info"] + "（5 で持って使う）"
 	if ARROWS.has(id):
 		return ARROW_INFO[id]
 	if KEYS.has(id):
@@ -285,7 +285,7 @@ static func _describe(k: String, v) -> String:
 		"mana": return "マナ＋%d" % v
 		"speed": return "足＋%d%%" % roundi(v * 100.0)
 		"regen": return "5秒ごとに いのち＋%d" % v
-		"cost": return "マナ×%s" % _num(v)
+		"cost": return "使うマナ×%s" % _num(v)
 		"loot": return "素材が落ちやすい"
 	return k
 

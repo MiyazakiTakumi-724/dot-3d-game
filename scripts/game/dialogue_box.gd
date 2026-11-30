@@ -90,7 +90,7 @@ func open_choice(prompt: String, opts: Array) -> void:
 	_center.text = prompt
 	_center.position = Vector2(10, 40)
 	_hint.position = Vector2(196, 166)
-	_hint.text = "W/S：えらぶ　%s：決める" % KeyBinds.label("interact")
+	_hint.text = "W/S：選ぶ　%s：決める" % KeyBinds.label("interact")
 	for l in _option_labels:
 		l.queue_free()
 	_option_labels.clear()
@@ -166,12 +166,12 @@ func _show_page() -> void:
 	if full:
 		_center.text = t
 		_hint.position = Vector2(196, 166)
-		_hint.text = KeyBinds.label("interact") + ("：つぎへ" if not last else "：とじる") + "　Esc：とばす"
+		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる") + "　Esc：とばす"
 	else:
 		_name.text = speaker
 		_text.text = t
 		_hint.position = PANEL_POS + Vector2(PANEL_SIZE.x - 126, PANEL_SIZE.y - 13)
-		_hint.text = KeyBinds.label("interact") + ("：つぎへ" if not last else "：とじる")
+		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる")
 
 func _set_visible(v: bool) -> void:
 	_bg.visible = v and full

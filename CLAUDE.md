@@ -5,27 +5,29 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
-2. `docs/superpowers/specs/2026-11-29-sakurai-review.md`：sakurai スキル（桜井政博さんの原則）でのレビューの直し。ユーザーが「7以外やってみよう」と決めた。
+2. `docs/superpowers/specs/2026-11-30-story-and-polish.md`：ストーリーの作り直し（ユーザーが決めた）と、遊んでみての直し（曲・壁・鉄球・ボスの攻撃の絵・数値・宿場の店、
+   2026-11-30 のモンスターの感知範囲・村人と主人公の描く順・説明の箱・日本語の見直し）。下の sakurai-review と食い違う所はこちらが優先。
+3. `docs/superpowers/specs/2026-11-29-sakurai-review.md`：sakurai スキル（桜井政博さんの原則）でのレビューの直し。ユーザーが「7以外やってみよう」と決めた。
    手ごたえ（ヒットストップ・火花・倒れた敵が飛ぶ・ほめ言葉）、構えは赤・当たりは白、持っていない武器のキー、はじまりを3ページに、丘陵の入口で高さを地形で教える、
    瞳の印から光の粒、キーの割り当てとゲームパッド、レベルの光、敵のふちを赤黒に、ゆれ方を大きさで変える。下の steam-push-1 と食い違う所はこちらが優先。
-3. `docs/superpowers/specs/2026-11-26-steam-push-1.md`：独自の開発1（Steamリリースに向けて、ユーザーが「独自に進めて」と任せた）。
+4. `docs/superpowers/specs/2026-11-26-steam-push-1.md`：独自の開発1（Steamリリースに向けて、ユーザーが「独自に進めて」と任せた）。
    セーブ・タイトル・止める画面・設定の保存、敵を崖から落とす・鉤縄・転がる岩、カメラの向きで現れる幻の橋、ストーリー（闇の王＝ガルド・記憶のかけら・本当の終わり）、
    装飾品・記録のページ、UIのチェック。すべて【提案】。下の tuning-4 と食い違う所はこちらが優先。
-4. `docs/superpowers/specs/2026-11-26-tuning-4.md`：遊んでみての直し（4回目）。グラフィックを映像に近づける、たき火から移動、しゃがみの時間と待ち、
+5. `docs/superpowers/specs/2026-11-26-tuning-4.md`：遊んでみての直し（4回目）。グラフィックを映像に近づける、たき火から移動、しゃがみの時間と待ち、
    弓だけで勝てないように（ボスの構え・敵の得意不得意・弓を引く間は遅い・離れると詰める）、敵とボスの技を増やす、ストーリー（話す画面・町の人・看板とヒント）、
    新しい地方「霧の谷」（6エリア・狼・黒騎士・ボス「闇の王」）。下の tuning-3 と食い違う所はこちらが優先。
-5. `docs/superpowers/specs/2026-11-26-tuning-3.md`：遊んでみての直し（3回目）。効果音75種、高低差を増やしエリアを少し広く四角でない形に、敵とボスを大きく、
+6. `docs/superpowers/specs/2026-11-26-tuning-3.md`：遊んでみての直し（3回目）。効果音75種、高低差を増やしエリアを少し広く四角でない形に、敵とボスを大きく、
    影と光（地面に落ちる長い影・雲の影・暗い地方の明かり・舞うもの）、操作の一覧は設定から、方位はいつも右上、1920×1080、宝箱は F、仕掛けを8種類に。下の tuning-2 と食い違う所はこちらが優先。
-6. `docs/superpowers/specs/2026-11-25-tuning-2.md`：遊んでみての直し（2回目）。伸びとダメージの式を下げ、装備のレベル制限をやめて強い敵だけが落とす結晶に、
+7. `docs/superpowers/specs/2026-11-25-tuning-2.md`：遊んでみての直し（2回目）。伸びとダメージの式を下げ、装備のレベル制限をやめて強い敵だけが落とす結晶に、
    たき火のエリアをせまく敵なしに、ほとんどの敵が1段登る、全体マップと画面に方位・出口・門、ボスの技を増やす（巨人と岩窟のぬしは奈落を開ける）。下の balance-pass と食い違う所はこちらが優先。
-7. `docs/superpowers/specs/2026-11-25-balance-pass.md`：遊んでみての直し（敵とボスを強く賢く、敵15種・ボス11体、45エリアと地方の印、
+8. `docs/superpowers/specs/2026-11-25-balance-pass.md`：遊んでみての直し（敵とボスを強く賢く、敵15種・ボス11体、45エリアと地方の印、
    いのちとマナのバー、品物のアイコン、ボスは素材だけ落とし装備にはレベルの制限）。2026-11-25 夜の依頼で、Claudeが決めて実装した。下の設計と食い違う所はこちらが優先。
-8. `docs/superpowers/specs/2026-11-25-full-game-design.md`：ゲームを完成まで作る設計（町・せまい30エリア・敵9種・ランク1〜5の品物・素材・作る・ボス9体）。
+9. `docs/superpowers/specs/2026-11-25-full-game-design.md`：ゲームを完成まで作る設計（町・せまい30エリア・敵9種・ランク1〜5の品物・素材・作る・ボス9体）。
    ユーザーが「もう指示はしないから完成まで作って、説明しきれなかった部分は自分で補填して」と任せたので、Claudeが決めて実装した（2026-11-25）。
    `docs/superpowers/specs/2026-11-25-world-map-design.md`（大陸の全体の最初の設計）と食い違う所は、こちらが優先。
-9. `docs/superpowers/specs/2026-11-24-world-areas-design.md`：試作3「大陸のエリアをつなぐ」の設計（ユーザー承認済み、実装済み）。試作2の設計と食い違う所はこちらが優先。計画は `docs/superpowers/plans/2026-11-24-world-areas.md`。
-10. `docs/superpowers/specs/2026-11-23-death-loop-design.md`：試作2「死と取り返しの流れ」の設計（ユーザー承認済み）。持ち物・墓石・奈落のルールは試作3でもこのまま。
-11. 古い計画（完了済み）：`docs/superpowers/plans/` の 2026-11-23・2026-11-24 の試作1・試作2のもの。
+10. `docs/superpowers/specs/2026-11-24-world-areas-design.md`：試作3「大陸のエリアをつなぐ」の設計（ユーザー承認済み、実装済み）。試作2の設計と食い違う所はこちらが優先。計画は `docs/superpowers/plans/2026-11-24-world-areas.md`。
+11. `docs/superpowers/specs/2026-11-23-death-loop-design.md`：試作2「死と取り返しの流れ」の設計（ユーザー承認済み）。持ち物・墓石・奈落のルールは試作3でもこのまま。
+12. 古い計画（完了済み）：`docs/superpowers/plans/` の 2026-11-23・2026-11-24 の試作1・試作2のもの。
 
 ## 現状
 
@@ -107,7 +109,19 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - はじまりの言葉は3ページ。丘陵の入口のスライムは尾根の下の溝（`gen.py` の `LESSONS`）。瞳の印から光の粒（`RuneShimmer`）。
 - キーの割り当て（`KeyBinds`、InputMap に入れる。設定の「操作とキーの割り当て」で変え、settings.json に保存）とゲームパッド（`PadCursor`・`PadAim`）。
 
-テストはGUTで732件、すべて通る（1分50秒ほど）。
+2026-11-27〜30 にストーリーを作り直し、遊んでみての直しを入れた（設計は `2026-11-30-story-and-polish.md`）：
+- ストーリー（ユーザーが決めた）：闇の王を倒すと塔の封印が解ける、記憶のかけらは拾った順、ボスを倒すたびにブライトの心の声、かけらが足りないと悪い終わり・そろえば目を壊すか眠らせるか選ぶ、
+  セナが砦の前と塔のふもとで待つ、新しい町「霧見の宿場」（gr_t、宿場のよろず屋 `Shop.STOCK["inn"]`）。
+- 曲：`scripts/audio/bgm_synth.gd`（BgmSynth：コードで作る10曲）と `bgm.gd`（Bgm：地方とボス戦で切りかえ）。設定に曲の大きさ。
+- 壁にめり込まない（`PlayerMover.BODY_R`、体のまわり8方向）。台地に置いた鉄球は、歩いて行けるなら戻さない（`IronBall.can_walk`）。
+- ボスの攻撃の絵：赤い輪が埋まる印（`Props.warn_mark`）、上から落ちる岩、立ち上がる柱（`Props.grown`）、衝撃の輪（`field.shockwave`）、光の柱と闇の柱（`Props.light_beam`・`dark_pillar`）。
+- 数値：塔の3体は前の強さ、闇の王はそれより弱く。`tools/balance_report.gd`（`godot --headless -s tools/balance_report.gd`）でエリアごとの敵の表。
+- 感知範囲（`Awareness`）：気づくまで寄ってこない・撃たない。気づくと「！」、1.6倍より離れて2.5秒であきらめる、攻撃されると5秒はどこからでも追う。
+- 描く順：そばにいる動くもの（主人公・鉄球・敵・村人）は本当の足元の奥行きで並べ直す（`StackSprite.order_overlaps` を `OverlapSorter` が毎フレーム呼ぶ）。
+- 品物の説明の箱は文字の幅に合わせ、画面の中に収め、0.5秒合わせてから出す（`ItemTip.HOVER_DELAY`）。
+- 日本語の見直し（Gemini は Vercel の AI Gateway が 401 で使えず、Claude が見直した）。
+
+テストはGUTで757件、すべて通る（1分45秒ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -128,7 +142,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 
 - `run_tests.sh` は、`godot` コマンドにPATHが通っている前提。Windowsでは Godot の実行ファイルに置き換えるか、エディタのGUTパネルから実行する。
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
-- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
+- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
 `--inventory=journal`（`journal_beasts`・`journal_charms`）で記録のページ、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
@@ -155,6 +169,7 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   enemy_kind.gd      敵の種類（17種。2026-11-26 に狼・黒騎士）ごとの体力・攻撃力・経験値（レベルで伸びる）・登れる段・撃つか・体当たり・速さ・寄ってくる距離。blocks は盾、hearing は亡霊。
                      hit_rule は攻撃（sword・arrow・magic・ball・bomb）の入り方（"" / miss / pass / block / armor / weak）
   melee_attack.gd    敵2の近接攻撃（0.5秒ためて叩く。下から上へは届かない）
+  awareness.gd       敵が気づいているか（2026-11-30）。notice（気づく距離）・LOSE_MULT・GIVE_UP・hurt（攻撃されると5秒）・chase_range
   enemy_roster.gd    倒した敵の復活の時間（300秒。エリアに入ったときだけ調べる）
   game_settings.gd   設定（簡単モード・画面の光を弱める・効果音の大きさ・全画面・キーの割り当て keys）
   buffs.gd           道具の薬で少しの間だけ強くなる（つよさ・守り・足）
@@ -240,8 +255,9 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   compass.gd（scripts/game/）  方位の絵（画面の右上と全体マップで使う）
   title_menu.gd・pause_menu.gd・settings_panel.gd・journal_panel.gd・hook_rope.gd（scripts/game/）  タイトル画面・止める画面（Esc）・設定の欄・記録のページ・鉤縄の縄の絵
   hit_spark.gd・defeat_fx.gd・level_up_fx.gd・rune_shimmer.gd（scripts/game/）  当たりの火花・倒れた敵が飛ぶ・レベルの光・瞳の印の光の粒（2026-11-29。本当の秒で進む）
+  overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
-scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）
+scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
 scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・レバー・UI・明かり）
 scenes/field.tscn     メインシーン（試作3）
 scenes/stage_01.tscn  試作1
@@ -256,13 +272,13 @@ addons/gut/      GUT 9.5.0（同梱。Godot 4.5向けだが、gut_loader.gd の1
   主人公・小物・地形・敵・ボスは2倍の細かさで作り、`StackSprite.voxel_scale = 0.5` でボクセル1つを本当の画面の1pxで描く。マウスの位置は `get_local_mouse_position()`（ゲームの座標）で読む。
 - カメラ：`world_to_screen` は -angle で回し、`screen_dir_to_world` は +angle で回す。符号をそろえること。
 - 描画順：`z_index` は奥行き（カメラ基準で回したときのy）×8＋draw_bias で決める。動くものは足元の円がかかるマスのうち、同じ高さのマスの一番手前の中心で判定する（`StackSprite.sort_depth`。そうしないと、マスの奥側に立ったとき足元が床に隠れたり、手前のふちに立ったとき手前の床がかぶったりする。低いマスを数えると、崖の上の鉄球が下に立つキャラにかぶる）。木や岩は同じ奥行きならキャラより後（`Terrain.DECO_BIAS`）。
+  そのままだと、奥のマスのふちに立つ主人公が手前のマスの村人や敵より後に描かれるので、24px 以内の動くものどうしは `StackSprite.order_overlaps` で本当の足元の奥行きの順に直す（2026-11-30）。
 - コメントとコミットメッセージは日本語。
 - UIの文字は日本語（`UiText` を使う。大きさは10pxか12pxのまま）。キーの名前は英字のまま。JIS第1・第2水準にない記号を使うときは、PixelMplus にあるか確かめる。
 
 ## 既知の小さな問題（未対応）
 
 - 新しいエリアの地形・敵の数・ボスの強さ・値段は【提案】の仮の値で、まだ遊んで直していない。
-- ボスの攻撃の絵は簡単なもの（輪・炎・影・柱）。
 - ゲームパッドは本物のパッドで確かめていない（クラウドにはパッドがない）。
 
 ## 進め方

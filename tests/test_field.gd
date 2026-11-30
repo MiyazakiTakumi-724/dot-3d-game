@@ -1113,6 +1113,23 @@ func test_town_shops_and_smith():
 	assert_true(f.run.inventory.equipment.has("sword_1"))
 	assert_eq(f.run.inventory.count("wood"), 0)
 
+## 作れない・買えないときは、わけを言う（2026-11-30 日本語の見直し。前は「持っているか、足りない」）
+func test_shop_says_why_it_cannot_sell():
+	f.enter_area("town", Continent.START_CELL)
+	f.player.mover.place(f.area.merchants[2][0] + Vector2i(0, 1))
+	assert_true(f.try_open_shop())
+	var sm: ShopMenu = f.shop_menu
+	f.run.inventory.money = 0
+	assert_false(sm.choose(0))
+	assert_eq(sm._info.text, "お金か素材が足りない")
+	var idx := 0
+	while not ItemCatalog.exists(Recipes.LIST[idx][0]):
+		idx += 1
+	f.run.inventory.equipment.gain(Recipes.LIST[idx][0])
+	f.run.inventory.money = 99999
+	assert_false(sm.choose(idx))
+	assert_eq(sm._info.text, "もう持っている")
+
 ## お店：スクロールしている間は説明を出さない。止まってからカーソルを動かすと出る。長い行は折り返して見切れない（2026-11-26）
 func test_shop_tip_waits_while_scrolling_and_rows_fit():
 	f.enter_area("town", Continent.START_CELL)
