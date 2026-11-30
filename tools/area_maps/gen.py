@@ -1022,7 +1022,7 @@ def make_gr_t():
     flatten(g, 9, 11, 11, 12, 1)
     g.O[12][10] = 'O'   # 井戸
     protect(g, [(10, 12)])
-    merchant(g, 8, 4, 'tool')     # 道具屋
+    merchant(g, 8, 4, 'inn')      # 宿場のよろず屋（2026-11-27）
     merchant(g, 12, 4, 'weapon')  # 武器屋
     pickup(g, 16, 7, 'money', 30)
     flatten_exits(g)

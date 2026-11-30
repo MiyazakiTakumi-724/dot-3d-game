@@ -107,3 +107,19 @@ func test_buffs_wear_off():
 	b.update(2.0)
 	assert_eq(b.value("atk"), 0.0)
 	assert_eq(b.active(), [])
+
+## 霧見の宿場（2026-11-27）には自分の店がある。はじまりの町の道具屋より、旅に要る物（火の矢・毒の矢・爆弾・薬）がそろう
+func test_inn_town_has_its_own_shop():
+	assert_true(Shop.NAMES.has("inn"))
+	for id in ["potion_m", "arrow_fire", "arrow_poison", "bomb", "ether"]:
+		assert_gte(_row("inn", id), 0, id)
+	var w := Continent.build()
+	var shops: Array = w.area("gr_t").merchants.map(func(m): return m[1])
+	assert_has(shops, "inn")
+
+## 闇の王を倒さないと塔に入れなくなったので（2026-11-27）、塔のボスは前と同じ強さになるよう基本の数値を下げた
+func test_tower_bosses_keep_their_old_strength():
+	# 前は塔に入るとき、倒したボスは少なくとも4体。今は闇の王を足して5体
+	assert_almost_eq(float(BossKind.hp("ブライト", 7)), 660.0 * 1.6, 60.0)
+	assert_almost_eq(float(BossKind.hp("らせん塔の番人", 6)), 520.0 * 1.5, 30.0)
+	assert_lt(BossKind.hp("闇の王", 4), BossKind.hp("らせん塔の番人", 6))

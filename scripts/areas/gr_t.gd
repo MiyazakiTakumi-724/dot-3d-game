@@ -58,7 +58,7 @@ const PICKUPS := [
 ]
 ## 商人 [マス, お店の id（Shop.NAMES）]。前（南）に立って F でお店が開く
 const MERCHANTS := [
-	[Vector2i(11, 4), "tool"],
+	[Vector2i(11, 4), "inn"],
 	[Vector2i(17, 4), "weapon"],
 ]
 ## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]
