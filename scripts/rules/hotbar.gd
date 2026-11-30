@@ -25,3 +25,12 @@ func select_slot(n: int, eq: Equipment = null) -> bool:
 		return false
 	selected = item
 	return true
+
+## d（+1 / -1）の向きに、持っている物だけを順に持ちかえる（ゲームパッドの十字キー。2026-11-29）。
+func step(d: int, eq: Equipment = null) -> bool:
+	var i := SLOTS.find(selected)
+	for k in SLOTS.size() - 1:
+		i = posmod(i + d, SLOTS.size())
+		if select_slot(i + 1, eq):
+			return true
+	return false

@@ -79,7 +79,7 @@ const ENEMIES := [
 	[Vector2i(9, 5), Vector2.RIGHT, EnemyKind.Kind.WEAK, 1],
 	[Vector2i(15, 24), Vector2.LEFT, EnemyKind.Kind.MELEE, 1],
 	[Vector2i(30, 25), Vector2.RIGHT, EnemyKind.Kind.SHOOTER, 1],
-	[Vector2i(9, 20), Vector2.DOWN, EnemyKind.Kind.WEAK, 1],
+	[Vector2i(6, 17), Vector2.DOWN, EnemyKind.Kind.WEAK, 1],
 	[Vector2i(28, 5), Vector2.DOWN, EnemyKind.Kind.MELEE, 1],
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]

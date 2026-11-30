@@ -26,3 +26,14 @@ func test_weapon_needs_ownership():
 	eq.gain("sword_1")
 	assert_true(h.select_slot(2, eq))
 	assert_eq(h.selected, Hotbar.Item.SWORD)
+
+## ゲームパッドの十字キー下で、持っている物だけを順に持ちかえる（2026-11-29）
+func test_step_skips_weapons_not_owned():
+	var h := Hotbar.new()
+	var eq := Equipment.new()
+	assert_true(h.step(1, eq))
+	assert_eq(h.selected, Hotbar.Item.TOOL, "剣・弓・杖を持っていなければ、鉄球の次は道具")
+	assert_true(h.step(1, eq))
+	assert_eq(h.selected, Hotbar.Item.IRON_BALL, "最後の次は最初")
+	assert_true(h.step(-1, eq))
+	assert_eq(h.selected, Hotbar.Item.TOOL)

@@ -171,7 +171,7 @@ func _draw() -> void:
 	_draw_compass(Vector2(BOX.end.x - 10, BOX.position.y + 12))
 	var a := world.area(current_id)
 	if a != null and _title != null:
-		_title.text = "M：閉じる　いま：%s・%s" % [a.region, a.title]
+		_title.text = "%s：閉じる　いま：%s・%s" % [KeyBinds.label("map"), a.region, a.title]
 
 ## 出口の印：エリアのふちに、外へ向かう太い線（道は黄色、門は赤か緑）。門には柵の印も付ける。
 func _draw_exit(m: Dictionary, lay: Dictionary) -> void:

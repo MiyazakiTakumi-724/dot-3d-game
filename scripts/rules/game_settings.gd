@@ -18,26 +18,15 @@ var shake := true
 var slow_turn := false
 ## 回している間の時間の速さ
 const SLOW_TURN_SCALE := 0.35
+## キーの割り当て（2026-11-29）
+var keys := KeyBinds.new()
 
 ## 設定は冒険とは別に、ここに保存する（どのセーブを選んでも同じ）
 const FILE := "user://settings.json"
 
 const SFX_NAMES := ["なし", "小", "中", "大"]
 
-## 設定のページで見せる、操作の一覧（2026-11-26：遊ぶ画面には出さず、ここで見る）
-const CONTROLS := [
-	["WASD・矢印", "移動"],
-	["左クリック", "手に持つ物を使う"],
-	["", "弓は押して溜め、離して撃つ"],
-	["1〜5", "持ちかえ（鉄球・剣・弓・杖・道具）"],
-	["ホイール", "杖の魔法・道具を替える"],
-	["右ドラッグ・Q/E", "カメラを回す"],
-	["F", "宝箱・レバー・門・商人と話す"],
-	["Tab・M", "持ち物・全体マップ"],
-	["Space・C", "回転斬り・しゃがむ（技能）"],
-	["R", "鉤縄を投げる（持っていれば）"],
-	["Esc・F11", "止める画面・全画面の切りかえ"],
-]
+## 操作の一覧は、設定の「操作とキー」のページ（SettingsPanel と KeyBinds。2026-11-29 にキーを変えられるようにした）
 
 ## 画面を白くする光の強さ（0〜1）。
 func flash_strength() -> float:
@@ -48,7 +37,7 @@ func flash_strength() -> float:
 
 func to_dict() -> Dictionary:
 	return {"easy_mode": easy_mode, "soft_flash": soft_flash, "sfx_level": sfx_level, "bgm_level": bgm_level,
-		"fullscreen": fullscreen, "shake": shake, "slow_turn": slow_turn}
+		"fullscreen": fullscreen, "shake": shake, "slow_turn": slow_turn, "keys": keys.to_dict()}
 
 func load_dict(d: Dictionary) -> void:
 	easy_mode = bool(d.get("easy_mode", easy_mode))
@@ -58,6 +47,8 @@ func load_dict(d: Dictionary) -> void:
 	fullscreen = bool(d.get("fullscreen", fullscreen))
 	shake = bool(d.get("shake", shake))
 	slow_turn = bool(d.get("slow_turn", slow_turn))
+	if d.get("keys") is Dictionary:
+		keys.load_dict(d["keys"])
 
 func save_file(path := FILE) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

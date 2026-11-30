@@ -95,7 +95,8 @@ var _charge_dir := Vector2.ZERO
 var _fuse := -1.0
 var _bob := 0.0
 ## 当たったときに少しの間だけ光る（影の敵は、この間だけ体が見える）
-var _hit_flash := 0.0
+var _hit_flash := 0.0  ## 技を出した瞬間の光（構えと同じ赤）
+var _hurt_flash := 0.0  ## 当たった光（白）
 ## 跳びかかり・急降下・突き：0 なし、1 ためている、2 動いている
 var lunge_phase := 0
 var _lunge_time := 0.0
@@ -123,6 +124,8 @@ var _blink := 0.0
 var _home := Vector2.ZERO
 var _orbit := 1.0
 ## 技（2026-11-26）：ためて（_act_wind）から、向き _act_dir へ _act_t 秒走る（跳ぶ）。_act_r 以内に触れると当たる
+## 突き飛ばされて落ちている最中か（その間に倒れたら崖落とし）
+var in_knock := false
 var field  ## field.gd（落ちてくる矢を調べる incoming_arrow）。テストではないこともある
 var _act := ""
 var _act_t := 0.0
@@ -165,13 +168,16 @@ func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, 
 	shadow_radius = 7.5 if kind != EnemyKind.Kind.WASP else 4.5
 	voxel_scale = EnemyModels.DRAW_SCALE
 	walker.touch_radius = EnemyWalker.TOUCH_RADIUS + EnemyModels.BODY_EXTRA
-	outline_color = Player.OUTLINE_COLOR
+	outline_color = Tint.ENEMY_OUTLINE
+	shadow_alpha = Tint.ENEMY_SHADOW
 	_cooldown = first_shot_delay
 	_home = walker.pos
 	face = start_dir.normalized() if start_dir != Vector2.ZERO else Vector2.DOWN
 	_orbit = 1.0 if (start_cell.x + start_cell.y) % 2 == 0 else -1.0
 	if kind == EnemyKind.Kind.MIMIC:
 		awake = false
+		outline_color = Player.OUTLINE_COLOR  # 眠っている擬態箱は宝箱と同じふち（起きると赤黒に）
+		shadow_alpha = 0.3
 		walker.chase_range = 0.0
 		walker.speed_mult = 0.0
 	if kind == EnemyKind.Kind.LOBBER or kind == EnemyKind.Kind.MAGE:
@@ -197,9 +203,9 @@ func make_small() -> void:
 func _sort_map() -> HeightMap:
 	return walker.map if walker != null else null
 
-## 当たった（影の敵は少しの間だけ姿を見せる）。
+## 当たった（白く光る。影の敵は少しの間だけ姿を見せる）。
 func flash() -> void:
-	_hit_flash = 0.25
+	_hurt_flash = 0.25
 
 ## 浮いているか（剣と鉄球が届かない）。
 func airborne() -> bool:
@@ -237,6 +243,8 @@ func _wake_mimic() -> void:
 		walker.chase_range = EnemyKind.chase_range(kind)
 		walker.speed_mult = EnemyKind.speed_mult(kind)
 		_rest = 0.4
+		outline_color = Tint.ENEMY_OUTLINE
+		shadow_alpha = Tint.ENEMY_SHADOW
 		set_model(EnemyModels.model(kind, true))
 
 ## 体当たりでダメージを与えるか（field が触れたときに使う）。
@@ -250,6 +258,7 @@ func _to_target() -> Vector2:
 
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	_hurt_flash = maxf(0.0, _hurt_flash - delta)
 	_rest = maxf(0.0, _rest - delta)
 	stunned = maxf(0.0, stunned - delta)
 	flipped = maxf(0.0, flipped - delta)
@@ -260,7 +269,10 @@ func _process(delta: float) -> void:
 	if walker.knocking():
 		# 突き飛ばされている間は、技も歩きも止まる（2026-11-26 独自の開発1）
 		_end_act()
-		if walker.update_knock(delta):
+		in_knock = true  # この間に倒れたら、突き飛ばされて倒れた（崖落とし。field がほめる）
+		var landed := walker.update_knock(delta)
+		in_knock = false
+		if landed:
 			knocked_down.emit(walker.last_fall_levels, walker.last_fall_damage)
 		_tint()
 		world_pos = walker.pos
@@ -400,12 +412,15 @@ func _howl() -> void:
 			e.frenzy = WOLF_FRENZY
 			e._howled = true
 
-## ためている間は体を明るく光らせる（よけるための合図）。毒は緑、やけどは赤、遅いと青。
+## ためている間は体を赤く点滅させる（よけるための合図）。当たったら白（Tint）。毒は緑、やけどは赤、遅いと青。
 func _tint() -> void:
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_fuse >= 0.0 and int(_fuse * 12.0) % 2 == 0) \
 		or (_act != "" and _act_wind > 0.0)
-	if winding or _hit_flash > 0.0:
-		self_modulate = Color(1.8, 1.8, 1.8)
+	white_flash = Tint.hurt_flash(_hurt_flash)
+	if _hurt_flash > 0.0:
+		self_modulate = Color.WHITE
+	elif winding or _hit_flash > 0.0:
+		self_modulate = Tint.windup(_bob)
 	elif stunned > 0.0 or flipped > 0.0:
 		self_modulate = Color(1.3, 1.2, 0.6) if int(_bob * 6.0) % 2 == 0 else Color(1, 1, 1)
 	elif walker.is_poisoned():
@@ -951,15 +966,19 @@ func _think(_delta: float) -> bool:
 				_note("wave")
 	return false
 
+## 模型を描く向き（倒したときの姿 DefeatFx にも使う）。
+func face_turn() -> float:
+	var dir := face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
+	return dir.angle() - PI / 2
+
 func _draw() -> void:
 	if camera == null:
 		return
-	var dir := face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
-	var face_angle := dir.angle() - PI / 2
+	var face_angle := face_turn()
 	if kind == EnemyKind.Kind.SHADOW:
 		# 影の敵は体が見えない（地面の影だけ）。当たった直後と、ためている間だけ姿が出る
 		draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.45))
-		if _hit_flash <= 0.0 and lunge_phase != 1:
+		if _hit_flash <= 0.0 and _hurt_flash <= 0.0 and lunge_phase != 1:
 			return
 	else:
 		_draw_shadow()

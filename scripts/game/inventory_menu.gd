@@ -57,8 +57,8 @@ func setup(r: RunState, s: GameSettings = null) -> void:
 	_page_buttons[Page.ITEMS] = _button(_panel, "持ち物", Vector2(130, 3), func(): show_page(Page.ITEMS))
 	_page_buttons[Page.SETTINGS] = _button(_panel, "設定", Vector2(176, 3), func(): show_page(Page.SETTINGS))
 	_page_buttons[Page.JOURNAL] = _button(_panel, "記録", Vector2(206, 3), func(): show_page(Page.JOURNAL))
-	var hint := _label(_panel, "Tab：閉じる", Vector2(244, 6))
-	hint.modulate.a = 0.7
+	_close_hint = _label(_panel, "Tab：閉じる", Vector2(244, 6))
+	_close_hint.modulate.a = 0.7
 	_build_equip_page()
 	_build_stats_page()
 	_build_items_page()
@@ -128,6 +128,7 @@ func _build_stats_page() -> void:
 
 var _settings_root: Control
 var settings_panel: SettingsPanel
+var _close_hint: Label
 ## 記録のページ（記憶のかけら・魔物の図鑑・装飾品）
 var _journal_root: Control
 var journal: JournalPanel
@@ -238,6 +239,7 @@ func is_open() -> bool:
 	return _panel.visible
 
 func open() -> void:
+	_close_hint.text = "%s：閉じる" % KeyBinds.label("inventory")
 	refresh()
 	_panel.show()
 
@@ -425,7 +427,8 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
-	if event is InputEventKey and event.pressed and not event.echo and (event.physical_keycode == KEY_TAB or event.physical_keycode == KEY_ESCAPE):
+	if (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE) \
+			or KeyBinds.event_is(event, "inventory"):
 		get_viewport().set_input_as_handled()
 		close_requested.emit()
 

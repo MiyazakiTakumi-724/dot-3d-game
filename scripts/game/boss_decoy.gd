@@ -16,7 +16,8 @@ func setup(map: HeightMap, cell: Vector2i, cam: StackCamera) -> void:
 	draw_bias = 1
 	shadow_radius = 7.0
 	voxel_scale = BossModels.DRAW_SCALE
-	outline_color = Player.OUTLINE_COLOR
+	outline_color = Tint.ENEMY_OUTLINE  # 本物の宝箱の王と見分けが付かないよう、同じふち
+	shadow_alpha = Tint.ENEMY_SHADOW
 	turn = Vector2.DOWN.angle() - PI / 2
 	set_model(BossModels.model("宝箱の王", "decoy"))
 	world_pos = walker.pos
@@ -46,7 +47,7 @@ func on_hit(_source: String) -> void:
 
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
-	self_modulate = Color(1.8, 1.8, 1.8) if _hit_flash > 0.0 else Color.WHITE
+	white_flash = Tint.hurt_flash(_hit_flash)  # 本物の宝箱の王と同じ白い光（2026-11-29）
 	world_pos = walker.pos
 	base_height = walker.height
 	super._process(delta)

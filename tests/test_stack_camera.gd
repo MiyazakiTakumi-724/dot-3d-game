@@ -80,3 +80,21 @@ func test_shake_fades_and_keeps_roundtrip():
 	assert_almost_eq(c.screen_to_world(c.world_to_screen(w, 8), 8), w, Vector2(0.01, 0.01))
 	c._process(StackCamera.SHAKE_TIME)
 	assert_eq(c.shake_offset, Vector2.ZERO)
+
+## ゆれ方は大きさで変わる（2026-11-29、#103）：小さいゆれは縦だけ、大きいゆれは横にも
+func test_small_shake_is_vertical_only_and_big_shake_also_sideways():
+	assert_eq(StackCamera.shake_axes(1.0).x, 0.0)
+	assert_eq(StackCamera.shake_axes(5.0), Vector2.ONE)
+	assert_gt(StackCamera.shake_axes(1.0, StackCamera.ShakeKind.HORIZONTAL).x, 0.5)
+	var c := _cam()
+	c.shake(1.0)
+	for i in 5:
+		c._process(0.01)
+		assert_eq(c.shake_offset.x, 0.0, "小さいゆれは横に動かない")
+
+func test_weak_shake_does_not_cut_a_strong_one_short():
+	var c := _cam()
+	c.shake(5.0)
+	c._process(0.02)
+	c.shake(1.0)
+	assert_eq(c._shake_amp, 5.0)

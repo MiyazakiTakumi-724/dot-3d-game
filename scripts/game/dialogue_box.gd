@@ -90,7 +90,7 @@ func open_choice(prompt: String, opts: Array) -> void:
 	_center.text = prompt
 	_center.position = Vector2(10, 40)
 	_hint.position = Vector2(196, 166)
-	_hint.text = "W/S：えらぶ　F：決める"
+	_hint.text = "W/S：えらぶ　%s：決める" % KeyBinds.label("interact")
 	for l in _option_labels:
 		l.queue_free()
 	_option_labels.clear()
@@ -166,12 +166,12 @@ func _show_page() -> void:
 	if full:
 		_center.text = t
 		_hint.position = Vector2(196, 166)
-		_hint.text = ("F：つぎへ" if not last else "F：とじる") + "　Esc：とばす"
+		_hint.text = KeyBinds.label("interact") + ("：つぎへ" if not last else "：とじる") + "　Esc：とばす"
 	else:
 		_name.text = speaker
 		_text.text = t
 		_hint.position = PANEL_POS + Vector2(PANEL_SIZE.x - 126, PANEL_SIZE.y - 13)
-		_hint.text = "F：つぎへ" if not last else "F：とじる"
+		_hint.text = KeyBinds.label("interact") + ("：つぎへ" if not last else "：とじる")
 
 func _set_visible(v: bool) -> void:
 	_bg.visible = v and full
@@ -195,9 +195,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			close()
 			return
-		next = event.physical_keycode in [KEY_F, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E]
+		next = event.physical_keycode in [KEY_F, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E] or KeyBinds.event_is(event, "interact")
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		next = true
+	elif KeyBinds.event_is(event, "interact"):
+		next = true  # ゲームパッドの A
 	if next:
 		get_viewport().set_input_as_handled()
 		if _guard <= 0.0:
@@ -214,8 +216,20 @@ func _choice_input(event: InputEvent) -> void:
 				move = 1
 			KEY_F, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E:
 				pick = true
+		if KeyBinds.event_is(event, "move_up"):
+			move = -1
+		elif KeyBinds.event_is(event, "move_down"):
+			move = 1
+		elif KeyBinds.event_is(event, "interact"):
+			pick = true
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		pick = true
+	elif KeyBinds.event_is(event, "interact"):
+		pick = true  # ゲームパッドの A
+	elif KeyBinds.event_is(event, "move_up"):
+		move = -1
+	elif KeyBinds.event_is(event, "move_down"):
+		move = 1
 	if move != 0:
 		get_viewport().set_input_as_handled()
 		selected = posmod(selected + move, options.size())

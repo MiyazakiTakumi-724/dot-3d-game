@@ -1917,6 +1917,23 @@ def recarve_rest(g, hub):
     walk = sum(1 for x, y in g.cells() if walkable(g, x, y))
     print('  休憩所：%s 歩けるマス %d' % (g.name, walk))
 
+# 町を出てすぐのエリアで、一番の強み（高さ）を言葉でなく地形で教える（2026-11-29、桜井さんの #085・#233）。
+# 広げたあとの地図の上で、スライムを高い尾根のすぐ下の溝へ移す。スライムは2段上へは登れないので、
+# 下から近づくと叩けない（下から上へは攻撃できない）。尾根へ回りこんで上から鉄球を落とすと、3段の高さで大きく効く。
+# エリア → (今のスライムのマス, 移す先のマス, 向き)。地図が変わって今のマスにスライムがいなければ、止めて知らせる。
+LESSONS = {'hills': ((9, 20), (6, 17), 'DOWN')}
+
+def place_lessons(gs):
+    for name, (old, new, d) in LESSONS.items():
+        g = gs[name]
+        i = next((k for k, e in enumerate(g.enemies) if (e[0], e[1]) == old and e[3] == 'WEAK'), -1)
+        if i < 0:
+            raise SystemExit('LESSONS: %s の %s にスライムがいない（gen.py の地図が変わった？）' % (name, old))
+        if g.O[new[1]][new[0]] not in '.g' or not walkable(g, *new):
+            raise SystemExit('LESSONS: %s の %s に置けない' % (name, new))
+        g.enemies[i] = (new[0], new[1], d, *g.enemies[i][3:])
+        g.reserved.add(new)
+
 def main():
     gs = {}
     for k, make in MAKERS.items():
@@ -1935,6 +1952,7 @@ def main():
             roughen(g, hubs[k])
         elif getattr(g, 'rest_shape', None):
             recarve_rest(g, hubs[k])
+    place_lessons(gs)
     for g in gs.values():
         write_gd(g)
         if '--preview' in sys.argv:
