@@ -90,7 +90,9 @@ func _refresh_fragments() -> void:
 	elif got > 0:
 		_frag_text.text = "番号を押すと、かけらの記憶を読み返せる。"
 	else:
-		_frag_text.text = "まだ ひとつも 見つけていない。\n床の瞳の印を 探し、その目が 向く方を 画面の上にして 見てみよう。"
+		_frag_text.text = "まだひとつも見つけていない。\n床の瞳の印を探し、その目が向く方を画面の上にして見てみよう。"
+	if run.flags.get(Story.BAD_END_FLAG, false) and got < Story.FRAGMENTS.size() and selected_fragment <= 0:
+		_frag_text.text += "\n全体マップに、残るかけらの印がともっている。"
 
 func _fill(rows: Array) -> void:
 	for c in _list_box.get_children():
@@ -98,6 +100,8 @@ func _fill(rows: Array) -> void:
 		c.queue_free()
 	for r in rows:
 		var l := _label(_list_box, r[0], Vector2.ZERO)
+		l.custom_minimum_size.x = 280.0
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if r[1]:
 			l.modulate = Color(1, 1, 1, 0.45)
 
@@ -136,7 +140,7 @@ static func charm_rows(r: RunState) -> Array:
 		if Charms.has(r.inventory, id):
 			out.append(["%s：%s" % [ItemCatalog.name_of(id), ItemCatalog.KEYS[id]["info"].trim_prefix("装飾品。")], false])
 		else:
-			out.append(["？？？　" + ("町の道具屋に ありそうだ" if id == Charms.QUIVER else "幻の橋の向こうに ありそうだ"), true])
+			out.append(["？？？　" + ("町の道具屋にありそうだ" if id == Charms.QUIVER else "幻の橋の向こうにありそうだ"), true])
 	return out
 
 func _label(parent: Node, text: String, pos: Vector2) -> Label:

@@ -86,24 +86,54 @@ func test_loot_always_gives_money_and_region_materials():
 	assert_true(mats.has("iron_ore"))
 	assert_false(mats.has("obsidian"))
 
-## 力の結晶はLv6以上の敵だけ、いにしえの結晶はLv10以上の敵だけが落とす（地方は問わない）
+## 魔石はLv3以上、力の結晶はLv4以上、いにしえの結晶と星のかけらはLv6以上の敵だけが落とす（地方は問わない）
 func test_level_materials_only_from_strong_enemies():
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var got := {}
-	for lv in [1, 5, 6, 9, 10, 13]:
+	for lv in [1, 2, 3, 4, 5, 6, 7]:
 		got[lv] = {}
 		for i in 400:
 			for d in Loot.roll("山岳", lv, rng):
 				got[lv][d[0]] = true
-	for lv in [1, 5]:
+	for lv in [1, 2]:
+		assert_false(got[lv].has("refined_shard"), "Lv%d" % lv)
 		assert_false(got[lv].has("power_crystal"), "Lv%d" % lv)
-	for lv in [6, 9, 10, 13]:
-		assert_true(got[lv].has("power_crystal"), "Lv%d" % lv)
-	for lv in [1, 5, 6, 9]:
 		assert_false(got[lv].has("ancient_crystal"), "Lv%d" % lv)
-	for lv in [10, 13]:
+	for lv in [3, 4, 5, 6, 7]:
+		assert_true(got[lv].has("refined_shard"), "Lv%d" % lv)
+	assert_false(got[3].has("power_crystal"), "Lv3")
+	for lv in [4, 5, 6, 7]:
+		assert_true(got[lv].has("power_crystal"), "Lv%d" % lv)
+	for lv in [3, 4, 5]:
+		assert_false(got[lv].has("ancient_crystal"), "Lv%d" % lv)
+		assert_false(got[lv].has("star_shard"), "Lv%d" % lv)
+	for lv in [6, 7]:
 		assert_true(got[lv].has("ancient_crystal"), "Lv%d" % lv)
+		assert_true(got[lv].has("star_shard"), "Lv%d" % lv)
+
+## ボス撃破数ごとの実質製作上限（0体目＝★2まで、1体目＝★3解禁、4体目＝全地方Lv6で★5解禁）
+func test_gear_tier_progression_via_material_drops():
+	var rs := RunState.new("town", Vector2i(1, 1))
+	for reg in ["はじまりの地", "山岳", "草原", "廃城", "溶岩", "霧の谷"]:
+		assert_lt(rs.enemy_level(Loot.region_level(reg)), 3, reg)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for i in 300:
+		for d in Loot.roll("山岳", rs.enemy_level(Loot.region_level("山岳")), rng):
+			if ItemCatalog.exists(d[0]):
+				assert_lte(ItemCatalog.rank(d[0]), 2, "0体目撃破前は★3以上の装備を落とさない")
+	# 1体目撃破で Lv3（魔石＋★3ドロップ解禁）、3体目撃破でも Lv5 < Lv6（いにしえの結晶は落ちない）
+	rs.on_boss_killed("岩転がしの巨人", 0)
+	assert_eq(rs.enemy_level(Loot.region_level("山岳")), 3)
+	rs.on_boss_killed("草むらの大蛇", 0)
+	rs.on_boss_killed("満ち引きする溶岩", 0)
+	for reg in ["山岳", "草原", "廃城", "溶岩", "霧の谷"]:
+		assert_lt(rs.enemy_level(Loot.region_level(reg)), 6, reg)
+	# 4体目撃破で Lv6 に達し、いにしえの結晶・星のかけらにより★5解禁
+	rs.on_boss_killed("廃城の主", 0)
+	for reg in ["山岳", "草原", "廃城", "溶岩", "霧の谷"]:
+		assert_gte(rs.enemy_level(Loot.region_level(reg)), 6, reg)
 
 func test_mimic_drops_more():
 	var rng := RandomNumberGenerator.new()
@@ -140,6 +170,31 @@ func test_bosses_drop_materials():
 		assert_true(has_mat, b)
 	assert_eq(BossKind.group("双子（左）"), "双子")
 	assert_gt(BossKind.hp("岩転がしの巨人", 2), BossKind.hp("岩転がしの巨人", 0))
+
+func test_high_level_loot_drops_stronger_items():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var min_gear_rank_lv6 := 99
+	var got_strong_tool := false
+	var got_double_mat := false
+	var gear_drops_lv2 := 0
+	var gear_drops_lv7 := 0
+	for i in 400:
+		for d in Loot.roll("山岳", 2, rng):
+			if ItemCatalog.exists(d[0]):
+				gear_drops_lv2 += 1
+		for d in Loot.roll("神秘の塔", 7, rng):
+			if ItemCatalog.exists(d[0]):
+				gear_drops_lv7 += 1
+				min_gear_rank_lv6 = mini(min_gear_rank_lv6, ItemCatalog.rank(d[0]))
+			elif d[0] in ["potion_m", "potion_l", "ether", "power", "guard", "swift", "bomb"]:
+				got_strong_tool = true
+			elif ItemCatalog.is_material(d[0]) and d[1] >= 2:
+				got_double_mat = true
+	assert_gte(min_gear_rank_lv6, 4, "Lv7の神秘の塔では★4装備が落ちる")
+	assert_true(got_strong_tool, "高レベルでは回復薬・中〜大や各種薬・爆弾が落ちる")
+	assert_true(got_double_mat, "高レベルでは素材が2個落ちる")
+	assert_gt(gear_drops_lv7, gear_drops_lv2, "高レベルほど装備も落ちやすい")
 
 # ---- 敵の動き（EnemyWalker）
 

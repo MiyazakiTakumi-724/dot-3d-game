@@ -22,11 +22,12 @@ func test_enemy_hit_and_easy_mode():
 	assert_eq(Damage.enemy_hit(4, true), 2)
 	assert_eq(Damage.enemy_hit(1, true), 1)
 
-## 敵の体力・攻撃力：レベルが1上がるごとに、レベル1の値の15%ずつ（前は20%）
-func test_enemy_stats_grow_15_percent_per_level():
+## 敵の体力・攻撃力：レベルが1上がるごとに25%増え、Lv4以降はさらに15%ずつ伸び幅が増す
+func test_enemy_stats_grow_with_level():
 	assert_eq(Damage.enemy_scaled(10, 1), 10)
-	assert_eq(Damage.enemy_scaled(10, 3), 13)  # 10 × 1.3
-	assert_eq(Damage.enemy_scaled(20, 2), 23)
+	assert_eq(Damage.enemy_scaled(20, 2), 25)  # 20 × 1.25
+	assert_eq(Damage.enemy_scaled(10, 3), 15)  # 10 × 1.50
+	assert_eq(Damage.enemy_scaled(10, 6), 27)  # 10 × (1 + 5×0.25 + 3×0.15)
 
 ## 剣：つよさ × 0.3 ×（1 ＋ 剣のポイント × 0.05）。はじめは3
 func test_sword():

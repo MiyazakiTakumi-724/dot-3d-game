@@ -65,7 +65,7 @@ const ENEMIES := [
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]
 const PICKUPS := [
-	[Vector2i(19, 10), "money", 30],
+	[Vector2i(19, 10), "money", 15],
 	[Vector2i(24, 1), "potion", 1],
 	[Vector2i(15, 1), "iron_ore", 3],
 ]

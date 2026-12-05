@@ -174,3 +174,11 @@ func test_cliff_sides_shaded_by_direction():
 	var south := m.get_voxel(Vector3i(n / 2, n - 1, 12))
 	var north := m.get_voxel(Vector3i(n / 2, 0, 12))
 	assert_lt(north.v, south.v)
+
+## 同じ高さ以上の隣との境目だけ重ね幅を付けて、回転時の1px隙間を防ぐ
+func test_interior_ground_tiles_bleed_only_toward_non_lower_neighbors():
+	var m := _flat(2)
+	assert_eq(Terrain.bleed_sides(m, Vector2i(2, 2)), 15)  # 4方向すべて同じ高さ
+	assert_eq(Terrain.bleed_sides(m, Vector2i(0, 0)), 6)  # 東2＋南4（マップ外へは広げない）
+	m.set_height(Vector2i(2, 3), 1)
+	assert_eq(Terrain.bleed_sides(m, Vector2i(2, 2)) & 4, 0, "崖の南辺は外にはみ出さない")

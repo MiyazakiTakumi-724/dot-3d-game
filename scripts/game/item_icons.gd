@@ -43,6 +43,7 @@ const OTHER := {
 	"silver": ["shard", "d8dce8", "8a90a8"], "obsidian": ["shard", "2a2430", "6a5a8a"], "fire_stone": ["gem", "e04a2a", "ffb04a"],
 	"star_shard": ["star", "ffe066", "fff8d0"],
 	"power_crystal": ["shard", "e05ad0", "ffd0f8"], "ancient_crystal": ["shard", "5ae0e0", "f0ffff"],
+	"refined_shard": ["shard", "7cd468", "e0ff9a"],
 	"giant_core": ["orb", "9a9ca4", "f0c040"], "serpent_fang": ["fang", "f0ecd8", "4a8a4a"], "lava_heart": ["heart", "e0401a", "ffb03a"],
 	"crest": ["crest", "a02a3a", "f0d060"], "cave_gem": ["gem", "4ad0c0", "e0fff8"], "flame_tail": ["tail", "e0602a", "ffd04a"],
 	"twin_mirror": ["mirror", "c8c0b0", "8ab0ff"], "gear": ["cog", "b0a890", "6a6050"], "bright_eye": ["eye", "fff0a0", "2a2a60"],
@@ -53,12 +54,12 @@ const OTHER := {
 	# 装飾品（2026-11-26）
 	"charm_cape": ["feather", "d06a5a", "f0e0c0"], "charm_gloves": ["ore", "8a7a6a", "d0b080"], "charm_hawk": ["eye", "f0d080", "6a4a1a"],
 	"charm_ring": ["coin", "b8c0f0", "6a70b0"], "charm_quiver": ["arrow", "c08a4a", "5a3a1a"], "charm_eye": ["eye", "8ad0ff", "2a2a60"],
-	"charm_boots": ["boot", "8a5a3a", "c8a070"],
 	"dark_shard": ["shard", "3a2a4a", "b08ae0"], "mist_moss": ["leaf", "6a9a8a", "c0e0d0"], "dark_crest": ["crest", "2a2430", "b08ae0"],
 	# 道具
 	"potion": ["flask", "e04a5a", "ffd0d8"], "potion_m": ["flask", "c02a5a", "ffb0c8"], "potion_l": ["flask_big", "a01a4a", "ffa0c0"],
 	"ether": ["flask", "3a7ae0", "c0e0ff"], "power": ["flask", "e07a1a", "ffe0a0"], "guard": ["flask", "7a8aa0", "e0e8f0"],
 	"swift": ["flask", "3ac08a", "d0fff0"], "feather": ["feather", "f0f0f8", "a0b0d0"], "bomb": ["bomb", "2a2a34", "ff9a3a"],
+	"skill_book": ["book", "8a4a2a", "ffd84a"], "elixir": ["flask_big", "ffd84a", "ffffff"],
 	# 矢
 	"arrow": ["arrow", "c8ccd4", "8a5a2a"], "arrow_poison": ["arrow", "8fe06a", "4a6a2a"], "arrow_fire": ["arrow", "ff7a2a", "7a2a1a"],
 	"arrow_iron": ["arrow", "7a808a", "3a3f48"],
@@ -316,6 +317,12 @@ static func _shape(img: Image, kind: String, a: Color, b: Color) -> void:
 			_disc(img, 8, 10 if not big else 9.5, 4.5 if not big else 5.5, Color(0.85, 0.9, 1.0, 1.0))
 			_disc(img, 8, 11 if not big else 10.5, 3.5 if not big else 4.5, a)
 			_px(img, 6, 9, b)
+		"book":
+			_rect(img, 3, 2, 12, 13, a)
+			_rect(img, 3, 2, 4, 13, a.darkened(0.3))
+			_rect(img, 6, 4, 10, 5, b)
+			_rect(img, 8, 7, 9, 10, b)
+			_px(img, 12, 12, Color("f0e8d0"))
 		"feather":
 			for i in 12:
 				var w := int(round(sin(i / 11.0 * PI) * 3.0))

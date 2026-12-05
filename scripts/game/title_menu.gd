@@ -73,6 +73,11 @@ func setup(s: GameSettings) -> void:
 	_button(_main, "はじめから", Vector2(115, 107), Vector2(90, 17), func(): show_slots(Mode.NEW))
 	_button(_main, "設定・操作", Vector2(115, 126), Vector2(90, 17), func(): show_mode(Mode.SETTINGS))
 	_button(_main, "おわる", Vector2(115, 145), Vector2(90, 17), func(): quit_game.emit())
+	var credit := UiText.label()
+	credit.text = "Font: PixelMplus"
+	credit.position = Vector2(4, 168)
+	credit.modulate.a = 0.45
+	_main.add_child(credit)
 
 	_slots = Control.new()
 	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,7 +111,7 @@ func setup(s: GameSettings) -> void:
 	_confirm_text.size = Vector2(208, 26)
 	_confirm_text.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_confirm.add_child(_confirm_text)
-	_button(_confirm, "上書きして はじめる", Vector2(56, 132), Vector2(110, 15), func(): confirm(true))
+	_button(_confirm, "上書きしてはじめる", Vector2(56, 132), Vector2(110, 15), func(): confirm(true))
 	_button(_confirm, "やめる", Vector2(174, 132), Vector2(90, 15), func(): confirm(false))
 
 	_big = ColorRect.new()
@@ -157,7 +162,7 @@ func show_slots(m: Mode) -> void:
 	if m == Mode.LOAD and not has_any_save():
 		return
 	show_mode(m)
-	_slot_head.text = "つづきから：セーブを選ぶ" if m == Mode.LOAD else "はじめから：書く枠を選ぶ"
+	_slot_head.text = "つづきから（1〜3でも選択）" if m == Mode.LOAD else "はじめから（1〜3でも選択）"
 	for i in _slot_buttons.size():
 		var b := _slot_buttons[i]
 		b.text = slot_text(i + 1)
@@ -180,7 +185,7 @@ func choose_slot(slot: int) -> void:
 	elif mode == Mode.NEW:
 		if SaveGame.exists(slot):
 			_confirm_slot = slot
-			_confirm_text.text = "枠%d のセーブを消して、\nはじめから 始めますか？" % slot
+			_confirm_text.text = "枠%dのセーブを消して、\n最初から始めますか？" % slot
 			show_mode(Mode.CONFIRM)
 		else:
 			Sfx.play("ui_click")

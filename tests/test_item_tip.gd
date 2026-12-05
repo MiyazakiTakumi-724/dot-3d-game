@@ -90,3 +90,17 @@ func test_left_side_tip_is_left_of_anchor():
 	assert_true(t.visible)
 	assert_lte(t.position.x + t.size.x, 200.0)
 	_assert_fits(t)
+
+## カタログにあるすべての品物で、文字が黒い背景からはみ出さないこと
+func test_all_catalog_items_fit_inside_box():
+	var t := _tip()
+	var ids: Array = [ItemCatalog.MONEY]
+	ids.append_array(ItemCatalog.ITEMS.keys())
+	ids.append_array(ItemCatalog.MATERIALS.keys())
+	ids.append_array(ItemCatalog.TOOLS.keys())
+	ids.append_array(ItemCatalog.ARROWS.keys())
+	ids.append_array(ItemCatalog.KEYS.keys())
+	for id in ids:
+		t.show_item(id, 99, Vector2(180, 90))
+		_assert_fits(t)
+		assert_lte(t.size.x, ItemTip.MAX_W + 2.0, id)

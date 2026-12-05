@@ -35,7 +35,7 @@ extends StackSprite
 ## 構え（BossGuard）を剣・鉄球・爆弾で削りきると崩れて目を回す（弓で逃げながら撃ち続けるだけでは勝てない）。
 
 const WAKE_RANGE := 120.0
-const SNAKE_VIEW := 0.7  ## 大蛇が見えるカメラの角度の幅（ラジアン、片側）
+const SNAKE_VIEW := 1.1  ## 大蛇が見えるカメラの角度の幅（ラジアン、片側）
 const LAVA_CYCLE := 10.0
 const LAVA_FLOOD := 4.0  ## 1回の満ち引きのうち、満ちている秒数
 const LAVA_CYCLE_2 := 7.0  ## 2段目の満ち引き
@@ -93,7 +93,7 @@ var _t := 0.0
 var _cool := 1.5
 var _wind := -1.0  ## ためている残り秒（負ならためていない）
 var _wind_kind := ""
-var _hit_flash := 0.0  ## 当たった光（白）
+var _hit_flash := 0.0  ## 当たった光（赤）
 var _visible_body := true
 var _rocks: Array = []  # 岩窟のぬしの落とす岩 [位置, 残り秒]
 var _trail_clock := 0.0
@@ -140,6 +140,17 @@ var _orbit_dir := 1.0
 var specials_used: Array = []
 ## 構え（崩し、2026-11-26）。剣・鉄球・爆弾で削りきると崩れて目を回す
 var guard: BossGuard
+var _walk_dist := 0.0
+var _atk_kind := ""
+var _atk_t := 0.0
+var _atk_len := 0.0
+var _atk_dir := Vector2.DOWN
+
+func _play_atk(kind_name: String, seconds: float, dir := Vector2.ZERO) -> void:
+	_atk_kind = kind_name
+	_atk_t = seconds
+	_atk_len = seconds
+	_atk_dir = dir.normalized() if dir.length_squared() > 0.01 else facing()
 
 func setup(f: Node, name_: String, cell: Vector2i, map: HeightMap, cam: StackCamera, defeated := 0) -> void:
 	field = f
@@ -178,11 +189,12 @@ func setup(f: Node, name_: String, cell: Vector2i, map: HeightMap, cam: StackCam
 			walker.chase_range = 0.0
 	_base_speed = walker.speed_mult
 	sort_by_cell = true
+	sort_radius = 22.0 if group == "草むらの大蛇" else (5.0 if group == "宝箱の王" else 12.0)
 	always_redraw = true
 	draw_bias = 1
 	shadow_radius = 16.0 if group != "宝箱の王" else 12.0
 	voxel_scale = BossModels.DRAW_SCALE
-	walker.touch_radius = EnemyWalker.TOUCH_RADIUS + BossModels.BODY_EXTRA
+	walker.touch_radius = EnemyWalker.TOUCH_RADIUS + BossModels.TOUCH_EXTRA
 	outline_color = Tint.ENEMY_OUTLINE
 	shadow_alpha = Tint.ENEMY_SHADOW
 	set_model(BossModels.model(group))
@@ -255,11 +267,11 @@ func hit_rule(source: String, from: Vector2) -> String:
 	return ""
 
 ## 構えを通したダメージ（field.damage_target が使う）。構えを削りきると崩れて目を回す（STAGGER 秒、その間は×2）。
-func guard_damage(source: String, dmg: int) -> int:
+func guard_damage(source: String, dmg: int, poise_mult := 1.0) -> int:
 	if stunned > 0.0:
 		return dmg
 	var out := maxi(1, roundi(dmg * guard.mult(source)))
-	if guard.hit(source, dmg):
+	if guard.hit(source, dmg, poise_mult):
 		stunned = BossGuard.STAGGER
 		_interrupt()
 		_boom(2.0)
@@ -272,6 +284,7 @@ func _interrupt() -> void:
 	_rush_t = 0.0
 	_orbit_t = 0.0
 	_tele = 0.0
+	_dives_left = 0
 	_plan.clear()
 	if _leap_time > 0.0:
 		_leap_time = 0.0
@@ -339,6 +352,9 @@ func _check_phase() -> void:
 
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	_atk_t = maxf(0.0, _atk_t - delta)
+	if _atk_t <= 0.0:
+		_atk_kind = ""
 	stunned = maxf(0.0, stunned - delta)
 	if active:
 		guard.update(delta)
@@ -353,6 +369,7 @@ func _process(delta: float) -> void:
 			hider = false
 			walker.speed_mult = _base_speed * 1.6
 			field.notice("双子の片方が倒れた\nもう片方が怒っている！", 2.0)
+	var prev_pos := walker.pos
 	if active and walker.alive and p.hp > 0 and stunned <= 0.0:
 		_t += delta
 		_cool -= delta * (1.6 if enraged else 1.0)
@@ -376,6 +393,8 @@ func _process(delta: float) -> void:
 					_special_move(p)
 			if _tele <= 0.0:
 				_dispatch(delta, p)
+	var moved := walker.pos.distance_to(prev_pos)
+	_walk_dist = _walk_dist + moved if moved > 0.01 else 0.0
 	_step_rocks(delta)
 	_look()
 	super._process(delta)
@@ -394,23 +413,29 @@ func _dispatch(delta: float, p: Player) -> void:
 		"女王蜂": _queen(delta, p)
 		"宝箱の王": _chest_king(delta, p)
 
-## 色と姿（当たったら白、ためている間は赤く点滅（Tint）。目を回していると黄色く点滅。2段目は少し赤い）。
+## 色と姿（当たったら赤、ためている間は白く点滅（Tint）。目を回していると黄色く点滅。2段目は少し赤い）。
 func _look() -> void:
-	white_flash = Tint.hurt_flash(_hit_flash)
 	if _hit_flash > 0.0:
+		flash_color = Tint.HURT_COLOR
+		white_flash = Tint.hurt_flash(_hit_flash)
 		self_modulate = Color.WHITE
 	elif _wind >= 0.0 or _glow or _tele > 0.0:
+		flash_color = Color.WHITE
+		white_flash = Tint.windup_flash(_t)
 		self_modulate = Tint.windup(_t)
-	elif stunned > 0.0:
-		self_modulate = Color(1.3, 1.2, 0.6) if int(_t * 8.0) % 2 == 0 else Color.WHITE
-	elif walker.is_poisoned():
-		self_modulate = Color(1.4, 0.8, 0.6) if walker.is_burning() else Color(0.7, 1.3, 0.6)
-	elif walker.is_slowed():
-		self_modulate = Color(0.7, 0.9, 1.5)
-	elif phase == 2:
-		self_modulate = Color(1.15, 0.9, 0.9)
 	else:
-		self_modulate = Color.WHITE
+		flash_color = Color.WHITE
+		white_flash = 0.0
+		if stunned > 0.0:
+			self_modulate = Color(1.3, 1.2, 0.6) if int(_t * 8.0) % 2 == 0 else Color.WHITE
+		elif walker.is_poisoned():
+			self_modulate = Color(1.4, 0.8, 0.6) if walker.is_burning() else Color(0.7, 1.3, 0.6)
+		elif walker.is_slowed():
+			self_modulate = Color(0.7, 0.9, 1.5)
+		elif phase == 2:
+			self_modulate = Color(1.15, 0.9, 0.9)
+		else:
+			self_modulate = Color.WHITE
 	world_pos = walker.pos
 	base_height = walker.height
 	turn = facing().angle() - PI / 2
@@ -448,6 +473,20 @@ func _windup(delta: float, seconds: float, kind: String, start: bool) -> String:
 	if _wind < 0.0:
 		_cool = 1.2
 		_moves += 1
+		var ak := "cast"
+		if kind in ["stomp", "slam"]:
+			ak = "slam"
+		elif kind in ["sweep", "swipe", "tail"]:
+			ak = "sweep"
+		elif kind == "spin":
+			ak = "spin"
+		elif kind in ["bite", "lunge", "hit"]:
+			ak = "bite"
+		elif kind in ["dash", "charge", "roll", "dive"]:
+			ak = "charge"
+		elif kind == "leap":
+			ak = "leap"
+		_play_atk(ak, 0.34, _player().mover.pos - walker.pos)
 		return _wind_kind
 	return ""
 
@@ -461,9 +500,11 @@ func _dist(p: Player) -> float:
 	return walker.pos.distance_to(p.mover.pos)
 
 func _near(p: Player, r: float) -> bool:
-	return _dist(p) < r and absi(p.mover.height - walker.height) <= 1
+	return _dist(p) < r and Damage.can_hit(walker.height, p.mover.height) and walker.height - p.mover.height <= 1
 
 func _throw(p: Player, speed := 70.0, spread := 0.0) -> void:
+	if _atk_t <= 0.05:
+		_play_atk("cast", 0.24, p.mover.pos - walker.pos)
 	var b := Bullet.new()
 	var to := p.mover.pos
 	if spread != 0.0:
@@ -746,9 +787,11 @@ func _step_rocks(delta: float) -> void:
 		var at: Vector2 = _rocks[i][0]
 		_rocks.remove_at(i)
 		var c := HeightMap.world_to_cell(at)
-		field.effect_at(Props.rain_ring(10.0), at, walker.map.get_height(c), 0.25)
+		var rh := walker.map.get_height(c) if walker.map.in_bounds(c) else walker.height
+		field.effect_at(Props.rain_ring(10.0), at, rh, 0.25)
 		var p := _player()
-		if p.hp > 0 and p.mover.pos.distance_to(at) < 11.0:
+		if p.hp > 0 and p.mover.pos.distance_to(at) < 11.0 \
+				and Damage.can_hit(rh, p.mover.height) and rh - p.mover.height <= 1:
 			field.hurt_player(maxi(1, attack / 2))
 
 func _salamander(delta: float, p: Player) -> void:
@@ -796,8 +839,9 @@ func _salamander(delta: float, p: Player) -> void:
 		_wind_kind = "leaping"
 
 func _twin(delta: float, p: Player) -> void:
-	# 2段目：隠れる方が5秒ごとに入れ替わる
-	if phase == 2 and not enraged and partner != null and is_instance_valid(partner) and not hider and _clock2 >= 5.0:
+	# 2段目：隠れる方が5秒ごとに入れ替わる（突進・ための途中は待ってから）
+	if phase == 2 and not enraged and partner != null and is_instance_valid(partner) and not hider and _clock2 >= 5.0 \
+			and _free() and partner._free():
 		_clock2 = 0.0
 		hider = true
 		partner.hider = false
@@ -1153,6 +1197,7 @@ func _leap_home(seconds: float) -> void:
 ## 跳んで着いた（まわりに衝撃。land で技が足される）。
 func _land(p: Player) -> void:
 	_boom(3.0)
+	_play_atk("slam", 0.36, p.mover.pos - walker.pos)
 	field.shockwave(walker.pos, walker.height, 28.0)
 	if _near(p, 26.0):
 		field.hurt_player(attack)
@@ -1176,6 +1221,7 @@ func _rush(dir: Vector2, seconds: float, mult: float) -> void:
 	_dash_dir = dir.normalized()
 	_rush_t = seconds
 	_rush_mult = mult
+	_play_atk("charge", seconds, _dash_dir)
 	Sfx.play("dash", walker.pos)
 
 func _rush_at(p: Player, seconds: float, mult: float) -> void:
@@ -1189,6 +1235,8 @@ func _orbit(seconds: float, end: Callable) -> void:
 
 ## 向き angle へ弾を撃つ（高さは主人公の低い方へ合わせる）。
 func _shoot_dir(angle: float, speed: float) -> void:
+	if _atk_t <= 0.05:
+		_play_atk("cast", 0.24, Vector2.from_angle(angle))
 	var p := _player()
 	var b := Bullet.new()
 	b.aim(walker.pos, walker.height, walker.pos + Vector2.from_angle(angle) * 60.0, mini(walker.height, p.mover.height), speed)
@@ -1249,6 +1297,7 @@ func _rain_around(p: Player, n: int, spread: float, model: VoxelModel) -> void:
 ## 尾や腕でまわりを払う。
 func _sweep(r: float, low_dodge := false) -> void:
 	var p := _player()
+	_play_atk("spin" if group in ["らせん塔の番人", "闇の王", "廃城の主"] else "sweep", 0.34, p.mover.pos - walker.pos)
 	field.effect_at(Props.rain_ring(r), walker.pos, walker.height, 0.25)
 	Sfx.play("sword", walker.pos)
 	if _dist(p) < r + 2.0 and absi(p.mover.height - walker.height) <= 1 and not (low_dodge and p.crouching):
@@ -1288,363 +1337,112 @@ func _blink_near(p: Player) -> void:
 		return
 
 ## ボスごとの大技。
+var _left_home := false  ## 巨人が岩棚から跳び降りている
+var _dives_left := 0
+
 func _special_move(p: Player) -> void:
-	match group:
-		"岩転がしの巨人": _sp_giant(p)
-		"草むらの大蛇": _sp_snake(p)
-		"満ち引きする溶岩": _sp_lava(p)
-		"廃城の主", "闇の王": _sp_knight(p)
-		"岩窟のぬし": _sp_golem(p)
-		"溶岩洞のぬし": _sp_salamander(p)
-		"双子": _sp_twin(p)
-		"らせん塔の番人": _sp_guardian(p)
-		"ブライト": _sp_bright(p)
-		"女王蜂": _sp_queen(p)
-		"宝箱の王": _sp_chest(p)
+	BossSpecials.special_move(self, p)
 
 ## 離れたままでいると、詰めてくる（弓で逃げながら撃ち続けるだけでは勝てない）。
 func _punish_far(p: Player) -> void:
-	specials_used.append("punish")
-	match group:
-		"岩転がしの巨人":
-			_telegraph(0.5, _rain_around.bind(p, 8, 40.0, Props.crack_rock()))
-			_later(1.0, _quake_at.bind(p))
-		"草むらの大蛇":
-			_start_burrow(p)
-		"満ち引きする溶岩":
-			_lava_wave(p)
-			for i in 3:
-				_later(i * 0.5, _strike_on.bind(p, 0.8, 11.0, Props.flame(i % 3)))
-		"廃城の主", "闇の王":
-			_telegraph(0.4, _leap_at.bind(p, 0.6, "ring"))
-		"岩窟のぬし":
-			_telegraph(0.6, _golem_roll.bind(p))
-		"溶岩洞のぬし":
-			_telegraph(0.35, _leap_at.bind(p, 0.5, "fire"))
-		"双子":
-			_telegraph(0.35, _lunge_at.bind(p))
-		"らせん塔の番人":
-			_gears(p)
-			_later(0.4, _ring.bind(12, 55.0, randf() * TAU))
-		"ブライト":
-			_blink_near(p)
-			_later(0.4, _fan.bind(p, 80.0, 5, 0.2))
-		"女王蜂":
-			_telegraph(0.35, _queen_dive.bind(p, 0))
-		"宝箱の王":
-			_coin_rain(p)
-			_later(0.3, _chest_dash.bind(p))
-
-func _quake_at(p: Player) -> void:
-	_boom(3.0)
-	field.boss_pits(_quake_cells(p), PIT_WARN, PIT_OPEN - 1.0)
-
-# 巨人：石の雨・3連投げ・広がる地響きの輪（すき間へ逃げる）・2段目は跳び降りて踏みつけ、また岩棚へ戻る
-var _left_home := false  ## 巨人が岩棚から跳び降りている
-func _sp_giant(p: Player) -> void:
-	if _left_home:
-		_left_home = false
-		_choose(["go_home"])
-		_telegraph(0.4, _leap_home.bind(0.8))
-		return
-	var opts := ["rock_rain", "volley", "shock_ring"]
-	if phase == 2:
-		opts.append("leap_down")
-	match _choose(opts):
-		"rock_rain":
-			_telegraph(0.6, _rain_around.bind(p, 6 if phase == 1 else 9, 34.0, Props.crack_rock()))
-		"volley":
-			_tele = 0.4
-			for i in 3:
-				_later(0.4 + i * 0.35, _aimed_shot.bind(p, 0.6, 72.0))
-		"shock_ring":
-			_telegraph(0.7, _giant_ring)
-		"leap_down":
-			_left_home = true
-			_telegraph(0.6, _leap_at.bind(p, 0.8, "slam"))
-			_later(6.0, _leap_home.bind(0.8))
-
-func _giant_ring() -> void:
-	_boom(3.5)
-	_ring_wave(walker.pos, [32.0, 48.0, 64.0, 80.0], 14, randf() * TAU, 0.5, 0.3)
-
-# 大蛇：2回続けて突進・まわりを回ってから噛みつく・毒のつば・2段目は尾の3連払い。離れていると、もぐって足元から出る
-func _sp_snake(p: Player) -> void:
-	var opts := ["double_lunge", "coil", "spit"]
-	if phase == 2:
-		opts.append("tail_combo")
-	match _choose(opts):
-		"double_lunge":
-			_telegraph(0.4, _lunge_at.bind(p))
-			_later(1.2, _lunge_at.bind(p))
-		"coil":
-			_orbit(1.6, _lunge_at.bind(p))
-		"spit":
-			_tele = 0.4
-			for i in 3:
-				_later(0.4 + i * 0.25, _strike_on.bind(p, 0.9, 11.0, Props.rain_ring(11.0)))
-		"tail_combo":
-			_telegraph(0.5, _sweep.bind(26.0))
-			_later(1.0, _sweep.bind(30.0))
-			_later(1.5, _sweep.bind(36.0))
-
-func _lunge_at(p: Player) -> void:
-	_dash_dir = (p.mover.pos - walker.pos).normalized()
-	_dash_time = 0.45
+	BossSpecials.punish_far(self, p)
 
 func _start_burrow(p: Player) -> void:
-	specials_used.append("burrow")
-	burrow = 1.6
-	_burrow_spot = p.mover.pos
-	_burrow_mark = field.effect_at(Props.aim_shadow(), _burrow_spot, p.mover.height, 1.6)
-	_burrow_mark.set_meta("steady", true)
-
-# 溶岩：らせんの火・追ってくる溶岩の手・まわりの噴火・2段目は火の玉を呼ぶ。離れていると溶岩の波
-func _sp_lava(p: Player) -> void:
-	var opts := ["spiral", "lava_hand", "eruption"]
-	if phase == 2:
-		opts.append("bombers")
-	match _choose(opts):
-		"spiral":
-			_tele = 0.5
-			var base := randf() * TAU
-			var arms := 1 if phase == 1 else 2
-			for i in 16:
-				for a in arms:
-					_later(0.5 + i * 0.09, _shoot_dir.bind(base + i * 0.4 + a * PI, 60.0))
-		"lava_hand":
-			for i in 3:
-				_later(i * 0.5, _strike_on.bind(p, 0.8, 11.0, Props.flame(i % 3)))
-		"eruption":
-			for i in 8:
-				var at := _home + Vector2.from_angle(i * TAU / 8.0 + randf() * 0.4) * randf_range(30.0, 90.0)
-				_strike(at, randf_range(0.9, 1.5), 11.0, Props.flame(i % 3))
-		"bombers":
-			_call_minions(EnemyKind.Kind.BOMBER, 2)
+	BossSpecials.start_burrow(self, p)
 
 func _lava_wave(p: Player) -> void:
-	_moves += 1
-	var horizontal := _moves % 2 == 0
-	var map := walker.map
-	var far := Vector2(map.size.x * HeightMap.CELL_PX - 4.0, p.mover.pos.y) if horizontal else Vector2(p.mover.pos.x, map.size.y * HeightMap.CELL_PX - 4.0)
-	field.boss_roll(far, Vector2(-1, 0) if horizontal else Vector2(0, -1), attack, Props.flame(2))
-
-# 廃城の主（闇の王）：3連斬り・跳び斬り・5方向の衝撃波・2段目は亡霊の剣が十字に降る。離れていると跳び斬り
-# 闇の王はさらに：闇の弾の輪を2回・主人公のそばへ消えて現れて斬る
-func _sp_knight(p: Player) -> void:
-	var opts := ["combo", "leap_slash", "wave5"]
-	if phase == 2:
-		opts.append("swords")
-	if group == "闇の王":
-		opts.append_array(["dark_ring", "blink_slash"])
-	match _choose(opts):
-		"combo":
-			_telegraph(0.45, _sweep.bind(34.0, true))
-			_later(0.5, _rush_at.bind(p, 0.18, 3.5))
-			_later(0.85, _sweep.bind(34.0, true))
-			_later(1.25, _thrust.bind(p))
-		"leap_slash":
-			_telegraph(0.5, _leap_at.bind(p, 0.6, "ring"))
-		"wave5":
-			_telegraph(0.5, _fan.bind(p, 65.0, 5, 0.25))
-		"swords":
-			var c := p.mover.pos
-			for k in 4:
-				_strike(c + Vector2.from_angle(k * PI / 2.0 + PI / 4.0) * 22.0, 0.9, 9.0, Props.dark_pillar())
-			_strike(c, 1.3, 10.0, Props.dark_pillar())
-		"dark_ring":
-			_telegraph(0.5, _ring.bind(12, 60.0, randf() * TAU))
-			_later(1.0, _ring.bind(12, 60.0, randf() * TAU))
-		"blink_slash":
-			_telegraph(0.35, _blink_near.bind(p))
-			_later(0.75, _sweep.bind(34.0, true))
-
-func _thrust(p: Player) -> void:
-	_strike_line(walker.pos, p.mover.pos - walker.pos, 4, 14.0, 0.25, 0.06, 8.0, Props.rain_ring(8.0))
-
-# 岩窟のぬし：大岩を3つ投げる・まわりを閉じる岩の輪（すき間から出る）・肩で突進・2段目は跳んで地響き。離れていると丸まって転がる
-func _sp_golem(p: Player) -> void:
-	var opts := ["boulder_toss", "cage", "shoulder"]
-	if phase == 2:
-		opts.append("leap_quake")
-	match _choose(opts):
-		"boulder_toss":
-			_telegraph(0.6, _boulders.bind(p))
-		"cage":
-			_telegraph(0.5, _cage.bind(p))
-		"shoulder":
-			_telegraph(0.5, _rush_at.bind(p, 0.5, 4.0))
-		"leap_quake":
-			_telegraph(0.6, _leap_at.bind(p, 0.8, "quake"))
-
-func _boulders(p: Player) -> void:
-	var c := _lead(p, 1.0)
-	var side := (c - walker.pos).normalized().orthogonal() * 22.0
-	for off in [Vector2.ZERO, side, -side]:
-		_strike(c + off, 1.2, 12.0, Props.crack_rock())
-
-func _cage(p: Player) -> void:
-	var c := p.mover.pos
-	var gap := randf() * TAU
-	var radii := [36.0, 24.0, 12.0]
-	for j in radii.size():
-		var r: float = radii[j]
-		var count: int = [10, 7, 4][j]
-		for i in count:
-			var a: float = i * TAU / count
-			if j < 2 and absf(wrapf(a - gap, -PI, PI)) < 0.5:
-				continue
-			_strike(c + Vector2.from_angle(a) * r, 1.0 + j * 0.4, 9.0, Props.crack_rock())
-
-func _golem_roll(p: Player) -> void:
-	var d := p.mover.pos - walker.pos
-	_dash_dir = Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y))
-	_dash_time = 2.0
-	_wind_kind = "rolling"
-
-# 溶岩洞のぬし：薙ぎ払う火炎・地を這う炎の列・尾を回す・跳びかかり。離れていると跳びかかる
-func _sp_salamander(p: Player) -> void:
-	match _choose(["flamethrower", "fire_line", "tail_spin", "leap"]):
-		"flamethrower":
-			_tele = 0.4
-			var base := (p.mover.pos - walker.pos).angle()
-			for i in 12:
-				_later(0.4 + i * 0.1, _shoot_dir.bind(base - 0.6 + i * 0.11, 85.0))
-		"fire_line":
-			var d := (p.mover.pos - walker.pos).normalized()
-			for k in range(1, 9):
-				_later(k * 0.08, _fire_at.bind(walker.pos + d * k * 12.0))
-		"tail_spin":
-			_telegraph(0.6, _sweep.bind(30.0))
-			_later(0.65, _ring.bind(8, 60.0, randf() * TAU))
-		"leap":
-			_telegraph(0.35, _leap_at.bind(p, 0.5, "fire"))
-
-# 双子：2回続けて突進・6方向の弾を2回・主人公をはさむ所へ跳ぶ（後ろの方は弾だけ）
-func _sp_twin(p: Player) -> void:
-	if hider and not enraged:
-		_choose(["ring6"])
-		_telegraph(0.4, _ring.bind(6, 65.0, (p.mover.pos - walker.pos).angle()))
-		_later(0.9, _ring.bind(6, 65.0, (p.mover.pos - walker.pos).angle() + PI / 6.0))
-		return
-	match _choose(["double_charge", "ring6", "flank"]):
-		"double_charge":
-			_telegraph(0.4, _lunge_at.bind(p))
-			_later(1.2, _lunge_at.bind(p))
-		"ring6":
-			_telegraph(0.4, _ring.bind(6, 65.0, 0.0))
-			_later(0.9, _ring.bind(6, 65.0, PI / 6.0))
-		"flank":
-			var other: Vector2 = partner.walker.pos if partner != null and is_instance_valid(partner) else walker.pos
-			var away := (p.mover.pos - other)
-			away = away.normalized() if away.length() > 0.1 else Vector2.RIGHT
-			_telegraph(0.3, _leap.bind(p.mover.pos + away * 36.0, 0.5, "ring"))
-
-# 番人：回る光の線・壁から転がる歯車・12方向の弾を2回・2段目は2本の線
-func _sp_guardian(p: Player) -> void:
-	var opts := ["laser", "gears", "ring12"]
-	if phase == 2:
-		opts.append("double_laser")
-	match _choose(opts):
-		"laser", "double_laser":
-			_tele = 0.6
-			var beams := 2 if _last_special == "double_laser" else 1
-			for k in 8:
-				for b in beams:
-					_later(0.6 + k * 0.15, _beam.bind(_turn + k * 0.3 * _spin + b * PI, 0.45))
-		"gears":
-			_gears(p)
-		"ring12":
-			_telegraph(0.4, _ring.bind(12, 55.0, randf() * TAU))
-			_later(1.0, _ring.bind(12, 55.0, randf() * TAU))
-
-const GUARD_BEAM := Color(0.55, 0.85, 1.0)  ## らせん塔の番人の光線の色
-func _beam(angle: float, delay: float) -> void:
-	_strike_line(walker.pos, Vector2.from_angle(angle), 5, HeightMap.CELL_PX, delay, 0.0, 8.0, Props.light_beam(GUARD_BEAM))
-
-func _gears(p: Player) -> void:
-	field.boss_roll(Vector2(4.0, p.mover.pos.y), Vector2(1, 0), attack)
-	field.boss_roll(Vector2(p.mover.pos.x, 4.0), Vector2(0, 1), attack)
-
-# ブライト：光の輪を2回・先読みの光弾5つ・追ってくる闇の手・そばへ消えて現れる・2段目は8方向の光の柱
-func _sp_bright(p: Player) -> void:
-	var opts := ["light_ring", "homing", "dark_hands", "blink"]
-	if phase == 2:
-		opts.append("star")
-	match _choose(opts):
-		"light_ring":
-			_telegraph(0.5, _ring.bind(16, 50.0, 0.0))
-			_later(1.0, _ring.bind(16, 50.0, TAU / 32.0))
-		"homing":
-			for i in 5:
-				_later(i * 0.25, _aimed_shot.bind(p, 0.4, 85.0))
-		"dark_hands":
-			for i in 3:
-				_later(i * 0.5, _strike_on.bind(p, 0.8, 11.0, Props.dark_pillar()))
-		"blink":
-			_blink_near(p)
-			_later(0.4, _fan.bind(p, 80.0, 5, 0.2))
-		"star":
-			for k in 8:
-				_strike_line(walker.pos, Vector2.from_angle(k * TAU / 8.0 + randf() * 0.2), 5, 14.0, 0.6, 0.12, 8.0, Props.light_beam())
-
-# 女王蜂：急降下（2段目は3回続けて）・針の雨・らせんの針・2段目は蜂を呼ぶ
-var _dives_left := 0
-func _sp_queen(p: Player) -> void:
-	var opts := ["dive", "sting_rain", "spiral"]
-	if phase == 2:
-		opts.append_array(["triple_dive", "guards"])
-	match _choose(opts):
-		"dive":
-			_telegraph(0.4, _queen_dive.bind(p, 0))
-		"triple_dive":
-			_telegraph(0.4, _queen_dive.bind(p, 2))
-		"sting_rain":
-			_tele = 0.3
-			_rain_around(p, 6, 30.0, Props.rain_ring(10.0))
-		"spiral":
-			_tele = 0.3
-			var base := randf() * TAU
-			for i in 12:
-				_later(0.3 + i * 0.1, _shoot_dir.bind(base + i * 0.52, 65.0))
-		"guards":
-			_call_minions(EnemyKind.Kind.WASP, 2)
+	BossSpecials.lava_wave(self, p)
 
 func _queen_dive(p: Player, more: int) -> void:
-	_dives_left = more
-	_dash_dir = (_lead(p, 0.3) - walker.pos).normalized()
-	_dash_time = 0.6
-	_wind_kind = "diving"
+	BossSpecials.queen_dive(self, p, more)
 
-# 宝箱の王：金貨の雨・本物が走って噛みつく・すぐ入れ替わる・2段目はにせものも金貨を吐く
-func _sp_chest(p: Player) -> void:
-	var opts := ["coin_rain", "chest_dash", "shuffle"]
-	if phase == 2:
-		opts.append("fake_spit")
-	match _choose(opts):
-		"coin_rain":
-			_coin_rain(p)
-		"chest_dash":
-			_chest_dash(p)
-		"shuffle":
-			_shuffle = 0.0
-		"fake_spit":
-			open_time = maxf(open_time, 0.6)
-			for d in decoys:
-				if is_instance_valid(d) and d.walker.alive:
-					var b := Bullet.new()
-					b.aim(d.walker.pos, d.walker.height, p.mover.pos, p.mover.height, 55.0)
-					b.damage = attack
-					field.boss_shot(b)
 
-func _coin_rain(p: Player) -> void:
-	open_time = maxf(open_time, 0.8)
-	_rain_around(p, 7, 32.0, Props.pickup("money"))
+func _anim_pose() -> Array:
+	var rot := turn - camera.angle
+	var stretch := 1.0
+	var offset := Vector2.ZERO
+	var screen_face := facing().rotated(-camera.angle)
+	if group == "満ち引きする溶岩":
+		stretch *= 1.0 + sin(_t * 3.0) * 0.06
+	elif group in ["草むらの大蛇", "溶岩洞のぬし"]:
+		if _walk_dist > 0.01:
+			var freq := 0.35 if group == "溶岩洞のぬし" else 0.26
+			rot += sin(_walk_dist * freq) * 0.22
+			offset.y -= absf(sin(_walk_dist * freq)) * 1.1
+	elif group in ["双子", "ブライト", "らせん塔の番人"]:
+		offset.y -= 1.5 + sin(_t * 3.0) * 1.5
+		if _walk_dist > 0.01 or _orbit_t > 0.0:
+			rot += sin(_t * 5.0) * 0.08
+	elif group == "女王蜂":
+		stretch *= 1.0 + sin(_t * 18.0) * 0.05
+		if _walk_dist > 0.01:
+			rot += sin(_t * 4.5) * 0.1
+	elif group == "宝箱の王":
+		if active:
+			stretch *= 1.0 + sin(_t * 4.5) * 0.04
+		if open_time > 0.0:
+			offset.y -= absf(sin(_t * 10.0)) * 1.4
+	elif _walk_dist > 0.01:
+		var step := sin(_walk_dist * 0.28)
+		rot += step * 0.14
+		offset.y -= absf(step) * 1.6
+		stretch *= 1.0 - (1.0 - absf(step)) * 0.04
+	if _wind_kind == "rolling" and _dash_time > 0.0:
+		rot += _t * 14.0
+		stretch *= 0.92
+	elif _dash_time > 0.0 or _rush_t > 0.0:
+		offset += screen_face * 2.5
+		stretch *= 0.92
+	if _leap_time > 0.0 or _wind_kind == "leaping":
+		stretch *= 1.12
+	if _wind >= 0.0 or _tele > 0.0:
+		stretch *= 0.86
+		offset -= screen_face * 2.4
+		offset.x += sin(_t * 45.0) * 0.8
+		if group in ["廃城の主", "闇の王", "らせん塔の番人", "草むらの大蛇"]:
+			rot -= 0.28
+	if _atk_t > 0.0 and _atk_len > 0.0:
+		var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
+		var adir := _atk_dir.rotated(-camera.angle)
+		match _atk_kind:
+			"slam":
+				stretch *= (1.16 if p < 0.3 else 0.78)
+				offset.y -= sin(p * PI) * 3.5
+			"sweep", "spin":
+				rot += p * TAU if _atk_kind == "spin" else lerpf(-1.05, 1.05, p)
+				offset += adir * sin(p * PI) * 4.5
+			"bite", "lunge":
+				offset += adir * sin(p * PI) * 5.0
+				stretch *= (1.14 if p < 0.4 else 0.88)
+			"charge", "leap":
+				offset += adir * sin(p * PI) * 4.0
+				stretch *= 0.9
+			"cast":
+				offset.y -= sin(p * PI) * 3.0
+				stretch *= 1.08
+	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
+	return [rot, stretch, offset]
 
-func _chest_dash(p: Player) -> void:
-	open_time = maxf(open_time, 1.2)
-	_telegraph(0.35, _rush_at.bind(p, 0.6, 4.0))
-
+func _draw_attack_fx() -> void:
+	if _atk_t <= 0.0 or _atk_len <= 0.0:
+		return
+	var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
+	var a_fade := 1.0 - p * 0.55
+	var adir := _atk_dir.rotated(-camera.angle)
+	var a := adir.angle()
+	var mid_y := -clampf(_layers.size() * layer_step() * 0.45, 5.0, 12.0)
+	match _atk_kind:
+		"slam":
+			draw_arc(Vector2(0, 0), 10.0 + p * 18.0, 0.0, TAU, 20, Color(1.0, 0.72, 0.35, (1.0 - p) * 0.75), 2.5)
+		"sweep", "spin":
+			var span := TAU if _atk_kind == "spin" else 2.2
+			var col := Color(0.75, 0.45, 1.0, 0.65 * a_fade) if group == "闇の王" else Color(1.0, 0.55, 0.35, 0.65 * a_fade)
+			draw_arc(Vector2(0, mid_y), 20.0, a - span * 0.5, a + span * 0.5, 18, col, 4.0)
+			draw_arc(Vector2(0, mid_y), 19.5, a - span * 0.5, a + span * 0.5, 18, Color(1.0, 0.96, 0.9, 0.9 * a_fade), 1.6)
+		"bite":
+			draw_arc(Vector2(0, mid_y) + adir * 10.0, 9.0, a - 1.0, a + 1.0, 10, Color(1.0, 0.35, 0.35, 0.85 * a_fade), 3.0)
+		"cast":
+			draw_circle(Vector2(0, mid_y) + adir * 9.0, 3.0 + 3.5 * (1.0 - p), Color(1.0, 0.88, 0.5, 0.6 * a_fade))
 
 func _draw() -> void:
 	if camera == null:
@@ -1654,4 +1452,9 @@ func _draw() -> void:
 	if not _visible_body and group in ["草むらの大蛇", "満ち引きする溶岩"]:
 		_draw_shadow()  # 大蛇は見えない向きのとき、溶岩は満ちている間は、影だけ
 		return
-	super._draw()
+	_drawn_angle = camera.angle
+	_draw_shadow()
+	var pose := _anim_pose()
+	_draw_stack(pose[0], 0, pose[1], pose[2])
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_attack_fx()

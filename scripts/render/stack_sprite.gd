@@ -19,6 +19,10 @@ var sort_by_cell := false
 var sort_map: HeightMap
 var sort_radius := 5.0
 var _layers: Array[ImageTexture] = []
+var _model: VoxelModel
+var _non_empty := PackedInt32Array()
+var _sort_band := 0
+var z_index_override := -1
 ## 輪切り1枚（ボクセル1つ）の大きさ（ゲームの座標のpx）。細かく描く物（主人公）は 1 / StackCamera.PIXEL_SCALE にして、
 ## ボクセル1つを本当の画面の1pxで描く。
 var voxel_scale := 1.0
@@ -37,24 +41,40 @@ var _drawn_angle := NAN
 var shadow_radius := 0.0
 ## 足元の影の濃さ（敵は濃くして地面から浮かせる。Tint.ENEMY_SHADOW）
 var shadow_alpha := 0.3
-## 白く光らせる強さ（0〜1。当たったとき。2026-11-29）。modulate で明るくするだけだと赤い敵は赤いままなので、
-## flash.gdshader で本当に白へ寄せる。はじめて0より大きくしたときに、このスプライトだけの材質を付ける。
+## 攻撃の構え（白）や被弾（赤）などで光らせる強さ（0〜1）と色。はじめて0より大きくしたときに材質を付ける。
 const FLASH_SHADER := preload("res://scripts/render/flash.gdshader")
 var white_flash := 0.0:
 	set(v):
 		if v == white_flash:
 			return
 		white_flash = v
-		if v > 0.0 and material == null:
-			var m := ShaderMaterial.new()
-			m.shader = FLASH_SHADER
-			material = m
-		if material is ShaderMaterial and (material as ShaderMaterial).shader == FLASH_SHADER:
-			(material as ShaderMaterial).set_shader_parameter("flash", v)
+		_apply_flash()
+var flash_color := Color.WHITE:
+	set(v):
+		if v == flash_color:
+			return
+		flash_color = v
+		_apply_flash()
+
+func _apply_flash() -> void:
+	if white_flash > 0.0 and material == null:
+		var m := ShaderMaterial.new()
+		m.shader = FLASH_SHADER
+		material = m
+	if material is ShaderMaterial and (material as ShaderMaterial).shader == FLASH_SHADER:
+		var sm := material as ShaderMaterial
+		sm.set_shader_parameter("flash", white_flash)
+		sm.set_shader_parameter("flash_color", Vector3(flash_color.r, flash_color.g, flash_color.b))
 ## 地面の柱の上の面のふちに引く明るい線（隣が低い辺。1＝北、2＝東、4＝南、8＝西）と、上の面の輪切りの番号・色
 var rim_sides := 0
+var cliff_sides := 0
 var rim_layer := 0
 var rim_color := Color.WHITE
+var cliff_color := Color(0.06, 0.05, 0.12, 0.38)
+## 隣の同じ高さ以上の地面タイルと回転時の1px隙間を塞ぐ量（ゲームの座標のpx）と、広げる辺ビット（1北・2東・4南・8西）
+const TERRAIN_BLEED_PX := 0.3
+var bleed_sides := 0
+var _bleed_active := false
 ## 地面の柱の上の面に落ちる影（2026-11-26）。shade_layer に、material（ShadowMap.material）で影を描く
 var shade_on := false
 var shade_cell := Vector2i.ZERO
@@ -78,11 +98,14 @@ const Z_PER_PX := 8
 static func sort_depth(cam: StackCamera, map: HeightMap, pos: Vector2, h: int, radius: float) -> float:
 	var own := HeightMap.world_to_cell(pos)
 	var best := cam.depth_key(HeightMap.cell_center(own))
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var c := HeightMap.world_to_cell(pos + corner * radius)
-		if c == own or not map.in_bounds(c) or map.is_wall(c) or map.get_height(c) != h:
-			continue
-		best = maxf(best, cam.depth_key(HeightMap.cell_center(c)))
+	var radii := [radius] if radius <= 8.0 else ([8.0, radius] if radius <= 16.0 else [8.0, 16.0, radius])
+	var dirs := [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]
+	for r in radii:
+		for dir in dirs:
+			var c := HeightMap.world_to_cell(pos + dir * r)
+			if c == own or not map.in_bounds(c) or map.is_wall(c) or map.get_height(c) != h:
+				continue
+			best = maxf(best, cam.depth_key(HeightMap.cell_center(c)))
 	return best
 
 ## そばにいる動くもの（プレイヤー・敵・村人・鉄球）どうしの描く順を、本当の足元の奥行きでそろえる（2026-11-30）。
@@ -108,14 +131,34 @@ static func order_overlaps(sprites: Array) -> void:
 			if front.world_pos.distance_to(back.world_pos) > OVERLAP_PX:
 				continue
 			if front.z_index <= back.z_index:
-				front.z_index = mini(back.z_index + 1, 4000)
+				var band := maxi(front._sort_band, back._sort_band)
+				var cap := mini(band + 4, 4000)
+				var want := mini(back.z_index + 1, cap)
+				if want > front.z_index:
+					front._sort_band = band
+					front.z_index = want
 
 ## 奥行きを決めるのに使う地図。動くもの（プレイヤー・敵・鉄球）は自分の地図を返すよう上書きする。
 func _sort_map() -> HeightMap:
 	return sort_map
 
+func model() -> VoxelModel:
+	return _model
+
+var _atlas: Texture2D
+var _slice := Vector2i.ZERO
+var _count := 0
+var _src_layers: Array[ImageTexture] = []
+
 func set_model(m: VoxelModel) -> void:
+	_model = m
 	_layers = m.textures()
+	_src_layers = _layers
+	_non_empty = m.non_empty()
+	var a: Dictionary = m.atlas()
+	_atlas = a.get("tex")
+	_slice = a.get("slice", Vector2i.ZERO)
+	_count = int(a.get("count", 0))
 	queue_redraw()
 
 func _process(_delta: float) -> void:
@@ -158,7 +201,8 @@ func refresh() -> void:
 			depth = sort_depth(camera, m, world_pos, base_height, sort_radius)
 		else:
 			depth = camera.depth_key(HeightMap.cell_center(HeightMap.world_to_cell(world_pos)))
-	z_index = clampi(int(depth) * Z_PER_PX + draw_bias, -4000, 4000)
+	_sort_band = clampi(floori(depth) * Z_PER_PX, -4000, 4000)
+	z_index = z_index_override if z_index_override >= 0 else clampi(_sort_band + draw_bias, -4000, 4000)
 	if needs_redraw() or not was_visible:
 		queue_redraw()
 
@@ -191,8 +235,10 @@ func _draw() -> void:
 	_draw_shadow()
 	if shade_on:
 		# 地面の柱：上の面までの輪切り → 上の面の模様と影 → ふちの線 → 上の面の上に立つもの（花）→ 草の葉
+		_bleed_active = bleed_sides != 0
 		_draw_layers(turn - camera.angle, 0, mini(shade_layer + 1, _layers.size()))
 		_draw_shade()
+		_bleed_active = false
 		_draw_rim()
 		_draw_layers(turn - camera.angle, shade_layer + 1, _layers.size())
 		_draw_tufts()
@@ -201,13 +247,31 @@ func _draw() -> void:
 		_draw_rim()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+func _bleed_rect(base: Rect2, margin: float) -> Rect2:
+	if not _bleed_active or bleed_sides == 0:
+		return base
+	var l := margin if (bleed_sides & 8) != 0 else 0.0
+	var t := margin if (bleed_sides & 1) != 0 else 0.0
+	var r := margin if (bleed_sides & 2) != 0 else 0.0
+	var b := margin if (bleed_sides & 4) != 0 else 0.0
+	return Rect2(base.position.x - l, base.position.y - t, base.size.x + l + r, base.size.y + t + b)
+
+func _draw_slice(i: int, mod := Color.WHITE) -> void:
+	var margin := TERRAIN_BLEED_PX / maxf(voxel_scale, 0.01)
+	if _atlas != null and _layers.size() == _count and _count > 0 and _layers[0] == _src_layers[0]:
+		var src := Rect2(0, i * (_slice.y + 1), _slice.x, _slice.y)
+		var dst := _bleed_rect(Rect2(-Vector2(_slice) * 0.5, Vector2(_slice)), margin)
+		draw_texture_rect_region(_atlas, dst, src, mod)
+	else:
+		var t := _layers[i]
+		draw_texture_rect(t, _bleed_rect(Rect2(-t.get_size() * 0.5, t.get_size()), margin), false, mod)
+
 ## from 枚目から to 枚目の手前までの輪切りを描く（ふちなし、詰めない）。
 func _draw_layers(rot: float, from: int, to: int) -> void:
 	var s := Vector2.ONE * voxel_scale
 	for i in range(from, to):
-		var t := _layers[i]
 		draw_set_transform(_layer_pos(i, 0, 1.0), rot, s)
-		draw_texture(t, -t.get_size() * 0.5)
+		_draw_slice(i)
 
 ## 草の葉を線で描く（本当の画面の1pxの線）。根もとはワールドに付いて回り、葉は画面の上へ立つ（shadow.gdshader の頂点）。
 func _draw_tufts() -> void:
@@ -223,17 +287,24 @@ func _draw_tufts() -> void:
 ## outline_color があれば、先に全部の輪切りを上下左右へ本当の画面の1pxずらして描き、ふちにする。
 func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO) -> void:
 	var s := Vector2.ONE * voxel_scale
+	var indices: PackedInt32Array = _non_empty
+	if _model == null:
+		indices = PackedInt32Array()
+		for k in _layers.size():
+			indices.append(k)
 	if outline_color.a > 0.0:
 		var d := 1.0 / StackCamera.PIXEL_SCALE
-		for i in range(skip, _layers.size()):
-			var t := _layers[i]
+		for i in indices:
+			if i < skip:
+				continue
 			for off in [Vector2(-d, 0), Vector2(d, 0), Vector2(0, -d), Vector2(0, d)]:
 				draw_set_transform(_layer_pos(i, skip, stretch) + offset + off, rot, s)
-				draw_texture(t, -t.get_size() * 0.5, outline_color)
-	for i in range(skip, _layers.size()):
-		var t := _layers[i]
+				_draw_slice(i, outline_color)
+	for i in indices:
+		if i < skip:
+			continue
 		draw_set_transform(_layer_pos(i, skip, stretch) + offset, rot, s)
-		draw_texture(t, -t.get_size() * 0.5)
+		_draw_slice(i)
 
 ## 輪切り1枚ぶんの高さ（ゲームの座標のpx）。
 func layer_step() -> float:
@@ -249,11 +320,11 @@ func _draw_shade() -> void:
 	if not shade_on:
 		return
 	draw_set_transform(Vector2(0, -shade_layer), -camera.angle, Vector2.ONE)
-	draw_texture_rect(ShadowMap.white(), Rect2(-8, -8, 16, 16), false, ShadowMap.cell_code(shade_cell, shade_height))
+	draw_texture_rect(ShadowMap.white(), _bleed_rect(Rect2(-8, -8, 16, 16), TERRAIN_BLEED_PX), false, ShadowMap.cell_code(shade_cell, shade_height))
 
-## 上の面のふちの明るい線（地面の柱だけ）。
+## 上の面のふちの明るい線（地面の柱だけ）。急な崖（2段以上）は外側に暗い線も足して段差を見やすくする。
 func _draw_rim() -> void:
-	if rim_sides == 0:
+	if rim_sides == 0 and cliff_sides == 0:
 		return
 	draw_set_transform(Vector2(0, -rim_layer), -camera.angle, Vector2.ONE)
 	var w := 1.0 / StackCamera.PIXEL_SCALE  # 本当の画面の1px
@@ -265,3 +336,11 @@ func _draw_rim() -> void:
 		draw_rect(Rect2(-8, 8 - w, 16, w), rim_color)
 	if rim_sides & 8:
 		draw_rect(Rect2(-8, -8, w, 16), rim_color)
+	if cliff_sides & 1:
+		draw_rect(Rect2(-8, -8 - w, 16, w), cliff_color)
+	if cliff_sides & 2:
+		draw_rect(Rect2(8, -8, w, 16), cliff_color)
+	if cliff_sides & 4:
+		draw_rect(Rect2(-8, 8, 16, w), cliff_color)
+	if cliff_sides & 8:
+		draw_rect(Rect2(-8 - w, -8, w, 16), cliff_color)

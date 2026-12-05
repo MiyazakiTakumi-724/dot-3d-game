@@ -7,7 +7,7 @@ extends RefCounted
 ## ボスにはそれぞれ弱点の武器が1つある（WEAK）。弱点の武器は構えで弱まらず、構えを2倍削る。
 
 ## 最大体力に対する構えの量
-const RATIO := 0.15
+const RATIO := 0.22
 ## 崩れている秒
 const STAGGER := 3.5
 ## 攻撃されないと戻りはじめる秒と、1秒に戻る割合
@@ -16,7 +16,7 @@ const REGEN_RATE := 0.2
 ## 構えている間のダメージの倍率（ない武器は1）
 const GUARD_MULT := {"arrow": 0.35, "magic": 0.6}
 ## 構えを削る割合（ダメージに掛ける）
-const BREAK_RATE := {"sword": 1.5, "ball": 1.5, "bomb": 2.0, "magic": 0.5, "arrow": 0.15, "boulder": 3.0}  # 転がる岩（2026-11-26）は大きく崩す
+const BREAK_RATE := {"sword": 1.5, "ball": 1.8, "bomb": 2.0, "magic": 0.5, "arrow": 0.15, "boulder": 3.0}  # 転がる岩（2026-11-26）は大きく崩す
 ## 弱点の武器が構えを削る倍率
 const WEAK_BREAK := 2.0
 ## ボスの弱点の武器【提案】
@@ -38,13 +38,16 @@ const WEAK := {
 const SOURCE_NAMES := {"sword": "剣", "arrow": "弓", "magic": "魔法", "ball": "鉄球", "bomb": "爆弾"}
 
 var max_value := 1.0
+var _base_max := 1.0
 var value := 1.0
 var stagger := 0.0
 var weak_source := ""
 var _since_hit := 0.0
+var _breaks := 0
 
 func _init(max_hp := 100, weak := "") -> void:
-	max_value = maxf(1.0, max_hp * RATIO)
+	_base_max = maxf(1.0, max_hp * RATIO)
+	max_value = _base_max
 	value = max_value
 	weak_source = weak
 
@@ -61,16 +64,17 @@ func mult(source: String) -> float:
 		return 1.0
 	return GUARD_MULT.get(source, 1.0)
 
-## 攻撃が当たった（dmg は倍率を掛ける前のダメージ）。いま崩れたら true。
-func hit(source: String, dmg: float) -> bool:
+## 攻撃が当たった（dmg は倍率を掛ける前のダメージ）。いま崩れたら true。poise_mult は高所落下などの崩し倍率。
+func hit(source: String, dmg: float, poise_mult := 1.0) -> bool:
 	if broken():
 		return false
 	_since_hit = 0.0
 	var rate: float = BREAK_RATE.get(source, 1.0) * (WEAK_BREAK if source == weak_source else 1.0)
-	value -= dmg * rate
+	value -= dmg * rate * poise_mult
 	if value <= 0.0:
 		value = 0.0
 		stagger = STAGGER
+		_breaks += 1
 		return true
 	return false
 
@@ -79,6 +83,7 @@ func update(delta: float) -> void:
 		stagger -= delta
 		if stagger <= 0.0:
 			stagger = 0.0
+			max_value = _base_max * (1.0 + 0.15 * mini(_breaks, 4))
 			value = max_value
 			_since_hit = 0.0
 		return

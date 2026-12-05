@@ -4,6 +4,7 @@ extends RefCounted
 ## 死んでも変わらないもの：拾い済みのもの、開けた扉、レベル・経験値・振り分け（stats）、お金の半分。
 
 var inventory := Inventory.new()
+var storage := Storage.new()
 var stats := PlayerStats.new()
 ## 倒したボスの数。1体ごとに世界中の敵のレベルが1上がる（design.md 8章）
 var bosses_defeated := 0
@@ -231,6 +232,7 @@ func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"inventory": inventory.to_dict(),
+		"storage": storage.to_dict(),
 		"stats": stats.to_dict(),
 		"bosses": _bosses.keys(),
 		"bosses_defeated": bosses_defeated,
@@ -259,6 +261,7 @@ static func _keys_set(a) -> Dictionary:
 ## ロード：中身だけを入れ替える（画面が持っている stats・inventory の参照はそのまま）。
 func load_dict(d: Dictionary) -> void:
 	inventory.load_dict(d.get("inventory", {}))
+	storage.load_dict(d.get("storage", {}))
 	stats.load_dict(d.get("stats", {}))
 	_bosses = _keys_set(d.get("bosses", []))
 	bosses_defeated = int(d.get("bosses_defeated", _bosses.size()))

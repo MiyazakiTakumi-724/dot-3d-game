@@ -20,6 +20,8 @@ const PATH_COLOR := Color("ffe27a")
 const GATE_CLOSED_COLOR := Color("e0402a")
 const GATE_OPEN_COLOR := Color("7ae07a")
 const UNKNOWN_COLOR := Color(0.75, 0.8, 0.95, 0.45)
+const FRAGMENT_COLOR := Color("6ee7f7")
+const LEGEND_BASE := "黄：道　赤：閉門　緑：開門　橙：火　白：墓"
 
 var world: WorldMap
 var run: RunState
@@ -51,7 +53,7 @@ func setup(w: WorldMap, r: RunState) -> void:
 	add_child(_title)
 	_legend = UiText.label()
 	_legend.position = Vector2(8, 160)
-	_legend.text = "黄：次への道　赤：閉じた門　緑：開けた門　橙：たき火"
+	_legend.text = LEGEND_BASE
 	add_child(_legend)
 
 func _process(delta: float) -> void:
@@ -66,6 +68,19 @@ func unvisited_neighbors() -> Array:
 		for ex in world.area(id).exits:
 			if not run.has_visited(ex.target) and not out.has(ex.target) and world.area(ex.target) != null:
 				out.append(ex.target)
+	return out
+
+## バッドエンド後にマップへ浮かぶ、まだ取っていない記憶のかけらのエリア一覧。
+func fragment_marks() -> Array:
+	if run == null or not bool(run.flags.get(Story.BAD_END_FLAG, false)):
+		return []
+	if Story.fragment_count(run.flags) >= Story.FRAGMENTS.size():
+		return []
+	var out: Array = []
+	for id in Story.PHANTOM_REWARDS:
+		var reward: String = Story.PHANTOM_REWARDS[id]
+		if reward.begins_with("frag") and not run.flags.get("phantom:" + id, false) and world.area(id) != null:
+			out.append(id)
 	return out
 
 ## 行ったエリアの出口の印。[{from, to, kind（path・gate_closed・gate_open）, door, edge, cells（大陸のマス）}]
@@ -87,7 +102,7 @@ func exit_marks() -> Array:
 func layout() -> Dictionary:
 	var bounds := Rect2i()
 	var first := true
-	for id in run.visited_ids() + unvisited_neighbors():
+	for id in run.visited_ids() + unvisited_neighbors() + fragment_marks():
 		var r := world.area(id).rect()
 		bounds = r if first else bounds.merge(r)
 		first = false
@@ -143,7 +158,8 @@ func _draw() -> void:
 	var lay := layout()
 	var k: float = lay["scale"]
 	# まだ行っていないとなりのエリア（うすい枠と「？」）
-	for id in unvisited_neighbors():
+	var neighbors := unvisited_neighbors()
+	for id in neighbors:
 		var r := area_rect(id, lay)
 		draw_rect(r, Color(UNKNOWN_COLOR, 0.12))
 		draw_rect(r, UNKNOWN_COLOR, false, 1.0)
@@ -162,6 +178,15 @@ func _draw() -> void:
 		if run.grave != null and run.grave.area_id == id:
 			var gp := r.position + (Vector2(run.grave.cell) + Vector2(0.5, 0.5)) * k
 			draw_rect(Rect2(gp - Vector2(1.5, 1.5), Vector2(3, 3)), Color("f4f1ff"))
+	var frags := fragment_marks()
+	for id in frags:
+		var r := area_rect(id, lay)
+		if not run.has_visited(id) and not neighbors.has(id):
+			draw_rect(r, Color(FRAGMENT_COLOR, 0.1))
+			draw_rect(r, Color(FRAGMENT_COLOR, 0.45), false, 1.0)
+		_draw_fragment_mark(r.get_center())
+	if _legend != null:
+		_legend.text = LEGEND_BASE + ("" if frags.is_empty() else "　水：かけら")
 	if current_id != "" and run.has_visited(current_id):
 		var cr := area_rect(current_id, lay)
 		draw_rect(cr.grow(1.0), Color("ffe27a"), false, 1.0)
@@ -172,6 +197,15 @@ func _draw() -> void:
 	var a := world.area(current_id)
 	if a != null and _title != null:
 		_title.text = "%s：閉じる　いま：%s・%s" % [KeyBinds.label("map"), a.region, a.title]
+
+## バッドエンド後の記憶のかけらの印（脈打つ水色のひし形）。
+func _draw_fragment_mark(center: Vector2) -> void:
+	var pulse := 0.65 + 0.35 * sin(_blink * 4.5)
+	var p := center.round()
+	draw_rect(Rect2(p - Vector2(4.5, 4.5), Vector2(9, 9)), Color(FRAGMENT_COLOR, 0.28 * pulse), false, 1.0)
+	var pts := PackedVector2Array([p + Vector2(0, -3.5), p + Vector2(3.5, 0), p + Vector2(0, 3.5), p + Vector2(-3.5, 0)])
+	draw_colored_polygon(pts, Color(FRAGMENT_COLOR, pulse))
+	draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(0.96, 1.0, 1.0, pulse))
 
 ## 出口の印：エリアのふちに、外へ向かう太い線（道は黄色、門は赤か緑）。門には柵の印も付ける。
 func _draw_exit(m: Dictionary, lay: Dictionary) -> void:

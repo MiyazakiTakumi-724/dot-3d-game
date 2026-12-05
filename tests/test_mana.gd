@@ -12,6 +12,8 @@ func test_spend_and_regen():
 	assert_eq(m.value, 30.0)
 	m.update(2.0)
 	assert_eq(m.value, 33.0)
+	m.update(2.0, 1.5)
+	assert_eq(m.value, 37.5)
 	m.update(100.0)
 	assert_eq(m.value, 50.0)
 	m.value = 4.0

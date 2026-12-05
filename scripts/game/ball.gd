@@ -30,7 +30,7 @@ func setup(p: Player, height_map: HeightMap, movement_rules: MovementRules, cam:
 	draw_bias = 3
 	sort_by_cell = true
 	sort_radius = 3.0
-	always_redraw = true  # 落ちていく間、影の位置が毎フレーム変わる
+	always_redraw = false  # 落ちている間だけ影のため毎フレーム描き直す
 	voxel_scale = HeroModel.VOXEL_SCALE
 	outline_color = Player.OUTLINE_COLOR
 	set_model(HeroModel.ball_model("ball_1"))
@@ -73,6 +73,7 @@ func _process(delta: float) -> void:
 		shadow_radius = shadow
 		queue_redraw()
 	force_hidden = rules_ball.state == IronBall.State.HELD
+	always_redraw = rules_ball.state == IronBall.State.FALLING
 	match rules_ball.state:
 		IronBall.State.HELD:
 			world_pos = player.mover.pos

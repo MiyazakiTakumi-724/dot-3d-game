@@ -141,3 +141,28 @@ func test_die_and_revive():
 	assert_eq(a.pose(), "climb")
 	a.revive()
 	assert_eq(a.pose(), "")
+
+## 歩行の肩ひねり・待機呼吸・魔法浮上・弓構えの半身・落下縦伸び
+func test_expressive_motion_curves():
+	# 歩くと左右で肩のひねりが入れ替わる
+	a.update(0.016, 1.0)
+	var tl := a.twist()
+	a.update(0.016, HeroAnim.STEP_PX * 2.0)
+	var tr := a.twist()
+	assert_gt(tl, 0.0)
+	assert_lt(tr, 0.0)
+	# 止まってしばらくすると呼吸の上下が起きる
+	a.update(0.016, 0.0)
+	assert_eq(a.idle_lift(), 0.0)
+	a.update(HeroAnim.BREATH_DELAY + 0.4, 0.0)
+	assert_gt(a.idle_lift(), 0.0)
+	# 杖をふるうと少し浮く
+	a.play_cast()
+	a.update(HeroAnim.CAST_TIME * 0.5, 0.0)
+	assert_gt(a.action_lift(), 0.0)
+	a.update(HeroAnim.CAST_TIME, 0.0)
+	# 弓を構えると半身になり、落下中は少し縦へ伸びる
+	a.set_charge(0.5)
+	assert_lt(a.twist(), 0.0)
+	a.set_charge(-1.0)
+	assert_gt(a.fall_stretch(12.0), 1.0)

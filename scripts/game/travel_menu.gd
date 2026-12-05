@@ -13,6 +13,7 @@ var run: RunState
 var world: WorldMap
 var here := ""
 var _panel: ColorRect
+var _backdrop: Control
 var _box: VBoxContainer
 var _info: Label
 
@@ -21,6 +22,11 @@ func setup(r: RunState, w: WorldMap) -> void:
 	world = w
 	layer = 11
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_backdrop = Control.new()
+	_backdrop.size = Vector2(320, 180)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backdrop.hide()
+	add_child(_backdrop)
 	_panel = ColorRect.new()
 	_panel.color = Color(0.07, 0.06, 0.05, 1.0)
 	_panel.position = PANEL_POS
@@ -43,13 +49,17 @@ func is_open() -> bool:
 
 func open(current_area: String) -> void:
 	here = current_area
+	if _info != null:
+		_info.text = "クリック・数字：移る　%s／Esc：閉じる" % KeyBinds.label("interact")
 	refresh()
+	_backdrop.show()
 	_panel.show()
 	Sfx.play("ui_open")
 
 func close() -> void:
 	if is_open():
 		Sfx.play("ui_close")
+	_backdrop.hide()
 	_panel.hide()
 
 ## 並ぶたき火（テスト用）：[エリアの id, 文字]

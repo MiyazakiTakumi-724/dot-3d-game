@@ -9,9 +9,9 @@ func test_charge_rate_grows_linearly_to_one():
 	assert_eq(b.release(), 0.0)  # 溜めていなければ撃たない
 	b.start()
 	assert_almost_eq(b.rate(), 0.3, 0.001)
-	b.update(0.5)
+	b.update(Bow.FULL_CHARGE * 0.5)
 	assert_almost_eq(b.rate(), 0.65, 0.001)
-	b.update(1.0)
+	b.update(Bow.FULL_CHARGE)
 	assert_almost_eq(b.rate(), 1.0, 0.001)
 	assert_almost_eq(b.release(), 1.0, 0.001)
 	assert_false(b.charging)

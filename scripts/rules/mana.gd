@@ -9,8 +9,8 @@ const REGEN := 1.5
 var max_value := BASE_MAX
 var value: float = BASE_MAX
 
-func update(delta: float) -> void:
-	value = minf(float(max_value), value + REGEN * delta)
+func update(delta: float, regen_mult := 1.0) -> void:
+	value = minf(float(max_value), value + REGEN * regen_mult * delta)
 
 func try_spend(cost: int) -> bool:
 	if value < cost:

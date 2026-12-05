@@ -29,6 +29,7 @@ var _guard := 0.0
 var options: Array = []
 var selected := 0
 var _option_labels: Array = []
+var _esc_armed := false
 
 func setup() -> void:
 	layer = 12
@@ -65,7 +66,7 @@ func setup() -> void:
 	_text.size = Vector2(PANEL_SIZE.x - 12, 40)
 	add_child(_text)
 	_hint = UiText.label()
-	_hint.size = Vector2(120, 12)
+	_hint.size = Vector2(220, 12)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
 	add_child(_hint)
@@ -89,8 +90,8 @@ func open_choice(prompt: String, opts: Array) -> void:
 	_set_visible(true)
 	_center.text = prompt
 	_center.position = Vector2(10, 40)
-	_hint.position = Vector2(196, 166)
-	_hint.text = "W/S：選ぶ　%s：決める" % KeyBinds.label("interact")
+	_hint.position = Vector2(94, 166)
+	_hint.text = "%s/%s：選ぶ　%s／クリック：決める" % [KeyBinds.label("move_up"), KeyBinds.label("move_down"), KeyBinds.label("interact")]
 	for l in _option_labels:
 		l.queue_free()
 	_option_labels.clear()
@@ -136,6 +137,7 @@ func open(name_: String, pages_: Array, full_screen := false) -> void:
 	full = full_screen
 	_open = true
 	_guard = 0.15
+	_esc_armed = false
 	_set_visible(true)
 	_show_page()
 	Sfx.play("ui_open", null, -6.0)
@@ -143,6 +145,7 @@ func open(name_: String, pages_: Array, full_screen := false) -> void:
 func advance() -> void:
 	if not _open or is_choosing():
 		return
+	_esc_armed = false
 	index += 1
 	if index >= pages.size():
 		close()
@@ -165,12 +168,12 @@ func _show_page() -> void:
 	var last := index == pages.size() - 1
 	if full:
 		_center.text = t
-		_hint.position = Vector2(196, 166)
+		_hint.position = Vector2(94, 166)
 		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる") + "　Esc：とばす"
 	else:
 		_name.text = speaker
 		_text.text = t
-		_hint.position = PANEL_POS + Vector2(PANEL_SIZE.x - 126, PANEL_SIZE.y - 13)
+		_hint.position = PANEL_POS + Vector2(PANEL_SIZE.x - 226, PANEL_SIZE.y - 13)
 		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる")
 
 func _set_visible(v: bool) -> void:
@@ -193,7 +196,11 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
-			close()
+			if full and not _esc_armed:
+				_esc_armed = true
+				_hint.text = "もう一度 Esc：とばす"
+			else:
+				close()
 			return
 		next = event.physical_keycode in [KEY_F, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E] or KeyBinds.event_is(event, "interact")
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -205,9 +212,26 @@ func _input(event: InputEvent) -> void:
 		if _guard <= 0.0:
 			advance()
 
+func _choice_at(screen_pos: Vector2) -> int:
+	var sx := maxf(scale.x, 0.01)
+	var sy := maxf(scale.y, 0.01)
+	var p := Vector2(screen_pos.x / sx, screen_pos.y / sy)
+	for k in _option_labels.size():
+		var l: Label = _option_labels[k]
+		if Rect2(l.position, l.size).has_point(p):
+			return k
+	return -1
+
 func _choice_input(event: InputEvent) -> void:
 	var move := 0
 	var pick := false
+	if event is InputEventMouseMotion:
+		var idx := _choice_at(event.position)
+		if idx >= 0 and idx != selected:
+			selected = idx
+			_show_options()
+			Sfx.play("ui_close", null, -12.0)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_W, KEY_UP:
@@ -223,7 +247,11 @@ func _choice_input(event: InputEvent) -> void:
 		elif KeyBinds.event_is(event, "interact"):
 			pick = true
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		pick = true
+		var idx := _choice_at(event.position)
+		if idx >= 0:
+			selected = idx
+			_show_options()
+			pick = true
 	elif KeyBinds.event_is(event, "interact"):
 		pick = true  # ゲームパッドの A
 	elif KeyBinds.event_is(event, "move_up"):

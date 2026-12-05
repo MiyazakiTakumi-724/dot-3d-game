@@ -252,3 +252,21 @@ func test_noticed_enemy_keeps_chasing() -> void:
 	var before := e.walker.pos.distance_to(f.player.mover.pos)
 	_run(e, 0.5)
 	assert_lt(e.walker.pos.distance_to(f.player.mover.pos), before)
+
+func test_charger_needs_alert_and_bomber_obeys_height() -> void:
+	var c := _setup(EnemyKind.Kind.CHARGER, 95.0)
+	c.aware.alert = false
+	c.walker.dir = Vector2.ZERO
+	var start := c.walker.pos
+	_run(c, 0.5)
+	assert_eq(c.charge_phase, 0, "気づく前の突進敵は突進しない")
+	assert_almost_eq(c.walker.pos.x, start.x, 1.0, "気づく前の突進敵は突進しない")
+
+	var b := _setup(EnemyKind.Kind.BOMBER, 8.0)
+	b.walker.height = 1
+	f.player.mover.map.set_height(f.player.mover.cell(), 5)
+	f.player.mover.place(f.player.mover.cell())  # 高い崖の上にいるプレイヤー
+	var fused := false
+	b.exploded.connect(func(_p, _h): fused = true)
+	_run(b, 0.5)
+	assert_false(fused, "段差の下から上へ自爆の火は届かない")

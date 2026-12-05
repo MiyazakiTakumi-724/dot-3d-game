@@ -50,25 +50,41 @@ func test_bosses_drop_rank4_materials_not_gear():
 						used = true
 		assert_true(used, b + " の素材でランク4を作れる")
 
-## 2026-11-25 夜（2回目の直し）：装備のレベル制限の代わりに、ランク4はLv6以上の敵が落とす「力の結晶」、
-## ランク5はLv10以上の敵が落とす「いにしえの結晶」がないと作れない
+## 2026-11-25 夜（2回目の直し）：装備のレベル制限の代わりに、ランク4はLv4以上の敵が落とす「力の結晶」、
+## ランク5はLv7以上の敵が落とす「いにしえの結晶」がないと作れない
 func test_high_rank_recipes_need_level_materials():
+	assert_true(ItemCatalog.is_material("refined_shard"))
 	assert_true(ItemCatalog.is_material("power_crystal"))
 	assert_true(ItemCatalog.is_material("ancient_crystal"))
-	assert_string_contains(ItemCatalog.describe("power_crystal"), "Lv6")
-	assert_string_contains(ItemCatalog.describe("ancient_crystal"), "Lv10")
 	for r in Recipes.LIST:
 		var id: String = r[0]
 		if not ItemCatalog.exists(id):
 			continue
 		var need: Dictionary = r[2]
 		match ItemCatalog.rank(id):
+			3:
+				assert_true(need.has("refined_shard"), id)
+				assert_false(need.has("power_crystal") or need.has("ancient_crystal"), id)
 			4:
 				assert_true(need.has("power_crystal"), id)
 			5:
 				assert_true(need.has("ancient_crystal"), id)
 			_:
-				assert_false(need.has("power_crystal") or need.has("ancient_crystal"), id)
+				assert_false(need.has("refined_shard") or need.has("power_crystal") or need.has("ancient_crystal"), id)
+
+## 説明に入手場所・死んでもなくならない・（）つきの注記を含まないこと
+func test_descriptions_omit_where_death_note_and_parens():
+	var ids: Array = [ItemCatalog.MONEY]
+	ids.append_array(ItemCatalog.ITEMS.keys())
+	ids.append_array(ItemCatalog.MATERIALS.keys())
+	ids.append_array(ItemCatalog.TOOLS.keys())
+	ids.append_array(ItemCatalog.ARROWS.keys())
+	ids.append_array(ItemCatalog.KEYS.keys())
+	for id in ids:
+		var text := ItemCatalog.describe(id)
+		assert_false(text.contains("手に入る所"), id)
+		assert_false(text.contains("死んでもなくならない"), id)
+		assert_false(text.contains("（") or text.contains("）") or text.contains("(") or text.contains(")"), "%s: %s" % [id, text])
 
 ## 地方の印（ボスの間の門の鍵）は数で持ち、素材ではない
 func test_region_seals_are_key_items():
@@ -153,7 +169,7 @@ func test_label_and_traits():
 	assert_eq(ItemCatalog.label("sword_1"), "剣")
 	assert_eq(ItemCatalog.label("staff_fire_3"), "炎の杖★3")
 	assert_eq(ItemCatalog.label("hide"), "獣の皮")
-	assert_eq(ItemCatalog.trait_of("armor_travel"), "足＋10%")
+	assert_eq(ItemCatalog.trait_of("armor_travel"), "足の速さ＋10%")
 	assert_eq(ItemCatalog.trait_value("sword_light", "rate", 1.0), 1.3)
 	assert_eq(ItemCatalog.trait_value("sword_1", "rate", 1.0), 1.0)
 	assert_eq(ItemCatalog.trait_of("potion"), "いのち＋10")

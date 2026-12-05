@@ -84,8 +84,8 @@ static func can_drop_at(point: Vector2, map: HeightMap, from_height: int) -> boo
 		return false
 	if map.get_height(target) > from_height:
 		return false
-	# 墓石と、ひびの入った岩（仕掛け）の上には落とせる
-	return map.is_grave(target) or map.get_blocker(target) == HeightMap.Blocker.CRACK or not map.is_wall(target)
+	# 墓石と、ひびの入った岩・支柱・石像（仕掛け）の上には落とせる
+	return map.is_grave(target) or map.get_blocker(target) in [HeightMap.Blocker.CRACK, HeightMap.Blocker.PILLAR, HeightMap.Blocker.GAZE] or not map.is_wall(target)
 
 ## 当たる半径。鉄球の特色「当たる範囲×」（radius）を掛ける（2026-11-25）。
 static func hit_radius(mult := 1.0) -> float:

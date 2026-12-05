@@ -84,3 +84,81 @@ func test_hook_drags_an_enemy_down_from_a_ledge():
 		e._process(1.0 / 40.0)
 	assert_eq(e.walker.height, 0, "台から引きずり下ろした")
 	assert_lt(e.walker.hp, hp, "3段落ちて痛い")
+
+func test_sena_gives_hook_and_shop_does_not_sell_it():
+	for row in Shop.STOCK["tool"]:
+		assert_ne(row[0], Hook.ID, "道具屋に鉤縄は売っていない")
+	var f = _field()
+	f.enter_area("town", Continent.START_CELL)
+	assert_eq(f.run.inventory.count(Hook.ID), 0)
+	var sena := {}
+	for p in f._people:
+		if p["person"]["id"] == "sena":
+			sena = p
+			break
+	assert_false(sena.is_empty())
+	var cell: Vector2i = sena["cell"]
+	var step := Vector2i.ZERO
+	for d: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT]:
+		var n: Vector2i = cell + d
+		if f.map.in_bounds(n) and not f.map.is_wall(n) and f.map.get_blocker(n) == HeightMap.Blocker.NONE:
+			step = n
+			break
+	f.player.mover.place(step)
+	assert_true(f.try_talk())
+	for i in 12:
+		if f.dialogue.is_open():
+			f.dialogue.advance()
+	assert_eq(f.run.inventory.count(Hook.ID), 1, "セナと話して鉤縄を入手する")
+	assert_true(f.has_hook())
+
+func test_valuable_chest_tools_skill_book_and_elixir():
+	var f = _field()
+	var pts: int = f.run.stats.points
+	f.select_slot(Hotbar.Item.TOOL)
+	f.run.inventory.add("skill_book", 1)
+	assert_true(f.use_tool())
+	assert_eq(f.run.stats.points, pts + 1)
+	assert_eq(f.run.inventory.count("skill_book"), 0)
+
+	f.player.set_hp(1)
+	f.mana.value = 0.0
+	f.run.inventory.add("elixir", 1)
+	assert_true(f.use_tool())
+	assert_eq(f.player.hp, f.player.max_hp)
+	assert_eq(f.mana.value, f.mana.max_value)
+	assert_gt(f.buffs.value("atk"), 0.0)
+	assert_eq(f.run.inventory.count("elixir"), 0)
+
+func test_hook_blocks_river_gimmick_and_memory_places():
+	# 1. 川・仕掛けを越える鉤縄を禁止
+	var m := HeightMap.new(Vector2i(8, 5))
+	for y in 5:
+		for x in 8:
+			m.set_height(Vector2i(x, y), 2)
+		m.set_water(Vector2i(3, y), true)
+	m.set_water(Vector2i(3, 2), false)
+	m.set_blocker(Vector2i(3, 2), HeightMap.Blocker.VINES)
+	m.set_height(Vector2i(2, 1), 4)
+	m.set_height(Vector2i(2, 2), 4)
+	var from := HeightMap.cell_center(Vector2i(4, 2))
+	assert_eq(Hook.ledge(m, from, 2, HeightMap.cell_center(Vector2i(2, 2))), Vector2i(-1, -1), "つた越しに高台へ飛べない")
+	assert_eq(Hook.ledge(m, from, 2, HeightMap.cell_center(Vector2i(2, 1))), Vector2i(-1, -1), "川とつたの角を斜めに抜けられない")
+
+	# 2. 記憶の場所（幻の橋の高台）へ鉤縄で直接飛べない
+	var f = _field()
+	f.enter_area("hills", f.world.area("hills").exits[0].cells(f.world.area("hills").size())[0])
+	assert_not_null(f.phantom)
+	f.run.inventory.add(Hook.ID)
+	var mv: PlayerMover = f.player.mover
+	var b: PhantomBridge = f.phantom
+	var below: Vector2i = b.goal
+	for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var cand: Vector2i = b.goal + d
+		if f.map.in_bounds(cand) and not f.map.is_water(cand) and f.map.get_height(cand) < b.height and f.map.get_height(cand) >= b.height - Hook.MAX_UP:
+			below = cand
+			break
+	if below != b.goal:
+		mv.place(below)
+		var screen: Vector2 = f.camera.world_to_screen(HeightMap.cell_center(b.goal), b.height * StackSprite.LEVEL_PX)
+		assert_false(f.use_hook(screen), "幻の橋の高台へは鉤縄で飛べない")

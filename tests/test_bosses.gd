@@ -189,7 +189,7 @@ func test_guardian_back_only_and_reverses():
 func test_bright_light_rain_and_shadows():
 	var b := _enter("ブライト")
 	_half(b)
-	_run(12.2)
+	_run(14.5)
 	assert_gt(f.strikes_count() + f.strikes_done, 0)
 	assert_gt(b.minion_count(), 0)
 
@@ -536,3 +536,62 @@ func test_rock_rain_falls_from_above():
 	var high: float = rock.lift_px
 	f._step_strikes(0.1)
 	assert_lt(rock.lift_px, high)
+
+func test_boss_respects_height_difference_and_twin_swap_waits_when_busy():
+	var b := _enter("岩窟のぬし")
+	f.player.mover.height = b.walker.height + 3
+	assert_false(b._near(f.player, 100.0), "高い段にいる主人公に地上の近接は届かない")
+	b._rocks.append([f.player.mover.pos, b.walker.height, 0.0])
+	var before_hp: int = f.player.hp
+	b._step_rocks(0.05)
+	assert_eq(f.player.hp, before_hp, "低い段の落石は高い段の主人公に当たらない")
+
+	var t := _enter("双子")
+	_half(t)
+	t._dash_time = 1.0  # 動作中
+	t.partner._clock2 = 0.0
+	t._clock2 = 0.0
+	var h0 := t.hider
+	t._process(0.05)
+	assert_eq(t.hider, h0, "行動中は隠れ役が入れ替わらない")
+
+## 大蛇の視認角が広がっており（0.9 rad でも見える）、草原タイルや背の高い草より手前に描かれる
+func test_snake_view_angle_wider_and_sorts_above_tallgrass():
+	var b := _enter("草むらの大蛇")
+	assert_gte(Boss.SNAKE_VIEW, 1.1)
+	f.camera.angle = wrapf(b._view_angle + 0.9, -PI, PI)
+	_run(0.05)
+	assert_true(b._visible_body, "広げた角度(0.9 rad)では大蛇が見える")
+	f.camera.angle = wrapf(b._view_angle + 1.4, -PI, PI)
+	_run(0.05)
+	assert_false(b._visible_body, "視野外(1.4 rad)では大蛇が隠れる")
+	assert_gte(b.sort_radius, 20.0)
+	var cells_map: Dictionary = f._terrain_root.get_meta("cells")
+	var own: Vector2i = b.walker.cell()
+	for node in cells_map.get(own, []):
+		assert_gt(b.z_index, (node as StackSprite).z_index)
+
+## ボスの当たり判定（本体・魔法範囲）が広がり、接触判定は抑えている
+func test_boss_hitbox_widened_for_body_and_aoe():
+	var b := _enter("岩転がしの巨人")
+	assert_eq(BossModels.BODY_EXTRA, 14.0)
+	assert_eq(f.body_extra(b), BossModels.BODY_EXTRA)
+	assert_eq(b.walker.touch_radius, EnemyWalker.TOUCH_RADIUS + BossModels.TOUCH_EXTRA)
+	var before := b.walker.hp
+	FieldMagic.fire_pillar(f, b.walker.pos + Vector2(Magic.PILLAR_RADIUS + 10.0, 0.0))
+	assert_lt(b.walker.hp, before, "広げたボスの当たり判定に炎の柱が届く")
+
+## ボスに歩行・蛇行などの移動モーションと攻撃モーションが入る
+func test_boss_has_movement_and_attack_animations():
+	var snake := _enter("草むらの大蛇")
+	snake._walk_dist = 8.0
+	var move_pose := snake._anim_pose()
+	assert_ne(move_pose[0], snake.turn - snake.camera.angle, "大蛇の移動でうねり回転が入る")
+	var giant := _enter("岩転がしの巨人")
+	giant._wind = 0.05
+	giant._wind_kind = "stomp"
+	giant._windup(0.1, 0.8, "stomp", false)
+	assert_eq(giant._atk_kind, "slam")
+	assert_gt(giant._atk_t, 0.0)
+	var atk_pose := giant._anim_pose()
+	assert_ne(atk_pose[1], 1.0, "踏みつけ攻撃中は伸縮が入る")

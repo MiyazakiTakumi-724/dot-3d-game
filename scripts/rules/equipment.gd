@@ -19,10 +19,10 @@ const WEAPONS := [Slot.BALL, Slot.SWORD, Slot.BOW, Slot.STAFF]
 const ARMOR := [Slot.ARMOR]
 const MIN_RANK := 1
 const MAX_RANK := 5
-## ランクが1上がるごとに足されるつよさ【提案】。2026-11-25 夜につよさの基本を10にしたので2から3に（ランク5で＋12）
-const ATTACK_PER_RANK := 3
-## 防具のランク1つにつき足される最大いのち【提案】（守りの値は未定。design.md 16章）
-const HP_PER_ARMOR_RANK := 4
+## ランクが1上がるごとに足されるつよさ【調整】（★2..5 の差を手応えある値に）。
+const ATTACK_PER_RANK := 4
+## 防具のランク1つにつき足される最大いのち【調整】
+const HP_PER_ARMOR_RANK := 5
 
 var _owned: Array[String] = []
 var _equipped := {}  # Slot → id（好み）
@@ -42,6 +42,13 @@ func gain(id: String) -> bool:
 	var s := ItemCatalog.slot(id)
 	if not _equipped.has(s):
 		_equipped[s] = id
+	return true
+
+## 品物を手放す（収納に入れるとき）。
+func remove(id: String) -> bool:
+	if not _owned.has(id):
+		return false
+	_owned.erase(id)
 	return true
 
 func has(id: String) -> bool:

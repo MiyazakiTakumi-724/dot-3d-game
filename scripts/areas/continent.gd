@@ -103,7 +103,11 @@ static func area_from(s) -> AreaDef:
 static func load_map(a: AreaDef) -> Array:
 	var map := HeightMap.new(a.size())
 	var info := Terrain.parse_layers(a.heights, a.objects, map)
-	info["deco"]["theme"] = a.theme
+	info["deco"]["theme"] = "home" if HomeArea.is_home(a.id) else a.theme
+	if HomeArea.is_home(a.id):
+		info["deco"]["indoor"] = true
+		for c in HomeArea.SOLID_PROPS:
+			map.set_blocker(c, HeightMap.Blocker.NPC)
 	for g in a.gimmicks:
 		g.close(map)
 	return [map, info]

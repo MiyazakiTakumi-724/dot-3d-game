@@ -26,14 +26,14 @@ const COST := {
 	Spell.THUNDER: 30,
 	Spell.HEAL: 25,
 }
-## 魔法ごとの待ち時間（秒）。使ってからこの間は、同じ魔法を使えない（連発させない）
+## 魔法ごとの待ち時間（秒）。攻撃魔法は待機なし（マナで制限）、癒しのみ 8 秒の待ち時間。
 const COOLDOWN := {
-	Spell.NULL_BOLT: 1.5,
-	Spell.FIREBALL: 3.0,
-	Spell.FIRE_PILLAR: 5.0,
-	Spell.FIRE_RAIN: 10.0,
-	Spell.ICE_SHARD: 2.0,
-	Spell.THUNDER: 6.0,
+	Spell.NULL_BOLT: 0.0,
+	Spell.FIREBALL: 0.0,
+	Spell.FIRE_PILLAR: 0.0,
+	Spell.FIRE_RAIN: 0.0,
+	Spell.ICE_SHARD: 0.0,
+	Spell.THUNDER: 0.0,
 	Spell.HEAL: 8.0,
 }
 ## 威力の倍率（Damage.magic）
@@ -91,7 +91,8 @@ func try_cast(spell: Spell, mana: Mana, cost_mult := 1.0) -> bool:
 	if cooldown > 0.0 or remaining(spell) > 0.0 or not mana.try_spend(cost_of(spell, cost_mult)):
 		return false
 	cooldown = INTERVAL
-	_spell_cd[spell] = COOLDOWN[spell]
+	if float(COOLDOWN.get(spell, 0.0)) > 0.0:
+		_spell_cd[spell] = COOLDOWN[spell]
 	return true
 
 ## 特色で変わったあとの、使うのに要るマナ（切り上げ）。

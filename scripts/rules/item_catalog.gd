@@ -21,7 +21,7 @@ const ITEMS := {
 	"ball_heavy": {"slot": Equipment.Slot.BALL, "rank": 2, "name": "重い鉄球", "traits": {"atk": 2}, "src": ["shop", "craft", "chest"]},
 	"ball_wide": {"slot": Equipment.Slot.BALL, "rank": 2, "name": "広がる鉄球", "traits": {"radius": 1.4}, "src": ["craft", "drop"]},
 	"ball_spike": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "とげ鉄球", "traits": {"poison": 1}, "src": ["craft", "drop"]},
-	"ball_chain": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "鎖の鉄球", "traits": {"reach": 1.5}, "src": ["shop", "craft"]},
+	"ball_chain": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "鎖の鉄球", "traits": {"reach": 1.5}, "src": ["craft", "drop"]},
 	"ball_ember": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "焼け玉", "traits": {"burn": 1}, "src": ["craft"]},
 	"ball_rock": {"slot": Equipment.Slot.BALL, "rank": 4, "name": "岩窟の鉄球", "traits": {"radius": 1.5, "atk": 3}, "src": ["craft"]},
 	"ball_lava": {"slot": Equipment.Slot.BALL, "rank": 4, "name": "溶岩の鉄球", "traits": {"burn": 1, "radius": 1.3}, "src": ["craft"]},
@@ -33,7 +33,7 @@ const ITEMS := {
 	"sword_light": {"slot": Equipment.Slot.SWORD, "rank": 2, "name": "軽い剣", "traits": {"rate": 1.3}, "src": ["shop", "craft", "drop"]},
 	"sword_bronze": {"slot": Equipment.Slot.SWORD, "rank": 2, "name": "青銅の剣", "traits": {"atk": 2}, "src": ["shop", "craft", "chest"]},
 	"sword_poison": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "毒の剣", "traits": {"poison": 1}, "src": ["craft", "drop"]},
-	"sword_long": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "長剣", "traits": {"reach": 1.4}, "src": ["shop", "craft"]},
+	"sword_long": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "長剣", "traits": {"reach": 1.4}, "src": ["craft", "drop"]},
 	"sword_drain": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "吸いとる剣", "traits": {"drain": 1}, "src": ["craft"]},
 	"sword_giant": {"slot": Equipment.Slot.SWORD, "rank": 4, "name": "巨人の大剣", "traits": {"atk": 3, "reach": 1.3}, "src": ["craft"]},
 	"sword_flame": {"slot": Equipment.Slot.SWORD, "rank": 4, "name": "炎の剣", "traits": {"burn": 1, "atk": 1}, "src": ["craft"]},
@@ -46,8 +46,8 @@ const ITEMS := {
 	"bow_short": {"slot": Equipment.Slot.BOW, "rank": 2, "name": "短弓", "traits": {"charge": 1.5}, "src": ["shop", "craft"]},
 	"bow_long": {"slot": Equipment.Slot.BOW, "rank": 2, "name": "長弓", "traits": {"range": 1.3}, "src": ["shop", "craft", "drop"]},
 	"bow_hunter": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "狩人の弓", "traits": {"loot": 1.5, "atk": 1}, "src": ["craft", "drop"]},
-	"bow_poison": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "毒の弓", "traits": {"poison": 1}, "src": ["craft", "chest"]},
-	"bow_heavy": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "剛弓", "traits": {"atk": 3, "charge": 0.8}, "src": ["shop", "craft"]},
+	"bow_poison": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "毒の弓", "traits": {"poison": 1}, "src": ["craft", "drop"]},
+	"bow_heavy": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "剛弓", "traits": {"atk": 3, "charge": 0.8}, "src": ["craft", "drop"]},
 	"bow_serpent": {"slot": Equipment.Slot.BOW, "rank": 4, "name": "大蛇の弓", "traits": {"poison": 1, "range": 1.3}, "src": ["craft"]},
 	"bow_twin": {"slot": Equipment.Slot.BOW, "rank": 4, "name": "二連の弓", "traits": {"multi": 2}, "src": ["craft"]},
 	"bow_wind": {"slot": Equipment.Slot.BOW, "rank": 4, "name": "風の弓", "traits": {"charge": 2.0, "range": 1.2}, "src": ["craft", "drop"]},
@@ -57,9 +57,9 @@ const ITEMS := {
 	"staff_none_1": {"slot": Equipment.Slot.STAFF, "rank": 1, "name": "無の杖", "spells": [Magic.Spell.NULL_BOLT], "src": ["shop", "craft", "drop"]},
 	"staff_fire_2": {"slot": Equipment.Slot.STAFF, "rank": 2, "name": "炎の小杖", "spells": [Magic.Spell.FIREBALL], "src": ["shop", "craft"]},
 	"staff_ice_2": {"slot": Equipment.Slot.STAFF, "rank": 2, "name": "氷の小杖", "spells": [Magic.Spell.ICE_SHARD], "src": ["shop", "craft", "drop"]},
-	"staff_fire_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "炎の杖", "spells": [Magic.Spell.FIREBALL, Magic.Spell.FIRE_PILLAR], "src": ["craft", "chest"]},
+	"staff_fire_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "炎の杖", "spells": [Magic.Spell.FIREBALL, Magic.Spell.FIRE_PILLAR], "src": ["craft"]},
 	"staff_ice_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "氷の杖", "spells": [Magic.Spell.ICE_SHARD], "traits": {"cost": 0.7}, "src": ["craft", "drop"]},
-	"staff_heal_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "癒しの杖", "spells": [Magic.Spell.NULL_BOLT, Magic.Spell.HEAL], "src": ["shop", "craft"]},
+	"staff_heal_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "癒しの杖", "spells": [Magic.Spell.NULL_BOLT, Magic.Spell.HEAL], "src": ["craft"]},
 	"staff_lava": {"slot": Equipment.Slot.STAFF, "rank": 4, "name": "溶岩の杖", "spells": [Magic.Spell.FIREBALL, Magic.Spell.FIRE_PILLAR], "traits": {"cost": 0.8, "atk": 2}, "src": ["craft"]},
 	"staff_thunder": {"slot": Equipment.Slot.STAFF, "rank": 4, "name": "雷の杖", "spells": [Magic.Spell.NULL_BOLT, Magic.Spell.THUNDER], "src": ["craft", "drop"]},
 	"staff_frost": {"slot": Equipment.Slot.STAFF, "rank": 4, "name": "霜の大杖", "spells": [Magic.Spell.ICE_SHARD, Magic.Spell.HEAL], "traits": {"mana": 15}, "src": ["craft"]},
@@ -67,16 +67,16 @@ const ITEMS := {
 	"staff_storm": {"slot": Equipment.Slot.STAFF, "rank": 5, "name": "嵐の杖", "spells": [Magic.Spell.ICE_SHARD, Magic.Spell.THUNDER, Magic.Spell.HEAL], "traits": {"cost": 0.8}, "src": ["craft"]},
 	# ---- 防具（ランク1つにつき最大いのち＋4。そのうえに特色）
 	"armor_1": {"slot": Equipment.Slot.ARMOR, "rank": 1, "name": "布の服", "src": ["shop", "craft"]},
-	"armor_leather": {"slot": Equipment.Slot.ARMOR, "rank": 2, "name": "革の服", "traits": {"def": 1}, "src": ["shop", "craft", "drop"]},
+	"armor_leather": {"slot": Equipment.Slot.ARMOR, "rank": 2, "name": "革の服", "traits": {"def": 2}, "src": ["shop", "craft", "drop"]},
 	"armor_travel": {"slot": Equipment.Slot.ARMOR, "rank": 2, "name": "旅人の服", "traits": {"speed": 0.1}, "src": ["shop", "craft"]},
-	"armor_chain": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "鎖かたびら", "traits": {"def": 2}, "src": ["shop", "craft"]},
+	"armor_chain": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "鎖かたびら", "traits": {"def": 3}, "src": ["craft", "drop"]},
 	"armor_scout": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "斥候の服", "traits": {"speed": 0.15}, "src": ["craft", "drop"]},
-	"armor_mage": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "魔導の衣", "traits": {"mana": 15}, "src": ["craft", "chest"]},
-	"armor_knight": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "騎士の鎧", "traits": {"def": 3}, "src": ["craft"]},
+	"armor_mage": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "魔導の衣", "traits": {"mana": 15}, "src": ["craft"]},
+	"armor_knight": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "騎士の鎧", "traits": {"def": 5}, "src": ["craft"]},
 	"armor_wind": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "疾風の服", "traits": {"speed": 0.25}, "src": ["craft"]},
-	"armor_life": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "命の衣", "traits": {"regen": 1}, "src": ["craft", "drop"]},
-	"armor_star": {"slot": Equipment.Slot.ARMOR, "rank": 5, "name": "星の鎧", "traits": {"def": 4, "speed": 0.1}, "src": ["craft"]},
-	"armor_dragon": {"slot": Equipment.Slot.ARMOR, "rank": 5, "name": "竜鱗の鎧", "traits": {"def": 3, "regen": 1, "hp": 10}, "src": ["craft"]},
+	"armor_life": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "命の衣", "traits": {"regen": 2}, "src": ["craft", "drop"]},
+	"armor_star": {"slot": Equipment.Slot.ARMOR, "rank": 5, "name": "星の鎧", "traits": {"def": 6, "speed": 0.1}, "src": ["craft"]},
+	"armor_dragon": {"slot": Equipment.Slot.ARMOR, "rank": 5, "name": "竜鱗の鎧", "traits": {"def": 5, "regen": 2, "hp": 10}, "src": ["craft"]},
 }
 
 ## 素材（名前と、主に出る所）
@@ -93,12 +93,13 @@ const MATERIALS := {
 	"silver": {"name": "銀のかけら", "where": "廃城"},
 	"obsidian": {"name": "黒曜石", "where": "溶岩"},
 	"fire_stone": {"name": "火の石", "where": "溶岩"},
-	"star_shard": {"name": "星のかけら", "where": "神秘の塔"},
+	"star_shard": {"name": "星のかけら", "where": "神秘の塔・Lv6以上の敵"},
 	"mist_moss": {"name": "霧のこけ", "where": "霧の谷"},
 	"dark_shard": {"name": "闇のかけら", "where": "霧の谷"},
-	# 強い敵だけが落とす素材（ランク4・5を作るのに要る。地方は問わない）
-	"power_crystal": {"name": "力の結晶", "where": "Lv6以上の敵（ランク4の材料）"},
-	"ancient_crystal": {"name": "いにしえの結晶", "where": "Lv10以上の敵（ランク5の材料）"},
+	# 強い敵だけが落とす素材（ランク3〜5を作るのに要る。地方は問わない）
+	"refined_shard": {"name": "魔石", "where": "Lv3以上の敵（ランク3の材料）"},
+	"power_crystal": {"name": "力の結晶", "where": "Lv4以上の敵（ランク4の材料）"},
+	"ancient_crystal": {"name": "いにしえの結晶", "where": "Lv6以上の敵（ランク5の材料）"},
 	# ボスの素材
 	"giant_core": {"name": "巨人の核", "where": "岩転がしの巨人"},
 	"serpent_fang": {"name": "大蛇の牙", "where": "草むらの大蛇"},
@@ -121,7 +122,7 @@ const KEYS := {
 	"seal_cs": {"name": "廃城の印", "info": "3つ集めると、王の間への門が開く"},
 	"seal_lv": {"name": "溶岩の印", "info": "3つ集めると、満ち引きのくぼ地への門が開く"},
 	"keepsake": {"name": "村のお守り", "info": "灯りの村の家の跡に残っていた。闇の砦の門が開く"},
-	"hook": {"name": "鉤縄", "short": "R：1〜3段上へ登る・敵を引き寄せる", "info": "R でカーソルの所へ投げる。1〜3段上の地面へ体を引き上げ、敵は手前へ引き寄せる（高い所の敵は引きずり下ろす）"},
+	"hook": {"name": "鉤縄", "short": "R：1〜3段上へ登る・敵を引き寄せる", "info": "R でカーソルの所へ投げる。1〜3段上の地面へ体を引き上げ、敵を手前へ引き寄せる"},
 	# 装飾品（2026-11-26 独自の開発1、Charms）。幻の橋の向こうの宝箱にある。持っているだけで効く
 	"charm_cape": {"name": "羽根のマント", "info": "装飾品。飛び降りられる高さが 2段増える"},
 	"charm_gloves": {"name": "岩の手袋", "info": "装飾品。敵を押す距離と、転がる岩のダメージが 1.5倍"},
@@ -129,7 +130,6 @@ const KEYS := {
 	"charm_ring": {"name": "月の指輪", "info": "装飾品。マナの戻りが 1.5倍"},
 	"charm_quiver": {"name": "狩人の矢筒", "short": "装飾品。4本に1本、矢が減らない", "info": "装飾品。4本に1本、矢が減らない"},
 	"charm_eye": {"name": "瞳の首飾り", "info": "装飾品。幻の橋が、より広い向きから見える"},
-	"charm_boots": {"name": "登山靴", "info": "装飾品。2段の段差を すばやく よじ登れる"},
 }
 
 ## 道具（5番で手に持って使う）。効果：heal いのち（-1 で全部）/ mana マナ / buff 一時の強化 [種類, 量, 秒] / warp 最後のたき火へ / bomb 投げる
@@ -140,9 +140,11 @@ const TOOLS := {
 	"ether": {"name": "マナの薬", "mana": 30, "info": "マナ＋30"},
 	"power": {"name": "力の薬", "buff": ["atk", 3, 30.0], "info": "30秒 つよさ＋3"},
 	"guard": {"name": "守りの薬", "buff": ["def", 2, 30.0], "info": "30秒 守り＋2"},
-	"swift": {"name": "速さの薬", "buff": ["speed", 0.3, 30.0], "info": "30秒 足＋30%"},
-	"feather": {"name": "帰りの羽", "warp": true, "info": "最後に休んだ たき火へ戻る"},
-	"bomb": {"name": "爆弾", "bomb": 30, "info": "カーソルの所へ投げる。まわりに30ダメージ（甲虫はひっくり返る）"},
+	"swift": {"name": "速さの薬", "buff": ["speed", 0.3, 30.0], "info": "30秒 足の速さ＋30%"},
+	"feather": {"name": "帰りの羽", "warp": true, "info": "最後に休んだたき火へ戻る"},
+	"bomb": {"name": "爆弾", "bomb": 30, "info": "カーソルの所へ投げる。まわりに30ダメージ。甲虫はひっくり返る"},
+	"skill_book": {"name": "古の兵法書", "stat_point": 1, "info": "読むと 割りふりの力が 1 増える"},
+	"elixir": {"name": "星露の秘薬", "heal": -1, "mana": -1, "buffs": [["atk", 4, 45.0], ["def", 3, 45.0], ["speed", 0.25, 45.0]], "info": "いのち・マナ全回復＋45秒 攻・防・速アップ"},
 }
 
 ## 矢（Arrow.Kind と同じ順）
@@ -188,6 +190,28 @@ static func is_key(id: String) -> bool:
 static func is_counted(id: String) -> bool:
 	return is_material(id) or is_tool_item(id) or is_arrow(id) or is_key(id)
 
+## インベントリの持ち物区分（装備・素材・大事なもの・道具/矢）。
+enum Category { ALL, GEAR, MATERIAL, KEY, TOOL }
+const CATEGORY_NAMES := {
+	Category.ALL: "すべて",
+	Category.GEAR: "装備",
+	Category.MATERIAL: "素材",
+	Category.KEY: "大事なもの",
+	Category.TOOL: "道具・矢",
+}
+
+## 品物 id の区分。
+static func category_of(id: String) -> Category:
+	if exists(id):
+		return Category.GEAR
+	if is_key(id):
+		return Category.KEY
+	if is_material(id):
+		return Category.MATERIAL
+	if is_tool_item(id) or is_arrow(id):
+		return Category.TOOL
+	return Category.ALL
+
 ## どれかの品物か（お金も含む）。
 static func known(id: String) -> bool:
 	return id == MONEY or exists(id) or is_counted(id)
@@ -209,12 +233,12 @@ static func name_of(id: String) -> String:
 ## 矢の説明
 const ARROW_INFO := {
 	"arrow": "弓で撃つ。ふつうの矢",
-	"arrow_poison": "当てると毒（弓の技能「矢の種類」で使える）",
-	"arrow_fire": "当てるとやけど（弓の技能「矢の種類」で使える）",
-	"arrow_iron": "威力×1.5（弓の技能「矢の種類」で使える）",
+	"arrow_poison": "当てると毒",
+	"arrow_fire": "当てるとやけど",
+	"arrow_iron": "威力×1.5",
 }
 
-## カーソルを合わせたときに出す説明（何に使うか・どこで手に入るか）。空にはならない。
+## カーソルを合わせたときに出す説明。空にはならない。
 static func describe(id: String) -> String:
 	if id == MONEY:
 		return "お店での買い物や、鍛冶屋で作るのに使う。死ぬと半分が墓石に残る"
@@ -230,21 +254,15 @@ static func describe(id: String) -> String:
 				lines.append(t)
 		else:
 			lines.append(t if t != "" else "特色なし")
-		var how: Array[String] = []
-		for src in sources(id):
-			var w: String = {"shop": "お店", "craft": "鍛冶屋", "drop": "敵", "chest": "宝箱", "start": "はじめから"}.get(src, "")
-			if w != "":
-				how.append(w)
-		lines.append("手に入る所：" + "・".join(how))
 		return "\n".join(lines)
 	if MATERIALS.has(id):
-		return "素材（鍛冶屋で使う）。手に入る所：%s" % MATERIALS[id]["where"]
+		return "鍛冶屋で使う素材"
 	if TOOLS.has(id):
-		return TOOLS[id]["info"] + "（5 で持って使う）"
+		return TOOLS[id]["info"]
 	if ARROWS.has(id):
 		return ARROW_INFO[id]
 	if KEYS.has(id):
-		return KEYS[id]["info"] + "。死んでもなくならない"
+		return KEYS[id]["info"]
 	return "？"
 
 static func sources(id: String) -> Array:
@@ -271,19 +289,19 @@ static func _describe(k: String, v) -> String:
 	match k:
 		"atk": return "つよさ＋%d" % v
 		"rate": return "振る速さ×%s" % _num(v)
-		"reach": return "届く×%s" % _num(v)
+		"reach": return "届く距離×%s" % _num(v)
 		"radius": return "当たる範囲×%s" % _num(v)
-		"charge": return "溜め×%s" % _num(v)
+		"charge": return "溜め速さ×%s" % _num(v)
 		"range": return "飛ぶ距離×%s" % _num(v)
 		"multi": return "%d本撃つ" % v
 		"poison": return "毒"
 		"burn": return "やけど"
 		"slow": return "遅くする"
 		"drain": return "当てると いのち＋%d" % v
-		"def": return "守り%d" % v
+		"def": return "守り＋%d" % v
 		"hp": return "いのち＋%d" % v
 		"mana": return "マナ＋%d" % v
-		"speed": return "足＋%d%%" % roundi(v * 100.0)
+		"speed": return "足の速さ＋%d%%" % roundi(v * 100.0)
 		"regen": return "5秒ごとに いのち＋%d" % v
 		"cost": return "使うマナ×%s" % _num(v)
 		"loot": return "素材が落ちやすい"

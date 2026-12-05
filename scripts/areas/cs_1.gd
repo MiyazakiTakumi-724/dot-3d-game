@@ -40,7 +40,7 @@ const OBJECTS := [
 	"..FWW....W.........WWWWWWW....",
 	"...WWWWEWW.........WW....W....",
 	"................F..VV....W....",
-	"............B......WW....W....",
+	"........J...B......WW....W....",
 	"...................WWWWWWW....",
 	"...................WWWWWWW....",
 	"..............................",
@@ -60,26 +60,26 @@ const EXITS := [
 ]
 ## [マス, 向き, 種類, レベル（倒したボスの数は足す前）]
 const ENEMIES := [
-	[Vector2i(9, 14), Vector2.DOWN, EnemyKind.Kind.SPEAR, 3],
-	[Vector2i(9, 8), Vector2.DOWN, EnemyKind.Kind.MAGE, 3],
-	[Vector2i(18, 4), Vector2.DOWN, EnemyKind.Kind.MIMIC, 3],
-	[Vector2i(21, 12), Vector2.LEFT, EnemyKind.Kind.SHOOTER, 3],
+	[Vector2i(9, 14), Vector2.DOWN, EnemyKind.Kind.SPEAR, 2],
+	[Vector2i(9, 8), Vector2.DOWN, EnemyKind.Kind.MAGE, 2],
+	[Vector2i(18, 4), Vector2.DOWN, EnemyKind.Kind.MIMIC, 2],
+	[Vector2i(21, 12), Vector2.LEFT, EnemyKind.Kind.SHOOTER, 2],
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]
 const PICKUPS := [
-	[Vector2i(24, 7), "armor_mage", 1],
+	[Vector2i(24, 7), "elixir", 1],
 	[Vector2i(5, 4), "old_steel", 3],
 	[Vector2i(2, 1), "silver", 1],
-	[Vector2i(18, 14), "money", 40],
+	[Vector2i(18, 14), "money", 20],
 	[Vector2i(8, 14), "potion_m", 1],
-	[Vector2i(5, 1), "money", 40],
+	[Vector2i(5, 1), "money", 20],
 ]
 ## 商人 [マス, お店の id（Shop.NAMES）]。前（南）に立って F でお店が開く
 const MERCHANTS := [
 ]
 ## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]
 const GIMMICKS := [
-	["cs_1:0", "VINES", [Vector2i(19, 8), Vector2i(20, 8)], [Vector2i(19, 8)]],
+	["cs_1:0", "VINES", [Vector2i(19, 8), Vector2i(20, 8)], [Vector2i(19, 8), Vector2i(20, 8)]],
 	["cs_1:1", "LEVER", [Vector2i(7, 7)], [Vector2i(8, 9)]],
 ]
 ## ボスの居場所 [マス, 名前, 色]

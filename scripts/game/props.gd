@@ -20,10 +20,22 @@ const MATERIAL_TINT := {
 	"hide": Color("a0704a"), "bone": Color("e8e0cc"), "scrap": Color("8a8f98"), "wood": Color("9a6a3c"), "herb": Color("6fbf5a"),
 	"iron_ore": Color("6a6f7a"), "snow": Color("dff4ff"), "scale": Color("5f9a6a"), "old_steel": Color("7a8290"),
 	"silver": Color("d8dde6"), "obsidian": Color("3a2f45"), "fire_stone": Color("e8602a"), "star_shard": Color("fff0a0"),
+	"mist_moss": Color("6a9a8a"), "dark_shard": Color("5a4478"),
+}
+## 結晶・ボスの素材・印などの光る玉の色
+const ORB_TINT := {
+	"power_crystal": Color("e05ad0"), "ancient_crystal": Color("5ae0e0"), "refined_shard": Color("7cd468"),
+	"giant_core": Color("9a9ca4"), "serpent_fang": Color("9be07a"), "lava_heart": Color("ff6a2a"),
+	"crest": Color("d84050"), "cave_gem": Color("4ad0c0"), "flame_tail": Color("ff9030"),
+	"twin_mirror": Color("c8d0ff"), "gear": Color("c8b070"), "bright_eye": Color("fff0a0"),
+	"queen_sting": Color("f0c040"), "king_crown": Color("ffd84a"), "dark_crest": Color("7a58b8"),
+	"seal_mt": Color("b8c0c8"), "seal_gr": Color("7cd468"), "seal_cs": Color("b09ae0"), "seal_lv": Color("ff7a3a"),
+	"keepsake": Color("ff7a92"), "hook": Color("c0c8d8"),
 }
 const TOOL_TINT := {
 	"potion": Color("ff8fb8"), "potion_m": Color("ff5f8f"), "potion_l": Color("e8304f"), "ether": Color("7fa8ff"),
 	"power": Color("ff9a3a"), "guard": Color("8ab0c8"), "swift": Color("8fe38f"), "feather": Color("f4f1ea"), "bomb": Color("3a3a42"),
+	"skill_book": Color("8a4a2a"), "elixir": Color("ffd84a"),
 }
 
 ## 矢の長さ（ボクセル）と、模型の大きさ。矢の真ん中が模型の真ん中に来る
@@ -285,6 +297,12 @@ static func pickup(id: String) -> VoxelModel:
 			for x in range(3, 14):
 				var w := 2 if x < 11 else 1
 				VoxelDraw.fill(m, Vector3i(x, 4 - w, 1), Vector3i(x, 4 + w, 1), TOOL_TINT["feather"])
+		elif id == "skill_book":
+			m.size = Vector3i(12, 12, 6)
+			VoxelDraw.fill(m, Vector3i(2, 1, 0), Vector3i(9, 10, 4), TOOL_TINT["skill_book"])
+			VoxelDraw.fill(m, Vector3i(3, 2, 1), Vector3i(10, 9, 3), Color("f0e8d0"))
+			VoxelDraw.fill(m, Vector3i(2, 1, 4), Vector3i(9, 10, 5), TOOL_TINT["skill_book"].lightened(0.1))
+			VoxelDraw.fill(m, Vector3i(4, 4, 5), Vector3i(7, 7, 5), GOLD)
 		elif ItemCatalog.is_tool_item(id):
 			# 薬：丸いびん・首・せん・光
 			m.size = Vector3i(10, 10, 14)
@@ -300,10 +318,11 @@ static func pickup(id: String) -> VoxelModel:
 				VoxelDraw.fill(m, Vector3i(1, 1, z), Vector3i(8, 8, z), WOOD_DARK)
 			VoxelDraw.ellipsoid(m, Vector3(4.5, 4.5, 7.0), Vector3(3.0, 3.0, 2.2), MATERIAL_TINT[id])
 		else:
-			# ボスの素材など：光る玉
+			# 結晶・ボスの素材など：種類ごとの色の光る玉
 			m.size = Vector3i(10, 10, 10)
-			VoxelDraw.ellipsoid(m, Vector3(4.5, 4.5, 4.5), Vector3.ONE * 4.0, Color("ffd36a"))
-			VoxelDraw.fill(m, Vector3i(3, 3, 6), Vector3i(4, 4, 7), Color("fff6d0"))
+			var orb_c: Color = ORB_TINT.get(id, Color("ffd36a"))
+			VoxelDraw.ellipsoid(m, Vector3(4.5, 4.5, 4.5), Vector3.ONE * 4.0, orb_c)
+			VoxelDraw.fill(m, Vector3i(3, 3, 6), Vector3i(4, 4, 7), orb_c.lightened(0.55))
 		_cache[key] = VoxelShade.apply(m)
 	return _cache[key]
 
@@ -949,3 +968,214 @@ static func eye_rune() -> VoxelModel:
 			VoxelDraw.fill(m, Vector3i(10 + i, 23 + i, 0), Vector3i(17 - i, 23 + i, 0), line)
 		_cache["eye_rune"] = m
 	return _cache["eye_rune"]
+
+## 主人公の家の収納箱（木と青の飾り・金の留め具。外の宝箱とひと目で区別できる）。
+static func storage_chest() -> VoxelModel:
+	if not _cache.has("storage_chest"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 20, 20)
+		var trim := Color("3b64b8")
+		for z in 12:
+			VoxelDraw.fill(m, Vector3i(2, 2, z), Vector3i(21, 17, z), WOOD_LIGHT if (z / 3) % 2 == 0 else WOOD_DARK)
+		for z in range(12, 18):
+			var inset := (z - 12) / 2
+			VoxelDraw.fill(m, Vector3i(2, 2 + inset, z), Vector3i(21, 17 - inset, z), WOOD_LIGHT if z % 2 == 0 else WOOD_DARK)
+		for bx in [3, 19]:
+			VoxelDraw.fill(m, Vector3i(bx, 1, 1), Vector3i(bx + 1, 18, 17), trim)
+		VoxelDraw.fill(m, Vector3i(10, 17, 10), Vector3i(13, 18, 14), GOLD)  # 金の錠前
+		_cache["storage_chest"] = VoxelShade.apply(m)
+	return _cache["storage_chest"]
+
+## 主人公の家のベッド。
+static func home_bed() -> VoxelModel:
+	if not _cache.has("home_bed"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(22, 28, 18)
+		VoxelDraw.fill(m, Vector3i(2, 2, 0), Vector3i(19, 25, 4), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(2, 2, 4), Vector3i(19, 5, 16), WOOD_LIGHT)  # 枕元の板
+		VoxelDraw.fill(m, Vector3i(3, 5, 5), Vector3i(18, 24, 9), Color("f2ead8"))  # シーツ
+		VoxelDraw.fill(m, Vector3i(3, 11, 5), Vector3i(18, 24, 10), Color("3a7bd5"))  # 青い毛布
+		VoxelDraw.fill(m, Vector3i(6, 6, 9), Vector3i(15, 10, 11), Color("fff8ec"))  # 枕
+		_cache["home_bed"] = VoxelShade.apply(m)
+	return _cache["home_bed"]
+
+## 主人公の家のランプ台。
+static func home_lamp() -> VoxelModel:
+	if not _cache.has("home_lamp"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(18, 18, 26)
+		VoxelDraw.fill(m, Vector3i(3, 3, 0), Vector3i(14, 14, 11), WOOD_LIGHT)
+		VoxelDraw.fill(m, Vector3i(3, 3, 11), Vector3i(14, 14, 12), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(6, 6, 13), Vector3i(11, 11, 14), STONE)
+		VoxelDraw.fill(m, Vector3i(7, 7, 15), Vector3i(10, 10, 21), Color("ffcf5a"))
+		VoxelDraw.fill(m, Vector3i(8, 8, 17), Vector3i(9, 9, 22), Color("fff6c4"))
+		_cache["home_lamp"] = VoxelShade.apply(m)
+	return _cache["home_lamp"]
+
+## 町の主人公の家の前に立てる目印の提灯（青と金の柱に明かり）。
+static func house_lantern() -> VoxelModel:
+	if not _cache.has("house_lantern"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(14, 14, 30)
+		VoxelDraw.fill(m, Vector3i(5, 5, 0), Vector3i(8, 8, 2), STONE)
+		VoxelDraw.fill(m, Vector3i(6, 6, 3), Vector3i(7, 7, 20), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(4, 4, 20), Vector3i(9, 9, 25), Color("3a7bd5"))
+		VoxelDraw.fill(m, Vector3i(5, 5, 21), Vector3i(8, 8, 24), Color("ffe484"))
+		VoxelDraw.fill(m, Vector3i(4, 4, 26), Vector3i(9, 9, 27), WOOD_DARK)
+		_cache["house_lantern"] = VoxelShade.apply(m)
+	return _cache["house_lantern"]
+
+## 家の玄関マット（平たい敷物）。
+static func door_mat() -> VoxelModel:
+	if not _cache.has("door_mat"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 16, 1)
+		VoxelDraw.fill(m, Vector3i(0, 0, 0), Vector3i(23, 15, 0), Color("8a3e30"))
+		VoxelDraw.fill(m, Vector3i(2, 2, 0), Vector3i(21, 13, 0), Color("c8764a"))
+		VoxelDraw.fill(m, Vector3i(5, 4, 0), Vector3i(18, 11, 0), Color("df9c5c"))
+		_cache["door_mat"] = m
+	return _cache["door_mat"]
+
+## もろい支柱（PILLAR）：高台を支えるひび割れた石柱。爆弾や鉄球で崩れる。
+static func pillar_support() -> VoxelModel:
+	if not _cache.has("pillar_support"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(20, 20, 34)
+		VoxelDraw.fill(m, Vector3i(3, 3, 0), Vector3i(16, 16, 4), Color("686258"))
+		VoxelDraw.fill(m, Vector3i(5, 5, 5), Vector3i(14, 14, 29), STONE)
+		VoxelDraw.fill(m, Vector3i(3, 3, 30), Vector3i(16, 16, 33), Color("686258"))
+		for z in range(7, 28, 5):
+			var cx := 6 + (z % 7)
+			VoxelDraw.fill(m, Vector3i(cx, 5, z), Vector3i(mini(14, cx + 3), 14, z + 1), Color("241e1c"))
+		_cache["pillar_support"] = VoxelShade.apply(m)
+	return _cache["pillar_support"]
+
+## 天秤の仕掛け（SEESAW）：石の台と天秤の腕。on なら傾いて青白く光る。
+static func seesaw(on := false) -> VoxelModel:
+	var key := "seesaw/%d" % int(on)
+	if not _cache.has(key):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 24, 26)
+		VoxelDraw.fill(m, Vector3i(6, 8, 0), Vector3i(17, 15, 10), STONE)
+		var l_z := 16 if not on else 9
+		var r_z := 9 if not on else 16
+		VoxelDraw.rod(m, Vector3(4, 11.5, l_z), Vector3(19, 11.5, r_z), WOOD_DARK, 1.5)
+		VoxelDraw.fill(m, Vector3i(2, 9, l_z - 1), Vector3i(6, 14, l_z + 2), GOLD if on else Color("9a9080"))
+		VoxelDraw.fill(m, Vector3i(17, 9, r_z - 1), Vector3i(21, 14, r_z + 2), Color("70e8ff") if on else Color("9a9080"))
+		_cache[key] = VoxelShade.apply(m)
+	return _cache[key]
+
+## 水門の栓（DRAIN）：鉄の車輪と枠。on なら開いて水色になる。
+static func sluice(on := false) -> VoxelModel:
+	var key := "sluice/%d" % int(on)
+	if not _cache.has(key):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 24, 28)
+		VoxelDraw.fill(m, Vector3i(4, 9, 0), Vector3i(19, 14, 6), Color("58606c"))
+		VoxelDraw.fill(m, Vector3i(9, 10, 7), Vector3i(14, 13, 18), Color("404854"))
+		var rim := Color("78e0ff") if on else Color("c87038")
+		for dy in range(-5, 6):
+			for dx in range(-5, 6):
+				var d := Vector2(dx, dy).length()
+				if (d >= 3.2 and d <= 5.2) or dx == 0 or dy == 0:
+					if d <= 5.2:
+						m.set_voxel(Vector3i(11 + dx, 12, 18 + dy + (4 if on else 0)), rim)
+		_cache[key] = VoxelShade.apply(m)
+	return _cache[key]
+
+## 視線の石像（GAZE）：監視している間（watching）は +y 側の目が赤く光る。横から見ると曇る。
+static func gaze_statue(watching := true) -> VoxelModel:
+	var key := "gaze/%d" % int(watching)
+	if not _cache.has(key):
+		var m := VoxelModel.new()
+		m.size = Vector3i(22, 22, 36)
+		VoxelDraw.fill(m, Vector3i(4, 4, 0), Vector3i(17, 17, 5), Color("3c3648"))
+		VoxelDraw.fill(m, Vector3i(6, 6, 6), Vector3i(15, 15, 32), Color("4f485f"))
+		VoxelDraw.fill(m, Vector3i(5, 5, 29), Vector3i(16, 16, 35), Color("3c3648"))
+		var eye := Color("ff3b5c") if watching else Color("5c4854")
+		var pupil := Color("ffe8f0") if watching else Color("382a34")
+		VoxelDraw.fill(m, Vector3i(8, 15, 18), Vector3i(13, 17, 25), Color("1e1828"))
+		VoxelDraw.fill(m, Vector3i(9, 16, 19), Vector3i(12, 18, 24), eye)
+		VoxelDraw.fill(m, Vector3i(10, 17, 20), Vector3i(11, 18, 23), pupil)
+		_cache[key] = VoxelShade.apply(m)
+	return _cache[key]
+
+## 主人公の家の本棚（木の棚に色とりどりの本）。
+static func home_bookshelf() -> VoxelModel:
+	if not _cache.has("home_bookshelf"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 16, 30)
+		VoxelDraw.fill(m, Vector3i(2, 2, 0), Vector3i(21, 13, 28), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(3, 5, 2), Vector3i(20, 13, 26), Color("362418"))
+		for sz: int in [2, 10, 18, 26]:
+			VoxelDraw.fill(m, Vector3i(3, 4, sz), Vector3i(20, 13, sz + 1), WOOD_LIGHT)
+		var spines := [Color("c84b4b"), Color("3b64b8"), Color("5c9e3c"), Color("d8a64a"), Color("8d63b8"), Color("e8dec4")]
+		for shelf_z: int in [4, 12, 20]:
+			for bx in range(4, 19, 3):
+				var col: Color = spines[(bx + shelf_z) % spines.size()]
+				var top_z: int = shelf_z + 4 + ((bx * 3 + shelf_z) % 2)
+				VoxelDraw.fill(m, Vector3i(bx, 6, shelf_z), Vector3i(bx + 1, 12, top_z), col)
+		_cache["home_bookshelf"] = VoxelShade.apply(m)
+	return _cache["home_bookshelf"]
+
+## 主人公の家の書き物机（紙とインク・小さなろうそく）。
+static func home_desk() -> VoxelModel:
+	if not _cache.has("home_desk"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 20, 24)
+		for lx in [3, 19]:
+			for ly in [3, 15]:
+				VoxelDraw.fill(m, Vector3i(lx, ly, 0), Vector3i(lx + 1, ly + 1, 11), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(2, 2, 12), Vector3i(21, 17, 13), WOOD_LIGHT)
+		VoxelDraw.fill(m, Vector3i(8, 6, 14), Vector3i(14, 13, 14), Color("f4ecd8"))  # 手帳・紙
+		VoxelDraw.fill(m, Vector3i(10, 8, 15), Vector3i(12, 11, 15), Color("5a4a3a"))
+		VoxelDraw.fill(m, Vector3i(16, 4, 14), Vector3i(18, 6, 15), STONE)  # 燭台
+		VoxelDraw.fill(m, Vector3i(17, 5, 16), Vector3i(17, 5, 19), Color("fff0c0"))  # ろうそく
+		VoxelDraw.fill(m, Vector3i(17, 5, 20), Vector3i(17, 5, 21), Color("ffaa3a"))  # 火
+		# 手前に小さな丸いす
+		VoxelDraw.fill(m, Vector3i(9, 14, 0), Vector3i(14, 18, 7), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(8, 13, 8), Vector3i(15, 19, 9), WOOD_LIGHT)
+		_cache["home_desk"] = VoxelShade.apply(m)
+	return _cache["home_desk"]
+
+## 主人公の家の丸テーブル（お茶とパン）。
+static func home_table() -> VoxelModel:
+	if not _cache.has("home_table"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(22, 22, 18)
+		VoxelDraw.fill(m, Vector3i(9, 9, 0), Vector3i(12, 12, 10), WOOD_DARK)
+		VoxelDraw.fill(m, Vector3i(6, 6, 0), Vector3i(15, 15, 1), WOOD_DARK)
+		VoxelDraw.cylinder(m, Vector2(10.5, 10.5), 8.2, 11, 12, WOOD_LIGHT)
+		VoxelDraw.fill(m, Vector3i(7, 8, 13), Vector3i(10, 11, 13), Color("e8e2d4"))  # 皿
+		VoxelDraw.fill(m, Vector3i(12, 9, 13), Vector3i(14, 11, 16), Color("3a7bd5"))  # マグカップ
+		VoxelDraw.fill(m, Vector3i(13, 10, 16), Vector3i(13, 10, 16), Color("a8683a"))
+		_cache["home_table"] = VoxelShade.apply(m)
+	return _cache["home_table"]
+
+## 主人公の家の観葉植物（素焼きの鉢と緑の葉）。
+static func home_plant() -> VoxelModel:
+	if not _cache.has("home_plant"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(18, 18, 24)
+		VoxelDraw.cylinder(m, Vector2(8.5, 8.5), 4.8, 0, 7, Color("b85d3b"))
+		VoxelDraw.cylinder(m, Vector2(8.5, 8.5), 5.6, 7, 9, Color("c96f4a"))
+		VoxelDraw.cylinder(m, Vector2(8.5, 8.5), 4.4, 8, 8, Color("3c281c"))
+		VoxelDraw.fill(m, Vector3i(8, 8, 9), Vector3i(9, 9, 14), WOOD_DARK)
+		for z in range(12, 22):
+			var r := 6.2 - absf(z - 16.5) * 0.8
+			VoxelDraw.cylinder(m, Vector2(8.5, 8.5), r, z, z, Color("4fa346") if z % 2 == 0 else Color("68ba54"))
+		_cache["home_plant"] = VoxelShade.apply(m)
+	return _cache["home_plant"]
+
+## 主人公の家の真ん中のじゅうたん（歩ける平たい敷物）。
+static func home_rug() -> VoxelModel:
+	if not _cache.has("home_rug"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(32, 32, 1)
+		VoxelDraw.fill(m, Vector3i(1, 1, 0), Vector3i(30, 30, 0), Color("7a2e2c"))
+		VoxelDraw.fill(m, Vector3i(3, 3, 0), Vector3i(28, 28, 0), Color("c48a47"))
+		VoxelDraw.fill(m, Vector3i(5, 5, 0), Vector3i(26, 26, 0), Color("33588e"))
+		VoxelDraw.fill(m, Vector3i(9, 9, 0), Vector3i(22, 22, 0), Color("4672ad"))
+		VoxelDraw.fill(m, Vector3i(13, 13, 0), Vector3i(18, 18, 0), Color("e6c87a"))
+		_cache["home_rug"] = m
+	return _cache["home_rug"]

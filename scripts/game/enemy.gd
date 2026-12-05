@@ -94,9 +94,9 @@ var _charge_dir := Vector2.ZERO
 ## 火の玉がためている残り秒（負ならためていない）
 var _fuse := -1.0
 var _bob := 0.0
-## 当たったときに少しの間だけ光る（影の敵は、この間だけ体が見える）
-var _hit_flash := 0.0  ## 技を出した瞬間の光（構えと同じ赤）
-var _hurt_flash := 0.0  ## 当たった光（白）
+## 当たったときや技を出すときに少しの間だけ光る（影の敵は、この間だけ体が見える）
+var _hit_flash := 0.0  ## 技を出した瞬間の光（構えと同じ白）
+var _hurt_flash := 0.0  ## 当たった光（赤）
 ## 跳びかかり・急降下・突き：0 なし、1 ためている、2 動いている
 var lunge_phase := 0
 var _lunge_time := 0.0
@@ -104,9 +104,14 @@ var _lunge_dir := Vector2.ZERO
 var _rest := 1.0
 ## 叩いたあと下がる残り秒（ゴブリン）
 var _retreat := 0.0
-## 目を回している残り秒（イノシシ）・ひっくり返っている残り秒（甲虫）
+## 鉤縄で引き寄せたあとや崖落とし直後の隙（次の攻撃で追撃 1.4倍）。
+const EXPOSE_SECONDS := 2.0
+const EXPOSE_MULT := 1.4
+
+## 目を回している残り秒（イノシシ）・ひっくり返っている残り秒（甲虫）・体勢崩れ（追撃待ち）
 var stunned := 0.0
 var flipped := 0.0
+var expose := 0.0
 ## 亡霊がすけているか
 var faded := false
 var _phase_t := 0.0
@@ -154,6 +159,20 @@ signal noticed
 ## 狼：遠吠えのあと速い残り時間（秒）と、もう遠吠えしたか
 var frenzy := 0.0
 var _howled := false
+var _walk_dist := 0.0
+var _atk_kind := ""
+var _atk_t := 0.0
+var _atk_len := 0.0
+var _atk_dir := Vector2.DOWN
+
+func _facing_vec() -> Vector2:
+	return face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
+
+func _play_atk(kind_name: String, seconds: float, dir := Vector2.ZERO) -> void:
+	_atk_kind = kind_name
+	_atk_t = seconds
+	_atk_len = seconds
+	_atk_dir = dir.normalized() if dir.length_squared() > 0.01 else _facing_vec()
 
 func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, cam: StackCamera, enemy_kind: EnemyKind.Kind = EnemyKind.Kind.WEAK, first_shot_delay: float = SHOOT_INTERVAL, enemy_level := 1) -> void:
 	kind = enemy_kind
@@ -189,6 +208,13 @@ func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, 
 		_cooldown = first_shot_delay * 0.6
 	set_model(EnemyModels.model(kind, awake))
 	walker.died.connect(_on_died)
+	shot.connect(func(_b):
+		if _atk_t <= 0.05:
+			_play_atk("cast" if kind == EnemyKind.Kind.MAGE else ("swing" if kind == EnemyKind.Kind.DARK_KNIGHT else "shoot"), 0.22, _to_target()))
+	lobbed.connect(func(at, _h, _d, _dmg): _play_atk("throw", 0.28, at - walker.pos))
+	melee_hit.connect(func():
+		if _atk_t <= 0.05:
+			_play_atk("swing", 0.22, _to_target()))
 
 func _on_died() -> void:
 	if kind == EnemyKind.Kind.WEAK and not small and not minion:
@@ -208,7 +234,7 @@ func make_small() -> void:
 func _sort_map() -> HeightMap:
 	return walker.map if walker != null else null
 
-## 当たった（白く光る。影の敵は少しの間だけ姿を見せる）。
+## 当たった（赤く光る。影の敵は少しの間だけ姿を見せる）。
 func flash() -> void:
 	_hurt_flash = 0.25
 
@@ -269,9 +295,16 @@ func _process(delta: float) -> void:
 	_rest = maxf(0.0, _rest - delta)
 	stunned = maxf(0.0, stunned - delta)
 	flipped = maxf(0.0, flipped - delta)
+	expose = maxf(0.0, expose - delta)
 	_skill_cd = maxf(0.0, _skill_cd - delta)
 	_dodge_cd = maxf(0.0, _dodge_cd - delta)
 	frenzy = maxf(0.0, frenzy - delta)
+	_atk_t = maxf(0.0, _atk_t - delta)
+	if _atk_t <= 0.0:
+		_atk_kind = ""
+	var prev_pos := walker.pos
+	var prev_lunge := lunge_phase
+	var prev_charge := charge_phase
 	_track(delta)
 	if walker.knocking():
 		# 突き飛ばされている間は、技も歩きも止まる（2026-11-26 独自の開発1）
@@ -285,6 +318,7 @@ func _process(delta: float) -> void:
 		world_pos = walker.pos
 		base_height = walker.height
 		lift_px = 0.0
+		_walk_dist = 0.0
 		super._process(delta)
 		return
 	var alive_target := target.hp > 0
@@ -312,13 +346,24 @@ func _process(delta: float) -> void:
 		pass  # 技を始めた
 	else:
 		_update_kind(delta, alive_target)
+	if prev_lunge == 1 and lunge_phase == 2:
+		_play_atk("thrust" if kind == EnemyKind.Kind.SPEAR else ("dive" if walker.flying else "pounce"),
+			0.22 if kind == EnemyKind.Kind.SPEAR else 0.35, _lunge_dir)
+	if prev_charge == 1 and charge_phase == 2:
+		_play_atk("charge", 0.45, _charge_dir)
 	if _combo >= 0.0:
 		_combo -= delta
 		if _combo < 0.0 and _act == "" and alive_target and stunned <= 0.0:
 			_start_act("combo", 0.12, 0.2, 3.0, _to_target().normalized(), 13.0)
 	if EnemyKind.melee(kind) and awake and stunned <= 0.0 and _act == "":
 		var was_winding := melee.is_winding_up()
-		if alive_target and melee.update(delta, walker.pos, walker.height, target.mover.pos, target.mover.height):
+		var swung := alive_target and melee.update(delta, walker.pos, walker.height, target.mover.pos, target.mover.height)
+		if not was_winding and melee.is_winding_up():
+			Sfx.play("enemy_windup", walker.pos, -5.0)
+		if was_winding and not melee.is_winding_up():
+			Sfx.play("enemy_swing", walker.pos, -2.0)
+			_play_atk("swing", 0.22, _to_target())
+		if swung:
 			melee_hit.emit()
 			if kind == EnemyKind.Kind.MELEE and randf() < 0.45:
 				_combo = 0.2  # 続けて斬る
@@ -328,6 +373,8 @@ func _process(delta: float) -> void:
 		_update_shooter(delta)
 	_tint()
 	_bob += delta
+	var moved := walker.pos.distance_to(prev_pos)
+	_walk_dist = _walk_dist + moved if (moved > 0.01 and not walker.flying) else 0.0
 	world_pos = walker.pos
 	base_height = walker.height
 	if walker.flying:
@@ -335,6 +382,8 @@ func _process(delta: float) -> void:
 		lift_px = (4.0 if low else FLY_LIFT) + sin(_bob * (9.0 if kind == EnemyKind.Kind.WASP else 5.0)) * 2.0
 	else:
 		lift_px = 0.0
+		if kind in [EnemyKind.Kind.WEAK, EnemyKind.Kind.SHADOW] and lunge_phase == 2:
+			lift_px += sin(clampf(_lunge_time / POUNCE_TIME, 0.0, 1.0) * PI) * 7.0
 	if _act != "" and _act_wind <= 0.0 and _act_lift > 0.0 and _act_len > 0.0:
 		lift_px += sin(clampf(1.0 - _act_t / _act_len, 0.0, 1.0) * PI) * _act_lift
 	if _blink > 0.0:
@@ -348,7 +397,7 @@ func _update_kind(delta: float, alive_target: bool) -> void:
 	match kind:
 		EnemyKind.Kind.CHARGER:
 			if stunned <= 0.0:
-				_update_charge(delta)
+				_update_charge(delta, alive_target)
 		EnemyKind.Kind.BOMBER:
 			if _fuse >= 0.0:
 				_fuse -= delta
@@ -358,7 +407,8 @@ func _update_kind(delta: float, alive_target: bool) -> void:
 					return
 			else:
 				_walk(delta, alive_target)
-				if alive_target and walker.pos.distance_to(target.mover.pos) < EnemyKind.BOMB_TRIGGER and absi(walker.height - target.mover.height) <= 1:
+				if alive_target and walker.pos.distance_to(target.mover.pos) < EnemyKind.BOMB_TRIGGER \
+						and absi(walker.height - target.mover.height) <= 1 and Damage.can_hit(walker.height, target.mover.height):
 					_fuse = BOMB_FUSE
 		EnemyKind.Kind.WEAK, EnemyKind.Kind.SHADOW:
 			_update_pounce(delta, alive_target, 30.0 if kind == EnemyKind.Kind.WEAK else 40.0)
@@ -430,23 +480,31 @@ func _howl() -> void:
 			e.frenzy = WOLF_FRENZY
 			e._howled = true
 
-## ためている間は体を赤く点滅させる（よけるための合図）。当たったら白（Tint）。毒は緑、やけどは赤、遅いと青。
+## ためている間は体を白く点滅させる（よけるための合図）。当たったら赤（Tint）。毒は緑、やけどは赤、遅いと青。
 func _tint() -> void:
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_fuse >= 0.0 and int(_fuse * 12.0) % 2 == 0) \
 		or (_act != "" and _act_wind > 0.0)
-	white_flash = Tint.hurt_flash(_hurt_flash)
 	if _hurt_flash > 0.0:
+		flash_color = Tint.HURT_COLOR
+		white_flash = Tint.hurt_flash(_hurt_flash)
 		self_modulate = Color.WHITE
 	elif winding or _hit_flash > 0.0:
-		self_modulate = Tint.windup(_bob)
-	elif stunned > 0.0 or flipped > 0.0:
-		self_modulate = Color(1.3, 1.2, 0.6) if int(_bob * 6.0) % 2 == 0 else Color(1, 1, 1)
-	elif walker.is_poisoned():
-		self_modulate = Color(1.4, 0.8, 0.6) if walker.is_burning() else Color(0.7, 1.3, 0.6)
-	elif walker.is_slowed():
-		self_modulate = Color(0.7, 0.9, 1.5)
+		flash_color = Color.WHITE
+		white_flash = Tint.windup_flash(_bob) if winding else 0.75
+		self_modulate = Tint.windup(_bob) if winding else Tint.WIND_A
 	else:
-		self_modulate = Color.WHITE
+		flash_color = Color.WHITE
+		white_flash = 0.0
+		if stunned > 0.0 or flipped > 0.0:
+			self_modulate = Color(1.3, 1.2, 0.6) if int(_bob * 6.0) % 2 == 0 else Color(1, 1, 1)
+		elif walker.is_poisoned():
+			self_modulate = Color(1.4, 0.8, 0.6) if walker.is_burning() else Color(0.7, 1.3, 0.6)
+		elif walker.is_slowed():
+			self_modulate = Color(0.7, 0.9, 1.5)
+		elif expose > 0.0:
+			self_modulate = Color(0.85, 1.25, 1.35) if int(_bob * 8.0) % 2 == 0 else Color(1, 1, 1)
+		else:
+			self_modulate = Color.WHITE
 	if kind == EnemyKind.Kind.GHOST:
 		self_modulate.a = 0.25 if faded else 0.75
 
@@ -491,6 +549,7 @@ func _update_pounce(delta: float, alive_target: bool, trigger: float) -> void:
 				_lunge_dir = (_lead(POUNCE_WINDUP * 0.6) - walker.pos).normalized()
 				_note("pounce")
 				walker.dir = _lunge_dir
+				Sfx.play("enemy_windup", walker.pos, -6.0)
 			else:
 				_walk(delta, alive_target)
 		1:
@@ -570,6 +629,7 @@ func _update_spear(delta: float, alive_target: bool) -> void:
 					_lunge_time = 0.0
 					_lunge_dir = d.normalized()
 					face = _lunge_dir
+					Sfx.play("enemy_windup", walker.pos, -5.0)
 			else:
 				walker.step(delta)
 		1:
@@ -700,16 +760,17 @@ func _update_shooter(delta: float) -> void:
 		_note("spread")
 
 ## イノシシ：同じ高さで縦か横に並ぶと、ためてから、その向きへ速く走る。時間で止まる。壁にぶつかると目を回す。
-func _update_charge(delta: float) -> void:
+func _update_charge(delta: float, alive_target := true) -> void:
 	match charge_phase:
 		0:
 			var d := _to_target()
 			var lined := absf(d.x) < 6.0 or absf(d.y) < 6.0
-			if target.hp > 0 and lined and d.length() < EnemyKind.CHARGE_RANGE and target.mover.height == walker.height:
+			if alive_target and lined and d.length() < EnemyKind.CHARGE_RANGE and target.mover.height == walker.height:
 				charge_phase = 1
 				_charge_time = 0.0
 				_charge_dir = (Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y)))
 				walker.dir = _charge_dir
+				Sfx.play("enemy_windup", walker.pos, -4.0)
 			else:
 				walker.step(delta)
 		1:
@@ -764,28 +825,12 @@ func _start_act(name_: String, wind: float, time: float, speed: float, dir: Vect
 	walker.dir = _act_dir
 	if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT]:
 		face = _act_dir
+	if wind >= 0.25:
+		Sfx.play("enemy_windup", walker.pos, -5.0)
 	_note(name_)
 
 func _step_act(delta: float, alive_target: bool) -> void:
-	if _act_wind > 0.0:
-		_act_wind -= delta
-		if _act_wind <= 0.0:
-			Sfx.play("enemy_jump" if _act_lift > 0.0 else "dash", walker.pos, -4.0, 0.1)
-		return
-	_act_t -= delta
-	walker.dir = _act_dir
-	walker.speed_mult = EnemyKind.speed_mult(kind) * _act_speed
-	var before := walker.pos
-	if _act_speed > 0.0:
-		walker.step(delta)
-	if _act_r > 0.0 and not _act_hit and alive_target and _reaches(_act_r):
-		_act_hit = true
-		melee_hit.emit()
-	var bumped := _act_speed > 0.0 and walker.pos.distance_to(before) < 0.01
-	if _act_t <= 0.0 or bumped:
-		var was := _act
-		_end_act()
-		_after_act(was, bumped)
+	EnemyMoves.step_act(self, delta, alive_target)
 
 ## 主人公に届くか（同じ高さか1段下まで。下から上へは届かない）。
 func _reaches(r: float) -> bool:
@@ -801,21 +846,7 @@ func _end_act() -> void:
 
 ## 技のあと（続けて動く・ひっくり返る）。
 func _after_act(was: String, bumped: bool) -> void:
-	match was:
-		"roll":
-			if bumped:
-				flipped = 1.6  # 壁にぶつかってひっくり返る
-				Sfx.play("land", walker.pos)
-		"lunge", "combo":
-			if kind == EnemyKind.Kind.MELEE and randf() < 0.5:
-				_retreat = 0.35
-		"leap":
-			if kind == EnemyKind.Kind.WOLF:
-				_retreat = 0.5  # 噛んだら離れて、また回る
-		"shadow_step":
-			lunge_phase = 1
-			_lunge_time = POUNCE_WINDUP * 0.5
-			_lunge_dir = _to_target().normalized()
+	EnemyMoves.after_act(self, was, bumped)
 
 ## 弾を撃つ（to へ、主人公の高さへ）。
 func _shoot_at(to: Vector2, speed: float) -> void:
@@ -833,161 +864,97 @@ func _open(c: Vector2i) -> bool:
 
 ## 主人公の背中（向きの反対）の dist px 先へ消えて現れる。現れたら true。
 func _appear_behind(dist: float) -> bool:
-	var back := -target.mover.facing.normalized()
-	for k in [0.0, 0.6, -0.6, 1.2, -1.2]:
-		var at := target.mover.pos + back.rotated(k) * dist
-		var c := HeightMap.world_to_cell(at)
-		if not _open(c) or absi(walker.map.get_height(c) - target.mover.height) > 1:
-			continue
-		walker.pos = at
-		walker.height = walker.map.get_height(c)
-		_hit_flash = 0.2
-		Sfx.play("teleport", at, -6.0)
-		_note("behind")
-		return true
-	return false
+	return EnemyMoves.appear_behind(self, dist)
 
 ## 技を選ぶ。始めたら true（このフレームはふだんの動きをしない）。
-func _think(_delta: float) -> bool:
-	var to := _to_target()
-	var d := to.length()
-	var same := absi(target.mover.height - walker.height) <= 1 and Damage.can_hit(walker.height, target.mover.height)
-	match kind:
-		EnemyKind.Kind.MELEE:
-			if _dodge_cd <= 0.0 and field != null and field.has_method("incoming_arrow"):
-				var land: Vector2 = field.incoming_arrow(walker.pos, 14.0)
-				if land != Vector2.INF:
-					_dodge_cd = 1.4
-					if randf() < 0.75:
-						var away := (walker.pos - land)
-						var side := to.normalized().orthogonal()
-						if away.length() > 0.1 and side.dot(away) < 0.0:
-							side = -side
-						_start_act("dodge", 0.0, 0.25, 3.2, side)
-						return true
-			if _skill_cd <= 0.0 and same and d > 22.0 and d < 52.0 and _retreat <= 0.0:
-				_skill_cd = 2.2
-				_start_act("lunge", 0.35, 0.3, 3.6, _lead(0.45) - walker.pos, 13.0, 6.0)
-				return true
-			if _skill_cd <= 0.0 and same and d > 64.0 and d < 130.0:
-				_skill_cd = 2.8
-				_hit_flash = 0.15
-				_shoot_at(_lead(d / 110.0), 110.0)  # ナイフを投げる
-				_note("knife")
-				return false
-		EnemyKind.Kind.SHOOTER:
-			if _skill_cd <= 0.0 and d < 22.0:
-				_skill_cd = 3.0
-				_start_act("leap_back", 0.05, 0.3, 3.5, -to, 0.0, 8.0)
-				return true
-		EnemyKind.Kind.SHIELD:
-			var front := face.normalized().dot(to.normalized()) > 0.7
-			if _skill_cd <= 0.0 and same and front and d < 30.0 and d > 10.0:
-				_skill_cd = 2.6
-				_start_act("bash", 0.4, 0.25, 3.5, to, 14.0)
-				return true
-		EnemyKind.Kind.SHADOW:
-			if _skill_cd <= 0.0 and d > 34.0 and d < 96.0 and lunge_phase == 0:
-				_skill_cd = 5.0
-				if _appear_behind(26.0):
-					_start_act("shadow_step", 0.0, 0.01, 0.0, _to_target())
-					return true
-		EnemyKind.Kind.FLYER, EnemyKind.Kind.WASP:
-			if kind == EnemyKind.Kind.WASP and _skill_cd <= 0.0 and d > 40.0 and d < 110.0 and lunge_phase == 0:
-				_skill_cd = 2.6
-				_hit_flash = 0.12
-				_shoot_at(_lead(d / 95.0), 95.0)  # 針を飛ばす
-				_note("sting")
-		EnemyKind.Kind.BOMBER:
-			if _skill_cd <= 0.0 and same and d > 20.0 and d < 56.0:
-				_skill_cd = 3.0
-				_start_act("rush", 0.25, 0.45, 3.0, _lead(0.4) - walker.pos)
-				return true
-		EnemyKind.Kind.GHOST:
-			if not faded and _skill_cd <= 0.0 and d > 30.0 and d < 110.0:
-				_skill_cd = 3.5
-				_hit_flash = 0.15
-				_shoot_at(_lead(d / 50.0), 50.0)  # のろいの弾
-				_note("curse")
-		EnemyKind.Kind.SPEAR:
-			if _skill_cd <= 0.0 and same and d < 15.0 and lunge_phase == 0:
-				_skill_cd = 2.5
-				_start_act("sweep", 0.45, 0.05, 0.0, to, 24.0)
-				return true
-		EnemyKind.Kind.LOBBER:
-			if _skill_cd <= 0.0 and same and d < 18.0:
-				_skill_cd = 2.5
-				_start_act("shove", 0.3, 0.15, 2.5, to, 14.0)
-				return true
-		EnemyKind.Kind.MAGE:
-			if _skill_cd <= 0.0 and d < 34.0:
-				_skill_cd = 4.0
-				for i in 8:
-					var b := Bullet.new()
-					b.aim(walker.pos, walker.height, walker.pos + Vector2.from_angle(i * TAU / 8.0) * 40.0, walker.height, 55.0)
-					b.damage = attack
-					shot.emit(b)
-				_note("nova")
-				_blink = 0.7  # まわりに撃って消える
-				_phase_t = 0.0
-				return true
-			if _summons_left > 0 and _phase_t >= MAGE_BLINK * 0.8 and d < 110.0 and randf() < 0.01:
-				_summons_left -= 1
-				summon.emit(EnemyKind.Kind.WEAK, walker.pos + Vector2.from_angle(randf() * TAU) * 18.0)
-				_note("summon")
-		EnemyKind.Kind.BEETLE:
-			var lined := absf(to.x) < 8.0 or absf(to.y) < 8.0
-			if _skill_cd <= 0.0 and same and lined and d > 24.0 and d < 90.0:
-				_skill_cd = 3.5
-				var dir := Vector2(signf(to.x), 0) if absf(to.x) > absf(to.y) else Vector2(0, signf(to.y))
-				_start_act("roll", 0.5, 0.9, 3.2, dir, 12.0)
-				return true
-			if _skill_cd <= 0.0 and same and d < 18.0:
-				_skill_cd = 2.0
-				_start_act("horn", 0.35, 0.15, 2.5, to, 14.0)
-				return true
-		EnemyKind.Kind.MIMIC:
-			if _skill_cd <= 0.0 and same and d > 24.0 and d < 60.0:
-				_skill_cd = 2.5
-				_start_act("leap", 0.35, 0.45, 3.2, _lead(0.4) - walker.pos, 14.0, 14.0)
-				return true
-			if _skill_cd <= 0.0 and d > 64.0 and d < 120.0:
-				_skill_cd = 3.0
-				for a in [-0.35, 0.0, 0.35]:
-					_shoot_at(walker.pos + to.rotated(a), 60.0)  # 金貨を吐く
-				_note("coins")
-		EnemyKind.Kind.WOLF:
-			if not _howled and d < walker.chase_range:
-				_howled = true
-				_howl()
-				_start_act("howl", 0.45, 0.05, 0.0, to)
-				return true
-			if _skill_cd <= 0.0 and same and d > 22.0 and d < 64.0 and _retreat <= 0.0:
-				_skill_cd = randf_range(1.6, 2.4)
-				_start_act("leap", 0.3, 0.32, 3.8, _lead(0.4) - walker.pos, 13.0, 7.0)
-				return true
-		EnemyKind.Kind.DARK_KNIGHT:
-			if _skill_cd <= 0.0 and same and d < 18.0:
-				_skill_cd = 2.6
-				_start_act("spin", 0.5, 0.05, 0.0, to, 24.0)  # 回転斬り（しゃがんでも当たる。離れてよける）
-				return true
-			if _skill_cd <= 0.0 and same and d > 40.0 and d < 84.0:
-				_skill_cd = 3.0
-				_start_act("charge", 0.55, 0.45, 3.4, _lead(0.3) - walker.pos, 15.0)
-				return true
-			if _skill_cd <= 0.0 and d >= 84.0 and d < 170.0:
-				_skill_cd = 3.2
-				_hit_flash = 0.2
-				var aim := _lead(d / 70.0) - walker.pos
-				for a in [-0.3, 0.0, 0.3]:
-					_shoot_at(walker.pos + aim.rotated(a), 70.0)  # 剣の衝撃波（離れて弓で撃つ相手に）
-				_note("wave")
-	return false
+func _think(delta: float) -> bool:
+	return EnemyMoves.think(self, delta)
 
 ## 模型を描く向き（倒したときの姿 DefeatFx にも使う）。
 func face_turn() -> float:
 	var dir := face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
 	return dir.angle() - PI / 2
+
+func _anim_pose(face_angle: float) -> Array:
+	var rot := face_angle - camera.angle
+	var stretch := 1.0
+	var offset := Vector2.ZERO
+	var screen_face := _facing_vec().rotated(-camera.angle)
+	if _walk_dist > 0.01 and not walker.knocking():
+		var step_s := sin(_walk_dist * 0.45)
+		offset.y -= absf(step_s) * 1.2
+		rot += step_s * 0.1
+	if walker.flying:
+		stretch += sin(_bob * (14.0 if kind == EnemyKind.Kind.WASP else 9.0)) * 0.08
+		if lunge_phase == 2:
+			stretch *= 0.9
+	if _act == "roll":
+		rot += _bob * 14.0
+	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_act != "" and _act_wind > 0.0)
+	if winding:
+		stretch *= 0.86
+		offset -= screen_face * 1.6
+		if kind in [EnemyKind.Kind.MELEE, EnemyKind.Kind.SHIELD, EnemyKind.Kind.DARK_KNIGHT]:
+			rot -= 0.35
+	if _fuse >= 0.0:
+		stretch = 1.0 + sin(_bob * 26.0) * 0.14
+		offset.x += sin(_bob * 50.0) * 1.0
+	if _atk_t > 0.0 and _atk_len > 0.0:
+		var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
+		var adir := _atk_dir.rotated(-camera.angle)
+		match _atk_kind:
+			"swing", "sweep", "spin":
+				rot += p * TAU if _atk_kind == "spin" else (lerpf(-1.1, 1.1, p) if _atk_kind == "sweep" else lerpf(-0.7, 0.8, p))
+				offset += adir * sin(p * PI) * 3.0
+			"thrust":
+				offset += adir * sin(p * PI) * 4.5
+				stretch *= 0.92
+			"bite", "pounce", "charge", "dive":
+				offset += adir * sin(p * PI) * 3.2
+				stretch *= (1.16 if p < 0.45 else 0.88)
+			"throw":
+				stretch *= (1.14 if p < 0.35 else 0.88)
+				offset += adir * sin(p * PI) * 2.5
+			"cast":
+				offset.y -= sin(p * PI) * 2.2
+				stretch *= 1.08
+			"shoot":
+				offset -= adir * (1.0 - p) * 2.0
+			"howl":
+				stretch *= 1.18
+				offset.y -= sin(p * PI) * 2.2
+	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
+	return [rot, stretch, offset]
+
+func _draw_attack_fx(n: int) -> void:
+	if _atk_t <= 0.0 or _atk_len <= 0.0:
+		return
+	var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
+	var a_fade := 1.0 - p * 0.55
+	var adir := _atk_dir.rotated(-camera.angle)
+	var a := adir.angle()
+	var mid_y := -clampf(n * layer_step() * 0.45, 3.0, 8.0)
+	match _atk_kind:
+		"swing":
+			draw_arc(Vector2(0, mid_y), 13.5, a - 1.0, a + 1.0, 10, Color(1.0, 0.55, 0.35, 0.65 * a_fade), 3.0)
+			draw_arc(Vector2(0, mid_y), 13.0, a - 1.0 * (1.0 - 0.3 * p), a + 1.0, 10, Color(1.0, 0.96, 0.88, 0.9 * a_fade), 1.4)
+		"spin", "sweep":
+			var span := TAU if _atk_kind == "spin" else 2.2
+			draw_arc(Vector2(0, mid_y), 15.5, a - span * 0.5, a + span * 0.5, 16, Color(0.85, 0.55, 1.0, 0.6 * a_fade), 3.0)
+			draw_arc(Vector2(0, mid_y), 15.0, a - span * 0.5, a + span * 0.5, 16, Color(1.0, 1.0, 1.0, 0.9 * a_fade), 1.4)
+		"thrust":
+			var from := Vector2(0, mid_y) + adir * 4.0
+			var tip := from + adir * (6.0 + 13.0 * sin(p * PI))
+			draw_line(from, tip, Color(0.75, 0.88, 1.0, 0.7 * a_fade), 2.5)
+			draw_line(from + adir * 2.0, tip, Color(1.0, 1.0, 1.0, 0.95 * a_fade), 1.2)
+		"bite":
+			draw_arc(Vector2(0, mid_y) + adir * 7.0, 6.0, a - 0.9, a + 0.9, 8, Color(1.0, 0.4, 0.4, 0.85 * a_fade), 2.2)
+		"cast":
+			draw_circle(Vector2(0, mid_y) + adir * 6.0, 2.0 + 2.5 * (1.0 - p), Color(0.65, 0.85, 1.0, 0.65 * a_fade))
+		"shoot", "throw":
+			draw_circle(Vector2(0, mid_y) + adir * 6.0, 2.2 * (1.0 - p), Color(1.0, 0.92, 0.65, 0.8 * a_fade))
+		"howl":
+			draw_arc(Vector2(0, mid_y - 2.0), 5.0 + p * 14.0, 0.0, TAU, 16, Color(1.0, 0.85, 0.45, (1.0 - p) * 0.75), 1.5)
 
 func _draw() -> void:
 	if camera == null:
@@ -996,18 +963,20 @@ func _draw() -> void:
 	if kind == EnemyKind.Kind.SHADOW:
 		# 影の敵は体が見えない（地面の影だけ）。当たった直後と、ためている間だけ姿が出る
 		draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.45))
-		if _hit_flash <= 0.0 and _hurt_flash <= 0.0 and lunge_phase != 1:
+		if _hit_flash <= 0.0 and _hurt_flash <= 0.0 and lunge_phase != 1 and _atk_t <= 0.0:
 			return
 	else:
 		_draw_shadow()
+	var pose := _anim_pose(face_angle)
 	var flip := flipped > 0.0
 	var n := _layers.size()
 	if flip:
 		_layers.reverse()  # ひっくり返った甲虫は上下を逆に描く
-	_draw_stack(face_angle - camera.angle)
+	_draw_stack(pose[0], 0, pose[1], pose[2])
 	if flip:
 		_layers.reverse()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_attack_fx(n)
 	var top := -n * layer_step()
 	if stunned > 0.0 or flip:
 		for k in 3:

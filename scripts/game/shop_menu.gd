@@ -13,6 +13,7 @@ const ROW_W := PANEL_SIZE.x - 20.0  ## 行の幅（右はスクロールバー�
 var run: RunState
 var shop_id := ""
 var _panel: ColorRect
+var _backdrop: Control
 var _title: Label
 var _money: Label
 var _box: VBoxContainer
@@ -26,6 +27,11 @@ func setup(r: RunState) -> void:
 	run = r
 	layer = 11
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_backdrop = Control.new()
+	_backdrop.size = Vector2(320, 180)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backdrop.hide()
+	add_child(_backdrop)
 	_panel = ColorRect.new()
 	_panel.color = Color(0.07, 0.06, 0.05, 1.0)
 	_panel.position = PANEL_POS
@@ -56,10 +62,12 @@ func is_open() -> bool:
 func open(id: String) -> void:
 	shop_id = id
 	refresh()
+	_backdrop.show()
 	_panel.show()
 
 func close() -> void:
 	tip.hide_tip()
+	_backdrop.hide()
 	_panel.hide()
 
 ## 並んでいる行（テスト用）：[品物の id, 説明, 買える・作れるか]
@@ -121,7 +129,7 @@ func _item_text(id: String, n: int) -> String:
 
 func refresh() -> void:
 	_title.text = Shop.NAMES.get(shop_id, "お店") + ("：素材とお金で作る" if shop_id == "smith" else "")
-	_money.text = "お金 %d" % run.inventory.money
+	_money.text = "お金 %dG" % run.inventory.money
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
@@ -132,7 +140,9 @@ func refresh() -> void:
 		var b := _button(_box, rs[i][1], func(): choose(idx))
 		b.icon = ItemIcons.texture(id)
 		b.modulate = Color.WHITE if rs[i][2] else Color(0.55, 0.55, 0.6)  # 透かすと後ろの文字が見えるので、暗くするだけ
-		b.mouse_entered.connect(func(): tip.hover(id, 1, b, func(): return b.global_position + Vector2(b.size.x, 0)))
+		b.mouse_entered.connect(func(): tip.hover(id, 1, b, func():
+			var y_off := b.size.y - 6.0 if b.global_position.y < 95.0 else -54.0
+			return b.global_position + Vector2(120.0, y_off)))
 		b.mouse_exited.connect(func(): tip.unhover(b))
 
 func _say(text: String) -> void:
@@ -142,7 +152,7 @@ func _say(text: String) -> void:
 func _process(delta: float) -> void:
 	_info_time = maxf(0.0, _info_time - delta)
 	if _info_time <= 0.0 and _info != null:
-		_info.text = "クリック：%s　F・Esc：閉じる" % ("作る" if shop_id == "smith" else "買う")
+		_info.text = "クリック：%s　%s／Esc：閉じる" % ["作る" if shop_id == "smith" else "買う", KeyBinds.label("interact")]
 
 func _input(event: InputEvent) -> void:
 	if not is_open():
@@ -167,7 +177,7 @@ func _button(parent: Node, text: String, on_press: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.x = ROW_W
-	b.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY  # 長い説明は折り返す（見切れないように）
+	b.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY  # 日本語の長文でも右にはみ出さず折り返す
 	UiText.style_button(b)
 	b.pressed.connect(on_press)
 	parent.add_child(b)

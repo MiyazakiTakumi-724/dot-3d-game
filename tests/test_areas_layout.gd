@@ -400,3 +400,51 @@ func test_hills_teaches_dropping_from_above():
 				if fwd.has(hi) and m.get_height(hi) - m.get_height(c) >= 2:
 					found = true
 	assert_true(found, "丘陵の町の入口の近くに、高い所から鉄球を落とせるスライム")
+
+## 水・溶岩が地面より高く浮いたり、島の外へ棒状に突き出たり、島の中に1マス穴が開いていないこと。
+func test_no_floating_water_or_void_holes():
+	for id in world.ids():
+		var a := world.area(id)
+		var loaded := Continent.load_map(a)
+		var m: HeightMap = loaded[0]
+		var deco: Dictionary = loaded[1]["deco"]
+		for y in m.size.y:
+			for x in m.size.x:
+				var c := Vector2i(x, y)
+				if m.is_void(c):
+					var non_void := 0
+					for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+						var n: Vector2i = c + d
+						if m.in_bounds(n) and not m.is_void(n):
+							non_void += 1
+					assert_lt(non_void, 4, "%s: 島の内部に穴がある %s" % [id, c])
+					continue
+				if m.is_pit(c):
+					continue
+				var h := m.get_height(c)
+				if m.is_water(c):
+					var card_land := 0
+					for dy in [-1, 0, 1]:
+						for dx in [-1, 0, 1]:
+							if dx == 0 and dy == 0:
+								continue
+							var n := c + Vector2i(dx, dy)
+							var card := absi(dx) + absi(dy) == 1
+							if not m.in_bounds(n) or m.is_void(n):
+								continue
+							if card:
+								card_land += 1
+							if m.is_pit(n):
+								continue
+							var nh := m.get_height(n)
+							if m.is_water(n):
+								if card:
+									assert_eq(nh, h, "%s: 水・溶岩の高さが隣でずれている %s->%s" % [id, c, n])
+							elif deco.get(n, "") != "bridge":
+								assert_gte(nh, h, "%s: 水・溶岩が岸より高く浮いている %s(%d) > %s(%d)" % [id, c, h, n, nh])
+					assert_gte(card_land, 2, "%s: 水・溶岩が空中へ突き出ている %s" % [id, c])
+				elif deco.get(c, "") == "bridge":
+					for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+						var n: Vector2i = c + d
+						if m.in_bounds(n) and m.is_water(n):
+							assert_lte(m.get_height(n), h, "%s: 水が橋より高い %s" % [id, c])

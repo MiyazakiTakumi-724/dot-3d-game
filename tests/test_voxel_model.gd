@@ -60,3 +60,14 @@ func test_model_from_images():
 	assert_eq(m.get_voxel(Vector3i(1, 1, 0)).a, 0.0)
 	assert_eq(m.get_voxel(Vector3i(9, 1, 1)).a, 0.0)
 	assert_eq(m.textures().size(), 2)
+
+func test_atlas_packs_slices_and_invalidates_on_edit():
+	var m := VoxelModel.box(Vector3i(4, 2, 3), Color.RED)
+	var a := m.atlas()
+	assert_eq(a["slice"], Vector2i(4, 2))
+	assert_eq(a["count"], 3)
+	var tex: Texture2D = a["tex"]
+	assert_eq(tex.get_size(), Vector2(4, 8))  # 3 slices * 2 + 2 gaps = 8
+	m.set_voxel(Vector3i(0, 0, 0), Color.BLUE)
+	var a2 := m.atlas()
+	assert_ne(a2["tex"], tex)

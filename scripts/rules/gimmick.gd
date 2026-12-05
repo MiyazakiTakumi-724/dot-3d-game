@@ -12,8 +12,13 @@ extends RefCounted
 ## - CRYSTAL（魔法の水晶とせり上がる足場）：水晶（trigger）に魔法を当てると、足場（cells）が heights の高さまでせり上がる。
 ##   閉じている間は地図のままの低さ（高い所へ登れない）。高低差を使う仕掛け。
 ## - BRITTLE（もろい壁）：爆弾でだけ崩れる。
+## 高所・回転を活かす4つの仕掛け：
+## - PILLAR（もろい支柱）：支柱（trigger）を爆弾・鉄球・転がる岩で砕くと、高台（cells）が崩れて低い高さへ落ち、上の敵が気絶する。
+## - SEESAW（天秤の仕掛け）：F または鉄球で動かすと、cells の足場がそれぞれの目標高さへ上下に入れ替わる。
+## - DRAIN（水門・溶岩栓）：そばで F を押すと、水や溶岩（cells）が引いて歩ける床になる。
+## - GAZE（視線の石像）：正面から見ている間は赤い視線で阻まれ壊せない。カメラを横へ回して壊すと先へ進める。
 
-enum Kind { CRACK, TARGET, THORNS, VINES, PLATE, LEVER, CRYSTAL, BRITTLE }
+enum Kind { CRACK, TARGET, THORNS, VINES, PLATE, LEVER, CRYSTAL, BRITTLE, PILLAR, SEESAW, DRAIN, GAZE }
 
 const FIRE_REACH := 8.0  ## 炎の当たる所から、マスのふちまでこの距離なら燃える（炎の広さに足す）
 const PLATE_REACH := 3.0  ## 鉄球の中心が、押し板のマスのふちからこの距離までなら沈む
@@ -54,25 +59,64 @@ static func blocker(k: Kind) -> HeightMap.Blocker:
 			return HeightMap.Blocker.BRITTLE
 	return HeightMap.Blocker.NONE
 
-## まだ開いていない形にする（CRYSTAL は地図のままの低さ）。
+## まだ開いていない形にする（CRYSTAL・SEESAW は地図のままの高さ。PILLAR・GAZE・SEESAW・DRAIN は支え・像を置く）。
 func close(map: HeightMap) -> void:
-	for c in cells:
-		if kind == Kind.TARGET:
-			map.set_water(c, true)
-		elif kind != Kind.CRYSTAL:
-			map.set_blocker(c, blocker(kind))
+	match kind:
+		Kind.TARGET, Kind.DRAIN:
+			for c in cells:
+				map.set_water(c, true)
+			if kind == Kind.DRAIN:
+				for t in trigger:
+					map.set_blocker(t, HeightMap.Blocker.NPC)
+		Kind.CRYSTAL:
+			pass
+		Kind.SEESAW:
+			for t in trigger:
+				map.set_blocker(t, HeightMap.Blocker.NPC)
+		Kind.PILLAR:
+			for t in trigger:
+				map.set_blocker(t, HeightMap.Blocker.PILLAR)
+		Kind.GAZE:
+			for t in trigger:
+				map.set_blocker(t, HeightMap.Blocker.GAZE)
+			for c in cells:
+				if not trigger.has(c):
+					map.set_blocker(c, HeightMap.Blocker.BARS)
+		_:
+			for c in cells:
+				map.set_blocker(c, blocker(kind))
 
-## 開いた形にする（岩・茨・つた・鉄格子・もろい壁はなくなり、橋は渡れ、足場はせり上がる）。
+## 開いた形にする（岩・茨・つた・鉄格子・石像はなくなり、橋や水門は渡れ、水晶・天秤・支柱は高さが変わる）。
 func open(map: HeightMap) -> void:
-	for i in cells.size():
-		var c := cells[i]
-		if kind == Kind.TARGET:
-			map.set_water(c, false)
-		elif kind == Kind.CRYSTAL:
-			if i < heights.size():
-				map.set_height(c, heights[i])
-		else:
-			map.set_blocker(c, HeightMap.Blocker.NONE)
+	match kind:
+		Kind.TARGET:
+			for c in cells:
+				map.set_water(c, false)
+		Kind.DRAIN:
+			for i in cells.size():
+				var c := cells[i]
+				map.set_water(c, false)
+				if i < heights.size():
+					map.set_height(c, heights[i])
+		Kind.CRYSTAL, Kind.SEESAW:
+			for i in cells.size():
+				if i < heights.size():
+					map.set_height(cells[i], heights[i])
+		Kind.PILLAR:
+			for t in trigger:
+				map.set_blocker(t, HeightMap.Blocker.NONE)
+			for i in cells.size():
+				var c := cells[i]
+				var target_h := heights[i] if i < heights.size() else maxi(0, map.get_height(c) - 2)
+				map.set_height(c, target_h)
+		Kind.GAZE:
+			for t in trigger:
+				map.set_blocker(t, HeightMap.Blocker.NONE)
+			for c in cells:
+				map.set_blocker(c, HeightMap.Blocker.NONE)
+		_:
+			for c in cells:
+				map.set_blocker(c, HeightMap.Blocker.NONE)
 
 func _touches(p: Vector2, extra: float) -> bool:
 	for c in trigger:
@@ -82,15 +126,19 @@ func _touches(p: Vector2, extra: float) -> bool:
 			return true
 	return false
 
-## 鉄球が land_pos に、fall_levels 段落ちて着いた。ひびの岩は上から落とすと砕け、押し板は乗せるだけで沈む。
+## 鉄球が land_pos に、fall_levels 段落ちて着いた。ひびの岩は上から、押し板・天秤・支柱・石像も反応する。
 func by_ball(land_pos: Vector2, fall_levels: int) -> bool:
 	if kind == Kind.PLATE:
 		return _touches(land_pos, PLATE_REACH)
+	if kind == Kind.SEESAW:
+		return _touches(land_pos, IronBall.HIT_RADIUS + PLATE_REACH)
+	if kind in [Kind.PILLAR, Kind.GAZE]:
+		return fall_levels >= 0 and _touches(land_pos, IronBall.HIT_RADIUS + 4.0)
 	return kind == Kind.CRACK and fall_levels >= 1 and _touches(land_pos, IronBall.HIT_RADIUS)
 
-## レバーのとなり（斜めも）の cell に立っている。高さの差は1段まで。
+## レバー・天秤・水門のとなり（斜めも）の cell に立っている。高さの差は1段まで。
 func by_hand(cell: Vector2i, map: HeightMap) -> bool:
-	if kind != Kind.LEVER:
+	if not (kind in [Kind.LEVER, Kind.SEESAW, Kind.DRAIN]):
 		return false
 	for t in trigger:
 		var d := (cell - t).abs()
@@ -100,25 +148,69 @@ func by_hand(cell: Vector2i, map: HeightMap) -> bool:
 
 ## 魔法（弾・炎・雷）が point のまわり radius に当たった。
 func by_magic(point: Vector2, radius: float) -> bool:
-	return kind == Kind.CRYSTAL and _touches(point, radius + FIRE_REACH)
+	return kind in [Kind.CRYSTAL, Kind.GAZE] and _touches(point, radius + FIRE_REACH)
 
 ## 爆弾が point のまわり radius で弾けた。
 func by_bomb(point: Vector2, radius: float) -> bool:
-	return kind == Kind.BRITTLE and _touches(point, radius)
+	if kind in [Kind.BRITTLE, Kind.PILLAR, Kind.GAZE]:
+		return _touches(point, radius)
+	return false
 
 ## 矢が land_pos に落ちた。
 func by_arrow(land_pos: Vector2) -> bool:
-	return kind == Kind.TARGET and _touches(land_pos, IronBall.HIT_RADIUS)
+	return kind in [Kind.TARGET, Kind.GAZE] and _touches(land_pos, IronBall.HIT_RADIUS)
 
 ## 炎の魔法が point のまわり radius に当たった。
 func by_fire(point: Vector2, radius: float) -> bool:
 	return kind == Kind.THORNS and _touches(point, radius + FIRE_REACH)
 
+func _vine_hit(c: Vector2i, pos: Vector2, h: int, facing: Vector2, map: HeightMap, thrust: bool, reach_mult: float) -> bool:
+	var th: int = map.get_height(c)
+	var center := HeightMap.cell_center(c)
+	if Sword.hits(pos, h, facing, center, th, thrust, reach_mult):
+		return true
+	var lo := Vector2(c) * HeightMap.CELL_PX + Vector2(2.0, 2.0)
+	var hi := Vector2(c + Vector2i.ONE) * HeightMap.CELL_PX - Vector2(2.0, 2.0)
+	return Sword.hits(pos, h, facing, pos.clamp(lo, hi), th, thrust, reach_mult)
+
 ## pos（高さ h）から facing へ剣を振った。下から上へは届かない。
-func by_sword(pos: Vector2, h: int, facing: Vector2, map: HeightMap, thrust := false) -> bool:
-	if kind != Kind.VINES:
+func by_sword(pos: Vector2, h: int, facing: Vector2, map: HeightMap, thrust := false, reach_mult := 1.0) -> bool:
+	if kind == Kind.VINES:
+		for c in cells:
+			if _vine_hit(c, pos, h, facing, map, thrust, reach_mult):
+				return true
+		for c in trigger:
+			if _vine_hit(c, pos, h, facing, map, thrust, reach_mult):
+				return true
 		return false
-	for c in trigger:
-		if Sword.hits(pos, h, facing, HeightMap.cell_center(c), map.get_height(c), thrust):
-			return true
+	if kind == Kind.GAZE:
+		for c in trigger:
+			if Sword.hits(pos, h, facing, HeightMap.cell_center(c), map.get_height(c), thrust, reach_mult):
+				return true
 	return false
+
+## pos（高さ h）で回転斬りを振った。つた・視線の石像を斬る。
+func by_spin(pos: Vector2, h: int, map: HeightMap, reach_mult := 1.0) -> bool:
+	if not (kind in [Kind.VINES, Kind.GAZE]):
+		return false
+	for c in (cells + trigger if kind == Kind.VINES else trigger):
+		if Sword.hits_around(pos, h, HeightMap.cell_center(c), map.get_height(c), reach_mult):
+			return true
+		if kind == Kind.VINES:
+			var lo := Vector2(c) * HeightMap.CELL_PX + Vector2(2.0, 2.0)
+			var hi := Vector2(c + Vector2i.ONE) * HeightMap.CELL_PX - Vector2(2.0, 2.0)
+			if Sword.hits_around(pos, h, pos.clamp(lo, hi), map.get_height(c), reach_mult):
+				return true
+	return false
+
+## GAZE：石像の正面の向き（heights が 2つ以上あれば [dx, dy]、なければ南向き Vector2.DOWN）。
+static func gaze_face(g: Gimmick) -> Vector2:
+	if g.heights.size() >= 2:
+		var v := Vector2(g.heights[0], g.heights[1])
+		if v != Vector2.ZERO:
+			return v.normalized()
+	return Vector2.DOWN
+
+## GAZE：石像を正面から見てしまうカメラ角度（この向き ±60° の間は視線が直撃する）。
+static func gaze_view_angle(g: Gimmick) -> float:
+	return (-gaze_face(g)).angle() + PI / 2.0

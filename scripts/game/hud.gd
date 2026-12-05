@@ -14,8 +14,8 @@ const BAR_W := 72.0
 const BAR_H := 5.0
 const SLOT := 20.0
 const SLOT_GAP := 3.0
-const HOTBAR_Y := 157.0
-const SPELL := 14.0
+const HOTBAR_Y := 154.0
+const SPELL := 18.0
 
 const HP_COLOR := Color("e04a4a")
 const MANA_COLOR := Color("3a8ae8")
@@ -82,13 +82,16 @@ func _draw() -> void:
 	_draw_hotbar()
 	Compass.draw_on(self, COMPASS_POS, north_dir(), COMPASS_RADIUS)
 
-## しゃがみの残りの時間（しゃがんでいる間）と、次にしゃがめるまでの戻り（待っている間）を、足もとに細いバーで出す。
+## しゃがみ／回避ステップの残り時間と再使用ゲージを、足もとに細いバーで出す。
 func _draw_crouch() -> void:
 	var p: Player = field.player
+	var at: Vector2 = field.camera.world_to_screen(p.mover.pos, p.mover.height * StackSprite.LEVEL_PX) + Vector2(-7, 5)
+	if p.can_dodge and (p._dodge_t > 0.0 or p.dodge_cd > 0.0):
+		_bar(at.round(), 14.0, 1.0, p.dodge_gauge(), Color("8ad8ff") if p._dodge_t > 0.0 else Color(0.55, 0.56, 0.62))
+		return
 	var c: Crouch = p.crouch
 	if not p.can_crouch or not (c.crouching or c.cooling()):
 		return
-	var at: Vector2 = field.camera.world_to_screen(p.mover.pos, p.mover.height * StackSprite.LEVEL_PX) + Vector2(-7, 5)
 	_bar(at.round(), 14.0, 1.0, c.gauge(), Color("8ad8ff") if c.crouching else Color(0.55, 0.56, 0.62))
 
 ## 北（全体マップの上、ワールドの y が減る向き）が、画面ではどちらか。
@@ -114,14 +117,16 @@ func _draw_status() -> void:
 	if st.points > 0:
 		line += "　ポイント%d" % st.points
 	_text(Vector2(4, 32), line)
-	var extra: Array[String] = []
+	var buff_strs: Array[String] = []
 	var buffs: Buffs = field.buffs
 	for k in buffs.active():
-		extra.append("%s%d" % [{"atk": "力", "def": "守", "speed": "速"}[k], ceili(buffs.remaining(k))])
+		buff_strs.append("%s%d" % [{"atk": "力", "def": "守", "speed": "速"}[k], ceili(buffs.remaining(k))])
+	var y_extra := 42.0
+	if not buff_strs.is_empty():
+		_text(Vector2(4, y_extra), "　".join(buff_strs), Color("d8e0f0"))
+		y_extra += 11.0
 	if run.grave != null:
-		extra.append("墓石：%s" % field.world.area(run.grave.area_id).title)
-	if not extra.is_empty():
-		_text(Vector2(4, 42), "　".join(extra), Color("d8e0f0"))
+		_text(Vector2(4, y_extra), "墓石：%s" % field.world.area(run.grave.area_id).title, Color("d8e0f0"))
 
 func _heart(at: Vector2) -> void:
 	for r in [Rect2(1, 1, 2, 2), Rect2(5, 1, 2, 2), Rect2(0, 2, 8, 3), Rect2(1, 5, 6, 1), Rect2(2, 6, 4, 1), Rect2(3, 7, 2, 1)]:
@@ -154,6 +159,12 @@ func _draw_hotbar() -> void:
 			draw_rect(Rect2(at + Vector2.ONE, Vector2(SLOT - 2, SLOT - 2)), frame.darkened(0.3), false, 1.0)
 		if id != "":
 			draw_texture(ItemIcons.texture(id), at + Vector2(2, 2), Color.WHITE if info.get("ok", true) else Color(1, 1, 1, 0.35))
+		var cd := float(info.get("cd", 0.0))
+		var cd_max := float(info.get("cd_max", 0.0))
+		if cd > 0.0 and cd_max > 0.0:
+			var rate := clampf(cd / cd_max, 0.0, 1.0)
+			draw_rect(Rect2(at, Vector2(SLOT, SLOT * rate)), Color(0, 0, 0, 0.7))
+			_text(at + Vector2(0, int(SLOT / 2.0) + 4), str(ceili(cd)), Color("ffe080"), HORIZONTAL_ALIGNMENT_CENTER, SLOT)
 		_text(at + Vector2(1, 8), str(i + 1), Color("c8d0e0") if not sel else Color.WHITE)
 		if info.has("count"):
 			_text(at + Vector2(0, SLOT + 1), str(info["count"]), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, SLOT)
@@ -178,17 +189,22 @@ func _draw_spells() -> float:
 		var sp: int = list[i]
 		var at := Vector2(x0 + i * (SPELL + 3.0), y)
 		var sel := sp == cur
+		var cost := Magic.cost_of(sp, field.spell_cost_mult())
+		var lack: bool = field.mana.value < cost
 		draw_rect(Rect2(at - Vector2.ONE, Vector2(SPELL + 2, SPELL + 2)), UiText.OUTLINE_COLOR)
 		draw_rect(Rect2(at, Vector2(SPELL, SPELL)), SLOT_BG)
 		var c: Color = SPELL_COLORS.get(sp, Color.WHITE)
-		draw_circle(at + Vector2(SPELL, SPELL) * 0.5, SPELL * 0.3, c)
-		draw_circle(at + Vector2(SPELL, SPELL) * 0.5 - Vector2(1, 1), SPELL * 0.12, c.lightened(0.5))
+		var orb_c := Color(c, 0.45) if lack else c
+		var orb_at := at + Vector2(SPELL * 0.5, 6.0)
+		draw_circle(orb_at, 4.2, orb_c)
+		draw_circle(orb_at - Vector2(1, 1), 1.6, orb_c.lightened(0.5))
 		var left := magic.remaining(sp)
-		if left > 0.0:
+		if left > 0.0 and float(Magic.COOLDOWN.get(sp, 0.0)) > 0.0:
 			var rate := left / float(Magic.COOLDOWN[sp])
 			draw_rect(Rect2(at, Vector2(SPELL, SPELL * rate)), Color(0, 0, 0, 0.7))
-			_text(at + Vector2(0, 11), str(ceili(left)), Color("ffe080"), HORIZONTAL_ALIGNMENT_CENTER, SPELL)
-		elif field.mana.value < Magic.cost_of(sp, field.spell_cost_mult()):
-			draw_rect(Rect2(at + Vector2(SPELL - 4, SPELL - 4), Vector2(3, 3)), Color("ff4a4a"))
-		draw_rect(Rect2(at, Vector2(SPELL, SPELL)), Color("f0e0a0") if sel else Color("4a5060"), false, 1.0)
+			_text(at + Vector2(0, 12), str(ceili(left)), Color("ffe080"), HORIZONTAL_ALIGNMENT_CENTER, SPELL)
+		else:
+			_text(at + Vector2(0, SPELL - 1.0), str(cost), Color("ff6b6b") if lack else Color("9ae0ff"), HORIZONTAL_ALIGNMENT_CENTER, SPELL)
+		var border := Color("f0e0a0") if sel else (Color("ff4a4a") if lack else Color("4a5060"))
+		draw_rect(Rect2(at, Vector2(SPELL, SPELL)), border, false, 1.0)
 	return y

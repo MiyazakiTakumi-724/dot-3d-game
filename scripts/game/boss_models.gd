@@ -8,8 +8,10 @@ extends RefCounted
 const VOXEL_SCALE := 0.5
 ## 画面に描く大きさ（2026-11-26 の3回目の直し：ボスを1.8倍に）。形は同じで、描くときに大きくする。
 const DRAW_SCALE := VOXEL_SCALE * 1.8
-## 体が大きくなった分、攻撃が当たる範囲と体当たりの範囲を広げる量（px）
-const BODY_EXTRA := 7.0
+## 体が大きくなった分、プレイヤーの攻撃が当たる範囲を広げる量（px）
+const BODY_EXTRA := 14.0
+## 敵側からの体当たり判定に足す量（px）
+const TOUCH_EXTRA := 8.0
 
 const EYE_GLOW := Color("ffcf4a")
 const PUPIL := Color("1a1420")

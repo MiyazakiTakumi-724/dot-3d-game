@@ -166,10 +166,11 @@ func test_chase_fuzz_never_enters_bad_cell():
 				assert_lte(absi(m.get_height(c) - m.get_height(prev)), 1, "step %s→%s" % [prev, c])
 				prev = c
 
-## 敵のレベルで体力と攻撃力が20%ずつ増える（17.1）
+## 敵のレベルで体力と攻撃力が増え、後半ほど大きく伸びる
 func test_kind_stats_scale_with_level():
-	assert_eq(EnemyKind.hp(EnemyKind.Kind.WEAK, 3), 18)  # 14 × 1.3
-	assert_eq(EnemyKind.attack(EnemyKind.Kind.WEAK, 3), 5)
+	assert_eq(EnemyKind.hp(EnemyKind.Kind.WEAK, 3), 21)  # 14 × 1.5
+	assert_eq(EnemyKind.attack(EnemyKind.Kind.WEAK, 3), 6)
+	assert_gt(EnemyKind.hp(EnemyKind.Kind.MELEE, 7), EnemyKind.hp(EnemyKind.Kind.MELEE, 1) * 3)
 	assert_eq(EnemyKind.exp_reward(EnemyKind.Kind.WEAK, 1), 4)
 	assert_eq(EnemyKind.exp_reward(EnemyKind.Kind.MELEE, 2), 14)
 
@@ -203,3 +204,31 @@ func test_burn_ticks():
 	assert_false(w.is_burning())
 	w.poison(2.0)
 	assert_false(w.is_burning())
+
+## 敵の移動と攻撃（射手・近接・魔術師など）で歩行・攻撃アニメーション状態が進む
+func test_enemy_has_walk_and_attack_animations():
+	var m := _flat()
+	var cam := StackCamera.new()
+	var rules := MovementRules.new()
+	var p := Player.new()
+	p.setup(m, rules, Vector2i(1, 2), cam)
+	var goblin := Enemy.new()
+	goblin.setup(m, Vector2i(3, 2), Vector2.LEFT, p, cam, EnemyKind.Kind.MELEE)
+	goblin.aware.alert = true
+	goblin.walker.step(0.2)
+	goblin._walk_dist += 6.0
+	var walk_pose := goblin._anim_pose(goblin.face_turn())
+	assert_ne(walk_pose[2], Vector2.ZERO, "歩行中に上下ボブが入る")
+	goblin._play_atk("swing", 0.22, Vector2.LEFT)
+	goblin._process(0.08)
+	assert_eq(goblin._atk_kind, "swing")
+	assert_gt(goblin._atk_t, 0.0)
+	var shooter := Enemy.new()
+	shooter.setup(m, Vector2i(4, 2), Vector2.LEFT, p, cam, EnemyKind.Kind.SHOOTER, 0.05)
+	shooter.aware.alert = true
+	shooter._process(0.1)
+	assert_eq(shooter._atk_kind, "shoot")
+	goblin.free()
+	shooter.free()
+	p.free()
+	cam.free()

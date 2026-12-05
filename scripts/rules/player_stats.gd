@@ -18,23 +18,25 @@ const NAMES := {
 
 ## 項目ごとの技能と覚える順番（design.md 11章）。体力・攻撃力に技能を付けるかは未定（16章）。
 const SKILLS := {
-	Stat.SWORD: ["落下斬り強化", "突き", "回転斬り"],  # 斬り上げは上へ攻撃できない決まりにしたので突きに替えた
-	Stat.BOW: ["矢の種類", "高所射撃", "連射"],
-	Stat.MAGIC: ["魔法2つ目", "最大マナ＋10", "魔法3つ目"],  # 2026-11-24 決定
-	Stat.MOVE: ["しゃがみ", "受け身", "よじ登り"],
+	Stat.VITALITY: ["回復の心得", "早飲み", "食いしばり"],
+	Stat.ATTACK: ["体勢崩し", "会心の一撃", "追い打ち"],
+	Stat.SWORD: ["落下斬り強化", "弾き返し", "回転斬り"],
+	Stat.BOW: ["矢の種類", "走り撃ち", "連射"],
+	Stat.MAGIC: ["魔法2つ目", "最大マナ＋15・回復", "魔法3つ目"],
+	Stat.MOVE: ["しゃがみ", "受け身", "回避ステップ"],
 }
 
 ## 2026-11-25 夜（2回目の直し）：伸びが大きすぎたので下げた（docs/superpowers/specs/2026-11-25-tuning-2.md 2章）。
 ## つよさの基本を5から10にして武器の倍率を半分にした（Damage）ので、つよさ1ポイントは前の半分の1割ずつ伸びる。
-## レベル1つでポイントは1つ（前は2つ）、いのちは1ポイントで＋2（前は＋3）、次のレベルまでの経験値は 4 × n × n（前は 5 × n）。
+## レベル1つでポイントは1つ、必要経験値は 2 × n × n。
 const BASE_HP := 20  ## 2026-11-25 夜に10から上げた（敵を強くしたので）
 const BASE_ATTACK := 10
-const HP_PER_POINT := 2
+const HP_PER_POINT := 3
 const ATTACK_PER_POINT := 1
-const SPEED_PER_POINT := 0.02  ## 体の動き1ポイントで足が2%速くなる
+const SPEED_PER_POINT := 0.025  ## 体の動き1ポイントで足が2.5%速くなる
 const POINTS_PER_LEVEL := 1
 const POINTS_PER_SKILL := 3
-const EXP_STEP := 4  ## レベル n から n+1 へは 4 × n × n の経験値
+const EXP_STEP := 2  ## レベル n から n+1 へは 2 × n × n の経験値
 
 var level := 1
 ## これまでにもらった経験値の合計
@@ -91,11 +93,15 @@ func spell_slots() -> int:
 	var n := skills_in(Stat.MAGIC)
 	return 1 + (1 if n >= 1 else 0) + (1 if n >= 3 else 0)
 
-## 最大マナ。魔法に6ポイントで＋10。
+## 最大マナ・自然回復。魔法に6ポイントで＋15、自然回復も1.5倍。
 func max_mana() -> int:
 	return Mana.BASE_MAX + (MANA_BONUS if skills_in(Stat.MAGIC) >= 2 else 0)
 
-const MANA_BONUS := 10
+func mana_regen_mult() -> float:
+	return MANA_REGEN_MULT if skills_in(Stat.MAGIC) >= 2 else 1.0
+
+const MANA_BONUS := 15
+const MANA_REGEN_MULT := 1.5
 
 func move_speed_mult() -> float:
 	return 1.0 + points_in(Stat.MOVE) * SPEED_PER_POINT

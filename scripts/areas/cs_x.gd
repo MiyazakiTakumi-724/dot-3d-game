@@ -59,7 +59,7 @@ const ENEMIES := [
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]
 const PICKUPS := [
-	[Vector2i(15, 10), "money", 80],
+	[Vector2i(15, 10), "money", 35],
 	[Vector2i(18, 0), "silver", 3],
 ]
 ## 商人 [マス, お店の id（Shop.NAMES）]。前（南）に立って F でお店が開く

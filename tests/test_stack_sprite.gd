@@ -189,3 +189,32 @@ func test_order_overlaps_leaves_far_apart_sprites():
 	StackSprite.order_overlaps([hero, enemy])
 	assert_eq(hero.z_index, hz)
 	assert_eq(enemy.z_index, ez)
+
+func test_large_sprite_draws_over_adjacent_ground_and_tallgrass_all_angles():
+	var m := HeightMap.new(Vector2i(7, 7))
+	var deco := {"theme": "grass"}
+	for y in 7:
+		for x in 7:
+			var c := Vector2i(x, y)
+			m.set_height(c, 2)
+			deco[c] = "tallgrass"
+	var cam: StackCamera = autofree(StackCamera.new())
+	var root: Node2D = autofree(Node2D.new())
+	Terrain.build(m, cam, root, deco)
+	var center := Vector2i(3, 3)
+	var serpent := _unit(cam, m, HeightMap.cell_center(center), 2)
+	serpent.base_height = 2
+	serpent.sort_radius = 22.0
+	var cells_map: Dictionary = root.get_meta("cells")
+	for step in 8:
+		cam.angle = step * TAU / 8.0
+		cam.focus = serpent.world_pos
+		serpent.refresh()
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var c := center + Vector2i(dx, dy)
+				var nodes: Array = cells_map[c]
+				for n in nodes:
+					var s := n as StackSprite
+					s.refresh()
+					assert_gt(serpent.z_index, s.z_index, "angle=%s cell=%s" % [cam.angle, c])

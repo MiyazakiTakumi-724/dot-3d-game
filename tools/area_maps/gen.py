@@ -92,7 +92,7 @@ REGION = {}
 for k in AREAS:
     REGION[k] = {'mt': '山岳', 'gr': '草原', 'cs': '廃城', 'lv': '溶岩', 'tw': '神秘の塔', 'mv': '霧の谷'}.get(k[:2], 'はじまりの地')
 # 地方ごとの敵の基本のレベル（scripts/rules/loot.gd の REGION_LEVEL と同じ）
-REGION_LEVEL = {'はじまりの地': 1, '山岳': 2, '草原': 2, '廃城': 3, '溶岩': 3, '神秘の塔': 5, '霧の谷': 4}
+REGION_LEVEL = {'はじまりの地': 1, '山岳': 2, '草原': 2, '廃城': 2, '溶岩': 2, '神秘の塔': 5, '霧の谷': 2}
 
 # つながり：(エリアa, エリアb, 大陸の上のマスの範囲 g0〜g1, 門の id, 門を開けられる側)。
 # 2つのエリアは辺を接していて、範囲はその辺に沿った大陸の座標（東西の辺なら y、南北の辺なら x）。
@@ -295,8 +295,16 @@ def stair(g, cells):
     a = g.H[cells[0][1]][cells[0][0]]
     b = g.H[cells[-1][1]][cells[-1][0]]
     n = len(cells) - 1
+    prev = a
     for i, (x, y) in enumerate(cells):
-        g.H[y][x] = round(a + (b - a) * i / n) if n else a
+        v = int(math.floor(a + (b - a) * i / n + 0.5)) if n else a
+        if i > 0:
+            if v > prev + 1:
+                v = prev + 1
+            elif v < prev - 1:
+                v = prev - 1
+        g.H[y][x] = v
+        prev = v
         g.O[y][x] = '.'
         g.reserved.add((x, y))
 
@@ -421,7 +429,8 @@ def new_area(name, seed):
     g.pads = []
     g.theme = AREAS[name]['theme']
     g.gimmicks = []   # (id, 種類, ふさぐマス, 当てるマス)
-    g.raise_to = {}   # CRYSTAL の足場：マス → 開けたときの高さ（2026-11-26）
+    g.raise_to = {}   # CRYSTAL・PILLAR・SEESAW・DRAIN の高さ変更：マス → 開けたときの高さ
+    g.gimmick_extra = {}  # GAZE などの追加引数：gid → [数値, ...]
     g.bosses = []     # (x, y, 名前, 色)
     g.merchants = []  # (x, y, お店の id)
     g.region = REGION[name]
@@ -555,21 +564,27 @@ def mesas(g, n, seed, rise=2, r=(3, 6)):
         rx, ry = rng.uniform(*r), rng.uniform(*r)
         cx, cy = rng.randint(int(rx) + 2, g.w - int(rx) - 3), rng.randint(int(ry) + 2, g.h - int(ry) - 3)
         inside = [(x, y) for x, y in g.cells() if math.hypot((x - cx) / rx, (y - cy) / ry) < 1.0]
-        if any(c in g.reserved for c in inside):
+        if any(c in g.reserved or c in getattr(g, 'bridge_banks', set()) for c in inside):
             continue
         top = min(8, max(g.H[y][x] for x, y in inside) + rise)
-        for x, y in inside:
-            g.H[y][x] = top
         dx, dy = rng.choice([(1, 0), (-1, 0), (0, 1), (0, -1)])
         x, y = cx, cy
         while (x, y) in inside:
             x, y = x + dx, y + dy
         cells = [(x - dx, y - dy)]
-        for k in range(rise + 2):
+        for k in range(rise + 3):
             if g.inside(x + dx * k, y + dy * k):
                 cells.append((x + dx * k, y + dy * k))
-        if len(cells) >= 3:
-            stair(g, cells)
+        if len(cells) < 3 or any(c in g.hedge or g.O[c[1]][c[0]] in '~_L' for c in cells[1:]):
+            continue
+        end_h = g.H[cells[-1][1]][cells[-1][0]]
+        if abs(top - end_h) > len(cells) - 1:
+            top = min(8, end_h + len(cells) - 1)
+        if top <= max(g.H[y][x] for x, y in inside):
+            continue
+        for x, y in inside:
+            g.H[y][x] = top
+        stair(g, cells)
 
 def scatter_theme(g, seed, density=None, avoid=None):
     items, d = THEME_DECO[g.theme]
@@ -579,6 +594,7 @@ def scatter_theme(g, seed, density=None, avoid=None):
 def river(g, points, ch, width=0.7, gaps=(), bridge=None):
     """川（水・溶岩）。gaps の番号の所は渡れる（溶岩は地面、水は bridge の記号）。"""
     cells = line_cells(points, width)
+    bridges = []
     for i, (x, y) in enumerate(cells):
         if not g.inside(x, y) or (x, y) in g.reserved:
             continue
@@ -587,9 +603,15 @@ def river(g, points, ch, width=0.7, gaps=(), bridge=None):
             if bridge:
                 g.O[y][x] = bridge
                 g.reserved.add((x, y))
+                bridges.append((x, y))
             continue
         g.O[y][x] = ch
         g.reserved.add((x, y))
+    banks = getattr(g, 'bridge_banks', set())
+    for bx, by in bridges:
+        for nx, ny in g.nb(bx, by):
+            banks.add((nx, ny))
+    g.bridge_banks = banks
 
 def ruins(g, n, seed):
     """崩れた石の建物：石の壁の四角に、すき間と柱。中は石畳。"""
@@ -626,11 +648,11 @@ def protect(g, cells):
         g.hedge.add(c)
 
 OUT_OF = {'N': (0, -1), 'S': (0, 1), 'E': (1, 0), 'W': (-1, 0)}
-GIMMICK_CH = {'CRACK': 'X', 'THORNS': 'Y', 'VINES': 'V', 'PLATE': 'E', 'LEVER': 'E', 'BRITTLE': 'N'}
-## 2026-11-26：仕掛けの、武器を当てる所（押し板 U は歩ける。レバー J・水晶 Z は通れない）
-SWITCH_CH = {'PLATE': 'U', 'LEVER': 'J', 'CRYSTAL': 'Z'}
+GIMMICK_CH = {'CRACK': 'X', 'THORNS': 'Y', 'VINES': 'V', 'PLATE': 'E', 'LEVER': 'E', 'BRITTLE': 'N', 'GAZE': 'E'}
+## 2026-11-26：仕掛けの、武器を当てる所（押し板 U は歩ける。レバー J・水晶 Z・支柱 N・天秤 J・水門 J は通れない）
+SWITCH_CH = {'PLATE': 'U', 'LEVER': 'J', 'CRYSTAL': 'Z', 'PILLAR': 'N', 'SEESAW': 'J', 'DRAIN': 'J'}
 
-def pocket(g, kind, x0, y0, x1, y1, side, reward):
+def pocket(g, kind, x0, y0, x1, y1, side, reward, liquid='~'):
     """囲われた小さな所（中に宝）。side の辺の真ん中が入口で、そこを仕掛けがふさぐ。"""
     ox, oy = OUT_OF[side]
     mx, my = (x0 + x1) // 2, (y0 + y1) // 2
@@ -645,15 +667,18 @@ def pocket(g, kind, x0, y0, x1, y1, side, reward):
     if kind == 'CRACK':
         A = max(A, 1)
         floor = A - 1
-    elif kind == 'CRYSTAL':
-        A = min(A, 5)
-        floor = A + 3   # 中は3段高い台。水晶を光らせると、入口に2段の足場がせり上がる
+    elif kind in ('CRYSTAL', 'PILLAR', 'SEESAW'):
+        A = min(A, 6)
+        floor = min(8, A + 3)   # 中は高い台（A+2〜A+3）。開けると階段・崩落・天秤で登れる
+    elif kind == 'DRAIN':
+        A = max(A, 1)
+        floor = A - 1
     else:
         floor = A
     sw = None
     if kind in SWITCH_CH:
-        # 板・レバー・水晶は、立つ所（stand）の横。押し板は1マスあけて置く（となりに立って鉄球を落とす）
-        far_k = 1 if kind == 'LEVER' else 2
+        # 板・レバー・水晶・支柱・天秤・水門は、立つ所（stand）の横
+        far_k = 1 if kind in ('LEVER', 'SEESAW', 'DRAIN') else 2
         for px, py in ((oy, ox), (-oy, -ox)):
             cand = (stand[0] + px * far_k, stand[1] + py * far_k)
             mid = (stand[0] + px, stand[1] + py)
@@ -672,11 +697,13 @@ def pocket(g, kind, x0, y0, x1, y1, side, reward):
         else:
             protect(g, [sw])
         g.reserved.add(sw_mid)
-        g.must_extra.append(sw_mid)
+        if far_k > 1:
+            g.must_extra.append(sw_mid)
     for c in (ap, stand):
         g.H[c[1]][c[0]] = A
         g.O[c[1]][c[0]] = '.'
         g.reserved.add(c)
+        g.hedge.add(c)
     inner = [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
     for x, y in inner:
         g.H[y][x] = floor
@@ -712,6 +739,54 @@ def pocket(g, kind, x0, y0, x1, y1, side, reward):
         g.gimmicks.append((gid, kind, [ap, gate], [sw]))
         g.must_extra.append(ap)
         far = inner
+    elif kind == 'PILLAR':
+        # もろい支柱：高台（gate + inner）が A+3。支柱 sw を壊すと A に崩落して渡れる
+        pillar_cells = [gate] + inner
+        for c in pillar_cells:
+            g.O[c[1]][c[0]] = '.'
+            g.H[c[1]][c[0]] = floor
+            g.raise_to[c] = A
+        g.gimmicks.append((gid, kind, pillar_cells, [sw]))
+        g.must_extra.append(ap)
+        far = inner
+    elif kind == 'SEESAW':
+        # 天秤の仕掛け：ap の両脇を壁にし、最初 ap=A+2（登れない）, gate=A。動かすと ap=A+1, gate=A+2 に入れ替わり A+3 へ登れる
+        for px, py in ((oy, ox), (-oy, -ox)):
+            fw = (ap[0] + px, ap[1] + py)
+            if not g.inside(*fw) or (fw in g.reserved and fw not in g.hedge):
+                raise SystemExit('仕掛けの所が空いていない: %s %s %s' % (g.name, kind, fw))
+            g.O[fw[1]][fw[0]] = wall
+            g.H[fw[1]][fw[0]] = max(g.H[fw[1]][fw[0]], floor)
+            protect(g, [fw])
+        g.H[ap[1]][ap[0]] = min(8, A + 2)
+        g.H[gate[1]][gate[0]] = A
+        g.O[ap[1]][ap[0]] = '.'
+        g.O[gate[1]][gate[0]] = '.'
+        g.raise_to[ap] = min(8, A + 1)
+        g.raise_to[gate] = min(8, A + 2)
+        g.gimmicks.append((gid, kind, [ap, gate], [sw]))
+        g.must_extra.append(stand)
+        far = inner
+    elif kind == 'DRAIN':
+        # 水門：ap と gate が水/溶岩（高さ floor = A-1）。水門を開けると水が引いて歩ける
+        g.H[ap[1]][ap[0]] = floor
+        g.H[gate[1]][gate[0]] = floor
+        g.O[ap[1]][ap[0]] = liquid
+        g.O[gate[1]][gate[0]] = liquid
+        g.raise_to[ap] = floor
+        g.raise_to[gate] = floor
+        g.gimmicks.append((gid, kind, [ap, gate], [sw]))
+        g.locked.add(ap)
+        g.locked.add(gate)
+        g.must_extra.append(stand)
+        far = inner
+    elif kind == 'GAZE':
+        # 視線の石像：gate に南等 OUT_OF[side] 向きの石像。カメラを横へ回して壊す
+        g.O[gate[1]][gate[0]] = 'E'
+        g.gimmicks.append((gid, kind, [gate], [gate]))
+        g.gimmick_extra[gid] = [ox, oy]
+        g.must_extra.append(ap)
+        far = inner
     else:
         g.O[gate[1]][gate[0]] = GIMMICK_CH[kind]
         g.gimmicks.append((gid, kind, [gate], [sw] if sw else [gate]))
@@ -722,6 +797,26 @@ def pocket(g, kind, x0, y0, x1, y1, side, reward):
     g.locked.add((rx, ry))
     g.locked.add(gate)
     return gid
+
+def north_alcove(g, cx, cy):
+    """手前（南）の高い崖の裏に隠れた北向きの小さなくぼみ。カメラを回すと見える。"""
+    if not all(g.inside(cx + dx, cy + dy) for dx in (-2, -1, 0, 1, 2) for dy in (-1, 0, 1, 2)):
+        return
+    if any((cx + dx, cy + dy) in g.reserved for dx in range(-2, 3) for dy in range(-1, 3)):
+        return
+    base = min(5, max(1, g.H[cy][cx]))
+    # 南側の高い崖壁
+    for dx in (-1, 0, 1):
+        g.H[cy + 1][cx + dx] = min(8, base + 3)
+        g.O[cy + 1][cx + dx] = '.'
+        g.reserved.add((cx + dx, cy + 1))
+    # 崖の北側のくぼみ床（まわりと 0〜1段差で出入りできる）
+    for dy in (-1, 0):
+        for dx in (-1, 0, 1):
+            g.H[cy + dy][cx + dx] = base
+            g.O[cy + dy][cx + dx] = '.'
+            g.reserved.add((cx + dx, cy + dy))
+    g.must_extra.append((cx, cy))
 
 def barrier(g, x, kind, gate_y, ch):
     """西の細い帯を、縦の川（水か溶岩）で切り離す。gate_y の所だけ仕掛けで渡れる。帯の中の出口は仕掛けを開けるまで行けない。"""
@@ -735,14 +830,20 @@ def barrier(g, x, kind, gate_y, ch):
             g.hedge.add((xx, y))
     gid = '%s:%d' % (g.name, len(g.gimmicks))
     h = g.H[gate_y][x + 2]
+    if kind == 'TARGET':
+        h = max(4, min(6, h))
+        for y in range(g.h):
+            for bx in (x - 1, x + 2):
+                if g.inside(bx, y) and g.H[y][bx] >= 0 and g.H[y][bx] < h and (bx, y) not in g.reserved:
+                    g.H[y][bx] = h
+        for xx in (x - 1, x, x + 1, x + 2):
+            if g.H[gate_y][xx] < h or xx in (x, x + 1):
+                g.H[gate_y][xx] = h
     for xx in range(x - 3, x + 4):
-        g.H[gate_y][xx] = h
+        if kind != 'TARGET' or xx in (x, x + 1, x - 1, x + 2):
+            g.H[gate_y][xx] = h
         g.O[gate_y][xx] = '.'
         g.reserved.add((xx, gate_y))
-    for yy in (gate_y - 1, gate_y + 1):
-        for xx in range(x - 3, x + 2):
-            if g.O[yy][xx] not in (ch,):
-                pass
     if kind == 'TARGET':
         g.O[gate_y][x] = '~'
         g.O[gate_y][x + 1] = '~'
@@ -803,8 +904,17 @@ def loot(g, seed, n, table=None):
     """拾いもの（お金・素材・道具）を、たどり着ける所にばらまく。"""
     table = table or LOOT[g.region]
     rng = random.Random(seed)
+    hub = hub_of(g)
+    passable = {hub}
+    q = deque([hub])
+    while q:
+        cx, cy = q.popleft()
+        for nx, ny in g.nb(cx, cy):
+            if (nx, ny) not in passable and g.H[ny][nx] >= 0 and g.O[ny][nx] not in '~_L' and (nx, ny) not in g.hedge:
+                passable.add((nx, ny))
+                q.append((nx, ny))
     free = [(x, y) for x, y in g.cells() if g.O[y][x] in '.Fgs' and (x, y) not in g.reserved and g.H[y][x] >= 0
-            and (x, y) not in g.locked]
+            and (x, y) not in g.locked and (x, y) in passable]
     rng.shuffle(free)
     placed = []
     for c in free:
@@ -817,13 +927,13 @@ def loot(g, seed, n, table=None):
 
 # 地方ごとの拾いもの（品物の id と数）
 LOOT = {
-    'はじまりの地': [('money', 15), ('herb', 2), ('wood', 2), ('potion', 1), ('hide', 2), ('scrap', 2)],
-    '山岳': [('iron_ore', 2), ('snow', 2), ('money', 30), ('potion', 1), ('bone', 2), ('arrow', 10)],
-    '草原': [('herb', 3), ('scale', 2), ('money', 30), ('potion', 1), ('wood', 2), ('arrow', 10)],
-    '廃城': [('old_steel', 2), ('silver', 1), ('money', 40), ('potion_m', 1), ('scrap', 3), ('ether', 1)],
-    '溶岩': [('obsidian', 2), ('fire_stone', 2), ('money', 40), ('potion_m', 1), ('bomb', 2)],
-    '神秘の塔': [('star_shard', 1), ('silver', 2), ('money', 60), ('potion_m', 1), ('ether', 1)],
-    '霧の谷': [('mist_moss', 2), ('dark_shard', 1), ('money', 50), ('potion_m', 1), ('ether', 1), ('arrow', 10)],
+    'はじまりの地': [('money', 10), ('herb', 2), ('wood', 2), ('potion', 1), ('hide', 2), ('scrap', 2)],
+    '山岳': [('iron_ore', 2), ('snow', 2), ('money', 15), ('potion', 1), ('bone', 2), ('arrow', 10)],
+    '草原': [('herb', 3), ('scale', 2), ('money', 15), ('potion', 1), ('wood', 2), ('arrow', 10)],
+    '廃城': [('old_steel', 2), ('silver', 1), ('money', 20), ('potion_m', 1), ('scrap', 3), ('ether', 1)],
+    '溶岩': [('obsidian', 2), ('fire_stone', 2), ('money', 20), ('potion_m', 1), ('bomb', 2)],
+    '神秘の塔': [('star_shard', 1), ('silver', 2), ('money', 30), ('potion_m', 1), ('ether', 1)],
+    '霧の谷': [('mist_moss', 2), ('dark_shard', 1), ('money', 25), ('potion_m', 1), ('ether', 1), ('arrow', 10)],
 }
 
 # 地方ごとの敵の種類（EnemyKind.Kind の名前）
@@ -992,7 +1102,7 @@ def make_town():
     merchant(g, 8, 7, 'tool')     # 道具屋
     merchant(g, 12, 7, 'weapon')  # 武器屋
     merchant(g, 16, 7, 'smith')   # 鍛冶屋
-    pickup(g, 9, 12, 'money', 30)
+    pickup(g, 9, 12, 'money', 15)
     pickup(g, 15, 12, 'potion', 2)
     flatten_exits(g)
     for x, y in g.cells():
@@ -1024,7 +1134,7 @@ def make_gr_t():
     protect(g, [(10, 12)])
     merchant(g, 8, 4, 'inn')      # 宿場のよろず屋（2026-11-27）
     merchant(g, 12, 4, 'weapon')  # 武器屋
-    pickup(g, 16, 7, 'money', 30)
+    pickup(g, 16, 7, 'money', 15)
     flatten_exits(g)
     for x, y in g.cells():
         if (x in (0, g.w - 1) or y in (0, g.h - 1)) and (x, y) not in g.reserved:
@@ -1035,7 +1145,7 @@ def make_gr_t():
 # ---------------------------------------------------------------- はじまりの地
 def make_rocks():
     def _pre(g):
-        pocket(g, 'CRACK', 15, 12, 17, 14, 'W', ('money', 30))
+        pocket(g, 'CRACK', 15, 12, 17, 14, 'W', ('money', 15))
         pocket(g, 'PLATE', 7, 2, 9, 4, 'S', ('bomb', 2))   # 押し板に鉄球を置くと鉄格子が上がる（2026-11-26）
     def _after(g):
         scatter(g, [('R', 6), ('B', 2), ('P', 1)], 0.10, 7)
@@ -1074,6 +1184,7 @@ def make_forest():
 def make_mt_1():
     def _pre(g):
         pocket(g, 'CRACK', 3, 3, 5, 5, 'S', ('iron_ore', 4))
+        pocket(g, 'PILLAR', 15, 11, 17, 13, 'N', ('potion_m', 1))
     return area('mt_1', 201, 1.5, 3.5, mesa_n=3, pre=_pre, enemies=4)
 
 def make_mt_2():
@@ -1087,6 +1198,8 @@ def make_mt_3():
 def make_mt_4():
     def _pre(g):
         pocket(g, 'VINES', 26, 3, 28, 5, 'W', ('arrow_iron', 10))
+        pocket(g, 'SEESAW', 18, 7, 20, 9, 'S', ('iron_ore', 4))
+        north_alcove(g, 10, 7)
     return area('mt_4', 231, 3.0, 3.0, mesa_n=4, tilt=(0.0, -1.0), pre=_pre, enemies=5, loot_n=4)
 
 def make_mt_5():
@@ -1112,13 +1225,14 @@ def make_mt_x():
         if math.hypot((x - 9) / 8.5, (y - 7) / 6.5) > 1.0:
             g.O[y][x] = 'R'
     boss(g, 6, 7, '岩窟のぬし')
-    flatten_exits(g); loot(g, 252, 2, [('iron_ore', 4), ('money', 50)]); return g
+    flatten_exits(g); loot(g, 252, 2, [('iron_ore', 4), ('money', 25)]); return g
 
 # ---------------------------------------------------------------- 草原
 def make_gr_1():
     def _pre(g):
-        pocket(g, 'CRACK', 3, 10, 5, 12, 'N', ('money', 40))
+        pocket(g, 'CRACK', 3, 10, 5, 12, 'N', ('money', 20))
         pocket(g, 'PLATE', 18, 11, 20, 13, 'W', ('herb', 4))
+        pocket(g, 'DRAIN', 6, 2, 8, 4, 'E', ('scale', 3))
         river(g, [(15, 0), (14, 8), (16, 15)], '~', 0.7, gaps=(12,), bridge='=')
     return area('gr_1', 301, 0.8, 2.4, mesa_n=2, fine=1.3, pre=_pre, enemies=4)
 
@@ -1128,13 +1242,15 @@ def make_gr_2():
 def make_gr_3():
     def _pre(g):
         pocket(g, 'THORNS', 2, 2, 4, 4, 'S', ('potion_m', 2))
+        pocket(g, 'SEESAW', 1, 11, 3, 13, 'N', ('potion_m', 1))
     def _after(g):
         grass_patches(g, 329, threshold=0.55, ch='F')
     return area('gr_3', 321, 1.2, 2.6, mesa_n=2, pre=_pre, after=_after, enemies=4)
 
 def make_gr_4():
     def _pre(g):
-        pocket(g, 'TARGET', 5, 27, 7, 29, 'N', ('bow_poison', 1))
+        pocket(g, 'TARGET', 5, 27, 7, 29, 'N', ('skill_book', 1))
+        north_alcove(g, 7, 15)
     def _after(g):
         grass_patches(g, 338, threshold=0.5)
     return area('gr_4', 331, 1.0, 2.2, mesa_n=3, pre=_pre, after=_after, enemies=5, loot_n=4)
@@ -1157,7 +1273,7 @@ def make_gr_5():
 # ---------------------------------------------------------------- 廃城
 def make_cs_1():
     def _pre(g):
-        pocket(g, 'VINES', 16, 6, 18, 8, 'W', ('armor_mage', 1))
+        pocket(g, 'VINES', 16, 6, 18, 8, 'W', ('elixir', 1))
         pocket(g, 'LEVER', 3, 3, 5, 5, 'S', ('old_steel', 3))
     return area('cs_1', 401, 1.0, 2.2, mesa_n=2, fine=1.2, pre=_pre, enemies=4)
 
@@ -1167,11 +1283,13 @@ def make_cs_2():
 def make_cs_3():
     def _pre(g):
         pocket(g, 'CRACK', 3, 10, 5, 12, 'E', ('silver', 4))
+        pocket(g, 'PILLAR', 10, 2, 12, 4, 'S', ('old_steel', 3))
     return area('cs_3', 421, 1.5, 2.6, mesa_n=2, pre=_pre, enemies=4)
 
 def make_cs_4():
     def _pre(g):
         pocket(g, 'THORNS', 27, 3, 29, 5, 'W', ('potion_l', 1))
+        north_alcove(g, 16, 4)
     return area('cs_4', 431, 1.5, 2.6, mesa_n=3, pre=_pre, enemies=5, loot_n=4)
 
 def make_cs_5():
@@ -1214,16 +1332,17 @@ def make_lv_2():
 
 def make_lv_3():
     def _pre(g):
-        pocket(g, 'THORNS', 11, 2, 13, 4, 'S', ('staff_fire_3', 1))
+        pocket(g, 'THORNS', 11, 2, 13, 4, 'S', ('skill_book', 1))
+        pocket(g, 'PILLAR', 2, 1, 4, 3, 'E', ('fire_stone', 3))
         river(g, [(4, 10), (8, 12), (12, 11), (15, 13)], 'L', 0.6, gaps=(6, 18))
     return area('lv_3', 521, 1.5, 2.6, mesa_n=1, pre=_pre, enemies=4)
 
 def make_lv_4():
     def _pre(g):
         barrier(g, 4, 'VINES', 10, 'L')
-    def _after(g):
+        north_alcove(g, 18, 4)
         river(g, [(10, 6), (16, 8), (22, 6), (30, 8)], 'L', 0.6, gaps=(4, 14, 26))
-    return area('lv_4', 531, 2.0, 3.0, mesa_n=3, pre=_pre, after=_after, enemies=5, loot_n=4)
+    return area('lv_4', 531, 2.0, 3.0, mesa_n=3, pre=_pre, enemies=5, loot_n=4)
 
 def make_lv_5():
     g = field('lv_5', 541, 4.0, 0.6, fine=0.4)
@@ -1245,6 +1364,8 @@ def make_lv_5():
                 if g.O[y][x] == 'L':
                     g.O[y][x] = '.'
     relax(g)
+    stair(g, [(3, 6), (4, 6), (5, 6), (6, 6)])
+    stair(g, [(21, 6), (20, 6), (19, 6), (18, 6)])
     boss(g, 12, 10, '満ち引きする溶岩')
     flatten_exits(g); loot(g, 542, 2); return g
 
@@ -1385,6 +1506,7 @@ def make_gr_6():
 def make_gr_7():
     def _pre(g):
         pocket(g, 'THORNS', 11, 9, 13, 11, 'W', ('scale', 4))
+        north_alcove(g, 8, 4)
     return side('gr_7', 371, 1.2, 2.6, mesa_n=3, pre=_pre, enemies=4)
 
 def make_gr_8():
@@ -1410,11 +1532,14 @@ def make_gr_x():
 def make_cs_6():
     def _pre(g):
         pocket(g, 'CRACK', 12, 3, 14, 5, 'S', ('silver', 3))
-        pocket(g, 'CRYSTAL', 12, 10, 14, 12, 'W', ('money', 60))
+        pocket(g, 'CRYSTAL', 12, 10, 14, 12, 'W', ('money', 30))
+        pocket(g, 'GAZE', 2, 6, 4, 8, 'E', ('silver', 3))
     return side('cs_6', 461, 1.0, 2.4, mesa_n=2, fine=1.2, pre=_pre)
 
 def make_cs_7():
-    return side('cs_7', 471, 1.5, 3.0, mesa_n=3, enemies=4)
+    def _pre(g):
+        north_alcove(g, 8, 6)
+    return side('cs_7', 471, 1.5, 3.0, mesa_n=3, pre=_pre, enemies=4)
 
 def make_cs_8():
     def _pre(g):
@@ -1431,12 +1556,13 @@ def make_cs_x():
     for x, y in [(4, 3), (13, 3), (4, 10), (13, 10)]:
         g.O[y][x] = 'I'
     boss(g, 9, 6, '宝箱の王')
-    flatten_exits(g); loot(g, 492, 2, [('money', 80), ('silver', 3)]); return g
+    flatten_exits(g); loot(g, 492, 2, [('money', 35), ('silver', 3)]); return g
 
 def make_lv_6():
     def _pre(g):
         pocket(g, 'THORNS', 9, 3, 11, 5, 'S', ('obsidian', 3))
         pocket(g, 'BRITTLE', 11, 10, 13, 12, 'W', ('potion_l', 1))
+        pocket(g, 'DRAIN', 2, 4, 4, 6, 'E', ('obsidian', 3), liquid='L')
     return side('lv_6', 561, 1.5, 2.6, mesa_n=2, pre=_pre)
 
 def make_lv_7():
@@ -1449,6 +1575,7 @@ def make_lv_8():
 
 def make_tw_5():
     g = field('tw_5', 741, 1.5, 1.5, fine=0.8)
+    pocket(g, 'GAZE', 11, 3, 13, 5, 'W', ('star_shard', 1))
     mesas(g, 2, 742, rise=2, r=(2, 3))
     dress(g, 741)
     spawn(g, 744, 4)
@@ -1461,6 +1588,7 @@ def make_mv_1():
     def _pre(g):
         river(g, [(0, 11), (6, 10), (12, 12), (17, 11), (21, 12)], '~', 0.7, gaps=(9, 30), bridge='=')
         pocket(g, 'CRACK', 16, 2, 18, 4, 'S', ('mist_moss', 3))
+        pocket(g, 'GAZE', 2, 2, 4, 4, 'S', ('dark_shard', 2))
     return area('mv_1', 801, 1.5, 2.8, mesa_n=2, pre=_pre, enemies=5, loot_n=3)
 
 def make_mv_2():
@@ -1484,6 +1612,7 @@ def make_mv_2():
 def make_mv_3():
     def _pre(g):
         pocket(g, 'VINES', 11, 10, 13, 12, 'W', ('dark_shard', 2))
+        pocket(g, 'SEESAW', 2, 1, 4, 3, 'E', ('mist_moss', 3))
     def _after(g):
         scatter(g, [('k', 3), ('P', 4)], 0.10, 823)   # 森は木が多い
     return area('mv_3', 821, 2.0, 2.6, mesa_n=2, pre=_pre, after=_after, enemies=5, loot_n=3)
@@ -1522,6 +1651,7 @@ def make_mv_5():
 def make_mv_6():
     def _pre(g):
         pocket(g, 'CRYSTAL', 11, 2, 13, 4, 'S', ('mist_moss', 4))
+        pocket(g, 'DRAIN', 2, 1, 4, 3, 'E', ('ether', 1))
         for x, y in g.cells():
             if math.hypot((x - 9) / 3.2, (y - 10) / 2.4) < 1.0 and (x, y) not in g.reserved:
                 g.O[y][x] = '~'   # 霧の湖
@@ -1577,7 +1707,12 @@ def write_gd(g):
     L.append('## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]')
     L.append('const GIMMICKS := [')
     for gid, kind, cells, trig in g.gimmicks:
-        extra = ', [%s]' % ', '.join(str(g.raise_to[c]) for c in cells) if kind == 'CRYSTAL' else ''
+        if kind in ('CRYSTAL', 'PILLAR', 'SEESAW', 'DRAIN'):
+            extra = ', [%s]' % ', '.join(str(g.raise_to[c]) for c in cells)
+        elif gid in g.gimmick_extra:
+            extra = ', [%s]' % ', '.join(str(v) for v in g.gimmick_extra[gid])
+        else:
+            extra = ''
         L.append('\t["%s", "%s", [%s], [%s]%s],' % (gid, kind, ', '.join(vec(c) for c in cells), ', '.join(vec(c) for c in trig), extra))
     L.append(']')
     L.append('## ボスの居場所 [マス, 名前, 色]')
@@ -1599,14 +1734,85 @@ def hub_of(g):
             return c
     raise SystemExit('出発点がない: ' + g.name)
 
+def stabilize_liquids(g):
+    """水・溶岩（~・L）の高さがまわりの陸地より高く浮かないよう、つづいた池・川ごとに一番低い岸の高さにそろえる。"""
+    seen = set()
+    pools = []
+    for y in range(g.h):
+        for x in range(g.w):
+            if (x, y) in seen or g.H[y][x] < 0 or g.O[y][x] not in ('~', 'L'):
+                continue
+            comp = []
+            q = deque([(x, y)])
+            seen.add((x, y))
+            while q:
+                cx, cy = q.popleft()
+                comp.append((cx, cy))
+                for nx, ny in g.nb(cx, cy):
+                    if (nx, ny) not in seen and g.H[ny][nx] >= 0 and g.O[ny][nx] in ('~', 'L'):
+                        seen.add((nx, ny))
+                        q.append((nx, ny))
+            banks = []
+            for cx, cy in comp:
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        if dx == 0 and dy == 0:
+                            continue
+                        nx, ny = cx + dx, cy + dy
+                        if not g.inside(nx, ny) or g.H[ny][nx] < 0:
+                            continue
+                        o = g.O[ny][nx]
+                        if o in ('~', 'L', '_', '='):
+                            continue
+                        banks.append(g.H[ny][nx])
+            if banks:
+                h = max(0, min(banks))
+                for cx, cy in comp:
+                    g.H[cy][cx] = h
+            pools.append(comp)
+    # 橋（=）の高さも、隣り合う水にそろえる（橋の下の水が隣の川より高くならないように）
+    bseen = set()
+    for y in range(g.h):
+        for x in range(g.w):
+            if (x, y) in bseen or g.H[y][x] < 0 or g.O[y][x] != '=':
+                continue
+            bcomp = []
+            q = deque([(x, y)])
+            bseen.add((x, y))
+            while q:
+                cx, cy = q.popleft()
+                bcomp.append((cx, cy))
+                for nx, ny in g.nb(cx, cy):
+                    if (nx, ny) not in bseen and g.H[ny][nx] >= 0 and g.O[ny][nx] == '=':
+                        bseen.add((nx, ny))
+                        q.append((nx, ny))
+            whs = []
+            for cx, cy in bcomp:
+                for nx, ny in g.nb(cx, cy):
+                    if g.H[ny][nx] >= 0 and g.O[ny][nx] in ('~', 'L'):
+                        whs.append(g.H[ny][nx])
+            if whs:
+                bh = min(whs)
+                for cx, cy in bcomp:
+                    g.H[cy][cx] = bh
+                    for nx, ny in g.nb(cx, cy):
+                        if (nx, ny) not in bcomp and g.O[ny][nx] not in ('~', 'L', '_', '=') and (nx, ny) not in g.locked and (nx, ny) not in g.hedge:
+                            if g.H[ny][nx] > bh + 1:
+                                g.H[ny][nx] = bh + 1
+
 def finish(g):
     hub = hub_of(g)
+    stabilize_liquids(g)
     must = [c for e in g.exits for c in exit_cells(g.name, *e[1:4]) if c not in g.locked]
     must += [(x, y) for x, y, *_ in g.enemies] + [(x, y) for x, y, _, _ in g.pickups if (x, y) not in g.locked]
+    must += [(x, y) for x, y in g.cells() if g.O[y][x] == '=' and (x, y) not in g.locked]
     must += g.must_extra
     connect(g, hub, must)
     fill_pockets(g, hub)
+    stabilize_liquids(g)
     connect(g, hub, must)
+    fill_pockets(g, hub)
+    stabilize_liquids(g)
     flat = flats_ok(g, exempt=lambda x, y: g.open_flat or any(a <= x <= c and b <= y <= d for a, b, c, d in g.pads))
     if flat:
         print('  広い平地がある:', g.name, flat)
@@ -1619,12 +1825,19 @@ def check_unlocked(g, hub):
         return
     saved = [row[:] for row in g.O]
     saved_H = [row[:] for row in g.H]
-    for _, kind, cells, _ in g.gimmicks:
+    for _, kind, cells, trig in g.gimmicks:
         for x, y in cells:
-            if kind == 'CRYSTAL':
+            if kind in ('CRYSTAL', 'PILLAR', 'SEESAW'):
                 g.H[y][x] = g.raise_to[(x, y)]
+            elif kind == 'DRAIN':
+                g.O[y][x] = '.'
+                if (x, y) in g.raise_to:
+                    g.H[y][x] = g.raise_to[(x, y)]
             else:
                 g.O[y][x] = '=' if kind == 'TARGET' else '.'
+        if kind in ('PILLAR', 'GAZE'):
+            for tx, ty in trig:
+                g.O[ty][tx] = '.'
     fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
     locked_targets = [c for c in g.locked if g.O[c[1]][c[0]] not in BLOCK and walkable(g, *c)]
     bad = [c for c in locked_targets if c not in fwd or c not in back]
@@ -1636,9 +1849,9 @@ def check_unlocked(g, hub):
 # ---------------------------------------------------------------- 隠しもの
 # 最初のカメラの向き（北が画面の上）では、すぐ手前（南）の崖か木の陰になって見えない宝箱。
 # カメラを回すと見える。たどり着けるマスのうち、出口から離れていて、北側は開けている所を選ぶ。
-HIDDEN = {'town': ('potion', 2), 'rocks': ('money', 30), 'hills': ('hide', 3), 'forest': ('potion', 2)}
-HIDDEN_BY_THEME = {'mountain': ('iron_ore', 3), 'grass': ('potion', 2), 'castle': ('money', 40), 'lava': ('fire_stone', 3),
-                   'tower': ('star_shard', 1), 'town': ('money', 30), 'mist': ('dark_shard', 2)}
+HIDDEN = {'town': ('potion', 2), 'rocks': ('money', 15), 'hills': ('hide', 3), 'forest': ('potion', 2)}
+HIDDEN_BY_THEME = {'mountain': ('iron_ore', 3), 'grass': ('potion', 2), 'castle': ('money', 20), 'lava': ('fire_stone', 3),
+                   'tower': ('star_shard', 1), 'town': ('money', 15), 'mist': ('dark_shard', 2)}
 
 def hidden_spots(g, hub):
     reach = bfs(g, hub)
@@ -1774,7 +1987,17 @@ def inflate_all(gs):
         g.pickups = [(*first((x, y)), *rest) for x, y, *rest in g.pickups]
         g.merchants = [(*first((x, y)), *rest) for x, y, *rest in g.merchants]
         g.bosses = [(*first((x, y)), *rest) for x, y, *rest in g.bosses]
-        g.gimmicks = [(gid, kind, [c2 for c in cells for c2 in copies(c)], [first(c) for c in trig]) for gid, kind, cells, trig in g.gimmicks]
+        new_gimmicks = []
+        for gid, kind, cells, trig in g.gimmicks:
+            new_trig = [first(c) for c in trig]
+            if kind == 'PILLAR':
+                for c in trig:
+                    fc = first(c)
+                    for c2 in copies(c):
+                        if c2 != fc:
+                            g.O[c2[1]][c2[0]] = '.'
+            new_gimmicks.append((gid, kind, [c2 for c in cells for c2 in copies(c)], new_trig))
+        g.gimmicks = new_gimmicks
         g.raise_to = {c2: h for c, h in g.raise_to.items() for c2 in copies(c)}
         g.reserved = {c2 for c in g.reserved for c2 in copies(c)}
         g.hedge = {c2 for c in g.hedge for c2 in copies(c)}
@@ -1803,6 +2026,364 @@ def inflate_all(gs):
         g.exits = [e for e in EXITS if e[0] == name]
     print('  広げた：列 %d・行 %d' % (len(DX), len(DY)))
 
+def _phantom_reach(g):
+    """FieldStory.reachable_cells 相当。壁・水・仕掛け・崖3段超えを除く到達マス。"""
+    locked_cells = set()
+    for _, kind, cells, trig in g.gimmicks:
+        for c in cells:
+            locked_cells.add(c)
+        if kind in ('GAZE', 'LEVER', 'CRYSTAL', 'PILLAR', 'SEESAW', 'DRAIN'):
+            for c in trig:
+                if kind in ('LEVER', 'CRYSTAL', 'PILLAR', 'SEESAW', 'DRAIN'):
+                    locked_cells.add(c)
+    def ok(c):
+        x, y = c
+        if not g.inside(x, y) or g.H[y][x] < 0 or (x, y) in locked_cells:
+            return False
+        o = g.O[y][x]
+        return o not in WALLS and o not in '~_L'
+    seen = set()
+    todo = []
+    for e in g.exits:
+        cs = exit_cells(g.name, *e[1:4])
+        c = cs[len(cs) // 2]
+        if ok(c) and c not in seen:
+            seen.add(c)
+            todo.append(c)
+    fire = getattr(g, 'campfire', None)
+    if fire:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c = (fire[0] + dx, fire[1] + dy)
+            if ok(c) and c not in seen:
+                seen.add(c)
+                todo.append(c)
+    while todo:
+        cx, cy = todo.pop()
+        h = g.H[cy][cx]
+        for nx, ny in g.nb(cx, cy):
+            c = (nx, ny)
+            if c in seen or not ok(c):
+                continue
+            dh = g.H[ny][nx] - h
+            if -3 <= dh <= 1:
+                seen.add(c)
+                todo.append(c)
+    return seen
+
+def _phantom_avoid(g):
+    """FieldStory.story_avoid 相当（入口周辺3、宝・敵・仕掛け周囲1、商人周囲2）。"""
+    out = set()
+    for e in g.exits:
+        for c in exit_cells(g.name, *e[1:4]):
+            for dy in range(-3, 4):
+                for dx in range(-3, 4):
+                    nc = (c[0] + dx, c[1] + dy)
+                    if g.inside(*nc):
+                        out.add(nc)
+    spots = [(x, y) for x, y, *_ in g.pickups] + [(x, y) for x, y, *_ in g.enemies]
+    for _, _, cells, trig in g.gimmicks:
+        spots.extend(cells)
+        spots.extend(trig)
+    if getattr(g, 'campfire', None):
+        spots.append(g.campfire)
+    for c in spots:
+        for dy in range(-1, 2):
+            for dx in range(-1, 2):
+                nc = (c[0] + dx, c[1] + dy)
+                if g.inside(*nc):
+                    out.add(nc)
+    for mx, my, *_ in g.merchants:
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                nc = (mx + dx, my + dy)
+                if g.inside(*nc):
+                    out.add(nc)
+    return out
+
+def _has_phantom_bridge(g):
+    """PhantomBridge.find / plan 相当で、橋が1か所でも置けるか判定する。"""
+    reach = _phantom_reach(g)
+    avoid = _phantom_avoid(g)
+    def ground(c):
+        x, y = c
+        if not g.inside(x, y) or g.H[y][x] < 0:
+            return False
+        o = g.O[y][x]
+        return o not in WALLS and o not in '~_L'
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    for s in reach:
+        if s in avoid or not ground(s):
+            continue
+        h = g.H[s[1]][s[0]]
+        if h >= 2:
+            for d in dirs:
+                back = (s[0] - d[0], s[1] - d[1])
+                if back not in reach or g.H[back[1]][back[0]] != h:
+                    continue
+                for gap in range(1, 4):
+                    if all(ground((s[0] + d[0] * i, s[1] + d[1] * i))
+                           and g.H[s[1] + d[1] * i][s[0] + d[0] * i] <= h - 2
+                           and (s[0] + d[0] * i, s[1] + d[1] * i) not in avoid
+                           for i in range(1, gap + 1)):
+                        goal = (s[0] + d[0] * (gap + 1), s[1] + d[1] * (gap + 1))
+                        if ground(goal) and goal not in reach and g.H[goal[1]][goal[0]] == h:
+                            return True
+        if h >= 3:
+            for d in dirs:
+                back = (s[0] - d[0], s[1] - d[1])
+                if back not in reach or g.H[back[1]][back[0]] != h:
+                    continue
+                side = (d[1], d[0])
+                for gap in range(1, 4):
+                    if not all(ground((s[0] + d[0] * i, s[1] + d[1] * i))
+                               and g.H[s[1] + d[1] * i][s[0] + d[0] * i] <= h - 2
+                               and (s[0] + d[0] * i, s[1] + d[1] * i) not in avoid
+                               for i in range(1, gap + 1)):
+                        continue
+                    gc = (s[0] + d[0] * (gap + 1), s[1] + d[1] * (gap + 1))
+                    for p in (side, (-side[0], -side[1])):
+                        cells = [gc, (gc[0] + p[0], gc[1] + p[1]), (gc[0] + d[0], gc[1] + d[1]), (gc[0] + d[0] + p[0], gc[1] + d[1] + p[1])]
+                        if any(not ground(c) or c not in reach or c in avoid or g.H[c[1]][c[0]] > h - 2 for c in cells):
+                            continue
+                        ok = True
+                        for c in cells:
+                            for dy in (-1, 0, 1):
+                                for dx in (-1, 0, 1):
+                                    n = (c[0] + dx, c[1] + dy)
+                                    if n in cells or not g.inside(*n):
+                                        continue
+                                    if g.O[n[1]][n[0]] not in WALLS and g.H[n[1]][n[0]] > h - 2:
+                                        ok = False
+                        if not ok:
+                            continue
+                        # splits check
+                        block = set(cells)
+                        around = [(c[0] + nx, c[1] + ny) for c in cells for nx, ny in dirs
+                                  if (c[0] + nx, c[1] + ny) not in block and (c[0] + nx, c[1] + ny) in reach]
+                        if around:
+                            vis = {around[0]}
+                            q = [around[0]]
+                            while q:
+                                cur = q.pop()
+                                ch = g.H[cur[1]][cur[0]]
+                                for nx, ny in dirs:
+                                    nxt = (cur[0] + nx, cur[1] + ny)
+                                    if nxt in vis or nxt in block or nxt not in reach:
+                                        continue
+                                    if -3 <= g.H[nxt[1]][nxt[0]] - ch <= 1:
+                                        vis.add(nxt)
+                                        q.append(nxt)
+                            if all(a in vis for a in around):
+                                return True
+    return False
+
+PHANTOM_REWARD_AREAS = {
+    'hills', 'forest', 'mt_1', 'gr_3', 'cs_3', 'lv_4',
+    'mt_8', 'gr_8', 'cs_8', 'lv_8', 'mv_1', 'mv_4',
+    'gr_4', 'mt_6', 'cs_4', 'cs_7', 'lv_7', 'tw_5',
+}
+
+def ensure_phantom_bridge(g, hub):
+    """幻の橋の宝があるエリアで、橋を置ける高台と低い平地がなければ、整えた高台＋階段を作る。"""
+    if g.name not in PHANTOM_REWARD_AREAS or _has_phantom_bridge(g):
+        return
+    reach = _phantom_reach(g)
+    avoid = _phantom_avoid(g)
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    saved_H = [row[:] for row in g.H]
+    saved_O = [row[:] for row in g.O]
+    protected = set(g.hedge) | set(g.locked) | {hub}
+    for e in g.exits:
+        protected.update(exit_cells(g.name, e[1], e[2], e[3]))
+    for x, y, *_ in g.enemies + g.pickups + g.merchants + g.bosses:
+        protected.add((x, y))
+    for _, _, cells, trig in g.gimmicks:
+        protected.update(cells)
+        protected.update(trig)
+    for drop in (2, 3):
+        for dx, dy in dirs:
+            px, py = dy, dx
+            for sy in range(2, g.h - 2):
+                for sx in range(2, g.w - 2):
+                    s = (sx, sy)
+                    back = (sx - dx, sy - dy)
+                    stairs = [(sx - dx * (2 + k), sy - dy * (2 + k)) for k in range(drop - 1)]
+                    ent = (sx - dx * (drop + 1), sy - dy * (drop + 1))
+                    gap1 = (sx + dx, sy + dy)
+                    p00 = (sx + dx * 2, sy + dy * 2)
+                    p01 = (p00[0] + px, p00[1] + py)
+                    p10 = (p00[0] + dx, p00[1] + dy)
+                    p11 = (p10[0] + px, p10[1] + py)
+                    plat = [s, back] + stairs
+                    need_free = plat + [gap1, p00, p01, p10, p11]
+                    if not g.inside(*ent) or ent not in reach or g.H[ent[1]][ent[0]] < 0:
+                        continue
+                    if any(not g.inside(*c) or c not in reach or c in avoid or c in protected or g.O[c[1]][c[0]] in WALLS or g.O[c[1]][c[0]] in '~_L=' for c in need_free):
+                        continue
+                    low = g.H[p00[1]][p00[0]]
+                    top = low + drop
+                    if top < 3 or top > 8:
+                        continue
+                    if abs(g.H[ent[1]][ent[0]] - low) > 1:
+                        continue
+                    low_zone = {gap1, p00, p01, p10, p11}
+                    for pc in (p00, p01, p10, p11):
+                        for oy in (-1, 0, 1):
+                            for ox in (-1, 0, 1):
+                                nc = (pc[0] + ox, pc[1] + oy)
+                                if nc in plat or not g.inside(*nc):
+                                    continue
+                                if g.O[nc[1]][nc[0]] not in WALLS:
+                                    low_zone.add(nc)
+                    if any(c in protected or g.O[c[1]][c[0]] in '~_L=' or g.H[c[1]][c[0]] < 0 for c in low_zone):
+                        continue
+                    if any(abs(g.H[c[1]][c[0]] - low) > 1 for c in low_zone):
+                        continue
+                    g.H[s[1]][s[0]] = top
+                    g.H[back[1]][back[0]] = top
+                    for k, sc in enumerate(stairs):
+                        g.H[sc[1]][sc[0]] = top - 1 - k
+                    for c in need_free:
+                        g.O[c[1]][c[0]] = '.'
+                    for c in low_zone:
+                        g.H[c[1]][c[0]] = min(g.H[c[1]][c[0]], top - 2)
+                    fwd, bck = bfs(g, hub), set(bfs(g, hub, reverse=True))
+                    if all(c in bck for c in fwd) and _has_phantom_bridge(g):
+                        for c in need_free:
+                            g.reserved.add(c)
+                        print('  幻の橋の高台:', g.name, s, (dx, dy), 'top=%d' % top)
+                        return
+                    g.H = [row[:] for row in saved_H]
+                    g.O = [row[:] for row in saved_O]
+    print('  幻の橋なし（警告）:', g.name)
+
+def clean_island_edges(g, hub, saved_H, saved_O, must, allow_prune=True):
+    """島の内部の穴埋め・1マス細突き出し削減・脱出不能1マスくぼみ塞ぎ・水面安定化を行う。"""
+    # 1. 外周から到達できない -1（内部の島穴）を埋める
+    ext_void = set()
+    vq = deque()
+    for y in range(g.h):
+        for x in range(g.w):
+            if (x in (0, g.w - 1) or y in (0, g.h - 1)) and g.H[y][x] < 0:
+                ext_void.add((x, y))
+                vq.append((x, y))
+    while vq:
+        cx, cy = vq.popleft()
+        for nx, ny in g.nb(cx, cy):
+            if (nx, ny) not in ext_void and g.H[ny][nx] < 0:
+                ext_void.add((nx, ny))
+                vq.append((nx, ny))
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.H[y][x] < 0 and (x, y) not in ext_void:
+                nh = saved_H[y][x]
+                if nh < 0:
+                    nbs = [g.H[ny][nx] for nx, ny in g.nb(x, y) if g.H[ny][nx] >= 0]
+                    nh = min(nbs) if nbs else 1
+                g.H[y][x] = nh
+                g.O[y][x] = '.'
+
+    # 2. 水・溶岩の岸を確保したあと、孤立した1マス突端を減らす（必須マス以外）
+    if allow_prune:
+        strict = set(g.reserved) | set(g.locked) | set(g.hedge) | {hub}
+        for e in g.exits:
+            for c in exit_cells(g.name, e[1], e[2], e[3]):
+                dx, dy = INWARD[e[1]]
+                for k in range(5):
+                    strict.add((c[0] + dx * k, c[1] + dy * k))
+        for x, y, *_ in g.enemies + g.pickups + g.merchants + g.bosses:
+            strict.add((x, y))
+        for _, _, cells, trig in g.gimmicks:
+            strict.update(cells)
+            strict.update(trig)
+        for y in range(g.h):
+            for x in range(g.w):
+                if g.O[y][x] in ('~', 'L', '='):
+                    for oy in (-1, 0, 1):
+                        for ox in (-1, 0, 1):
+                            strict.add((x + ox, y + oy))
+        def ok_conn():
+            fwd, bck = bfs(g, hub), set(bfs(g, hub, reverse=True))
+            if not (all(c in fwd and c in bck for c in must) and all(c in bck for c in fwd)):
+                return False
+            if g.gimmicks:
+                try:
+                    check_unlocked(g, hub)
+                except SystemExit:
+                    return False
+            return True
+        changed = True
+        while changed:
+            changed = False
+            for y in range(g.h):
+                for x in range(g.w):
+                    if g.H[y][x] < 0 or (x, y) in strict:
+                        continue
+                    cnt = sum(1 for nx, ny in g.nb(x, y) if g.H[ny][nx] >= 0)
+                    if cnt <= 1:
+                        old_h, old_o = g.H[y][x], g.O[y][x]
+                        g.H[y][x] = -1
+                        g.O[y][x] = '.'
+                        if ok_conn():
+                            changed = True
+                        else:
+                            g.H[y][x] = old_h
+                            g.O[y][x] = old_o
+
+    # 3. すべての仕掛けを開けても辿り着けない孤立した1マス落とし穴（周囲がすべて壁・水・2段以上の崖）を塞ぐ
+    saved_o2 = [row[:] for row in g.O]
+    saved_h2 = [row[:] for row in g.H]
+    for _, kind, cells, trig in g.gimmicks:
+        for gx, gy in cells:
+            if kind in ('CRYSTAL', 'PILLAR', 'SEESAW'):
+                g.H[gy][gx] = g.raise_to[(gx, gy)]
+            elif kind == 'DRAIN':
+                g.O[gy][gx] = '.'
+                if (gx, gy) in g.raise_to:
+                    g.H[gy][gx] = g.raise_to[(gx, gy)]
+            else:
+                g.O[gy][gx] = '=' if kind == 'TARGET' else '.'
+        if kind in ('PILLAR', 'GAZE'):
+            for tx, ty in trig:
+                g.O[ty][tx] = '.'
+    reach_all = bfs(g, hub)
+    g.O = saved_o2
+    g.H = saved_h2
+    fill_wall = WALL_CH[g.theme]
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.H[y][x] < 0 or g.O[y][x] in WALLS or g.O[y][x] in '~_L' or (x, y) in reach_all or (x, y) in g.locked:
+                continue
+            h = g.H[y][x]
+            trapped = True
+            for nx, ny in g.nb(x, y):
+                if g.H[ny][nx] >= 0 and g.O[ny][nx] not in WALLS and g.O[ny][nx] not in '~_L' and g.H[ny][nx] < h + 2:
+                    trapped = False
+                    break
+            if trapped and (x, y) not in g.reserved:
+                g.O[y][x] = fill_wall
+    stabilize_liquids(g)
+    if not g.open_flat:
+        for _ in range(12):
+            bad = flats_ok(g, 12, exempt=lambda x, y: any(a <= x <= c and b <= y <= d for a, b, c, d in g.pads))
+            if not bad:
+                break
+            x0, y0 = bad
+            raised = False
+            for dy in range(4, 8):
+                for dx in range(4, 8):
+                    rx, ry = x0 + dx, y0 + dy
+                    if (rx, ry) in g.reserved or (rx, ry) in g.locked or (rx, ry) in g.hedge:
+                        continue
+                    if g.O[ry][rx] in ('~', 'L', '=') or g.H[ry][rx] < 0 or g.H[ry][rx] >= 8:
+                        continue
+                    if any(g.O[ny][nx] in ('~', 'L', '=') for nx, ny in g.nb(rx, ry)):
+                        continue
+                    g.H[ry][rx] += 1
+                    raised = True
+            if not raised:
+                break
+
 def roughen(g, hub):
     """ふちを島の外（深い谷）にして、形を四角でなくする。出口の道・物・仕掛け・広場のまわりは残す。
     つながりが切れたら、浅くしてやり直す（それでもだめなら何もしない）。"""
@@ -1830,6 +2411,11 @@ def roughen(g, hub):
                 keep.add((x, y))
     for c in g.must_extra:
         around(c, 1)
+    # 水・溶岩・橋の岸（1マス周囲）も残し、水だけが空中に突き出ないようにする
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.O[y][x] in ('~', 'L', '='):
+                around((x, y), 1)
     around(hub, 2)
     n = value_noise(g.seed * 13 + 5, 3.2)
     m = value_noise(g.seed * 17 + 3, 9.0)
@@ -1837,6 +2423,7 @@ def roughen(g, hub):
     saved_O = [row[:] for row in g.O]
     must = [c for e in g.exits for c in exit_cells(g.name, *e[1:4]) if c not in g.locked]
     must += [(x, y) for x, y, *_ in g.enemies] + [(x, y) for x, y, _, _ in g.pickups if (x, y) not in g.locked]
+    must += [(x, y) for x, y in g.cells() if g.O[y][x] == '=' and (x, y) not in g.locked]
     must += g.must_extra
     def connected():
         fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
@@ -1873,10 +2460,12 @@ def roughen(g, hub):
             except SystemExit:
                 ok = False
         if ok:
+            clean_island_edges(g, hub, saved_H, saved_O, must, allow_prune=True)
             print('  形：%s ふちを %d マス削った' % (g.name, cut))
             return
         g.H = [row[:] for row in saved_H]
         g.O = [row[:] for row in saved_O]
+    clean_island_edges(g, hub, saved_H, saved_O, must, allow_prune=False)
     print('  形：%s は削れなかった' % g.name)
 
 def recarve_rest(g, hub):
@@ -1914,6 +2503,7 @@ def recarve_rest(g, hub):
             else:
                 g.O[y][x] = '.'
     clear_void(g)
+    clean_island_edges(g, hub, saved_H, saved_O, must, allow_prune=False)
     walk = sum(1 for x, y in g.cells() if walkable(g, x, y))
     print('  休憩所：%s 歩けるマス %d' % (g.name, walk))
 
@@ -1952,6 +2542,9 @@ def main():
             roughen(g, hubs[k])
         elif getattr(g, 'rest_shape', None):
             recarve_rest(g, hubs[k])
+        else:
+            stabilize_liquids(g)
+        ensure_phantom_bridge(g, hubs[k])
     place_lessons(gs)
     for g in gs.values():
         write_gd(g)

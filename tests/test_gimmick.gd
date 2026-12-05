@@ -135,3 +135,81 @@ func test_brittle_wall_breaks_only_with_a_bomb():
 	assert_false(g.by_ball(HeightMap.cell_center(Vector2i(2, 2)), 3))
 	assert_false(g.by_sword(HeightMap.cell_center(Vector2i(1, 2)), 1, Vector2.RIGHT, m))
 	assert_false(_g(Gimmick.Kind.CRACK, [Vector2i(2, 2)]).by_bomb(HeightMap.cell_center(Vector2i(2, 2)), 20.0), "ひびの岩は今までどおり鉄球（爆弾は field が鉄球として扱う）")
+
+## PILLAR：支柱を爆弾か鉄球で砕くと、高台（cells）が崩れて低い高さに落ちる
+func test_pillar_collapses_elevated_ledge():
+	var m := _map()
+	m.set_height(Vector2i(4, 2), 4)
+	m.set_height(Vector2i(4, 3), 4)
+	var g := Gimmick.make("g_pillar", Gimmick.Kind.PILLAR, [Vector2i(4, 2), Vector2i(4, 3)], [Vector2i(3, 2)], [1, 1])
+	g.close(m)
+	assert_eq(m.get_blocker(Vector2i(3, 2)), HeightMap.Blocker.PILLAR)
+	assert_true(g.by_bomb(HeightMap.cell_center(Vector2i(3, 2)), 12.0))
+	assert_true(g.by_ball(HeightMap.cell_center(Vector2i(3, 2)), 0))
+	g.open(m)
+	assert_eq(m.get_blocker(Vector2i(3, 2)), HeightMap.Blocker.NONE)
+	assert_eq(m.get_height(Vector2i(4, 2)), 1)
+	assert_eq(m.get_height(Vector2i(4, 3)), 1)
+
+## SEESAW：F か鉄球で動かすと、cells の高さが互い違いに入れ替わる
+func test_seesaw_swaps_platform_heights():
+	var m := _map()
+	m.set_height(Vector2i(3, 2), 4)
+	m.set_height(Vector2i(3, 4), 1)
+	var g := Gimmick.make("g_seesaw", Gimmick.Kind.SEESAW, [Vector2i(3, 2), Vector2i(3, 4)], [Vector2i(2, 2)], [1, 4])
+	g.close(m)
+	assert_eq(m.get_blocker(Vector2i(2, 2)), HeightMap.Blocker.NPC)
+	assert_true(g.by_hand(Vector2i(1, 2), m))
+	assert_true(g.by_ball(HeightMap.cell_center(Vector2i(2, 2)), 0))
+	g.open(m)
+	assert_eq(m.get_height(Vector2i(3, 2)), 1)
+	assert_eq(m.get_height(Vector2i(3, 4)), 4)
+
+## DRAIN：水門を F で開くと水・溶岩が引き、歩けるようになる
+func test_drain_empties_water_cells():
+	var m := _map()
+	var g := Gimmick.make("g_drain", Gimmick.Kind.DRAIN, [Vector2i(4, 4), Vector2i(5, 4)], [Vector2i(3, 4)], [0, 0])
+	g.close(m)
+	assert_true(m.is_water(Vector2i(4, 4)))
+	assert_true(g.by_hand(Vector2i(2, 4), m))
+	g.open(m)
+	assert_false(m.is_water(Vector2i(4, 4)))
+	assert_false(m.is_water(Vector2i(5, 4)))
+	assert_eq(m.get_height(Vector2i(4, 4)), 0)
+
+## GAZE：視線の石像はどの武器でも反応し、開くと遮蔽が消える（正面カメラ制限は Field 側で判定）
+func test_gaze_statue_blocks_and_opens():
+	var m := _map()
+	var g := Gimmick.make("g_gaze", Gimmick.Kind.GAZE, [Vector2i(5, 2)], [Vector2i(4, 2)], [0, 1])
+	g.close(m)
+	assert_eq(m.get_blocker(Vector2i(4, 2)), HeightMap.Blocker.GAZE)
+	assert_eq(m.get_blocker(Vector2i(5, 2)), HeightMap.Blocker.BARS)
+	assert_almost_eq(Gimmick.gaze_view_angle(g), 0.0, 0.01)
+	assert_true(g.by_sword(HeightMap.cell_center(Vector2i(3, 2)), 1, Vector2.RIGHT, m))
+	assert_true(g.by_arrow(HeightMap.cell_center(Vector2i(4, 2))))
+	g.open(m)
+	assert_eq(m.get_blocker(Vector2i(4, 2)), HeightMap.Blocker.NONE)
+	assert_eq(m.get_blocker(Vector2i(5, 2)), HeightMap.Blocker.NONE)
+
+## 2マス分のつた（lv_4:0 など）が左右どちらから剣を振っても斬れること
+func test_two_cell_lava_vines_can_be_cut_from_either_side():
+	var w := Continent.build()
+	for id in ["lv_4", "cs_1", "mt_4"]:
+		var a: AreaDef = w.area(id)
+		var loaded := Continent.load_map(a)
+		var map: HeightMap = loaded[0]
+		var found: Gimmick = null
+		for g in a.gimmicks:
+			if g.kind == Gimmick.Kind.VINES:
+				found = g
+				break
+		assert_not_null(found, id)
+		assert_eq(found.trigger, found.cells, id)
+	var lv4: AreaDef = w.area("lv_4")
+	var m4: HeightMap = Continent.load_map(lv4)[0]
+	var vine: Gimmick = lv4.gimmicks[0]
+	var h: int = m4.get_height(Vector2i(4, 14))
+	assert_true(vine.by_sword(HeightMap.cell_center(Vector2i(4, 14)), h, Vector2.RIGHT, m4), "西側から斬れる")
+	assert_true(vine.by_sword(HeightMap.cell_center(Vector2i(7, 14)), h, Vector2.LEFT, m4), "東側から斬れる")
+	# 隣のマス少し後ろ寄りからでも剣が届けば斬れる
+	assert_true(vine.by_sword(HeightMap.cell_center(Vector2i(7, 14)) + Vector2(6, 0), h, Vector2.LEFT, m4), "少し手前からでも届く")

@@ -47,7 +47,8 @@ func on_hit(_source: String) -> void:
 
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
-	white_flash = Tint.hurt_flash(_hit_flash)  # 本物の宝箱の王と同じ白い光（2026-11-29）
+	flash_color = Tint.HURT_COLOR
+	white_flash = Tint.hurt_flash(_hit_flash)  # 本物の宝箱の王と同じ赤い光
 	world_pos = walker.pos
 	base_height = walker.height
 	super._process(delta)

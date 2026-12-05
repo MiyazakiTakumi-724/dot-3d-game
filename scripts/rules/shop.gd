@@ -17,17 +17,14 @@ const NAMES := {
 }
 
 const STOCK := {
-	"tool": [["hook", 80, 1], ["charm_quiver", 250, 1], ["potion", 15, 1], ["potion_m", 40, 1], ["ether", 30, 1], ["feather", 60, 1], ["bomb", 30, 1],
+	"tool": [["charm_quiver", 250, 1], ["potion", 15, 1], ["potion_m", 40, 1], ["ether", 30, 1], ["feather", 60, 1], ["bomb", 30, 1],
 		["arrow", 15, 10], ["arrow_poison", 30, 5]],
 	"weapon": [["sword_1", 40, 1], ["bow_1", 40, 1], ["staff_none_1", 40, 1], ["armor_1", 30, 1],
 		["ball_heavy", 150, 1], ["sword_light", 150, 1], ["sword_bronze", 160, 1], ["bow_short", 150, 1], ["bow_long", 160, 1],
 		["staff_fire_2", 180, 1], ["staff_ice_2", 180, 1], ["armor_leather", 120, 1], ["armor_travel", 140, 1]],
-	"山岳": [["potion", 15, 1], ["potion_m", 40, 1], ["swift", 40, 1], ["arrow", 15, 10], ["arrow_iron", 40, 5],
-		["ball_chain", 400, 1], ["bow_heavy", 420, 1]],
-	"草原": [["potion", 15, 1], ["potion_m", 40, 1], ["power", 50, 1], ["arrow", 15, 10], ["arrow_fire", 40, 5],
-		["sword_long", 420, 1], ["staff_heal_3", 450, 1]],
-	"廃城": [["potion_m", 40, 1], ["guard", 50, 1], ["ether", 30, 1], ["arrow", 15, 10], ["feather", 60, 1],
-		["armor_chain", 450, 1]],
+	"山岳": [["potion", 15, 1], ["potion_m", 40, 1], ["swift", 40, 1], ["guard", 50, 1], ["arrow", 15, 10], ["arrow_iron", 40, 5], ["bomb", 30, 1]],
+	"草原": [["potion", 15, 1], ["potion_m", 40, 1], ["power", 50, 1], ["ether", 30, 1], ["arrow", 15, 10], ["arrow_fire", 40, 5], ["arrow_poison", 30, 5]],
+	"廃城": [["potion_m", 40, 1], ["potion_l", 100, 1], ["guard", 50, 1], ["ether", 30, 1], ["arrow", 15, 10], ["feather", 60, 1], ["bomb", 30, 1]],
 	"溶岩": [["potion_m", 40, 1], ["potion_l", 100, 1], ["ether", 30, 1], ["bomb", 30, 1], ["power", 50, 1], ["guard", 50, 1]],
 	"霧の谷": [["potion_m", 40, 1], ["potion_l", 100, 1], ["ether", 30, 1], ["bomb", 30, 1], ["arrow_iron", 40, 5], ["swift", 40, 1]],
 	# 霧見の宿場（2026-11-27）：草原の奥の宿場。旅に要る物がそろう（火の矢・毒の矢・爆弾・薬）【提案】

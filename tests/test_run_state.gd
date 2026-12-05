@@ -58,11 +58,11 @@ func test_break_without_grave_does_nothing():
 	assert_eq(rs.inventory.money, 0)
 
 func test_enemy_reward():
-	assert_eq(rs.on_enemy_killed(EnemyKind.Kind.WEAK, 1), 1)  # 経験4でレベル2
+	assert_eq(rs.on_enemy_killed(EnemyKind.Kind.WEAK, 1), 1)  # 経験4でレベル2（2から）
 	assert_eq(rs.stats.exp, EnemyKind.exp_reward(EnemyKind.Kind.WEAK, 1))
 	assert_eq(rs.stats.level, 2)
-	assert_eq(rs.on_enemy_killed(EnemyKind.Kind.MELEE, 1), 0)  # 合わせて11。レベル3は20から
-	assert_eq(rs.stats.level, 2)
+	assert_eq(rs.on_enemy_killed(EnemyKind.Kind.MELEE, 1), 1)  # 合わせて11。レベル3は10から
+	assert_eq(rs.stats.level, 3)
 
 ## 死んでもレベル・経験値・振り分けは残る
 func test_death_keeps_stats():
@@ -264,3 +264,47 @@ func test_boss_doors_need_three_seals():
 	rs.inventory.add("seal_mt", 3)
 	assert_true(rs.can_open_door("mt_boss"))
 	assert_true(rs.can_open_door("forest_gate"))
+
+## ボス部屋で死ぬと、すべてのボス部屋でボス部屋の前（隣のエリアの入口近く）に墓石の位置が決まる
+func test_boss_grave_spot_is_in_front_of_every_boss_room():
+	var w := Continent.build()
+	for id in w.ids():
+		var a := w.area(id)
+		if a.bosses.is_empty():
+			continue
+		var spot := w.boss_grave_spot(id, Callable(Continent, "load_map"))
+		assert_true(spot.has("area"), id)
+		assert_ne(spot["area"], id, "%s：ボス部屋の外に立つ" % id)
+		var front := w.area(spot["area"])
+		var m: HeightMap = Continent.load_map(front)[0]
+		var c: Vector2i = spot["cell"]
+		assert_true(m.in_bounds(c) and not m.is_wall(c) and not m.is_water(c) and not m.is_pit(c) and not m.is_void(c), "%s -> %s %s" % [id, spot["area"], c])
+
+## インベントリのアイテムが「装備・素材・大事なもの・道具/矢」の区分に分かれて保持・保存される
+func test_inventory_categories_and_buckets():
+	var inv := Inventory.new()
+	inv.equipment.gain("sword_light")
+	inv.add("iron_ore", 3)
+	inv.add("seal_mt", 2)
+	inv.add(Hook.ID, 1)
+	inv.add("potion", 2)
+	inv.add("arrow_fire", 5)
+
+	assert_eq(inv.category_ids(ItemCatalog.Category.GEAR), ["ball_1", "sword_light"])
+	assert_eq(inv.category_ids(ItemCatalog.Category.MATERIAL), ["iron_ore"])
+	assert_eq(inv.category_ids(ItemCatalog.Category.KEY), ["seal_mt", Hook.ID])
+	assert_eq(inv.category_ids(ItemCatalog.Category.TOOL), ["potion", "arrow_fire"])
+	assert_eq(inv.material_bag, {"iron_ore": 3})
+	assert_eq(inv.key_bag, {"seal_mt": 2, Hook.ID: 1})
+	assert_eq(inv.tool_bag, {"potion": 2, "arrow_fire": 5})
+
+	assert_true(inv.take("potion", 2))
+	assert_false(inv.tool_bag.has("potion"))
+	assert_true(inv.tool_bag.has("arrow_fire"))
+
+	var inv2 := Inventory.new()
+	inv2.load_dict(inv.to_dict())
+	assert_eq(inv2.material_bag, {"iron_ore": 3})
+	assert_eq(inv2.key_bag, {"seal_mt": 2, Hook.ID: 1})
+	assert_eq(inv2.tool_bag, {"arrow_fire": 5})
+	assert_true(inv2.equipment.has("sword_light"))

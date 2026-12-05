@@ -392,6 +392,78 @@ func test_potion_restores_fixed_amount():
 	assert_eq(f.run.inventory.count("potion"), 0)
 	assert_false(f.use_tool())
 
+func test_heal_tool_has_8_second_cooldown():
+	f.run.inventory.add("potion", 2)
+	f.run.inventory.add("power", 1)
+	f.hotbar.select_slot(5)
+	f.player.set_hp(2)
+	assert_true(f.use_item())
+	assert_eq(f.heal_cooldown, f.HEAL_COOLDOWN)
+	assert_false(f.hotbar_slot(Hotbar.Item.TOOL).get("ok", true))
+	assert_gt(float(f.hotbar_slot(Hotbar.Item.TOOL).get("cd", 0.0)), 0.0)
+	assert_false(f.use_tool())
+	assert_eq(f.run.inventory.count("potion"), 1, "待機中は消費しない")
+	f.run.inventory.cycle_tool(1)
+	assert_eq(f.run.inventory.current_tool(), "power")
+	assert_true(f.use_tool(), "回復以外の道具は待機時間の影響を受けない")
+	f.run.inventory.cycle_tool(1)
+	f._process(f.HEAL_COOLDOWN)
+	assert_eq(f.heal_cooldown, 0.0)
+	assert_true(f.hotbar_slot(Hotbar.Item.TOOL).get("ok", true))
+	f.player.set_hp(2)
+	assert_true(f.use_tool())
+	assert_eq(f.run.inventory.count("potion"), 0)
+
+func test_vitality_skills_heal_bonus_fast_drink_and_guts():
+	assert_eq(f.heal_cooldown_max(), 10.0)
+	f.run.stats.add_exp(PlayerStats.exp_to_reach(10))
+	for i in 9:
+		f.run.stats.allocate(PlayerStats.Stat.VITALITY)
+	f.apply_stats()
+	assert_eq(f.heal_cooldown_max(), 8.0, "早飲みで10秒から8秒になる")
+	f.run.inventory.add("potion", 1)
+	f.hotbar.select_slot(5)
+	f.player.set_hp(1)
+	assert_true(f.use_tool())
+	assert_eq(f.player.hp, 1 + 13, "回復の心得で10の25%増し=13回復")
+	assert_eq(f.heal_cooldown, 8.0)
+	assert_true(f.hurt_player(999))
+	assert_eq(f.player.hp, 1, "食いしばりで致死ダメージをHP1で1回耐える")
+	f.player.clear_invulnerable()
+	assert_true(f.hurt_player(999))
+	assert_eq(f.player.hp, 0, "同じエリアで2回目はない")
+
+func test_staff_hotbar_shows_spell_mana_cost():
+	f.run.inventory.add("staff_none_1")
+	f.hotbar.select_slot(4, f.run.inventory.equipment)
+	var info: Dictionary = f.hotbar_slot(Hotbar.Item.STAFF)
+	assert_string_contains(info.get("name", ""), "マナ%d" % Magic.COST[Magic.Spell.NULL_BOLT])
+
+func test_attack_skills_follow_up_and_strong_fall_slash():
+	var m := HeightMap.new(Vector2i(10, 5))
+	_use_map(m, Vector2i(2, 2))
+	var e1 := _solo_enemy(m, Vector2i(3, 2))
+	var hp1: int = e1.walker.hp
+	f.run.inventory.equipment.gain("sword_1")
+	f.hotbar.select_slot(2, f.run.inventory.equipment)
+	f.run.stats.add_exp(PlayerStats.exp_to_reach(20))
+	for i in 3:
+		f.run.stats.allocate(PlayerStats.Stat.SWORD)
+	f.player.mover.facing = Vector2.RIGHT
+	assert_true(f.swing_sword())
+	assert_gt(hp1 - e1.walker.hp, Damage.sword(f.current_attack(), 3, 0, true), "落下斬り強化で平地斬りも強くなる")
+	e1.stunned = 2.0
+	var hp_mid: int = e1.walker.hp
+	f.damage_target(e1, 10, f.player.mover.pos, "", Color.WHITE, "sword", 0.0)
+	var base_dmg: int = hp_mid - e1.walker.hp
+	for i in 9:
+		f.run.stats.allocate(PlayerStats.Stat.ATTACK)
+	var e2 := _solo_enemy(m, Vector2i(4, 2))
+	e2.stunned = 2.0
+	var hp2: int = e2.walker.hp
+	f.damage_target(e2, 10, f.player.mover.pos, "", Color.WHITE, "sword", 0.0)
+	assert_gt(hp2 - e2.walker.hp, base_dmg, "追い打ちで崩れた敵への与ダメージが増える")
+
 func test_enemy_level_follows_bosses():
 	f.run.bosses_defeated = 2
 	_walk_out(_exit("town", "hills"))
@@ -633,7 +705,9 @@ func test_null_bolt_auto_aims_enemy():
 		f._step_bolts(1.0 / 60)
 	assert_eq(hp - e.walker.hp, Damage.magic(PlayerStats.BASE_ATTACK, Magic.POWER[Magic.Spell.NULL_BOLT], 0))
 	assert_false(f.cast_spell(screen))  # 次に使えるまで少し待つ
-	assert_string_contains(f.hotbar_text(), "無の弾(2)")  # あと何秒で使えるか
+	assert_string_contains(f.hotbar_text(), "無の弾")
+	f.magic.update(Magic.INTERVAL)
+	assert_true(f.cast_spell(screen))  # 攻撃魔法には固有の待機時間がない
 
 ## マナが足りなければ使えない
 func test_no_mana_no_cast():
@@ -755,18 +829,25 @@ func test_enemy_drop_and_pick():
 	_walk_out(_exit("town", "hills"))
 	assert_eq(f.drops_left(), 0)
 
-## 技能（体の動き）：しゃがみ・受け身・よじ登りが、ポイントを振ると使えるようになる
+## 技能（体の動き）：しゃがみ・受け身・回避ステップが、ポイントを振ると使えるようになる（回避ステップでしゃがみが置き換わる）
 func test_move_skills_apply():
 	f.run.stats.add_exp(PlayerStats.exp_to_reach(10))
 	f.open_inventory()
 	watch_signals(f.menu)
-	for i in 9:
+	for i in 6:
+		f.menu.allocate(PlayerStats.Stat.MOVE)
+	assert_signal_emit_count(f.menu, "skill_learned", 2)
+	assert_true(f.player.can_crouch)
+	assert_false(f.player.can_dodge)
+	assert_eq(f.rules.max_drop, 4)
+	assert_false(f.player.mover.slow_climb)
+	assert_string_contains(f.ui_message(), "受け身")
+	for i in 3:
 		f.menu.allocate(PlayerStats.Stat.MOVE)
 	assert_signal_emit_count(f.menu, "skill_learned", 3)
-	assert_true(f.player.can_crouch)
-	assert_eq(f.rules.max_drop, 4)
-	assert_true(f.player.mover.slow_climb)
-	assert_string_contains(f.ui_message(), "よじ登り")
+	assert_true(f.player.can_dodge)
+	assert_true(f.player.can_crouch, "回避ステップ取得後も止まってCtrlでしゃがめる")
+	assert_string_contains(f.ui_message(), "回避ステップ")
 
 ## しゃがむと、撃つ敵の弾が当たらない
 func test_crouch_dodges_bullets():
@@ -1258,7 +1339,7 @@ func test_armor_traits():
 	f.apply_stats()
 	var hp: int = f.player.hp
 	f.hurt_player(4)
-	assert_eq(hp - f.player.hp, 4 - 1)
+	assert_eq(hp - f.player.hp, 4 - 2)
 	f.run.inventory.equipment.equip("armor_travel")
 	f.apply_stats()
 	assert_almost_eq(f.player.speed_mult, 1.1, 0.001)
@@ -1466,6 +1547,22 @@ func test_items_page_lists_icons_with_tips():
 	assert_false(t[1].contains("Lv12"), "装備のレベル制限はない")
 	slot.mouse_exited.emit()
 	assert_false(f.menu.tip.visible)
+	# カテゴリ切替：装備・素材・大事なもの・道具・すべて
+	f.menu.select_item_category(ItemCatalog.Category.GEAR)
+	assert_eq(f.menu._items_box.get_child_count(), 2)
+	f.menu.select_item_category(ItemCatalog.Category.MATERIAL)
+	assert_eq(f.menu._items_box.get_child_count(), 1)
+	f.menu.select_item_category(ItemCatalog.Category.KEY)
+	assert_eq(f.menu._items_box.get_child_count(), 1)
+	f.menu.select_item_category(ItemCatalog.Category.TOOL)
+	assert_eq(f.menu._items_box.get_child_count(), 1)
+	f.menu.select_item_category(ItemCatalog.Category.ALL)
+	assert_eq(f.menu._items_box.get_child_count(), 6)
+	# クリックで装備変更・道具選択が反映される
+	assert_true(f.menu.activate_item("sword_flame"))
+	assert_eq(inv.equipment.current(Equipment.Slot.SWORD), "sword_flame")
+	assert_true(f.menu.activate_item("potion"))
+	assert_eq(inv.current_tool(), "potion")
 
 ## 手に持つ物の箱：持っている武器だけアイコンが出て、弓は矢の数、杖は魔法の名前
 func test_hotbar_slots_show_icons_and_counts():
@@ -1528,3 +1625,294 @@ func test_crouch_has_limit_in_field():
 	c.update(true, Crouch.MAX_TIME)
 	assert_false(c.crouching)
 	assert_true(c.cooling())
+
+## 2026-12-01：メニューの威力表示（+5%）、モーダルのクリック貫通・攻撃遮断、新素材の落し物色。
+func test_ui_stats_modal_guards_and_new_material_tints():
+	f.run.stats.points += 1
+	assert_true(f.run.stats.allocate(PlayerStats.Stat.SWORD))
+	assert_eq(f.menu._effect_text(PlayerStats.Stat.SWORD), "威力＋5%")
+
+	f.shop_menu.open("tool")
+	assert_true(f.modal_open())
+	assert_true(f.shop_menu._backdrop.visible)
+	assert_eq(f.shop_menu._backdrop.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_false(f.use_item(), "店を開いている間は攻撃・道具が出ない")
+	f.shop_menu.close()
+
+	f.travel_menu.open(f.area.id)
+	assert_true(f.modal_open())
+	assert_true(f.travel_menu._backdrop.visible)
+	assert_eq(f.travel_menu._backdrop.mouse_filter, Control.MOUSE_FILTER_STOP)
+	f.travel_menu.close()
+
+	for id in ["mist_moss", "dark_shard", "refined_shard", "power_crystal", "ancient_crystal", "seal_mist", "keepsake", Hook.ID, "skill_book", "elixir"]:
+		assert_gt(Props.pickup(id).voxels().size(), 0, id)
+
+## 回転斬りがつた・転がる岩・墓石に届き、段差の上の墓石は壊さない。
+func test_spin_slash_cuts_vines_pushes_boulders_and_respects_height():
+	f.enter_area("hills", Continent.START_CELL)
+	var base := _open_cell()
+	f.player.mover.place(base)
+	f.run.inventory.equipment.gain("sword_1")
+	f.select_slot(2)
+	f.run.stats.points += 9
+	for i in 9:
+		f.run.stats.allocate(PlayerStats.Stat.SWORD)
+
+	var vine_c := base + Vector2i(1, 0)
+	f.map.set_height(vine_c, f.map.get_height(base))
+	f.map.set_height(base + Vector2i(0, 1), f.map.get_height(base))
+	f.map.set_height(base + Vector2i(-1, 0), f.map.get_height(base))
+	var gv := Gimmick.new()
+	gv.id = "test_vine"
+	gv.kind = Gimmick.Kind.VINES
+	gv.cells = [vine_c]
+	gv.trigger = [vine_c]
+	f.area.gimmicks.append(gv)
+	f.map.set_blocker(vine_c, HeightMap.Blocker.VINES)
+
+	var b: Boulder = f.add_boulder(base + Vector2i(0, 1))
+	var g0 := Gravestone.new()
+	g0.area_id = "hills"
+	g0.cell = base + Vector2i(-1, 0)
+	g0.money = 10
+	f.run.grave = g0
+	f.map.set_blocker(g0.cell, HeightMap.Blocker.GRAVE)
+	assert_true(f.spin_slash())
+	assert_true(f.run.is_gimmick_open("test_vine"), "回転斬りでつたが切れる")
+	assert_true(b.rolling(), "回転斬りでそばの岩が転がる")
+	assert_null(f.run.grave, "同じ高さの墓石が壊れる")
+
+	# 高い段の上の墓石には下から届かない
+	f.sword.cooldown = 0.0
+	var hi_c := base + Vector2i(-1, 0)
+	f.map.set_height(hi_c, f.map.get_height(base) + 3)
+	var g1 := Gravestone.new()
+	g1.area_id = "hills"
+	g1.cell = hi_c
+	g1.money = 10
+	f.run.grave = g1
+	f.map.set_blocker(hi_c, HeightMap.Blocker.GRAVE)
+	assert_true(f.spin_slash())
+	assert_not_null(f.run.grave, "高い段の上の墓石は壊れない")
+
+## 幻の橋の上に置いた鉄球が、橋が消えたとき下の地面へ落ちる。
+func test_iron_ball_drops_when_phantom_bridge_vanishes():
+	f.enter_area("hills", Continent.START_CELL)
+	if f.phantom == null or f.phantom.cells.is_empty():
+		return
+	f.camera.angle = f.phantom.view_angle()
+	f._step_phantom(0.0)
+	assert_true(f.phantom.solid)
+	var bc: Vector2i = f.phantom.cells[0]
+	f.ball.rules_ball.state = IronBall.State.ON_GROUND
+	f.ball.rules_ball.pos = HeightMap.cell_center(bc)
+	f.ball.rules_ball.height = f.phantom.height
+	f.camera.angle = wrapf(f.phantom.view_angle() + PI, -PI, PI)
+	f._step_phantom(PhantomBridge.GRACE + 0.1)
+	assert_false(f.phantom.solid)
+	assert_eq(f.ball.rules_ball.height, f.map.get_height(bc))
+
+## OverlapSorter にボス・擬態箱・転がる岩が入り、段の並びが DECO_BIAS を越えない。
+func test_overlap_sorter_includes_bosses_boulders_and_stays_below_deco():
+	f.enter_area("cs_x", f.world.area("cs_x").bosses[0][0])
+	var b: Boss = f.bosses[0]
+	b.wake()
+	f.add_boulder(b.walker.cell() + Vector2i(1, 0))
+	var list: Array = f.overlap_sprites()
+	assert_has(list, b)
+	assert_true(b.decoys.size() > 0 and list.has(b.decoys[0]))
+	assert_true(list.has(f.boulders[0][1]))
+	for s in list:
+		if is_instance_valid(s):
+			s.refresh()
+	StackSprite.order_overlaps(list)
+	for s in list:
+		if is_instance_valid(s) and s.visible:
+			assert_lte(s.z_index, s._sort_band + Terrain.DECO_BIAS - 1)
+
+## 的（TARGET）と水晶（CRYSTAL）で、エリア全体を作り直さず変更マス周辺だけ更新する。
+func test_target_gimmick_updates_terrain_cells_in_place():
+	var a: AreaDef = f.world.area("mt_3")
+	f.enter_area("mt_3", a.exits[0].cells(a.size())[0])
+	var before_cells := (f._terrain_root.get_meta("cells") as Dictionary).duplicate()
+	var g: Gimmick = null
+	for cand in f.area.gimmicks:
+		if cand.kind == Gimmick.Kind.TARGET:
+			g = cand
+			break
+	assert_not_null(g)
+	var root: Node2D = f._terrain_root
+	f.open_gimmick(g)
+	assert_same(f._terrain_root, root, "地形の親ノードごと消さずに更新する")
+	assert_gt(before_cells.size(), 0)
+
+## 高所・回転・鉤縄追撃・支柱崩落・視線の石像が仕様通り動く。
+func test_height_rotation_combat_and_gimmicks():
+	# 1. 鉤縄で体勢を崩した敵への追撃は 1.4 倍ダメージになる
+	var m := HeightMap.new(Vector2i(10, 5))
+	for y in 5:
+		for x in 10:
+			m.set_height(Vector2i(x, y), 1)
+	_use_map(m, Vector2i(2, 2))
+	var e := _solo_enemy(m, Vector2i(4, 2), EnemyKind.Kind.SHIELD)
+	e.face = Vector2.LEFT
+	e.expose = Enemy.EXPOSE_SECONDS
+	var hp0 := e.walker.hp
+	assert_true(f.damage_target(e, 10, Vector2.ZERO, "", Color.WHITE, "sword", -1.0, true), "2段以上高所の剣なら正面盾持ちも崩す")
+	assert_gt(e.stunned, 0.0)
+	assert_lt(e.walker.hp, hp0 - 10, "追撃1.4倍が乗る")
+
+	# 2. PILLAR を壊すと高台が落ち、上の敵が崩落ダメージと気絶を受ける
+	var a_mt: AreaDef = f.world.area("mt_1")
+	f.enter_area("mt_1", a_mt.exits[0].cells(a_mt.size())[0])
+	var pillar_g: Gimmick = null
+	for cand in f.area.gimmicks:
+		if cand.kind == Gimmick.Kind.PILLAR:
+			pillar_g = cand
+			break
+	assert_not_null(pillar_g)
+	var pc_enemy := Enemy.new()
+	pc_enemy.setup(f.map, pillar_g.cells[0], Vector2.DOWN, f.player, f.camera, EnemyKind.Kind.SHOOTER, 2.0, 2)
+	pc_enemy.shot.connect(f._on_enemy_shot)
+	f._wire_enemy(pc_enemy)
+	f._area_root.add_child(pc_enemy)
+	f.enemies.append(pc_enemy)
+	var before_h := pc_enemy.walker.height
+	var before_hp := pc_enemy.walker.hp
+	f.try_open_gimmick(pillar_g)
+	assert_lt(pc_enemy.walker.height, before_h, "足場ごと落ちる")
+	assert_lt(pc_enemy.walker.hp, before_hp, "崩落ダメージ")
+	assert_gt(pc_enemy.stunned, 0.0, "崩落で気絶する")
+
+	# 3. GAZE は正面カメラでは壊せず、横へカメラを回すと壊せる
+	var a_cs: AreaDef = f.world.area("cs_6")
+	f.enter_area("cs_6", a_cs.exits[0].cells(a_cs.size())[0])
+	var gaze_g: Gimmick = null
+	for cand in f.area.gimmicks:
+		if cand.kind == Gimmick.Kind.GAZE:
+			gaze_g = cand
+			break
+	assert_not_null(gaze_g)
+	f.camera.angle = Gimmick.gaze_view_angle(gaze_g)
+	assert_false(f.try_open_gimmick(gaze_g), "正面カメラは見られて壊せない")
+	assert_false(f.run.is_gimmick_open(gaze_g.id))
+	f.camera.angle = wrapf(Gimmick.gaze_view_angle(gaze_g) + PI * 0.5, -PI, PI)
+	assert_true(f.try_open_gimmick(gaze_g), "横へカメラを回せば壊せる")
+	assert_true(f.run.is_gimmick_open(gaze_g.id))
+
+## UI改善の動作：背景入力遮断・全矢集計・選択肢ヒット判定・2段階Esc・マップ凡例。
+func test_ui_improvements():
+	# 1. InventoryMenu の _backdrop と全矢合計表示
+	f.run.inventory.add_arrows(Arrow.Kind.FIRE, 4)
+	f.menu.open()
+	assert_true(f.menu._backdrop.visible)
+	assert_eq(f.menu._backdrop.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_string_contains(f.menu._items.text, "矢 ×%d" % f.run.inventory.all_arrows())
+	f.menu.close()
+	assert_false(f.menu._backdrop.visible)
+
+	# 2. WorldMapView 凡例に墓が含まれる
+	assert_string_contains(WorldMapView.LEGEND_BASE, "白：墓")
+
+	# 3. DialogueBox：full の 2段階 Esc と選択肢の座標判定
+	f.dialogue.open("案内", ["1ページ目", "2ページ目"], true)
+	var esc := InputEventKey.new()
+	esc.pressed = true
+	esc.physical_keycode = KEY_ESCAPE
+	f.dialogue._input(esc)
+	assert_true(f.dialogue.is_open(), "1回目の Esc は誤爆防止で確認メッセージ")
+	f.dialogue._input(esc)
+	assert_false(f.dialogue.is_open(), "2回目の Esc で閉じる")
+
+	f.dialogue.open_choice("どちらへ？", ["はい", "いいえ"])
+	f.dialogue._process(0.4)
+	var miss := InputEventMouseButton.new()
+	miss.pressed = true
+	miss.button_index = MOUSE_BUTTON_LEFT
+	miss.position = Vector2(2, 2)
+	f.dialogue._input(miss)
+	assert_true(f.dialogue.is_choosing(), "選択肢以外のクリックでは選ばれない")
+	var opt2: Label = f.dialogue._option_labels[1]
+	var hit := InputEventMouseButton.new()
+	hit.pressed = true
+	hit.button_index = MOUSE_BUTTON_LEFT
+	hit.position = (opt2.position + opt2.size * 0.5) * f.dialogue.scale
+	f.dialogue._input(hit)
+	assert_false(f.dialogue.is_choosing(), "選択肢をクリックすれば確定する")
+
+## 回避ステップ（2秒クールタイム・無敵・素早い移動）・走り撃ち・弾き返し
+func test_dodge_run_bow_and_parry():
+	f.run.stats.add_exp(PlayerStats.exp_to_reach(30))
+	for i in 9:
+		f.run.stats.allocate(PlayerStats.Stat.MOVE)
+	for i in 6:
+		f.run.stats.allocate(PlayerStats.Stat.BOW)
+		f.run.stats.allocate(PlayerStats.Stat.SWORD)
+	f.apply_stats()
+
+	# 1. 回避ステップ：移動量は控えめ・クールタイム2秒・無敵中は被弾しない
+	var m := HeightMap.new(Vector2i(10, 4))
+	_use_map(m, Vector2i(2, 1))
+	var start_pos: Vector2 = f.player.mover.pos
+	assert_true(f.player.trigger_dodge(Vector2.RIGHT))
+	assert_false(f.player.trigger_dodge(Vector2.RIGHT), "2秒のクールタイム中は再発動できない")
+	assert_true(f.player.is_invulnerable())
+	assert_false(f.player.take_hit(1), "回避の無敵中はダメージを受けない")
+	f.player._process(0.16)
+	var dodge_dist: float = f.player.mover.pos.x - start_pos.x
+	assert_between(dodge_dist, 10.0, 20.0, "回避ステップの移動量が控えめであること")
+	f.player._process(2.05)
+	f.player.clear_invulnerable()
+
+	# 1b. 止まって Ctrl はしゃがみ、移動しながら Ctrl は回避ステップ
+	Input.action_press("crouch")
+	f.player._process(0.05)
+	assert_true(f.player.crouching, "止まりながらしゃがみキーでしゃがむ")
+	assert_eq(f.player._dodge_t, 0.0)
+	Input.action_release("crouch")
+	f.player._process(0.05)
+	Input.action_press("move_right")
+	Input.action_press("crouch")
+	f.player._process(0.05)
+	assert_gt(f.player._dodge_t, 0.0, "移動キーを押しながらしゃがみキーで回避ステップが出る")
+	assert_false(f.player.crouching)
+	Input.action_release("crouch")
+	Input.action_release("move_right")
+	f.player._process(2.1)
+	f.player.clear_invulnerable()
+
+	# 2. 走り撃ち：歩きながらでも溜め速度が落ちない
+	f.run.inventory.equipment.gain("bow_1")
+	f.run.inventory.add_arrows(Arrow.Kind.NORMAL, 5)
+	f.hotbar.select_slot(3, f.run.inventory.equipment)
+	assert_true(f.start_bow())
+	f.player.moving = true
+	f.bow.update(Bow.FULL_CHARGE * 0.55, false if f.player.can_run_bow else f.player.moving)
+	assert_gt(f.bow.rate(), Bow.MIN_RATE + (1.0 - Bow.MIN_RATE) * 0.5, "走り撃ち中は移動しても半減せず溜まる")
+	f.bow.cancel()
+
+	# 3. 弾き返し：剣を振ると敵の弾を跳ね返して敵に当てられる
+	f.run.inventory.equipment.gain("sword_1")
+	f.hotbar.select_slot(2, f.run.inventory.equipment)
+	f.player.mover.place(Vector2i(2, 1))
+	f.player.mover.facing = Vector2.RIGHT
+	var e := _solo_enemy(m, Vector2i(5, 1))
+	var b := Bullet.new()
+	b.pos = f.player.mover.pos + Vector2(10, 0)
+	b.height = f.player.mover.height
+	b.z = b.height * 8.0 + Bullet.CENTER_PX
+	b.vel = Vector2(-60, 0)
+	b.damage = 2
+	f._bullets.append([b, StackSprite.new()])
+	var hp_before: int = e.walker.hp
+	assert_true(f.swing_sword())
+	assert_true(b.reflected, "剣を振ると敵の弾を弾き返す")
+	assert_gt(b.vel.x, 0.0, "向いている方向へ速く跳ね返す")
+	for step in 20:
+		f._step_bullets(0.05)
+		if not b.alive:
+			break
+	assert_lt(e.walker.hp, hp_before, "跳ね返した弾が敵に当たってダメージを与える")
+
+

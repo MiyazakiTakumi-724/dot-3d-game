@@ -25,6 +25,8 @@ func test_travel_moves_the_checkpoint() -> void:
 	assert_eq(r.checkpoint_area, "town")
 
 func test_crouch_lasts_a_limited_time() -> void:
+	assert_lt(Crouch.MAX_TIME, 1.0, "しゃがみの効果時間は短縮されている")
+	assert_eq(Crouch.COOLDOWN, 2.0)
 	var c := Crouch.new()
 	assert_true(c.update(true, 0.1))
 	var t := 0.1

@@ -68,6 +68,8 @@ var _switch_time := 0.0
 var _switch_to := {}
 var _title_time := 0.0
 var _grave_hint_time := 0.0
+var _grave_before_boss := false
+var _entered_from_area := ""
 ## 始めたときに、どうすればよいかを出しておく残り秒数
 var _start_hint_time := 8.0
 var _boss_bar: Control  ## 下：戦っているボスの名前と体力
@@ -85,10 +87,18 @@ var _popups: Control  ## ダメージの数字を置く所（エリアを切り�
 ## 真ん中に少しの間だけ出す知らせ（レベルアップ・武器を手に入れたなど）
 var _notice_text := ""
 var _notice_time := 0.0
+const HEAL_COOLDOWN := 10.0
+const HEAL_COOLDOWN_FAST := 8.0
+
 var sword := Sword.new()
 var bow := Bow.new()
 var magic := Magic.new()
 var mana := Mana.new()
+var heal_cooldown := 0.0
+var _guts_ready := true
+
+func heal_cooldown_max() -> float:
+	return HEAL_COOLDOWN_FAST if run.stats.skills_in(PlayerStats.Stat.VITALITY) >= 2 else HEAL_COOLDOWN
 var _bolts: Array = []  # 飛んでいる魔法の弾 [Pellet, StackSprite, 魔法, 使った段]
 var _fires: Array = []  # 火の玉の落ちた所の火 [位置, 段, 残り秒, StackSprite]
 var _effects: Array = []  # 少しの間だけ出す絵（火柱・炎の雨）[StackSprite, 残り秒]
@@ -106,6 +116,12 @@ var _regen_clock := 0.0
 var shop_menu: ShopMenu
 ## たき火から移動する画面（2026-11-26 の4回目の直し）
 var travel_menu: TravelMenu
+## 主人公の家の収納画面（家の収納箱のそばで F）
+var storage_menu: StorageMenu
+## 主人公の家の明かり [位置, 高さpx, 半径px, 強さ, 輝き]
+var _home_lights: Array = []
+## バッドエンド後に全体マップの印を知らせる案内フラグ
+var _bad_end_notice := false
 ## 話す・読む画面（2026-11-26、ストーリー）
 var dialogue: DialogueBox
 ## 曲（2026-11-27）。テスト（headless）と画面の確認では鳴らさない（null）
@@ -146,6 +162,7 @@ var _warm_queue: Array[String] = []
 const WARM_BUDGET_MS := 10.0  ## 1フレームでモデル作りに使う時間
 
 func _ready() -> void:
+	visible = true  # シーン編集で親ノードが非表示になってもゲーム世界を必ず描く
 	world = Continent.build()
 	if _real_run():
 		settings.load_file()  # 保存した設定（2026-11-26 独自の開発1）。テストと画面の確認では読まない
@@ -227,6 +244,10 @@ func _ready() -> void:
 	travel_menu.setup(run, world)
 	travel_menu.chosen.connect(_on_travel)
 	add_child(travel_menu)
+	storage_menu = StorageMenu.new()
+	storage_menu.setup(run)
+	storage_menu.changed.connect(_on_storage_changed)
+	add_child(storage_menu)
 	dialogue = DialogueBox.new()
 	dialogue.setup()
 	dialogue.finished.connect(_on_dialogue_done)
@@ -259,7 +280,7 @@ func _ready() -> void:
 
 ## エリアを作り直す。今のエリアの地形・敵・弾・印を片付け、id のエリアを cell から始める。
 ## 地面の見た目ごとの足音（2026-11-26）
-const STEP_SOUNDS := {"grass": "step_grass", "mountain": "step_gravel", "lava": "step_gravel", "castle": "step_stone", "tower": "step_stone", "town": "step_stone", "mist": "step_grass"}
+const STEP_SOUNDS := {"grass": "step_grass", "mountain": "step_gravel", "lava": "step_gravel", "castle": "step_stone", "tower": "step_stone", "town": "step_stone", "home": "step_stone", "mist": "step_grass"}
 
 ## 土の道を描く地方（町と塔は石畳）
 const TRAIL_THEMES := ["grass", "mountain", "lava", "castle", "mist"]
@@ -267,9 +288,11 @@ const TRAIL_THEMES := ["grass", "mountain", "lava", "castle", "mist"]
 func enter_area(id: String, cell: Vector2i) -> void:
 	for e in enemies:
 		if is_instance_valid(e):
-			e.shot.disconnect(_on_enemy_shot)
+			if e.shot.is_connected(_on_enemy_shot):
+				e.shot.disconnect(_on_enemy_shot)
 			e.set_process(false)
 	enemies.clear()
+	_guts_ready = true
 	_enemy_index.clear()
 	_bullets.clear()
 	_shots.clear()
@@ -295,6 +318,10 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_talkers.clear()
 	_people.clear()
 	_arrows.clear()
+	_home_lights.clear()
+	_gaze_cd.clear()
+	_gaze_beams.clear()
+	_gaze_overlay = null
 	_grave_node = null
 	if _popups != null:
 		for c in _popups.get_children():
@@ -303,11 +330,15 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		_area_root.remove_child(c)
 		c.queue_free()
 
-	area = world.area(id)
+	var is_home := HomeArea.is_home(id)
+	if area != null and area.id != id and not HomeArea.is_home(area.id):
+		_entered_from_area = area.id
+	area = HomeArea.build_area(id) if is_home else world.area(id)
 	player.step_sound = STEP_SOUNDS.get(area.theme, "step_grass")
 	if atmosphere != null:
 		atmosphere.set_theme(area.theme)
-	run.visit(id)
+	if not is_home:
+		run.visit(id)
 	var loaded := Continent.load_map(area)
 	map = loaded[0]
 	var info: Dictionary = loaded[1]
@@ -323,9 +354,12 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	if area.theme in TRAIL_THEMES and not _deco.has("paths"):
 		# 出口とたき火をつなぐ土の道（見た目だけ。2026-11-26 の4回目の直し）
 		_deco["paths"] = Trails.cells(map, area.exits, info.get("checkpoint", Vector2i(-1, -1)))
+	if area.theme in ["mist", "tower", "castle"] and not _deco.has("puddles"):
+		_deco["puddles"] = _puddle_cells(map, _deco)
 	_terrain_root = Node2D.new()
 	_area_root.add_child(_terrain_root)
 	Terrain.build(map, camera, _terrain_root, _deco)
+	_sync_occluder_map()
 	_bonfire_node = null
 	_campfire_cell = Vector2i(-1, -1)
 	if info.has("checkpoint"):
@@ -337,6 +371,26 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_place_story(info)
 	_place_boulders(info)
 	_place_phantom()
+	if HomeArea.TOWNS.has(id):
+		_marker(HomeArea.step_cell(id), Props.door_mat(), 0, false)
+		var lc := HomeArea.lantern_cell(id)
+		if map.in_bounds(lc) and not map.is_wall(lc) and map.get_blocker(lc) == HeightMap.Blocker.NONE:
+			map.set_blocker(lc, HeightMap.Blocker.NPC)
+			_marker(lc, Props.house_lantern(), 1)
+			_home_lights.append([HeightMap.cell_center(lc), map.get_height(lc) * StackSprite.LEVEL_PX + 10.0, 56.0, 0.7, 0.8])
+	elif is_home:
+		_marker(HomeArea.RUG_CELL, Props.home_rug(), 0, false)
+		_marker(HomeArea.STORAGE_CELL, Props.storage_chest(), 1)
+		_marker(HomeArea.BOOKSHELF_CELL, Props.home_bookshelf(), 1)
+		_marker(HomeArea.DESK_CELL, Props.home_desk(), 1)
+		_marker(HomeArea.BED_CELL, Props.home_bed(), 1)
+		_marker(HomeArea.LAMP_CELL, Props.home_lamp(), 1)
+		_marker(HomeArea.PLANT_CELL, Props.home_plant(), 1)
+		_marker(HomeArea.TABLE_CELL, Props.home_table(), 1)
+		_marker(HomeArea.EXIT_DOOR_CELL, Props.door_mat(), 0, false)
+		_home_lights.append([HeightMap.cell_center(HomeArea.LAMP_CELL), map.get_height(HomeArea.LAMP_CELL) * StackSprite.LEVEL_PX + 10.0, 96.0, 0.95, 0.85])
+		_home_lights.append([HeightMap.cell_center(HomeArea.DESK_CELL), map.get_height(HomeArea.DESK_CELL) * StackSprite.LEVEL_PX + 11.0, 62.0, 0.72, 0.65])
+		_home_lights.append([HeightMap.cell_center(HomeArea.STORAGE_CELL), map.get_height(HomeArea.STORAGE_CELL) * StackSprite.LEVEL_PX + 6.0, 54.0, 0.55, 0.4])
 	for i in area.pickups.size():
 		var p = area.pickups[i]
 		if not run.is_picked(area.pickup_id(i)):
@@ -371,7 +425,8 @@ func enter_area(id: String, cell: Vector2i) -> void:
 ## となりのエリアのモデルを作る順番に並べる（warm は後ろから取る）。エリアが多いので、遠いエリアは入るときに作る。
 func _queue_warm() -> void:
 	var near: Array[String] = []
-	for ex in area.exits:
+	var exits: Array = world.area(HomeArea.town_of(area.id)).exits if HomeArea.is_home(area.id) else area.exits
+	for ex in exits:
 		if not near.has(ex.target):
 			near.append(ex.target)
 	var seen := {}
@@ -444,9 +499,9 @@ func _on_boss_part_died(b: Boss) -> void:
 	elif not seal_before and run.can_open_door(RunState.SEAL_DOOR):
 		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % g, 6.0)
 	elif g in RunState.REGION_BOSSES and run.mist_bosses_left() == 0 and RunState.REGION_BOSSES.size() - run.seal_bosses_left() == Story.MIST_BOSSES:
-		notice("%sを倒した！\n霧の谷の霧が 薄くなった（草原の 沼の小道の南）" % g, 6.0)
+		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % g, 6.0)
 	elif levels > 0:
-		notice("%sを倒した！\nレベル%d になった　%s：ポイントを振る" % [g, run.stats.level, _k("inventory")], 5.0)
+		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [g, run.stats.level, _k("inventory")], 5.0)
 	else:
 		notice("%sを倒した！" % g, 4.0)
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
@@ -556,72 +611,17 @@ var _fx_frozen := false
 const STRIKE_FALL := 0.3  ## 岩が見えてから落ちるまでの秒数
 const STRIKE_FALL_PX := 90.0  ## 岩が見えはじめる高さ
 func boss_strike(at: Vector2, delay: float, radius: float, dmg: int, model: VoxelModel) -> void:
-	var c := HeightMap.world_to_cell(at)
-	if not map.in_bounds(c) or map.is_wall(c):
-		return
-	var h := map.get_height(c)
-	var mark := _effect_sprite(Props.warn_mark(radius, 0), at, h, 0.0, delay + 0.1)
-	mark.set_meta("steady", true)
-	mark.set_meta("hold", true)
-	_strikes.append([at, h, delay, radius, dmg, model, mark, maxf(delay, 0.01), null])
-	Sfx.play("warn", at, -4.0)
+	FieldHazards.boss_strike(self, at, delay, radius, dmg, model)
 
 func strikes_count() -> int:
 	return _strikes.size()
 
 func _step_strikes(delta: float) -> void:
-	var shook := false
-	for i in range(_strikes.size() - 1, -1, -1):
-		var s = _strikes[i]
-		s[2] -= delta
-		if s[2] > 0.0:
-			if is_instance_valid(s[6]):
-				var k := clampi(int((1.0 - s[2] / s[7]) * (Props.WARN_STEPS + 1)), 0, Props.WARN_STEPS)
-				if s[6].get_meta("fill", 0) != k:
-					s[6].set_meta("fill", k)
-					s[6].set_model(Props.warn_mark(s[3], k))
-			if s[5] == Props.crack_rock() and s[2] < STRIKE_FALL:
-				if s[8] == null:
-					s[8] = _effect_sprite(s[5], s[0], s[1], STRIKE_FALL_PX, STRIKE_FALL + 0.2)
-					s[8].set_meta("steady", true)
-					s[8].set_meta("hold", true)
-				if is_instance_valid(s[8]):
-					s[8].lift_px = STRIKE_FALL_PX * s[2] / STRIKE_FALL
-			continue
-		_strikes.remove_at(i)
-		strikes_done += 1
-		if is_instance_valid(s[6]):
-			s[6].queue_free()
-		if s[8] != null and is_instance_valid(s[8]):
-			s[8].queue_free()
-		_strike_landed(s[5], s[0], s[1], s[3])
-		Sfx.play("strike", s[0], -3.0)
-		if not shook and player.mover.pos.distance_to(s[0]) < 48.0:
-			camera.shake(1.2)
-			shook = true
-		if area_state.result == AreaState.Result.PLAYING and player.mover.pos.distance_to(s[0]) < s[3] \
-				and absi(player.mover.height - s[1]) <= 1:
-			hurt_player(s[4])
+	FieldHazards.step_strikes(self, delta)
 
 ## 落ちた攻撃の絵：炎はゆらめき、背の高い柱は地面から立ち上がり、岩は土ぼこりを上げる。どれも衝撃の輪が広がる。
 func _strike_landed(model: VoxelModel, at: Vector2, h: int, radius: float) -> void:
-	var flames := [Props.flame(0), Props.flame(1), Props.flame(2)]
-	if flames.has(model):
-		var f := _effect_sprite(model, at, h, 0.0, 0.45)
-		_animate(f, flames, 0.08, true)
-		shockwave(at, h, radius * 1.1, Color(1.0, 0.6, 0.25))
-	elif model.size.z >= 40:
-		var col := _effect_sprite(Props.grown(model, 0.3), at, h, 0.0, 0.5)
-		col.set_meta("steady", true)
-		_animate(col, [Props.grown(model, 0.3), Props.grown(model, 0.65), model], 0.05, false)
-		shockwave(at, h, radius * 1.2, model.get_meta("glow_tint", Color(1.0, 0.6, 0.25)))
-	else:
-		_effect_sprite(model, at, h, 0.0, 0.35)
-		shockwave(at, h, radius * 1.2)
-		if model == Props.crack_rock():
-			var dust := ImpactDust.new()
-			dust.setup(camera, at, h, 2)
-			_area_root.add_child(dust)
+	FieldHazards.strike_landed(self, model, at, h, radius)
 
 ## 広がる衝撃の輪（落ちた攻撃・ボスがまわりを払う・踏みつける）。r まで 0.2 秒で広がって消える。
 func shockwave(at: Vector2, h: int, r: float, tint := Color(1.0, 0.92, 0.75)) -> StackSprite:
@@ -643,88 +643,18 @@ var _rollers: Array = []  # [位置, 向き, 待ち秒, ダメージ, 絵, 高�
 const ROLL_SPEED := 90.0
 const ROLL_WAIT := 0.7
 func boss_roll(from: Vector2, dir: Vector2, dmg: int, model: VoxelModel = null) -> void:
-	var c := HeightMap.world_to_cell(from)
-	while map.in_bounds(c) and (map.is_wall(c) or map.is_pit(c)):
-		c += Vector2i(dir.round())  # 端が壁なら、転がりだせる所まで進める
-		var cc := HeightMap.cell_center(c)
-		from = Vector2(cc.x, from.y) if dir.x != 0.0 else Vector2(from.x, cc.y)
-	if not map.in_bounds(c):
-		return
-	var h := map.get_height(c)
-	var s := _effect_sprite(model if model != null else BossModels.model("", "boulder"), from, h, 0.0, 30.0)
-	if model == null:
-		s.voxel_scale = BossModels.DRAW_SCALE
-	s.set_meta("steady", true)
-	_rollers.append([from, dir, ROLL_WAIT, dmg, s, h])
-	Sfx.play("roll", from)
+	FieldHazards.boss_roll(self, from, dir, dmg, model)
 
 func rollers_count() -> int:
 	return _rollers.size()
 
 func _step_rollers(delta: float) -> void:
-	for i in range(_rollers.size() - 1, -1, -1):
-		var r = _rollers[i]
-		var s = r[4]  # 消えているかもしれないので型を付けない
-		if r[2] > 0.0:
-			r[2] -= delta  # 転がりだす前に少しゆれる（よける合図）
-			if is_instance_valid(s):
-				s.world_pos = r[0] + Vector2(sin(r[2] * 60.0), 0) * 1.0
-			continue
-		var next: Vector2 = r[0] + r[1] * ROLL_SPEED * delta
-		var c := HeightMap.world_to_cell(next + r[1] * 6.0)
-		var stop: bool = not map.in_bounds(c) or map.is_wall(c) or map.get_height(c) > r[5]
-		if not stop:
-			r[0] = next
-			var here := HeightMap.world_to_cell(next)
-			if map.in_bounds(here) and not map.is_pit(here):
-				r[5] = map.get_height(here)
-		if is_instance_valid(s):
-			s.world_pos = r[0]
-			s.base_height = r[5]
-		if area_state.result == AreaState.Result.PLAYING and player.mover.pos.distance_to(r[0]) < 10.0 \
-				and player.mover.height == r[5]:
-			hurt_player(r[3])
-		if stop:
-			camera.shake(2.0)
-			_effect_sprite(Props.rain_ring(12.0), r[0], r[5], 0.0, 0.3)
-			Sfx.play("break", r[0])
-			if is_instance_valid(s):
-				s.queue_free()
-			_rollers.remove_at(i)
+	FieldHazards.step_rollers(self, delta)
 
 ## 少しの間だけ開く奈落（岩転がしの巨人・岩窟のぬし。2026-11-25 夜の2回目の直し）。
-## はじめの warn 秒はひびの印だけで、そのあと open_for 秒だけ奈落になる（落ちると死ぬ）。閉じると元の地面に戻る。
-## 出口のそば・墓石・落ちている鉄球と落とし物・敵とボスのいるマスには開かない。
 var _pits_tmp: Array = []  # [マスの配列, ひびの残り秒, 開いている残り秒, 絵の配列]
 func boss_pits(cells: Array, warn: float, open_for: float) -> int:
-	var safe := area.entry_safe_cells()
-	var busy := {}
-	for e in enemies:
-		if is_instance_valid(e):
-			busy[e.walker.cell()] = true
-	for b in bosses:
-		if is_instance_valid(b):
-			busy[b.walker.cell()] = true
-	if ball.rules_ball.state != IronBall.State.HELD:
-		busy[ball.rules_ball.cell()] = true
-	for d in _drops:
-		busy[d[0]] = true
-	for p in _pits_tmp:
-		for c in p[0]:
-			busy[c] = true
-	var ok: Array = []
-	var sprites: Array = []
-	for c in cells:
-		if ok.has(c) or not map.in_bounds(c) or map.is_wall(c) or map.is_pit(c) or map.is_water(c) or map.is_void(c) \
-				or map.get_blocker(c) != HeightMap.Blocker.NONE or safe.has(c) or busy.has(c):
-			continue
-		ok.append(c)
-		var s := _effect_sprite(Props.crack_mark(), HeightMap.cell_center(c), map.get_height(c), 0.3, warn + open_for)
-		sprites.append(s)
-	if not ok.is_empty():
-		_pits_tmp.append([ok, warn, open_for, sprites])
-		Sfx.play("crack", HeightMap.cell_center(ok[0]))
-	return ok.size()
+	return FieldHazards.boss_pits(self, cells, warn, open_for)
 
 ## 今開いている奈落のマスの数（テスト用）
 func open_pits() -> int:
@@ -735,36 +665,7 @@ func open_pits() -> int:
 	return n
 
 func _step_pits(delta: float) -> void:
-	for i in range(_pits_tmp.size() - 1, -1, -1):
-		var p = _pits_tmp[i]
-		if p[1] > 0.0:
-			p[1] -= delta
-			for s in p[3]:
-				if is_instance_valid(s):
-					s.modulate.a = 0.55 + 0.45 * sin(_arrow_blink * 14.0)  # ひびが点滅する（よける合図）
-			if p[1] > 0.0:
-				continue
-			camera.shake(2.5)
-			Sfx.play("pit", HeightMap.cell_center(p[0][0]))
-			for j in p[0].size():
-				var c: Vector2i = p[0][j]
-				map.set_pit(c, true)
-				if is_instance_valid(p[3][j]):
-					p[3][j].set_model(Props.hole())
-					p[3][j].modulate.a = 1.0
-					p[3][j].set_meta("steady", true)
-			# 立っているマスが開いたら、そのまま落ちる
-			if area_state.result == AreaState.Result.PLAYING and p[0].has(player.mover.cell()):
-				player.mover.fell = true
-			continue
-		p[2] -= delta
-		if p[2] <= 0.0:
-			for c in p[0]:
-				map.set_pit(c, false)
-			for s in p[3]:
-				if is_instance_valid(s):
-					s.queue_free()
-			_pits_tmp.remove_at(i)
+	FieldHazards.step_pits(self, delta)
 
 ## 燃えている床の数（テスト用）
 func hot_count() -> int:
@@ -787,24 +688,7 @@ func boss_fire(pos: Vector2, h: int, seconds: float, dmg: int) -> void:
 	_hot.append([pos, h, seconds, dmg])
 
 func _step_boss_floor(delta: float) -> void:
-	_hot_clock -= delta
-	for i in range(_hot.size() - 1, -1, -1):
-		_hot[i][2] -= delta
-		if _hot[i][2] <= 0.0:
-			_hot.remove_at(i)
-	if _hot_clock > 0.0 or area_state.result != AreaState.Result.PLAYING:
-		return
-	var mv := player.mover
-	for f in _hot:
-		if mv.pos.distance_to(f[0]) < 8.0 and mv.height == f[1]:
-			_hot_clock = 0.5
-			hurt_player(f[3])
-			return
-	for b in bosses:
-		if is_instance_valid(b) and b.lava_flooded() and mv.height <= Boss.LAVA_LOW:
-			_hot_clock = 1.0
-			hurt_player(maxi(1, b.attack / 2))
-			return
+	FieldHazards.step_boss_floor(self, delta)
 
 ## 戦っているボス（体力のバーを出す）。いなければ null。
 func active_boss() -> Boss:
@@ -833,7 +717,7 @@ func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: in
 
 ## レベルが上がった：光の輪と言葉と音（#095）。振っていないポイントの数も出す。
 func level_up_fx() -> void:
-	notice("レベル%d になった！\nポイント %d　%s：ポイントを振る" % [run.stats.level, run.stats.points, _k("inventory")])
+	notice("レベル%dになった！\nポイント %d　%s：ポイントを振る" % [run.stats.level, run.stats.points, _k("inventory")])
 	Sfx.play("level_up")
 	var fx := LevelUpFx.new()
 	fx.setup(camera, player)
@@ -864,7 +748,8 @@ func _on_enemy_exploded(pos: Vector2, h: int, e: Enemy) -> void:
 	camera.shake(2.0)
 	Sfx.play("explosion", pos)
 	if area_state.result == AreaState.Result.PLAYING and not is_switching() \
-			and player.mover.pos.distance_to(pos) < EnemyKind.BOMB_RADIUS and absi(player.mover.height - h) <= 1:
+			and player.mover.pos.distance_to(pos) < EnemyKind.BOMB_RADIUS \
+			and Damage.can_hit(h, player.mover.height) and h - player.mover.height <= 1:
 		hurt_player(e.attack)
 
 ## 投石兵の石：[落ちる所, 高さ, 残り秒, 全部の秒, ダメージ, 石の絵, 投げた所, 投げた高さ]
@@ -900,7 +785,7 @@ func _step_lobs(delta: float) -> void:
 		_effect_sprite(Props.rain_ring(10.0), l[0], l[1], 0.0, 0.25)
 		Sfx.play("arrow_hit", l[0])
 		if area_state.result == AreaState.Result.PLAYING and player.mover.pos.distance_to(l[0]) < 11.0 \
-				and absi(player.mover.height - l[1]) <= 1:
+				and Damage.can_hit(l[1], player.mover.height) and l[1] - player.mover.height <= 1:
 			hurt_player(l[4])
 
 ## 画面の真ん中に、少しの間だけ知らせを出す。
@@ -911,7 +796,7 @@ func select_slot(n: int) -> bool:
 	if n >= 1 and n <= Hotbar.SLOTS.size():
 		hud.deny(n - 1)
 		Sfx.play("no_mana")
-		notice("%sを まだ持っていない\n町の武器屋で 買える" % MISSING_NAMES.get(Hotbar.SLOTS[n - 1], "それ"), 1.6)
+		notice("%sをまだ持っていない\n町の武器屋や宝箱などで手に入る" % MISSING_NAMES.get(Hotbar.SLOTS[n - 1], "それ"), 1.6)
 	return false
 
 const MISSING_NAMES := {Hotbar.Item.SWORD: "剣", Hotbar.Item.BOW: "弓", Hotbar.Item.STAFF: "杖"}
@@ -928,16 +813,23 @@ func notice(text: String, seconds := LEVEL_UP_SECONDS) -> void:
 	_notice_time = seconds
 
 func _on_melee_hit(e: Enemy) -> void:
-	Sfx.play("enemy_swing", e.walker.pos)
 	if area_state.result == AreaState.Result.PLAYING and not is_switching():
 		hurt_player(e.attack)
 
 ## 敵の攻撃（攻撃力 enemy_attack）を受ける。無敵の間は受けない。受けたら true。
 func hurt_player(enemy_attack: int) -> bool:
 	var dmg := Damage.enemy_hit(enemy_attack, settings.easy_mode, defense())
+	var guts := false
+	if run.stats.skills_in(PlayerStats.Stat.VITALITY) >= 3 and _guts_ready and player.hp > 0 and not player.is_invulnerable() and dmg >= player.hp:
+		dmg = maxi(1, player.hp - 1) if player.hp > 1 else 0
+		guts = true
 	if not player.take_hit(dmg):
 		return false
-	_popup(player.mover.pos, player.mover.height, dmg, Color("ff6b6b"))
+	if guts:
+		_guts_ready = false
+		_popup_text(player.mover.pos, player.mover.height + 1, "食いしばり！", Color("7aff9a"))
+	else:
+		_popup(player.mover.pos, player.mover.height, dmg, Color("ff6b6b"))
 	Sfx.play("hurt")
 	hitstop.hit(HitStop.PLAYER_HURT)
 	return true
@@ -950,13 +842,15 @@ func defense() -> int:
 ## 最大が増えた分は今の体力も増える。毎フレーム呼んでよい（防具が墓石に入ったときなども、これで合う）。
 func apply_stats() -> void:
 	var move_skills := run.stats.skills_in(PlayerStats.Stat.MOVE)
+	player.can_dodge = move_skills >= 3
 	player.can_crouch = move_skills >= 1
+	player.can_run_bow = _bow_skills() >= 2
 	rules.max_drop = 3 + (1 if move_skills >= 2 else 0)  # 受け身
 	var inv := run.inventory
 	if Charms.has(inv, Charms.CAPE):
 		rules.max_drop += Charms.CAPE_DROP  # 羽根のマント
-	player.mover.slow_climb = move_skills >= 3 or Charms.has(inv, Charms.BOOTS)  # よじ登り・登山靴
-	player.mover.climb_seconds = Charms.BOOTS_CLIMB if Charms.has(inv, Charms.BOOTS) else PlayerMover.CLIMB_SECONDS
+	player.mover.slow_climb = false
+	player.mover.climb_seconds = PlayerMover.CLIMB_SECONDS
 	var new_max := run.stats.max_hp(run.inventory.equipment.armor_hp())
 	if new_max > player.max_hp:
 		player.hp += new_max - player.max_hp
@@ -1043,9 +937,13 @@ const KNOCK_THRUST := 22.0
 const KNOCK_FALL_SLASH := 18.0
 const KNOCK_SPIN := 16.0
 
-func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, source := "sword", knock := -1.0) -> bool:
+func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, source := "sword", knock := -1.0, high_drop := false) -> bool:
 	var rule: String = e.hit_rule(source, from)
 	var gray := Color("b0b8c8")
+	if rule == "block" and high_drop and e is Enemy and e.kind == EnemyKind.Kind.SHIELD:
+		rule = "weak"
+		e.stunned = maxf(e.stunned, 1.5)
+		_popup_text(e.walker.pos, e.walker.height + 3, "盾砕き！", Color("ffd54a"))
 	match rule:
 		"miss":
 			_popup_text(e.walker.pos, e.walker.height, "とどかない", gray)
@@ -1073,6 +971,9 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 		_:
 			Sfx.play("arrow_hit" if source == "arrow" else "hit", e.walker.pos)
 	# 武器の得意・不得意（2026-11-26）。ふつうの敵は種類ごと、ボスは構え（崩し）
+	var atk_skills := run.stats.skills_in(PlayerStats.Stat.ATTACK)
+	var staggered: bool = (e is Enemy and (e.stunned > 0.0 or e.flipped > 0.0 or e.expose > 0.0)) \
+		or (e is Boss and (e.guard.broken() or e.stunned > 0.0))
 	if e is Enemy:
 		var aff := EnemyKind.affinity(e.kind, source)
 		if aff > 1.0:
@@ -1085,13 +986,38 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 			_popup_text(e.walker.pos, e.walker.height + 2, "効きにくい", gray)
 	elif e is Boss:
 		var before_broken: bool = e.guard.broken()
-		dmg = e.guard_damage(source, dmg)
+		var weak_hit: bool = not before_broken and e.guard.weak_source == source
+		var poise := (2.0 if high_drop else 1.0) * (1.4 if atk_skills >= 1 else 1.0)
+		dmg = e.guard_damage(source, dmg, poise)
+		if high_drop:
+			_popup_text(e.walker.pos, e.walker.height + 2, "高所の一撃！", Color("ffd54a"))
 		if not before_broken and e.guard.broken():
 			_popup_text(e.walker.pos, e.walker.height + 3, "崩した！", Color("ffd54a"))
 			Sfx.play("weak", e.walker.pos)
 			camera.shake(2.0)
+		elif weak_hit:
+			_popup_text(e.walker.pos, e.walker.height + 2, "弱点！", Color("ffd54a"))
+			Sfx.play("weak", e.walker.pos)
+			if color == Color.WHITE:
+				color = Color("ffd54a")
 		elif e.guard.mult(source) < 1.0:
 			_popup_text(e.walker.pos, e.walker.height + 2, "構えている", gray)
+	if atk_skills >= 3 and staggered and rule != "armor":
+		dmg = maxi(dmg + 1, roundi(dmg * 1.25))  # 追い打ち
+		if color == Color.WHITE:
+			color = Color("ffd54a")
+	if atk_skills >= 2 and rule != "armor" and rng.randf() < 0.18:
+		dmg = maxi(dmg + 1, roundi(dmg * 1.5))  # 会心の一撃
+		_popup_text(e.walker.pos, e.walker.height + 3, "会心！", Color("ffd54a"))
+		Sfx.play("weak", e.walker.pos)
+		color = Color("ffd54a")
+	if e is Enemy and e.expose > 0.0:
+		dmg = maxi(1, roundi(dmg * Enemy.EXPOSE_MULT))
+		e.expose = 0.0
+		_popup_text(e.walker.pos, e.walker.height + 3, "追撃！", Color("7cf5ff"))
+		Sfx.play("weak", e.walker.pos)
+		if color == Color.WHITE:
+			color = Color("ffd54a")
 	e.walker.take_damage(dmg)
 	var killed: bool = not e.walker.alive
 	if killed:
@@ -1103,7 +1029,8 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 	elif e.has_method("flash"):
 		e.flash()
 	e.on_hit(source)
-	_knock(e, from, knock if knock >= 0.0 else KNOCK_DIST.get(source, 0.0))
+	var kd := (knock if knock >= 0.0 else float(KNOCK_DIST.get(source, 0.0))) * (1.25 if atk_skills >= 1 else 1.0)
+	_knock(e, from, kd)
 	return true
 
 ## 当たった瞬間の手応え（2026-11-29、桜井さんの原則 #003・#047・#130）：世界をほんの少し止め、
@@ -1142,6 +1069,8 @@ func _knock(e, from: Vector2, dist: float) -> void:
 func _on_enemy_knocked(levels: int, dmg: int, e: Enemy) -> void:
 	if not is_instance_valid(e):
 		return
+	if levels >= 1 and e.walker.alive and not e.walker.fell_into_pit:
+		e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS)
 	if e.walker.fell_into_pit:
 		_popup_text(e.walker.pos, e.walker.height, "奈落へ！", Color("ffd54a"))
 		Sfx.play("fall", e.walker.pos)
@@ -1189,6 +1118,9 @@ func _update_switch(delta: float) -> void:
 			_fade.color.a = 0.0
 			player.controllable = true
 			_area_root.process_mode = Node.PROCESS_MODE_INHERIT
+			if _bad_end_notice:
+				_bad_end_notice = false
+				notice("胸の灯りが かけらのありかを 映している\n%s：全体マップに 印がともった" % _k("map"), 4.5)
 
 func _process(delta: float) -> void:
 	hitstop.update(delta / maxf(Engine.time_scale, 0.01))
@@ -1202,14 +1134,15 @@ func _process(delta: float) -> void:
 	roster.tick(delta)
 	hook.update(delta)
 	sword.update(delta)
-	bow.update(delta * float(run.inventory.equipment.trait_of(Equipment.Slot.BOW, "charge", 1.0)), player.moving)
+	bow.update(delta * float(run.inventory.equipment.trait_of(Equipment.Slot.BOW, "charge", 1.0)), false if player.can_run_bow else player.moving)
 	magic.update(delta)
+	heal_cooldown = maxf(0.0, heal_cooldown - delta)
 	buffs.update(delta)
 	if area_state.result == AreaState.Result.PLAYING:
-		mana.update(delta * (Charms.RING_REGEN if Charms.has(run.inventory, Charms.RING) else 1.0))
+		mana.update(delta * (Charms.RING_REGEN if Charms.has(run.inventory, Charms.RING) else 1.0) * run.stats.mana_regen_mult())
 		_regen(delta)
 	player.mover.tick(delta)
-	if bow.charging and (hotbar.selected != Hotbar.Item.BOW or menu.is_open() or area_state.result != AreaState.Result.PLAYING):
+	if bow.charging and (hotbar.selected != Hotbar.Item.BOW or modal_open() or area_state.result != AreaState.Result.PLAYING):
 		bow.cancel()
 	player.charge = bow.rate() if bow.charging else -1.0
 	player.set_look(held_look(), run.inventory.equipment.current(Equipment.Slot.ARMOR))
@@ -1234,6 +1167,7 @@ func _process(delta: float) -> void:
 		_step_rollers(delta)
 		_step_boulders(delta)
 		_step_phantom(delta)
+		_step_gaze(delta)
 		_step_people(delta)
 		_step_pits(delta)
 		_step_shots(delta)
@@ -1248,6 +1182,8 @@ func _process(delta: float) -> void:
 			shop_menu.close()
 		if travel_menu.is_open() and not near_campfire():
 			travel_menu.close()
+		if storage_menu != null and storage_menu.is_open() and not HomeArea.near_storage(area.id, player.mover.cell()):
+			storage_menu.close()
 		_step_hook(delta)
 		if area_state.result == AreaState.Result.PLAYING and not in_title:
 			if player.hp <= 0 or player.mover.fell:
@@ -1297,8 +1233,13 @@ func _regen(delta: float) -> void:
 
 ## 全体マップに、自分のいる所とカメラの向きを渡す。
 func _sync_map() -> void:
-	map_view.current_id = area.id
-	map_view.player_pos = player.mover.pos
+	if HomeArea.is_home(area.id):
+		var tid := HomeArea.town_of(area.id)
+		map_view.current_id = tid
+		map_view.player_pos = HeightMap.cell_center(HomeArea.step_cell(tid))
+	else:
+		map_view.current_id = area.id
+		map_view.player_pos = player.mover.pos
 	map_view.view_angle = camera.angle
 
 ## 画面を白くする（ブライトの光）。
@@ -1321,11 +1262,14 @@ func _play_step() -> void:
 	if _campfire_cell.x >= 0 and absi(c.x - _campfire_cell.x) <= 1 and absi(c.y - _campfire_cell.y) <= 1 \
 			and not run.is_near_checkpoint(area.id, c):
 		run.set_checkpoint(area.id, _campfire_cell)
+		_guts_ready = true
 		notice("たき火で休んだ\n死んだら、ここから やり直す", 2.5)
 		Sfx.play("rest")
 		autosave()
-	if run.is_near_checkpoint(area.id, c) and player.hp < player.max_hp:
-		player.set_hp(player.max_hp)
+	if run.is_near_checkpoint(area.id, c):
+		_guts_ready = true
+		if player.hp < player.max_hp:
+			player.set_hp(player.max_hp)
 	for e in enemies:
 		if is_instance_valid(e) and e.touch_hurts() and e.walker.touches(player.mover.pos, player.mover.height):
 			hurt_player(e.attack)
@@ -1345,6 +1289,10 @@ func _play_step() -> void:
 		Sfx.play("ball_pick")
 	_sync_ball_rank()
 	apply_stats()
+	if HomeArea.is_home(area.id) and c == HomeArea.EXIT_DOOR_CELL and player.mover.edge_push == Vector2i.DOWN:
+		var tid := HomeArea.town_of(area.id)
+		_start_switch({"area": tid, "cell": HomeArea.step_cell(tid)})
+		return
 	var ex := world.exit_through(area.id, c, player.mover.edge_push)
 	if ex != null and (ex.door_id == "" or run.is_door_open(ex.door_id)):
 		_start_switch(world.arrival(area.id, ex, c))
@@ -1390,7 +1338,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		# キーの割り当て（KeyBinds。設定の「操作とキー」で変える。2026-11-29）
 		if KeyBinds.event_is(event, "interact"):
-			if not try_open_shop() and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
+			if not try_open_shop() and not try_use_house() and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
 					and not try_push_boulder():
 				try_open_door()
 		elif KeyBinds.event_is(event, "inventory"):
@@ -1418,11 +1366,19 @@ static func _keys_of(action: String) -> Array:
 			out.append(KeyBinds.key_name(k))
 	return out if not out.is_empty() else [_k(action)]
 
+## 持ち物・お店・たき火の移動・収納・全体マップのどれかが開いているか。
+func modal_open() -> bool:
+	return (menu != null and menu.is_open()) \
+		or (shop_menu != null and shop_menu.is_open()) \
+		or (travel_menu != null and travel_menu.is_open()) \
+		or (storage_menu != null and storage_menu.is_open()) \
+		or (map_view != null and map_view.visible)
+
 ## 手に持っているアイテムを使う（左クリック）。鉄球ならカーソルの場所（届く所まで）に落とす。
 func use_item() -> bool:
 	if area_state.result != AreaState.Result.PLAYING or is_switching() or not player.controllable:
 		return false
-	if menu.is_open():
+	if modal_open():
 		return false  # 開いている間のクリックは画面の操作に使う
 	match hotbar.selected:
 		Hotbar.Item.IRON_BALL:
@@ -1449,26 +1405,38 @@ func swing_sword() -> bool:
 	var reach := float(ItemCatalog.trait_value(id, "reach", 1.0))
 	var mv := player.mover
 	var st := run.stats
-	var fall := mv.recent_drop(Sword.FALL_WINDOW)
 	var strong_fall := st.skills_in(PlayerStats.Stat.SWORD) >= 1
-	var thrust := st.skills_in(PlayerStats.Stat.SWORD) >= 2  # 技能「突き」
-	player.swing(fall > 0, thrust)
-	Sfx.play("thrust" if thrust else "sword")
+	var fall := mv.recent_drop(Sword.FALL_WINDOW_STRONG if strong_fall else Sword.FALL_WINDOW)
+	var parry := st.skills_in(PlayerStats.Stat.SWORD) >= 2  # 技能「弾き返し」
+	player.swing(fall > 0 or strong_fall, false)
+	Sfx.play("sword")
 	for g in _closed_gimmicks():
-		if g.by_sword(mv.pos, mv.height, mv.facing, map, thrust):
-			open_gimmick(g)
+		if g.by_sword(mv.pos, mv.height, mv.facing, map, false, reach):
+			try_open_gimmick(g)
+	if parry:
+		FieldMagic.parry_bullets(self, false, reach)
+	var hi_fall := fall >= PRAISE_LEVELS
+	var fall_hit := false
 	for e in targets():
-		if Sword.hits(mv.pos, mv.height, mv.facing, e.walker.pos, e.walker.height, thrust, reach + body_extra(e) / Sword.REACH):
+		if Sword.hits(mv.pos, mv.height, mv.facing, e.walker.pos, e.walker.height, false, reach + body_extra(e) / Sword.REACH):
 			var dmg := Damage.sword(current_attack(), st.points_in(PlayerStats.Stat.SWORD), fall, strong_fall)
-			damage_target(e, dmg, mv.pos, id, Color("ffb347") if fall > 0 else Color.WHITE, "sword",
-					KNOCK_THRUST if thrust else (KNOCK_FALL_SLASH if fall > 0 else -1.0))
+			if strong_fall and fall == 0:
+				dmg = maxi(dmg + 1, roundi(dmg * 1.25))  # 落下斬り強化：平地での踏み込み斬りも強化
+			if damage_target(e, dmg, mv.pos, id, Color("ffb347") if fall > 0 else Color.WHITE, "sword",
+					KNOCK_FALL_SLASH if fall > 0 else -1.0, hi_fall) and hi_fall:
+				fall_hit = true
+				if e is Enemy and e.walker.alive:
+					e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS * 0.75)
+	if fall_hit:
+		_popup_text(mv.pos, mv.height + 2, "高所斬り！", Color("ffd54a"))
+		camera.shake(1.2)
 	for r in boulders:
 		var b: Boulder = r[0]
-		if b.resting() and Sword.hits(mv.pos, mv.height, mv.facing, b.pos, b.height, thrust, reach):
+		if b.resting() and Sword.hits(mv.pos, mv.height, mv.facing, b.pos, b.height, false, reach):
 			push_boulder(b, mv.facing)
 	if run.grave != null and run.grave.area_id == area.id:
 		var g := run.grave.cell
-		if Sword.hits(mv.pos, mv.height, mv.facing, HeightMap.cell_center(g), map.get_height(g), thrust):
+		if Sword.hits(mv.pos, mv.height, mv.facing, HeightMap.cell_center(g), map.get_height(g), false):
 			_remove_grave_marker()
 			run.break_grave()
 	return true
@@ -1520,99 +1488,29 @@ func release_bow() -> bool:
 	return fired
 
 func _fire_arrow(kind: Arrow.Kind, r: float, target: Vector2) -> void:
-	var mv := player.mover
-	var land := Bow.landing(mv.pos, mv.height, target, r, map, _bow_range())
-	var land_h := map.get_height(HeightMap.world_to_cell(land))
-	var a := Arrow.new()
-	a.kind = kind
-	a.rate = r
-	a.from_h = mv.height
-	a.launch(mv.pos, mv.height * StackSprite.LEVEL_PX + 6.0, land, land_h * StackSprite.LEVEL_PX)
-	var lower := maxi(0, mv.height - land_h) if _bow_skills() >= 2 else 0
-	var dmg := Damage.bow(current_attack(), r, Arrow.MULT[kind], run.stats.points_in(PlayerStats.Stat.BOW), lower)
-	var s := StackSprite.new()
-	s.camera = camera
-	s.sort_by_cell = true
-	s.sort_map = map
-	s.sort_radius = 2.0
-	s.draw_bias = 3
-	s.shadow_radius = 1.5
-	s.always_redraw = true
-	s.voxel_scale = Props.VOXEL_SCALE
-	s.outline_color = Player.OUTLINE_COLOR
-	s.turn = a.direction().angle() - PI / 2  # 模型の前（+y）を飛ぶ向きへ
-	_area_root.add_child(s)
-	_shots.append([a, s, dmg, mv.pos])
-	_place_shot(a, s)
+	FieldMagic.fire_arrow(self, kind, r, target)
 
 func shots_in_flight() -> int:
 	return _shots.size()
 
 ## 飛んでいる矢を、今の位置・高さ・傾きに合わせる（傾きの段が変わったときだけ模型を替える）。
-## 矢の真ん中が、矢の高さに来るように置く。
 func _place_shot(a: Arrow, s: StackSprite) -> void:
-	var m := Props.arrow_model(a.kind, atan(a.slope()))
-	if not s.has_meta("model") or s.get_meta("model") != m:
-		s.set_meta("model", m)
-		s.set_model(m)
-	var hp := a.height_px() - Props.ARROW_BOX.z / 2.0 * Props.VOXEL_SCALE
-	s.world_pos = a.pos()
-	s.base_height = int(floor(hp / StackSprite.LEVEL_PX))
-	s.lift_px = hp - s.base_height * StackSprite.LEVEL_PX
-	s.refresh()
+	FieldMagic.place_shot(a, s)
 
 ## 落ちた矢は、少しの間地面に刺さったまま見せる。
 func _stick_arrow(a: Arrow) -> void:
-	var c := HeightMap.world_to_cell(a.to)
-	if not map.in_bounds(c) or map.is_water(c) or map.is_pit(c) or map.is_wall(c):
-		return
-	var m := Props.arrow_model(a.kind, -Props.PITCH_MAX)
-	var s := _effect_sprite(m, a.to, map.get_height(c), -Props.ARROW_BOX.z * 0.25 * Props.VOXEL_SCALE, STUCK_ARROW_SECONDS)
-	s.outline_color = Player.OUTLINE_COLOR
-	s.turn = a.direction().angle() - PI / 2
-	s.set_meta("steady", true)
+	FieldMagic.stick_arrow(self, a)
 
 ## 飛んでいる矢を進め、落ちた所の敵（同じ高さ）に当てる。墓石にも当たる。
 func _step_shots(delta: float) -> void:
-	for i in range(_shots.size() - 1, -1, -1):
-		var a: Arrow = _shots[i][0]
-		var s: StackSprite = _shots[i][1]
-		var dmg: int = _shots[i][2]
-		var from: Vector2 = _shots[i][3]
-		if not a.update(delta):
-			_place_shot(a, s)
-			continue
-		s.queue_free()
-		_shots.remove_at(i)
-		_stick_arrow(a)
-		_arrow_landed(a, dmg, from)
+	FieldMagic.step_shots(self, delta)
 
 func _bow_range() -> float:
 	var hawk := Charms.HAWK_RANGE if Charms.has(run.inventory, Charms.HAWK) else 1.0
 	return float(run.inventory.equipment.trait_of(Equipment.Slot.BOW, "range", 1.0)) * hawk
 
 func _arrow_landed(a: Arrow, dmg: int, from := Vector2.ZERO) -> void:
-	if area_state.result != AreaState.Result.PLAYING:
-		return
-	for g in _closed_gimmicks():
-		if g.by_arrow(a.to):
-			open_gimmick(g)
-	var c := HeightMap.world_to_cell(a.to)
-	if not map.in_bounds(c) or map.is_water(c) or map.is_pit(c):
-		return
-	var land_h := map.get_height(c)
-	# 撃った所より高い地面に落ちた矢は、そこの敵に当たらない（下から上へは攻撃できない）
-	for e in targets():
-		if Damage.can_hit(a.from_h, land_h) and Arrow.hits(a.to, land_h, e.walker.pos, e.walker.height, body_extra(e)):
-			if damage_target(e, dmg, from, run.inventory.equipment.current(Equipment.Slot.BOW), Color.WHITE, "arrow"):
-				if a.kind == Arrow.Kind.POISON:
-					e.walker.poison(Arrow.POISON_SECONDS)
-				elif a.kind == Arrow.Kind.FIRE:
-					e.walker.burn(Magic.BURN_SECONDS)
-			break  # 1本の矢は1体だけ
-	if run.grave != null and run.grave.area_id == area.id and IronBall.touches_cell(a.to, run.grave.cell):
-		_remove_grave_marker()
-		run.break_grave()
+	FieldMagic.arrow_landed(self, a, dmg, from)
 
 ## 毒のダメージ（毎秒1）。
 func _step_poison(delta: float) -> void:
@@ -1624,7 +1522,7 @@ func _step_poison(delta: float) -> void:
 
 ## 回転斬り（剣の3つ目の技能、Space）。周りの敵をまとめて斬る。式は普通の一振りと同じ。
 func spin_slash() -> bool:
-	if area_state.result != AreaState.Result.PLAYING or is_switching() or not player.controllable:
+	if area_state.result != AreaState.Result.PLAYING or is_switching() or not player.controllable or modal_open():
 		return false
 	var st := run.stats
 	if hotbar.selected != Hotbar.Item.SWORD or st.skills_in(PlayerStats.Stat.SWORD) < 3:
@@ -1635,10 +1533,24 @@ func spin_slash() -> bool:
 	player.spin()
 	Sfx.play("spin")
 	var id := run.inventory.equipment.current(Equipment.Slot.SWORD)
+	var reach := float(ItemCatalog.trait_value(id, "reach", 1.0))
+	for g in _closed_gimmicks():
+		if g.by_spin(mv.pos, mv.height, map, reach):
+			try_open_gimmick(g)
+	FieldMagic.parry_bullets(self, true, reach)
 	for e in targets():
-		if Sword.hits_around(mv.pos, mv.height, e.walker.pos, e.walker.height, float(ItemCatalog.trait_value(id, "reach", 1.0)) + body_extra(e) / Sword.REACH):
+		if Sword.hits_around(mv.pos, mv.height, e.walker.pos, e.walker.height, reach + body_extra(e) / Sword.REACH):
 			var dmg := Damage.sword(current_attack(), st.points_in(PlayerStats.Stat.SWORD), 0)
 			damage_target(e, dmg, mv.pos, id, Color.WHITE, "sword", KNOCK_SPIN)
+	for r in boulders:
+		var b: Boulder = r[0]
+		if b.resting() and Sword.hits_around(mv.pos, mv.height, b.pos, b.height, reach):
+			push_boulder(b, b.pos - mv.pos)
+	if run.grave != null and run.grave.area_id == area.id:
+		var gc := run.grave.cell
+		if Sword.hits_around(mv.pos, mv.height, HeightMap.cell_center(gc), map.get_height(gc), reach):
+			_remove_grave_marker()
+			run.break_grave()
 	return true
 
 ## 今の装備で持ちかえられる物の姿（立ち姿・歩く姿・鉄球を放した姿）を、先に作っておく
@@ -1667,7 +1579,7 @@ func held_look() -> String:
 ## 剣は左ボタンを押したままでも、振れるようになるたびに振る。
 func _hold_to_swing() -> void:
 	var held := hotbar.selected == Hotbar.Item.SWORD or hotbar.selected == Hotbar.Item.STAFF
-	if held and not menu.is_open() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if held and not modal_open() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		use_item()
 
 ## 手に持つ杖で、今使える魔法（ステータスの魔法の数まで）。
@@ -1685,58 +1597,15 @@ func cycle_spell(d: int) -> void:
 ## 魔法の狙い。画面の点 screen にカーソルがあるとき、狙う点・高さの段・重なっている敵。
 ## 敵の体にカーソルを重ねると、その敵に合う。そうでなければ、カーソルの下の地面。
 func magic_aim_at(screen: Vector2) -> Dictionary:
-	var best = null
-	var best_d := 8.0
-	for e in targets():
-		var d := screen.distance_to(camera.world_to_screen(e.walker.pos, e.walker.height * StackSprite.LEVEL_PX + 4.0))
-		if d < best_d:
-			best_d = d
-			best = e
-	if best != null:
-		return {"point": best.walker.pos, "level": best.walker.height, "enemy": best}
-	var ground := camera.pick_ground(screen, map, MAX_HEIGHT)
-	return {"point": ground, "level": map.get_height(HeightMap.world_to_cell(ground)), "enemy": null}
+	return FieldMagic.magic_aim_at(self, screen)
 
 ## 火柱・炎の雨を起こす点（届く所まで）。
 func _spell_point(spell: int, aim: Dictionary) -> Vector2:
-	var reach := Magic.PILLAR_REACH if spell == Magic.Spell.FIRE_PILLAR else Magic.THUNDER_REACH if spell == Magic.Spell.THUNDER else Magic.RAIN_REACH
-	var from := player.mover.pos
-	var p: Vector2 = aim["point"]
-	if p.distance_to(from) > reach:
-		p = from + (p - from).normalized() * reach
-	return p
+	return FieldMagic.spell_point(self, spell, aim)
 
 ## 魔法を使う（押したままで続けて使う）。マナが足りなければ false。
 func cast_spell(screen = null) -> bool:
-	var spell := current_spell()
-	if spell < 0:
-		return false
-	var cost_mult := spell_cost_mult()
-	if mana.value < Magic.cost_of(spell, cost_mult):
-		if magic.cooldown <= 0.0:
-			notice("マナが足りない", 1.0)
-			Sfx.play("no_mana")
-		return false
-	if spell == Magic.Spell.HEAL and player.hp >= player.max_hp:
-		return false
-	if not magic.try_cast(spell, mana, cost_mult):
-		return false
-	player.anim.play_cast()
-	Sfx.play("fire_cast" if spell in [Magic.Spell.FIREBALL, Magic.Spell.FIRE_PILLAR, Magic.Spell.FIRE_RAIN] else ("heal" if spell == Magic.Spell.HEAL else "magic"))
-	var aim := magic_aim_at(screen if screen != null else get_local_mouse_position())
-	match spell:
-		Magic.Spell.NULL_BOLT, Magic.Spell.FIREBALL, Magic.Spell.ICE_SHARD:
-			_launch_bolt(spell, aim)
-		Magic.Spell.FIRE_PILLAR:
-			_fire_pillar(_spell_point(spell, aim))
-		Magic.Spell.FIRE_RAIN:
-			_fire_rain(_spell_point(spell, aim))
-		Magic.Spell.THUNDER:
-			_thunder(_spell_point(spell, aim))
-		Magic.Spell.HEAL:
-			player.set_hp(mini(player.max_hp, player.hp + Magic.HEAL_AMOUNT))
-			_popup_text(player.mover.pos, player.mover.height, "+%d" % Magic.HEAL_AMOUNT, Color("7ee081"))
-	return true
+	return FieldMagic.cast_spell(self, screen)
 
 ## 杖の特色で変わる、魔法のマナの倍率。
 func spell_cost_mult() -> float:
@@ -1744,152 +1613,44 @@ func spell_cost_mult() -> float:
 
 ## 雷：狙った点に落ちる。自分と同じか低い所の敵に当たる（高い所からでなくてもよい）。
 func _thunder(point: Vector2) -> void:
-	var mv := player.mover
-	_magic_gimmicks(point, Magic.THUNDER_RADIUS)
-	for e in targets():
-		if e.walker.pos.distance_to(point) < Magic.THUNDER_RADIUS and e.walker.height <= mv.height:
-			_hit_enemy(e, Magic.Spell.THUNDER, mv.height)
-	var c := HeightMap.world_to_cell(point)
-	var ground := map.get_height(c) if map.in_bounds(c) else 0
-	_effect_sprite(Props.pillar(), point, ground, 0.0, 0.25).modulate = Color(1.2, 1.2, 2.0)
-	camera.shake(1.5)
-	Sfx.play("thunder", point)
+	FieldMagic.thunder(self, point)
 
 ## 魔法を敵に当てる。from_h は使ったときの段で、それより高い所の敵には当たらない（false を返す）。
 func _hit_enemy(e, spell: int, from_h: int) -> bool:
-	if not Damage.can_hit(from_h, e.walker.height):
-		return false
-	var dmg := Damage.magic(current_attack(), Magic.POWER[spell], run.stats.points_in(PlayerStats.Stat.MAGIC))
-	if not damage_target(e, dmg, player.mover.pos, "", Color.WHITE, "magic"):
-		return false
-	if spell == Magic.Spell.ICE_SHARD:
-		e.walker.slow(Magic.SLOW_SECONDS)
-	return true
+	return FieldMagic.hit_enemy(self, e, spell, from_h)
 
 ## 無の弾・火の玉：狙った高さへまっすぐ飛ばす。
 func _launch_bolt(spell: int, aim: Dictionary) -> void:
-	var mv := player.mover
-	var p := Pellet.new()
-	p.aim(mv.pos, mv.height * StackSprite.LEVEL_PX + 5.0, aim["point"], aim["level"] * StackSprite.LEVEL_PX + 4.0)
-	var s := StackSprite.new()
-	s.camera = camera
-	s.sort_by_cell = true
-	s.sort_map = map
-	s.sort_radius = 2.0
-	s.draw_bias = 3
-	s.voxel_scale = Props.VOXEL_SCALE
-	s.set_model(Props.bolt(spell == Magic.Spell.FIREBALL))
-	if spell == Magic.Spell.ICE_SHARD:
-		s.modulate = Color(0.6, 0.9, 1.6)
-	_area_root.add_child(s)
-	_bolts.append([p, s, spell, mv.height])
-	_place_bolt(p, s)
+	FieldMagic.launch_bolt(self, spell, aim)
 
 func bolts_in_flight() -> int:
 	return _bolts.size()
 
 func _place_bolt(p: Pellet, s: StackSprite) -> void:
-	s.world_pos = p.pos
-	s.base_height = maxi(0, int(floor(p.z / StackSprite.LEVEL_PX)))
-	s.lift_px = p.z - s.base_height * StackSprite.LEVEL_PX
-	s.refresh()
+	FieldMagic.place_bolt(p, s)
 
 ## 魔法の弾を進める。体に当たった敵にダメージ。火の玉は止まった所で弾けて、まわりも焼く。墓石に当たれば壊す。
 func _step_bolts(delta: float) -> void:
-	var playing := area_state.result == AreaState.Result.PLAYING
-	for i in range(_bolts.size() - 1, -1, -1):
-		var p: Pellet = _bolts[i][0]
-		var s: StackSprite = _bolts[i][1]
-		var spell: int = _bolts[i][2]
-		var from_h: int = _bolts[i][3]
-		p.step(delta, map)
-		if p.alive and playing:
-			for e in targets():
-				if Damage.can_hit(from_h, e.walker.height) and p.hits_body(e.walker.pos, e.walker.height, body_extra(e)):
-					if spell != Magic.Spell.FIREBALL:
-						_hit_enemy(e, spell, from_h)
-					p.alive = false
-					break
-		if not p.alive:
-			if playing:
-				_magic_gimmicks(p.pos, 4.0)
-			if playing and spell == Magic.Spell.FIREBALL:
-				_explode(p.pos, p.z, from_h)
-			if playing and run.grave != null and run.grave.area_id == area.id and p.hit_grave == run.grave.cell:
-				_remove_grave_marker()
-				run.break_grave()
-			s.queue_free()
-			_bolts.remove_at(i)
-			continue
-		_place_bolt(p, s)
+	FieldMagic.step_bolts(self, delta)
 
-## 火の玉が弾ける。まわりの、高さの近い敵にダメージとやけど。地面の近くなら、そこが少しの間燃える（自分より高い地面は燃えない）。
+## 火の玉が弾ける。まわりの、高さの近い敵にダメージとやけど。地面の近くなら、そこが少しの間燃える。
 func _explode(pos: Vector2, z: float, from_h: int) -> void:
-	Sfx.play("magic_hit", pos)
-	_burn_gimmicks(pos, Magic.FIREBALL_RADIUS)
-	for e in targets():
-		if e.walker.pos.distance_to(pos) < Magic.FIREBALL_RADIUS \
-				and absf(e.walker.height * StackSprite.LEVEL_PX + 4.0 - z) <= 12.0:
-			if _hit_enemy(e, Magic.Spell.FIREBALL, from_h):
-				e.walker.burn(Magic.BURN_SECONDS)
-	var c := HeightMap.world_to_cell(pos)
-	if map.in_bounds(c) and not map.is_wall(c) and z - map.get_height(c) * StackSprite.LEVEL_PX < 10.0 \
-			and Damage.can_hit(from_h, map.get_height(c)):
-		var s := _effect_sprite(Props.flame(rng.randi() % 3), pos, map.get_height(c), 0.0, Magic.FIRE_PATCH_SECONDS)
-		_fires.append([pos, map.get_height(c), Magic.FIRE_PATCH_SECONDS, s])
+	FieldMagic.explode(self, pos, z, from_h)
 
 ## 燃えている所に入った敵はやけどする。
 func _step_fires(delta: float) -> void:
-	for i in range(_fires.size() - 1, -1, -1):
-		var f = _fires[i]
-		f[2] -= delta
-		if f[2] <= 0.0:
-			_fires.remove_at(i)
-			continue
-		for e in targets():
-			if e.walker.height == f[1] and e.walker.pos.distance_to(f[0]) < 10.0 \
-					and not e.walker.is_burning():
-				e.walker.burn(Magic.BURN_SECONDS)
+	FieldMagic.step_fires(self, delta)
 
 func fires_burning() -> int:
 	return _fires.size()
 
 ## 火柱：狙った点に立ち、そこの敵に当たる。自分より高い所の敵には当たらない。
 func _fire_pillar(point: Vector2) -> void:
-	var mv := player.mover
-	_burn_gimmicks(point, Magic.PILLAR_RADIUS)
-	_magic_gimmicks(point, Magic.PILLAR_RADIUS)
-	for e in targets():
-		if e.walker.pos.distance_to(point) < Magic.PILLAR_RADIUS:
-			if _hit_enemy(e, Magic.Spell.FIRE_PILLAR, mv.height):
-				e.walker.burn(Magic.BURN_SECONDS)
-	var c := HeightMap.world_to_cell(point)
-	if run.grave != null and run.grave.area_id == area.id and c == run.grave.cell \
-			and Damage.can_hit(mv.height, map.get_height(c)):
-		_remove_grave_marker()
-		run.break_grave()
-	var ground := map.get_height(c) if map.in_bounds(c) else 0
-	_effect_sprite(Props.pillar(), point, ground, 0.0, 0.4)
-	Sfx.play("fire", point)
+	FieldMagic.fire_pillar(self, point)
 
 ## 炎の雨：狙った点のまわりに降る。自分より高い所の敵には当たらない。高い所から使うほど広い。
 func _fire_rain(point: Vector2) -> void:
-	var mv := player.mover
-	var c := HeightMap.world_to_cell(point)
-	var ground := map.get_height(c) if map.in_bounds(c) else mv.height
-	var r := Magic.rain_radius(mv.height, ground)
-	_burn_gimmicks(point, r)
-	_magic_gimmicks(point, r)
-	for e in targets():
-		if e.walker.height <= mv.height and e.walker.pos.distance_to(point) < r:
-			_hit_enemy(e, Magic.Spell.FIRE_RAIN, mv.height)
-	_effect_sprite(Props.rain_ring(r), point, ground, 0.0, 0.5)
-	Sfx.play("fire", point)
-	for k in 5:
-		var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf() * r
-		var fc := HeightMap.world_to_cell(point + off)
-		if map.in_bounds(fc) and not map.is_wall(fc) and map.get_height(fc) <= mv.height:
-			_effect_sprite(Props.flame(rng.randi() % 3), point + off, map.get_height(fc), 0.0, 0.5)
+	FieldMagic.fire_rain(self, point)
 
 ## 少しの間だけ出す絵を置く。
 func _effect_sprite(model: VoxelModel, pos: Vector2, h: int, lift: float, seconds: float) -> StackSprite:
@@ -1942,14 +1703,22 @@ func drops_left() -> int:
 func _on_skill_learned(skill: String) -> void:
 	Sfx.play("skill")
 	var how := {
+		"回復の心得": "回復道具で戻るいのちが25%増える",
+		"早飲み": "回復道具の待ち時間が10秒から8秒になる",
+		"食いしばり": "倒れるダメージを1度だけ いのち1で耐える",
+		"体勢崩し": "ボスの構えを崩しやすく、敵を強く弾く",
+		"会心の一撃": "ときどき与えたダメージが1.5倍になる",
+		"追い打ち": "崩れた・目を回した敵へのダメージが増える",
 		"しゃがみ": "%s：しゃがむ（敵の弾をよける）" % " か ".join(_keys_of("crouch")),
 		"回転斬り": "剣を持って %s：回転斬り" % _k("spin"),
-		"よじ登り": "2段の段差に向かって歩き続けると登れる",
 		"受け身": "4段まで飛び降りられる",
-		"矢の種類": "%s：弓の枠で毒矢を選べる" % _k("inventory"),
-		"突き": "剣が正面へ細く長く届く",
+		"回避ステップ": "移動しながら %s：回避ステップ（止まって押すとしゃがみ）" % " か ".join(_keys_of("crouch")),
+		"矢の種類": "%s：弓の枠で毒矢などを選べる" % _k("inventory"),
+		"走り撃ち": "弓を構えたまま全力で走り・溜められる",
+		"落下斬り強化": "落下斬りの受付と威力が増え、平地斬りも強くなる",
+		"弾き返し": "剣を振って敵の弾を跳ね返せる",
 		"魔法2つ目": "杖に魔法が2つあれば、ホイールで替えて使える",
-		"最大マナ＋10": "マナが %d までたまる" % run.stats.max_mana(),
+		"最大マナ＋15・回復": "マナが %d までたまり、自然回復も早くなる" % run.stats.max_mana(),
 		"魔法3つ目": "杖に魔法が3つあれば、3つとも使える",
 	}
 	notice("技能「%s」を覚えた！\n%s" % [skill, how.get(skill, "")], 4.0)
@@ -1972,73 +1741,14 @@ func _on_picked(id: String, amount: int) -> void:
 
 ## 手に持つ道具（5番、ホイールで替える）を使う。
 func use_tool() -> bool:
-	var inv := run.inventory
-	var id := inv.current_tool()
-	if id == "":
-		notice("道具を持っていない\nお店で買えるし、鍛冶屋でも作れる", 1.5)
-		return false
-	var d: Dictionary = ItemCatalog.TOOLS[id]
-	if d.has("heal"):
-		if player.hp >= player.max_hp:
-			return false
-		var amount: int = player.max_hp if d["heal"] < 0 else d["heal"]
-		player.set_hp(mini(player.max_hp, player.hp + amount))
-		player.anim.play_drink()
-		Sfx.play("drink")
-		Sfx.play("heal")
-	elif d.has("mana"):
-		if mana.value >= mana.max_value:
-			return false
-		mana.value = minf(mana.max_value, mana.value + d["mana"])
-		player.anim.play_drink()
-		Sfx.play("drink")
-	elif d.has("buff"):
-		var bf: Array = d["buff"]
-		buffs.add(bf[0], bf[1], bf[2])
-		player.anim.play_drink()
-		Sfx.play("drink")
-		notice("%s：%s" % [ItemCatalog.name_of(id), d["info"]], 1.5)
-	elif d.has("warp"):
-		inv.take(id, 1)
-		notice("帰りの羽で、たき火へ戻った", 2.0)
-		Sfx.play("teleport")
-		_start_switch({"area": run.checkpoint_area, "cell": run.respawn_cell()})
-		return true
-	elif d.has("bomb"):
-		_throw_bomb(_aim_point(), d["bomb"])
-	inv.take(id, 1)
-	return true
+	return FieldMagic.use_tool(self)
 
 ## 爆弾を投げる（届くのは4マスまで）。1秒で弾けて、まわりの敵とボスにダメージ。下から上へは届かない。
 func _throw_bomb(point: Vector2, power: int) -> void:
-	var from := player.mover.pos
-	if point.distance_to(from) > 64.0:
-		point = from + (point - from).normalized() * 64.0
-	var c := HeightMap.world_to_cell(point)
-	var h := map.get_height(c) if map.in_bounds(c) else player.mover.height
-	var s := _effect_sprite(Props.pickup("bomb"), point, h, 0.0, 1.0)
-	s.set_meta("steady", true)
-	_bombs.append([point, h, 1.0, power, player.mover.height])
-	Sfx.play("throw")
+	FieldMagic.throw_bomb(self, point, power)
 
 func _step_bombs(delta: float) -> void:
-	for i in range(_bombs.size() - 1, -1, -1):
-		_bombs[i][2] -= delta
-		if _bombs[i][2] > 0.0:
-			continue
-		var b = _bombs[i]
-		_bombs.remove_at(i)
-		camera.shake(3.0)
-		_effect_sprite(Props.rain_ring(20.0), b[0], b[1], 0.0, 0.4)
-		Sfx.play("explosion", b[0])
-		_burn_gimmicks(b[0], 20.0)
-		for e in targets():
-			if e.walker.pos.distance_to(b[0]) < 20.0 and absi(e.walker.height - b[1]) <= 1 and Damage.can_hit(b[4], e.walker.height):
-				damage_target(e, b[3], b[0], "", Color("ffb347"), "bomb")
-		for g in _closed_gimmicks():
-			if (g.kind == Gimmick.Kind.CRACK and g.by_ball(b[0], 1)) or g.by_bomb(b[0], 20.0):
-				open_gimmick(g)
-		_hit_boulders(b[0], b[1], 20.0, b[0])
+	FieldMagic.step_bombs(self, delta)
 
 func open_inventory() -> bool:
 	if area_state.result != AreaState.Result.PLAYING or is_switching():
@@ -2087,16 +1797,27 @@ func _update_aim() -> void:
 	if show:
 		aim_marker.world_pos = target
 		aim_marker.base_height = map.get_height(HeightMap.world_to_cell(target))
+		var hi_ball := hotbar.selected == Hotbar.Item.IRON_BALL and (player.mover.height - aim_marker.base_height) >= 2
+		aim_marker.modulate = Color(1.0, 0.86, 0.32, 1.0) if hi_ball else Color.WHITE
 
 ## 死亡処理を始める。墓石を置き（古い墓石は消える）、操作を止める。
+## ボス部屋で死んだときは、ボス部屋の中ではなく前のエリアの入り口前に墓石を立てる。
 func kill_player(fell: bool) -> void:
 	if not area_state.on_player_died(fell):
 		return
+	var grave_area := area.id
 	var c := player.mover.last_safe_cell if fell else player.mover.cell()
+	if not area.bosses.is_empty():
+		var spot := world.boss_grave_spot(area.id, Callable(Continent, "load_map"), _entered_from_area)
+		if spot.get("area", "") != "" and spot.get("cell", Vector2i(-1, -1)).x >= 0:
+			grave_area = spot["area"]
+			c = spot["cell"]
+	_grave_before_boss = grave_area != area.id
 	_remove_grave_marker()
-	run.on_death(area.id, c)
-	map.set_blocker(c, HeightMap.Blocker.GRAVE)
-	_grave_node = _marker(c, Props.grave(), 2)
+	run.on_death(grave_area, c)
+	if grave_area == area.id:
+		map.set_blocker(c, HeightMap.Blocker.GRAVE)
+		_grave_node = _marker(c, Props.grave(), 2)
 	player.controllable = false
 	if not fell:
 		hitstop.hit(HitStop.PLAYER_DOWN)  # やられた瞬間を止めて、画面を光らせる（#003）
@@ -2111,6 +1832,8 @@ func kill_player(fell: bool) -> void:
 ## 野営地のたき火から再開する。敵は復活しない（倒した敵は時間で戻る）。
 func respawn() -> void:
 	buffs.clear()
+	heal_cooldown = 0.0
+	_guts_ready = true
 	enter_area(run.checkpoint_area, run.respawn_cell())
 	_sync_ball_rank()  # ランク2以上の鉄球は墓石に入っているので、ランク1に戻る
 	player.set_hp(player.max_hp)
@@ -2122,6 +1845,8 @@ func respawn() -> void:
 	_title_time = 0.0
 	if run.grave != null:
 		_grave_hint_time = GRAVE_HINT_SECONDS
+	elif not run.storage.items().is_empty():
+		notice("町の自宅の収納箱に 預けたアイテムがある", 4.0)
 
 ## 門で閉じた出口を、このエリアの側から開けられる所（出口の1マス内側）に立っていれば開ける。
 func try_open_door() -> bool:
@@ -2173,45 +1898,14 @@ func arrow_count() -> int:
 	return _arrows.size()
 
 func _step_bullets(delta: float) -> void:
-	for i in range(_bullets.size() - 1, -1, -1):
-		var b: Bullet = _bullets[i][0]
-		var s: StackSprite = _bullets[i][1]
-		b.step(delta, map)
-		var playing := area_state.result == AreaState.Result.PLAYING
-		# しゃがんでいると、撃つ敵の弾は頭の上を通り過ぎる（技能「しゃがみ」）
-		if playing and player.hp > 0 and not player.crouching and b.hits(player.mover.pos, player.mover.height, BULLET_HIT_RADIUS):
-			b.alive = false
-			hurt_player(b.damage)
-		if not b.alive or not map.in_bounds(HeightMap.world_to_cell(b.pos)):
-			s.queue_free()
-			_bullets.remove_at(i)
-			continue
-		s.world_pos = b.pos
-		_place_bullet_sprite(b, s)
+	FieldMagic.step_bullets(self, delta)
 
 func _on_enemy_shot(b: Bullet) -> void:
-	if area_state.result != AreaState.Result.PLAYING or is_switching():
-		return
-	var s := StackSprite.new()
-	s.camera = camera
-	s.world_pos = b.pos
-	_place_bullet_sprite(b, s)
-	s.draw_bias = 3
-	s.sort_by_cell = true
-	s.sort_map = map
-	s.sort_radius = 2.0
-	s.voxel_scale = Props.VOXEL_SCALE
-	s.set_model(Props.bullet())
-	s.refresh()
-	_area_root.add_child(s)
-	_bullets.append([b, s])
-	Sfx.play("enemy_shoot", b.pos)
+	FieldMagic.on_enemy_shot(self, b)
 
 ## 弾の絵を弾の高さ（z）に合わせる。
 func _place_bullet_sprite(b: Bullet, s: StackSprite) -> void:
-	var z := b.get_z()
-	s.base_height = maxi(0, floori(z / StackSprite.LEVEL_PX))
-	s.lift_px = z - s.base_height * StackSprite.LEVEL_PX - 1.0
+	FieldMagic.place_bullet_sprite(b, s)
 
 ## これだけ高い所（段）から落とした鉄球で倒すと、大きくほめる
 const PRAISE_LEVELS := 2
@@ -2226,17 +1920,32 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 		run.break_grave()
 	for g in _closed_gimmicks():
 		if g.by_ball(land_pos, ball.rules_ball.fall_levels):
-			open_gimmick(g)
+			try_open_gimmick(g)
 	var id := ball.rules_ball.item
 	var damage := Damage.iron_ball(current_attack() if hotbar.selected == Hotbar.Item.IRON_BALL else _ball_attack(), ball.rules_ball.fall_levels)
 	var radius := IronBall.hit_radius(float(ItemCatalog.trait_value(id, "radius", 1.0)))
+	var hi_ball := ball.rules_ball.fall_levels >= PRAISE_LEVELS
+	var direct_hits := {}
 	for e in targets():
 		if IronBall.hits(land_pos, ball.rules_ball.height, e.walker.pos, e.walker.height, radius + body_extra(e)):
+			direct_hits[e] = true
 			# 鉄球は上から落ちるので、盾では防げない（浮いている敵には当たらない）。ボスの弱点は、ボスが決める
-			if ball.rules_ball.fall_levels >= PRAISE_LEVELS and e is Enemy:
+			if hi_ball and e is Enemy:
 				_praise[e] = "高所の一撃！"
-			damage_target(e, damage, land_pos, id, Color.WHITE, "ball")
+			damage_target(e, damage, land_pos, id, Color.WHITE, "ball", -1.0, hi_ball)
+			if hi_ball and e is Enemy and e.walker.alive:
+				e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS)
 			_praise.erase(e)
+	if hi_ball:
+		camera.shake(1.8)
+		_effect_sprite(Props.rain_ring(radius * 1.5), land_pos, ball.rules_ball.height, 0.0, 0.25)
+		for e in targets():
+			if direct_hits.has(e) or not (e is Enemy) or not is_instance_valid(e) or not e.walker.alive or e.airborne():
+				continue
+			if Damage.can_hit(ball.rules_ball.height, e.walker.height) and e.walker.pos.distance_to(land_pos) <= radius * 1.5 + body_extra(e):
+				e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS * 0.8)
+				_knock(e, land_pos, 10.0)
+				_popup_text(e.walker.pos, e.walker.height + 1, "衝撃！", Color("ffd54a"))
 	_hit_boulders(land_pos, ball.rules_ball.height, radius, player.mover.pos)
 
 func _ball_attack() -> int:
@@ -2268,12 +1977,19 @@ func _marker(cell: Vector2i, model: VoxelModel, bias: int, outline := true) -> S
 
 # ---------------------------------------------------------------- 仕掛け・商人・ボスの像・全体マップ（2026-11-25）
 
-## 開いた仕掛けの形を地図に書く（的の橋は、橋の絵にする）。
+## 開いた仕掛けの形を地図に書く（的の橋は、橋の絵にする。水門の溶岩は石床にする）。
 func _apply_open(g: Gimmick) -> void:
 	g.open(map)
 	if g.kind == Gimmick.Kind.TARGET:
 		for c in g.cells:
 			_deco[c] = "bridge"
+	elif g.kind == Gimmick.Kind.DRAIN:
+		for c in g.cells:
+			if _deco.get(c, "") == "lava":
+				_deco[c] = "paving"
+				_lava_cells.erase(c)
+			else:
+				_deco.erase(c)
 
 func _closed_gimmicks() -> Array[Gimmick]:
 	var out: Array[Gimmick] = []
@@ -2285,25 +2001,47 @@ func _closed_gimmicks() -> Array[Gimmick]:
 	return out
 
 func _place_gimmicks() -> void:
+	var has_gaze := false
 	for g in area.gimmicks:
 		var opened := run.is_gimmick_open(g.id)
-		if g.kind in [Gimmick.Kind.TARGET, Gimmick.Kind.PLATE, Gimmick.Kind.LEVER, Gimmick.Kind.CRYSTAL]:
+		if g.kind in [Gimmick.Kind.TARGET, Gimmick.Kind.PLATE, Gimmick.Kind.LEVER, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN]:
 			var ts := []
 			for c in g.trigger:
 				var flat := g.kind == Gimmick.Kind.PLATE
 				var lit := g.kind == Gimmick.Kind.CRYSTAL and opened
 				ts.append(_marker(c, switch_model(g.kind, opened), 0 if flat else 1, not lit))
 			_target_nodes[g.id] = ts
-		if not opened and g.kind not in [Gimmick.Kind.TARGET, Gimmick.Kind.CRYSTAL]:
-			var model: VoxelModel = {Gimmick.Kind.CRACK: Props.crack_rock(), Gimmick.Kind.THORNS: Props.thorns(),
-				Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
-				Gimmick.Kind.BRITTLE: Props.brittle_wall()}[g.kind]
+		if not opened and g.kind not in [Gimmick.Kind.TARGET, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN]:
 			var ns := []
-			for c in g.cells:
-				ns.append(_marker(c, model, 1))
+			if g.kind == Gimmick.Kind.PILLAR:
+				for t in g.trigger:
+					ns.append(_marker(t, Props.pillar_support(), 1))
+			elif g.kind == Gimmick.Kind.GAZE:
+				has_gaze = true
+				var face_turn := Gimmick.gaze_face(g).angle() - PI / 2
+				for t in g.trigger:
+					var st := _marker(t, Props.gaze_statue(is_gaze_frontal(g)), 1)
+					st.turn = face_turn
+					st.set_meta("gaze_statue", true)
+					st.always_redraw = true
+					ns.append(st)
+				for c in g.cells:
+					if not g.trigger.has(c):
+						ns.append(_marker(c, Props.bars(), 1))
+			else:
+				var model: VoxelModel = {Gimmick.Kind.CRACK: Props.crack_rock(), Gimmick.Kind.THORNS: Props.thorns(),
+					Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
+					Gimmick.Kind.BRITTLE: Props.brittle_wall()}[g.kind]
+				for c in g.cells:
+					ns.append(_marker(c, model, 1))
 			_gimmick_nodes[g.id] = ns
+	if has_gaze:
+		_gaze_overlay = _GazeOverlay.new()
+		_gaze_overlay.camera = camera
+		_gaze_overlay.z_index = 3950
+		_area_root.add_child(_gaze_overlay)
 
-## 仕掛けの、武器を当てる所の模型（的・押し板・レバー・水晶）。opened なら開けた後の姿。
+## 仕掛けの、武器を当てる所の模型（的・押し板・レバー・水晶・天秤・水門）。opened なら開けた後の姿。
 static func switch_model(kind: Gimmick.Kind, opened: bool) -> VoxelModel:
 	match kind:
 		Gimmick.Kind.PLATE:
@@ -2312,7 +2050,85 @@ static func switch_model(kind: Gimmick.Kind, opened: bool) -> VoxelModel:
 			return Props.lever(opened)
 		Gimmick.Kind.CRYSTAL:
 			return Props.crystal(opened)
+		Gimmick.Kind.SEESAW:
+			return Props.seesaw(opened)
+		Gimmick.Kind.DRAIN:
+			return Props.sluice(opened)
 	return Props.target(opened)
+
+const GAZE_RANGE := 88.0
+const GAZE_INTERVAL := 0.9
+const GAZE_DAMAGE := 2
+
+class _GazeOverlay extends Node2D:
+	var camera: StackCamera
+	var beams: Array = []
+	func _draw() -> void:
+		if camera == null or beams.is_empty():
+			return
+		for b in beams:
+			var a: Vector2 = camera.world_to_screen(b[0], float(b[1]))
+			var t: Vector2 = camera.world_to_screen(b[2], float(b[3]))
+			var col := Color(1.0, 0.25, 0.35, 0.9) if b[4] else Color(1.0, 0.35, 0.45, 0.38)
+			var n := maxi(4, int(a.distance_to(t) / 3.0))
+			for i in n + 1:
+				if i % 2 == 0 or b[4]:
+					var p := a.lerp(t, float(i) / n)
+					draw_rect(Rect2(p.floor(), Vector2(1.5, 1.5)), col)
+
+func is_gaze_frontal(g: Gimmick) -> bool:
+	if camera == null:
+		return false
+	return cos(angle_difference(camera.angle, Gimmick.gaze_view_angle(g))) > 0.5
+
+func try_open_gimmick(g: Gimmick) -> bool:
+	if g.kind == Gimmick.Kind.GAZE and is_gaze_frontal(g):
+		var tc: Vector2i = g.trigger[0]
+		var at := HeightMap.cell_center(tc)
+		_popup_text(at, map.get_height(tc) + 2, "視線に阻まれた！", Color("ff6070"))
+		notice("視線の石像に見られている！\n%s/%s でカメラを横へ回して壊そう" % [_k("cam_left"), _k("cam_right")], 2.0)
+		Sfx.play("block", at)
+		return false
+	open_gimmick(g)
+	return true
+
+func _step_gaze(delta: float) -> void:
+	_gaze_beams.clear()
+	if area == null or map == null or player == null or player.mover == null or area_state.result != AreaState.Result.PLAYING:
+		if is_instance_valid(_gaze_overlay):
+			_gaze_overlay.beams = _gaze_beams
+			_gaze_overlay.queue_redraw()
+		return
+	var mv := player.mover
+	for g in _closed_gimmicks():
+		if g.kind != Gimmick.Kind.GAZE or g.trigger.is_empty():
+			continue
+		var tc: Vector2i = g.trigger[0]
+		var sp := HeightMap.cell_center(tc)
+		var th: int = map.get_height(tc)
+		var frontal := is_gaze_frontal(g)
+		for s in _gimmick_nodes.get(g.id, []):
+			if is_instance_valid(s) and s.get_meta("gaze_statue", false):
+				s.set_model(Props.gaze_statue(frontal))
+		if not frontal:
+			_gaze_cd.erase(g.id)
+			continue
+		if mv.pos.distance_to(sp) <= GAZE_RANGE and absi(mv.height - th) <= 2:
+			var cd := float(_gaze_cd.get(g.id, 0.55)) - delta
+			_gaze_beams.append([sp, th * StackSprite.LEVEL_PX + 10.0, mv.pos, mv.height * StackSprite.LEVEL_PX + 8.0, cd < 0.25])
+			if cd <= 0.0:
+				cd = GAZE_INTERVAL
+				hurt_player(GAZE_DAMAGE)
+				_popup_text(mv.pos, mv.height + 2, "視線！", Color("ff6070"))
+				Sfx.play("hit", mv.pos)
+				var push := (mv.pos - sp).normalized()
+				if push != Vector2.ZERO:
+					for step in 3:
+						mv.move(push * 4.0)
+			_gaze_cd[g.id] = cd
+	if is_instance_valid(_gaze_overlay):
+		_gaze_overlay.beams = _gaze_beams
+		_gaze_overlay.queue_redraw()
 
 ## 仕掛けを開ける（岩が砕ける・橋が下りる・茨が燃える・つたが切れる）。死んでも開いたまま。
 func open_gimmick(g: Gimmick) -> void:
@@ -2346,7 +2162,8 @@ func open_gimmick(g: Gimmick) -> void:
 			Sfx.play("bridge")
 			for s in _target_nodes.get(g.id, []):
 				s.set_model(Props.target(true))
-			_rebuild_terrain()
+			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
+			_sync_occluder_map()
 		Gimmick.Kind.PLATE, Gimmick.Kind.LEVER:
 			notice(("押し板が沈んだ！" if g.kind == Gimmick.Kind.PLATE else "レバーを引いた！") + "\n鉄格子が上がった", 2.0)
 			Sfx.play("switch")
@@ -2361,7 +2178,8 @@ func open_gimmick(g: Gimmick) -> void:
 			for s in _target_nodes.get(g.id, []):
 				s.outline_color = Color(0, 0, 0, 0)  # 光っているので、ふちなし
 				s.set_model(switch_model(g.kind, true))
-			_rebuild_terrain()
+			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
+			_sync_occluder_map()
 			# 足場の上に立っていたら、一緒に上がる
 			var pc := player.mover.cell()
 			if pc in g.cells:
@@ -2374,6 +2192,63 @@ func open_gimmick(g: Gimmick) -> void:
 				var dust := ImpactDust.new()
 				dust.setup(camera, HeightMap.cell_center(c), map.get_height(c), 5)
 				_area_root.add_child(dust)
+		Gimmick.Kind.PILLAR:
+			notice("支柱が崩れ、高台が落ちた！", 2.0)
+			camera.shake(3.5)
+			Sfx.play("break")
+			for c in g.trigger + g.cells:
+				var dust := ImpactDust.new()
+				dust.setup(camera, HeightMap.cell_center(c), map.get_height(c), 4)
+				_area_root.add_child(dust)
+			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
+			_sync_occluder_map()
+			for e in targets():
+				if e is Enemy and is_instance_valid(e) and e.walker.alive and not e.airborne() and g.cells.has(e.walker.cell()):
+					var nh: int = map.get_height(e.walker.cell())
+					var dh := maxi(1, e.walker.height - nh)
+					e.walker.height = nh
+					e.stunned = maxf(e.stunned, 2.5)
+					e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS)
+					var fd := EnemyWalker.fall_damage(e.walker.max_hp, dh + 1)
+					if fd > 0:
+						e.walker.take_damage(fd)
+						_popup(e.walker.pos, nh, fd, Color("ffd54a"))
+					_popup_text(e.walker.pos, nh + 2, "崩落！", Color("ffd54a"))
+			var pcp := player.mover.cell()
+			if pcp in g.cells:
+				player.mover.height = map.get_height(pcp)
+		Gimmick.Kind.SEESAW:
+			notice("天秤が動き、足場が入れ替わった！", 2.0)
+			Sfx.play("switch")
+			Sfx.play("lift", HeightMap.cell_center(g.cells[0]))
+			camera.shake(2.0)
+			for s in _target_nodes.get(g.id, []):
+				s.set_model(switch_model(g.kind, true))
+			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
+			_sync_occluder_map()
+			var pcs := player.mover.cell()
+			if pcs in g.cells:
+				player.mover.height = map.get_height(pcs)
+			for e in targets():
+				if is_instance_valid(e) and e.walker.alive and not e.walker.flying and g.cells.has(e.walker.cell()):
+					e.walker.height = map.get_height(e.walker.cell())
+		Gimmick.Kind.DRAIN:
+			notice("水門が開き、流れが引いた！", 2.0)
+			Sfx.play("bridge")
+			camera.shake(1.8)
+			for s in _target_nodes.get(g.id, []):
+				s.set_model(switch_model(g.kind, true))
+			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
+			_sync_occluder_map()
+		Gimmick.Kind.GAZE:
+			notice("視線の石像を砕いた！", 1.8)
+			Sfx.play("break")
+			camera.shake(2.5)
+			_gaze_cd.erase(g.id)
+			for t in g.trigger:
+				var dust := ImpactDust.new()
+				dust.setup(camera, HeightMap.cell_center(t), map.get_height(t), 4)
+				_area_root.add_child(dust)
 
 ## 地形の絵を作り直す（橋が下りたとき）。
 func _rebuild_terrain() -> void:
@@ -2384,12 +2259,13 @@ func _rebuild_terrain() -> void:
 	_area_root.add_child(_terrain_root)
 	_area_root.move_child(_terrain_root, 0)
 	Terrain.build(map, camera, _terrain_root, _deco)
+	_sync_occluder_map()
 
 ## 炎の魔法が point のまわり radius に当たった。茨が燃える。
 func _burn_gimmicks(point: Vector2, radius: float) -> void:
 	for g in _closed_gimmicks():
 		if g.by_fire(point, radius):
-			open_gimmick(g)
+			try_open_gimmick(g)
 
 ## 明かり（2026-11-26）：たき火・燃えている所・火の玉・溶岩・主人公（暗い地方だけ）。Atmosphere が画面を照らす。
 func _update_lights() -> void:
@@ -2402,6 +2278,9 @@ func _update_lights() -> void:
 	if atmosphere.is_dark():
 		var mv := player.mover
 		list.append([mv.pos, mv.height * StackSprite.LEVEL_PX + 8.0, 64.0, 0.8, 0.0])
+	for l in _home_lights:
+		var g := float(l[4]) if l.size() > 4 else 0.8
+		list.append([l[0], l[1], float(l[2]) * flick, float(l[3]), g])
 	for b in _braziers:
 		list.append([HeightMap.cell_center(b[1]), b[2], 72.0 * flick, 0.9, 0.7])
 	for f in _fires:
@@ -2414,6 +2293,8 @@ func _update_lights() -> void:
 	if is_instance_valid(_phantom_rune) and not phantom_opened():
 		var pulse := 0.5 + 0.5 * sin(_arrow_blink * 2.4)
 		list.append([_phantom_rune.world_pos, _phantom_rune.base_height * StackSprite.LEVEL_PX + 2.0, 22.0 + 10.0 * pulse, 0.5 + 0.3 * pulse, 0.6 + 0.6 * pulse])
+		if is_instance_valid(_phantom_goal_rune):
+			list.append([_phantom_goal_rune.world_pos, _phantom_goal_rune.base_height * StackSprite.LEVEL_PX + 2.0, 20.0 + 8.0 * pulse, 0.45 + 0.25 * pulse, 0.5 + 0.5 * pulse])
 	if not _lava_cells.is_empty():
 		var f := camera.focus
 		var near := []
@@ -2444,11 +2325,38 @@ func _place_braziers() -> void:
 			if _braziers.size() >= MAX_BRAZIERS:
 				return
 
-## 魔法（弾・炎・雷）が point のまわり radius に当たった。水晶が光る。
+## 霧の谷・塔・廃城の平らな床に小さな水たまりを置く。
+func _puddle_cells(m: HeightMap, deco: Dictionary) -> Dictionary:
+	var out := {}
+	var paths: Dictionary = deco.get("paths", {})
+	for y in range(1, m.size.y - 1):
+		for x in range(1, m.size.x - 1):
+			var c := Vector2i(x, y)
+			if m.is_void(c) or m.is_pit(c) or m.is_water(c) or m.is_wall(c):
+				continue
+			if m.get_blocker(c) != HeightMap.Blocker.NONE or paths.has(c) or deco.has(c):
+				continue
+			var surf := Terrain.surface_at(m, deco, c)
+			if surf != "stone" and surf != "moss":
+				continue
+			var h := m.get_height(c)
+			if m.get_height(c + Vector2i.LEFT) != h or m.get_height(c + Vector2i.RIGHT) != h:
+				continue
+			if m.get_height(c + Vector2i.UP) != h or m.get_height(c + Vector2i.DOWN) != h:
+				continue
+			if ((x * 73 + y * 139 + (x * y) * 17) & 7) == 0:
+				out[c] = true
+	return out
+
+func _sync_occluder_map() -> void:
+	if atmosphere != null and map != null:
+		atmosphere.set_occluder_map(ShadowMap.height_image(map, _deco), Vector2(map.size), ShadowMap.HEIGHT_RANGE)
+
+## 魔法（弾・炎・雷）が point のまわり radius に当たった。水晶が光る・視線の石像が砕ける。
 func _magic_gimmicks(point: Vector2, radius: float) -> void:
 	for g in _closed_gimmicks():
 		if g.by_magic(point, radius):
-			open_gimmick(g)
+			try_open_gimmick(g)
 
 ## となりにある、まだ引いていないレバー。なければ null。
 func lever_here() -> Gimmick:
@@ -2466,8 +2374,7 @@ func try_pull_lever() -> bool:
 	var g := lever_here()
 	if g == null:
 		return false
-	open_gimmick(g)
-	return true
+	return try_open_gimmick(g)
 
 func gimmick_markers(id: String) -> int:
 	return _gimmick_nodes.get(id, []).size()
@@ -2494,7 +2401,7 @@ func _talk_here() -> String:
 const CHEST_REACH := 24.0
 
 static func is_chest(id: String) -> bool:
-	return ItemCatalog.exists(id)
+	return ItemCatalog.exists(id) or id in ["skill_book", "elixir"]
 
 ## そばにある、まだ開けていない宝箱の番号（なければ -1）。
 func chest_here() -> int:
@@ -2552,6 +2459,43 @@ func try_use_campfire() -> bool:
 	menu.close()
 	travel_menu.open(area.id)
 	return true
+
+## 主人公の家の出し入れ・収納・ベッド。
+func try_use_house() -> bool:
+	if area == null or area_state.result != AreaState.Result.PLAYING or is_switching():
+		return false
+	var c := player.mover.cell()
+	if HomeArea.near_entrance(area.id, c):
+		menu.close()
+		_start_switch({"area": HomeArea.home_id(area.id), "cell": HomeArea.ENTRY_CELL})
+		return true
+	if HomeArea.is_home(area.id):
+		if HomeArea.near_storage(area.id, c):
+			menu.close()
+			storage_menu.open()
+			return true
+		if HomeArea.near_bed(area.id, c):
+			player.set_hp(player.max_hp)
+			mana.value = mana.max_value
+			Sfx.play("rest")
+			notice("自分のベッドで ひと休みした", 2.0)
+			autosave()
+			return true
+		if HomeArea.near_exit(area.id, c):
+			var tid := HomeArea.town_of(area.id)
+			_start_switch({"area": tid, "cell": HomeArea.step_cell(tid)})
+			return true
+	return false
+
+func _on_storage_changed() -> void:
+	Sfx.play("ui_click")
+	_sync_ball_rank()
+	if Hotbar.WEAPON_SLOT.has(hotbar.selected) and run.inventory.equipment.effective(Hotbar.WEAPON_SLOT[hotbar.selected]) == 0:
+		hotbar.selected = Hotbar.Item.IRON_BALL
+	apply_stats()
+	if menu != null and menu.is_open():
+		menu.refresh()
+	autosave()
 
 func _on_travel(id: String) -> void:
 	if not run.travel_to(id):
@@ -2686,8 +2630,13 @@ func hotbar_slot(item: Hotbar.Item) -> Dictionary:
 			var tool := run.inventory.current_tool()
 			if tool == "":
 				return {"name": "道具（なし）"}
-			return {"id": tool, "name": "%s ×%d　ホイール：替える" % [ItemCatalog.name_of(tool), run.inventory.count(tool)],
+			var info := {"id": tool, "name": "%s ×%d　ホイール：替える" % [ItemCatalog.name_of(tool), run.inventory.count(tool)],
 				"count": run.inventory.count(tool)}
+			if ItemCatalog.TOOLS.get(tool, {}).has("heal") and heal_cooldown > 0.0:
+				info["ok"] = false
+				info["cd"] = heal_cooldown
+				info["cd_max"] = heal_cooldown_max()
+			return info
 		Hotbar.Item.IRON_BALL:
 			var bid := ball.rules_ball.item
 			var held := ball.rules_ball.state == IronBall.State.HELD
@@ -2703,7 +2652,8 @@ func hotbar_slot(item: Hotbar.Item) -> Dictionary:
 		out["name"] += "　矢%d" % _usable_arrows()
 	elif item == Hotbar.Item.STAFF and current_spell() >= 0:
 		var spell := current_spell()
-		out["name"] += "：" + Magic.NAMES[spell]
+		var cost := Magic.cost_of(spell, spell_cost_mult())
+		out["name"] += "：%s（マナ%d）" % [Magic.NAMES[spell], cost]
 		if usable_spells().size() > 1:
 			out["name"] += "（ホイール）"
 	return out
@@ -2742,18 +2692,18 @@ func hotbar_text() -> String:
 func door_hint(door_id: String) -> String:
 	if RunState.BOSS_DOORS.has(door_id):
 		var seal: String = RunState.BOSS_DOORS[door_id]
-		return "%sが %d個 そろうと開く（あと%d個）\n寄り道のエリアで 探そう" % [ItemCatalog.label(seal), RunState.SEALS_PER_DOOR, run.seals_left(door_id)]
+		return "%sが%d個そろうと開く（あと%d個）\n寄り道のエリアで探そう" % [ItemCatalog.label(seal), RunState.SEALS_PER_DOOR, run.seals_left(door_id)]
 	if door_id == Story.MIST_DOOR:
-		return "霧が濃くて 進めない\n地方のぬしを あと%d体 倒すと 霧が薄くなる" % run.mist_bosses_left()
+		return "霧が濃くて進めない\n地方のぬしをあと%d体倒すと霧が薄くなる" % run.mist_bosses_left()
 	if door_id == Story.KEEP_DOOR:
-		return "闇の砦の門。紋章が 刻まれている\n村のお守りが 要りそうだ"
+		return "闇の砦の門。紋章が刻まれている\n村のお守りが必要そうだ"
 	var left := run.seal_bosses_left()
 	var dark := run.is_boss_defeated(Story.DARK_KING)
 	if left > 0 and not dark:
-		return "神秘の塔の封印の門\n地方のぬしを あと%d体と、闇の王を倒すと開く" % left
+		return "神秘の塔の封印の門\n地方のぬしをあと%d体と、闇の王を倒すと開く" % left
 	if left > 0:
-		return "神秘の塔の封印の門\n地方のぬしを あと%d体 倒すと開く" % left
-	return "神秘の塔の封印の門\n霧の谷の 闇の王を倒すと開く"
+		return "神秘の塔の封印の門\n地方のぬしをあと%d体倒すと開く" % left
+	return "神秘の塔の封印の門\n霧の谷の闇の王を倒すと開く"
 
 ## 画面の真ん中に出す言葉。なければ空。
 func ui_message() -> String:
@@ -2761,8 +2711,11 @@ func ui_message() -> String:
 		return ""
 	if dialogue != null and dialogue.is_open():
 		return ""
+	if (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open()) \
+			or (storage_menu != null and storage_menu.is_open()):
+		return ""
 	if area_state.result == AreaState.Result.DYING:
-		return "やられた…\nたき火から やり直す"
+		return "やられた…\nたき火からやり直す"
 	if _gate_here() != null:
 		var door := _gate_here().door_id
 		if not run.can_open_door(door):
@@ -2772,14 +2725,19 @@ func ui_message() -> String:
 		return _notice_text
 	if chest_here() >= 0 or phantom_chest_here():
 		return _k("interact") + "：宝箱を開ける"
-	if lever_here() != null:
+	var lev := lever_here()
+	if lev != null:
+		if lev.kind == Gimmick.Kind.SEESAW:
+			return _k("interact") + "：天秤を動かす"
+		if lev.kind == Gimmick.Kind.DRAIN:
+			return _k("interact") + "：水門を開く"
 		return _k("interact") + "：レバーを引く"
 	if boulder_here() != null:
 		return _k("interact") + "：岩を押す"
 	if on_eye_rune() and not phantom.solid:
 		return Story.PHANTOM_HINT.replace("Q/E", "%s/%s" % [_k("cam_left"), _k("cam_right")])
 	if _title_time > 0.0:
-		return area.title if area.region == "はじまりの地" else "%s\n%s" % [area.region, area.title]
+		return area.title if area.region == "はじまりの地" or HomeArea.is_home(area.id) else "%s\n%s" % [area.region, area.title]
 	var talk := _talk_here()
 	if talk != "" and not shop_menu.is_open():
 		return talk
@@ -2787,10 +2745,24 @@ func ui_message() -> String:
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
 		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]]
+	if area != null:
+		var hc := player.mover.cell()
+		if HomeArea.near_entrance(area.id, hc):
+			return _k("interact") + "：家に入る（主人公の家）"
+		if HomeArea.is_home(area.id):
+			if HomeArea.near_storage(area.id, hc):
+				return _k("interact") + "：収納を開く"
+			if HomeArea.near_bed(area.id, hc):
+				return _k("interact") + "：ベッドで休む"
+			if HomeArea.near_exit(area.id, hc):
+				return _k("interact") + "：外に出る"
 	if travel_menu != null and near_campfire() and not travel_menu.is_open() and run.bonfire_areas().size() > 1:
 		return _k("interact") + "：たき火から移動する"
 	if _grave_hint_time > 0.0:
-		return "死んだ場所に墓石がある\n鉄球を落として壊すと、持ち物が戻る"
+		var msg := "ボス部屋の前に墓石がある（%s）\n攻撃して壊すと、持ち物が戻る" % world.area(run.grave.area_id).title if (_grave_before_boss and run.grave != null) else "死んだ場所に墓石がある\n攻撃して壊すと、持ち物が戻る"
+		if not run.storage.items().is_empty():
+			msg += "\n（※町の家の収納箱に 預けた道具あり）"
+		return msg
 	if _start_hint_time > 0.0:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
 	return ""
@@ -2874,7 +2846,9 @@ func _maybe_screenshot() -> void:
 		elif a.begins_with("--angle="):
 			camera.angle = float(a.trim_prefix("--angle="))
 		elif a.begins_with("--area="):
-			enter_area(a.trim_prefix("--area="), Continent.START_CELL)
+			var target_area := a.trim_prefix("--area=")
+			if world.area(target_area) != null:
+				enter_area(target_area, Continent.START_CELL)
 		elif a.begins_with("--player="):
 			var p := a.trim_prefix("--player=").split(",")
 			place = Vector2i(int(p[0]), int(p[1]))
@@ -3073,345 +3047,95 @@ func _screenshot_mode() -> bool:
 	return false
 
 func _open_dialogue(name_: String, pages: Array, full := false) -> void:
-	if pages.is_empty() or dialogue == null:
-		return
-	if menu != null and menu.is_open():
-		close_inventory()
-	if shop_menu != null:
-		shop_menu.close()
-	if travel_menu != null:
-		travel_menu.close()
-	bow.cancel()
-	dialogue.open(name_, pages, full)
-	camera.locked = true
-	player.controllable = false
-	_freeze_actors(true)
+	FieldStory.open_dialogue(self, name_, pages, full)
 
 func _on_dialogue_done() -> void:
-	var then := _after_dialogue
-	_after_dialogue = ""
-	match then:
-		"final_choice":
-			dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES)
-			return
-		"bad_end":
-			_after_bad_end()
-	_freeze_actors(false)
-	if not is_switching():
-		player.controllable = true
+	FieldStory.on_dialogue_done(self)
 
 ## 最後の選択（2026-11-27）：目を壊す・瞳で眠らせる。選んだ終わりの言葉を出す。
 func _on_dialogue_chose(i: int) -> void:
-	var id: String = Story.CHOICE_IDS[clampi(i, 0, Story.CHOICE_IDS.size() - 1)]
-	run.flags[Story.ENDING_FLAG] = id
-	autosave()
-	_open_dialogue("", Story.ending_after(id), true)
+	FieldStory.on_dialogue_chose(self, i)
 
 ## 悪い終わりのあと：ブライトは倒れていないことにして、最後に休んだたき火から やり直す。
 func _after_bad_end() -> void:
-	run.flags[Story.BAD_END_FLAG] = true
-	run.undo_boss(Story.BRIGHT)
-	autosave()
-	_start_switch({"area": run.checkpoint_area, "cell": run.respawn_cell()})
+	FieldStory.after_bad_end(self)
 
 ## 話している間は、敵とボスを止める（地形はカメラに合わせて描きつづける）。
 func _freeze_actors(on: bool) -> void:
-	for e in enemies + bosses:
-		if is_instance_valid(e):
-			e.set_process(not on)
-	for b in bosses:
-		if is_instance_valid(b):
-			for d in b.decoys:
-				if is_instance_valid(d):
-					d.set_process(not on)
+	FieldStory.freeze_actors(self, on)
 
 func _step_story_queue(delta: float) -> void:
-	if _story_queue.is_empty() or (dialogue != null and dialogue.is_open()) or is_switching():
-		return
-	_story_queue[0][0] -= delta
-	if _story_queue[0][0] > 0.0 or area_state.result != AreaState.Result.PLAYING:
-		return
-	var q = _story_queue.pop_front()
-	_open_dialogue(q[1], q[2], q[3])
-	_after_dialogue = q[4] if q.size() > 4 else ""
+	FieldStory.step_story_queue(self, delta)
 
 ## そばにいる人・看板・墓（となり8マス）。なければ空。
 func person_here() -> Dictionary:
-	if area_state.result != AreaState.Result.PLAYING:
-		return {}
-	var c := player.mover.cell()
-	for p in _people:
-		var pc: Vector2i = p["cell"]
-		if absi(c.x - pc.x) <= 1 and absi(c.y - pc.y) <= 1:
-			return p
-	return {}
+	return FieldStory.person_here(self)
 
 ## そばの人と話す・看板を読む（F）。いなければ false。
 func try_talk() -> bool:
-	if is_switching() or (dialogue != null and dialogue.is_open()):
-		return false
-	var p := person_here()
-	if p.is_empty():
-		return false
-	var who: Dictionary = p["person"]
-	var f := Story.flags(run)
-	var id: String = who["id"]
-	var heard = run.flags.get(Story.heard_flag(id))
-	var n := int(run.flags.get(Story.chat_flag(id), 0))
-	var pages := Story.next_words(who, f, heard, n)
-	if pages.is_empty():
-		return false
-	if who.has("chat"):  # 話した中身を覚える（次に話しかけると、世間話の続き）
-		var key := Story.talk_key(who, f)
-		if heard == null or String(heard) != key:
-			run.flags[Story.heard_flag(id)] = key
-		else:
-			run.flags[Story.chat_flag(id)] = n + 1
-	if p.has("walker"):
-		(p["walker"] as Wanderer).hold(Wanderer.TALK_PAUSE)  # 話したあとは少し立ち止まる
-	if p["node"] != null and is_instance_valid(p["node"]) and not Story.is_object(who["look"]):
-		var d: Vector2 = player.mover.pos - p["node"].world_pos
-		p["node"].turn = d.angle() - PI / 2  # こちらを向く
-		p["node"].queue_redraw()
-	_open_dialogue(who["name"], pages)
-	return true
+	return FieldStory.try_talk(self)
 
 ## 人・看板・墓の模型。
 static func person_model(look: String) -> VoxelModel:
-	match look:
-		"sign":
-			return Props.signboard()
-		"grave":
-			return Props.grave()
-	return Props.villager(look)
+	return FieldStory.person_model(look)
 
-## エリアの人・看板・墓を置く（Story.PEOPLE と、仕掛けのヒントの看板）。歩いて行ける所で、まわり8マスが同じ高さの平らな所に置き、
-## そのマスはふさぐ（道は切れない）。anchor の近くから探す。
+## エリアの人・看板・墓を置く（Story.PEOPLE と、仕掛けのヒントの看板）。
 func _place_story(info: Dictionary) -> void:
-	var fl := Story.flags(run)
-	var people: Array = Story.people(area.id).filter(func(p): return Story.present(p, fl))
-	var kinds := {}
-	for g in area.gimmicks:
-		if run.is_gimmick_open(g.id) or kinds.has(g.kind) or g.cells.is_empty():
-			continue
-		# 同じヒントの看板は、世界に1つだけ（2026-11-27 ユーザーの指示）。はじめに置いたエリアを覚えて、ほかのエリアには置かない
-		var owner: String = run.flags.get(hint_flag(g.kind), "")
-		if owner != "" and owner != area.id:
-			continue
-		kinds[g.kind] = true
-		people.append({"id": "hint_%d" % g.kind, "name": "看板", "look": "sign", "anchor": "gimmick", "at": g.cells[0],
-			"hint_kind": g.kind, "talk": [["", [Story.gimmick_hint(g.kind)]]]})
-	if people.is_empty():
-		return
-	var reach := _reachable_cells(info)
-	var used := {}
-	var avoid := _story_avoid(info)
-	for p in people:
-		var anchor := _story_anchor(p, info)
-		var c := _story_cell(anchor, reach, used, avoid)
-		if c.x < 0:
-			continue
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				used[c + Vector2i(dx, dy)] = true
-		map.set_blocker(c, HeightMap.Blocker.NPC)
-		if p.has("hint_kind"):
-			run.flags[hint_flag(p["hint_kind"])] = area.id
-		var node := _marker(c, person_model(p["look"]), 1)
-		if p["look"] == "spirit":
-			node.modulate.a = 0.7
-		var to_anchor := HeightMap.cell_center(anchor) - HeightMap.cell_center(c)
-		if p["look"] != "sign" and to_anchor.length() > 1.0:
-			node.turn = to_anchor.angle() - PI / 2
-		var entry := {"cell": c, "person": p, "node": node}
-		if walks(p["look"]):
-			entry["walker"] = Wanderer.make(c, _wander_cells(c, reach, avoid), hash([area.id, p["id"]]))
-		_people.append(entry)
+	FieldStory.place_story(self, info)
 
 ## そばにいると描く順を本当の足元でそろえる動くもの（OverlapSorter が使う。2026-11-30）。
 func overlap_sprites() -> Array:
 	var out: Array = [player, ball]
 	out.append_array(enemies)
+	for b in bosses:
+		if is_instance_valid(b):
+			out.append(b)
+			for d in b.decoys:
+				if is_instance_valid(d):
+					out.append(d)
+	for br in boulders:
+		if br.size() > 1 and is_instance_valid(br[1]):
+			out.append(br[1])
 	for pp in _people:
 		out.append(pp["node"])
 	return out
 
 ## 仕掛けのヒントの看板を置いたエリアを覚える flags のキー。
 static func hint_flag(kind: int) -> String:
-	return "hint_sign:%d" % kind
+	return FieldStory.hint_flag(kind)
 
 ## 歩きまわる人か（2026-11-27）。看板・墓と、村長のまぼろし（たき火のそばで待っている）は動かない。
 static func walks(look: String) -> bool:
-	return not Story.is_object(look) and look != "spirit"
+	return FieldStory.walks(look)
 
 ## 人が歩いてよいマス：家から WANDER_RADIUS マスの中で、まわり8マスも同じ高さの平らな所（人がいても道は切れない）。
 const WANDER_RADIUS := 4
 
 func _wander_cells(home: Vector2i, reach: Dictionary, avoid: Dictionary) -> Dictionary:
-	var out := {home: true}
-	var h := map.get_height(home)
-	for dy in range(-WANDER_RADIUS, WANDER_RADIUS + 1):
-		for dx in range(-WANDER_RADIUS, WANDER_RADIUS + 1):
-			var c := home + Vector2i(dx, dy)
-			if avoid.has(c) or not reach.has(c):
-				continue
-			var flat := true
-			for ny in range(-1, 2):
-				for nx in range(-1, 2):
-					var n: Vector2i = c + Vector2i(nx, ny)
-					if not reach.has(n) or map.get_height(n) != h or map.is_water(n):
-						flat = false
-			if flat:
-				out[c] = true
-	return out
+	return FieldStory.wander_cells(self, home, reach, avoid)
 
 ## 人を歩かせる（話している間は止まっている。2026-11-27）。歩いている間は、出たマスと向かうマスをふさぐ。
 func _step_people(delta: float) -> void:
-	for p in _people:
-		var w: Wanderer = p.get("walker")
-		if w == null:
-			continue
-		var before := w.occupied()
-		var was_moving := w.moving
-		w.update(delta, _person_can_step.bind(w))
-		var after := w.occupied()
-		for c in before:
-			if not after.has(c) and map.get_blocker(c) == HeightMap.Blocker.NPC:
-				map.set_blocker(c, HeightMap.Blocker.NONE)
-		for c in after:
-			map.set_blocker(c, HeightMap.Blocker.NPC)
-		p["cell"] = HeightMap.world_to_cell(w.pos)
-		var node: StackSprite = p["node"]
-		if node == null or not is_instance_valid(node):
-			continue
-		node.world_pos = w.pos
-		node.lift_px = w.lift()
-		if w.moving and (not was_moving or w.cell != w.from_cell):
-			var t := w.facing.angle() - PI / 2
-			if node.turn != t:
-				node.turn = t
-				node.queue_redraw()
+	FieldStory.step_people(self, delta)
 
 ## 人が c へ歩きだしてよいか：だれもいない（主人公・敵・鉄球・ほかの人のそば）で、ふさがっていない。
 func _person_can_step(c: Vector2i, w: Wanderer) -> bool:
-	if map.is_wall(c):
-		return false
-	var center := HeightMap.cell_center(c)
-	if player.mover.cell() == c or player.mover.pos.distance_to(center) < 16.0:
-		return false
-	if ball.rules_ball.state != IronBall.State.HELD and ball.rules_ball.cell() == c:
-		return false
-	for e in enemies:
-		if is_instance_valid(e) and e.walker.alive and e.walker.pos.distance_to(center) < 16.0:
-			return false
-	var mine := w.occupied()
-	for dy in range(-1, 2):
-		for dx in range(-1, 2):
-			var n: Vector2i = c + Vector2i(dx, dy)
-			if not mine.has(n) and map.get_blocker(n) == HeightMap.Blocker.NPC:
-				return false  # ほかの人・看板・墓のとなりには行かない
-	return true
+	return FieldStory.person_can_step(self, c, w)
 
 func _story_anchor(p: Dictionary, info: Dictionary) -> Vector2i:
-	var a: String = p.get("anchor", "center")
-	var center := map.size / 2
-	if a == "bonfire":
-		return info.get("checkpoint", center)
-	if a == "gimmick":
-		return p.get("at", center)
-	if a.begins_with("shop:"):
-		for m in area.merchants:
-			if m[1] == a.substr(5):
-				return m[0]
-	if a.begins_with("exit:"):
-		for ex in area.exits:
-			if ex.target == a.substr(5):
-				var mid := Trails.exit_middle(map, ex)
-				if mid.x >= 0:
-					return mid
-	return center
+	return FieldStory.story_anchor(self, p, info)
 
 ## 人を置かないマス：拾いもの・出口のそば・敵の出る所・ボスのまわり・たき火・仕掛け。
 func _story_avoid(info: Dictionary) -> Dictionary:
-	var out := area.entry_safe_cells()
-	var spots: Array = []
-	for p in area.pickups:
-		spots.append(p[0])
-	for e in area.enemies:
-		spots.append(e[0])
-	for g in area.gimmicks:
-		spots.append_array(g.cells)
-		spots.append_array(g.trigger)
-	if info.has("checkpoint"):
-		spots.append(info["checkpoint"])
-	for c in spots:
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				out[c + Vector2i(dx, dy)] = true
-	for b in area.bosses:
-		for dy in range(-6, 7):
-			for dx in range(-6, 7):
-				out[b[0] + Vector2i(dx, dy)] = true
-	if phantom != null:  # 幻の橋のまわり（橋の下に人や岩を置くと、橋がふさがる）
-		var keep: Array[Vector2i] = [phantom.start, phantom.goal, phantom.start - phantom.dir]
-		keep.append_array(phantom.cells)
-		keep.append_array(phantom.pillar)
-		for c in keep:
-			for dy in range(-1, 2):
-				for dx in range(-1, 2):
-					out[c + Vector2i(dx, dy)] = true
-	return out
+	return FieldStory.story_avoid(self, info)
 
 ## anchor に一番近い、置けるマス（anchor からは2マス以上はなす）。なければ (-1, -1)。
 func _story_cell(anchor: Vector2i, reach: Dictionary, used: Dictionary, avoid: Dictionary) -> Vector2i:
-	var best := Vector2i(-1, -1)
-	var best_d := INF
-	for c in reach:
-		if used.has(c) or avoid.has(c):
-			continue
-		var d := Vector2(c - anchor).length_squared()
-		if d < 4.0 or d >= best_d:
-			continue
-		var h := map.get_height(c)
-		var flat := true
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				var n: Vector2i = c + Vector2i(dx, dy)
-				if not reach.has(n) or map.get_height(n) != h or map.is_water(n):
-					flat = false
-		if flat:
-			best = c
-			best_d = d
-	return best
+	return FieldStory.story_cell(self, anchor, reach, used, avoid)
 
 ## 出口とたき火から歩いて行けるマス（登りは1段、飛び降りは3段まで）。
 func _reachable_cells(info: Dictionary) -> Dictionary:
-	var seen := {}
-	var todo: Array[Vector2i] = []
-	for ex in area.exits:
-		var c := Trails.exit_middle(map, ex)
-		if c.x >= 0 and not seen.has(c):
-			seen[c] = true
-			todo.append(c)
-	if info.has("checkpoint"):
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var c: Vector2i = info["checkpoint"] + d
-			if _walkable(c) and not seen.has(c):
-				seen[c] = true
-				todo.append(c)
-	while not todo.is_empty():
-		var c: Vector2i = todo.pop_back()
-		var h := map.get_height(c)
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var n: Vector2i = c + d
-			if seen.has(n) or not _walkable(n):
-				continue
-			var dh := map.get_height(n) - h
-			if dh > 1 or dh < -3:
-				continue
-			seen[n] = true
-			todo.append(n)
-	return seen
+	return FieldStory.reachable_cells(self, info)
 
 func _walkable(c: Vector2i) -> bool:
 	return map.in_bounds(c) and not map.is_wall(c) and not map.is_water(c) and not map.is_pit(c) and not map.is_void(c)
@@ -3427,7 +3151,7 @@ func _real_run() -> bool:
 func place_name() -> String:
 	if area == null:
 		return ""
-	return area.title if area.region == "はじまりの地" else "%s　%s" % [area.region, area.title]
+	return area.title if area.region == "はじまりの地" or HomeArea.is_home(area.id) else "%s　%s" % [area.region, area.title]
 
 ## セーブの枠を選んで遊んでいれば、今の冒険を書く。
 func autosave() -> bool:
@@ -3451,8 +3175,8 @@ func show_title() -> void:
 	in_title = true
 	save_slot = 0
 	get_tree().paused = false
-	for m in [menu, shop_menu, travel_menu]:
-		if m.is_open():
+	for m in [menu, shop_menu, travel_menu, storage_menu]:
+		if m != null and m.is_open():
 			m.close()
 	map_view.visible = false
 	if area == null or area.id != Continent.START_AREA:
@@ -3489,6 +3213,7 @@ func _reset_session() -> void:
 	player.lift_px = 0.0
 	player.modulate.a = 1.0
 	_story_queue.clear()
+	_bad_end_notice = false
 
 ## はじめから：枠 slot に新しい冒険を書いて、はじまりの言葉を出す。
 func start_new_game(slot: int) -> void:
@@ -3518,7 +3243,6 @@ func _after_load() -> void:
 	_sync_ball_rank()
 	apply_stats()
 	player.set_hp(player.max_hp)
-	mana.set_max(run.stats.max_mana())
 	mana.value = mana.max_value
 	player.controllable = true
 	warm_hero_looks()
@@ -3548,63 +3272,11 @@ func has_hook() -> bool:
 
 ## R：カーソルの所へ鉤縄を投げる。敵なら引き寄せ、1〜3段上の地面なら体を引き上げる。使えたら true。
 func use_hook(screen = null) -> bool:
-	if area_state.result != AreaState.Result.PLAYING or is_switching() or not player.controllable or in_title:
-		return false
-	if not has_hook():
-		notice("鉤縄を 持っていない\n（町の道具屋で 買える）", 2.0)
-		return false
-	if not hook.is_ready() or not _hook_pull.is_empty():
-		return false
-	var at: Vector2 = screen if screen != null else get_local_mouse_position()
-	var aim := magic_aim_at(at)
-	var mv := player.mover
-	var hand := mv.height * StackSprite.LEVEL_PX + 8.0
-	var e = aim["enemy"]
-	if e != null and e is Enemy and Hook.reaches(mv.pos, e.walker.pos):
-		hook.use()
-		Sfx.play("hook", e.walker.pos)
-		hook_rope.show_rope(mv.pos, hand, e.walker.pos, e.walker.height * StackSprite.LEVEL_PX + 6.0, 0.22)
-		var mult := EnemyKind.knock_mult(e.kind)
-		if mult <= 0.0:
-			_popup_text(e.walker.pos, e.walker.height, "動かない", Color("b0b8c8"))
-			return true
-		var d: Vector2 = mv.pos - e.walker.pos
-		e.walker.knock(d, maxf(0.0, d.length() - Hook.PULL_STOP) * minf(1.0, mult * 1.5))
-		if e.walker.height > mv.height:
-			_popup_text(e.walker.pos, e.walker.height + 2, "引きずり下ろした！", Color("ffd54a"))
-		return true
-	var c := Hook.ledge(map, mv.pos, mv.height, aim["point"] if e == null else e.walker.pos)
-	if c.x < 0:
-		_popup_text(aim["point"], int(aim["level"]), "かからない", Color("b0b8c8"))
-		Sfx.play("miss")
-		return false
-	hook.use()
-	Sfx.play("hook")
-	_hook_pull = {"from": mv.pos, "h0": mv.height, "to": c, "t": 0.0}
-	player.controllable = false
-	bow.cancel()
-	return true
+	return FieldHazards.use_hook(self, screen)
 
 ## 体を引き上げている間：縄を描き、少し山なりに動かし、着いたら置き直す。
 func _step_hook(delta: float) -> void:
-	if _hook_pull.is_empty():
-		return
-	var mv := player.mover
-	_hook_pull["t"] += delta
-	var k := clampf(_hook_pull["t"] / Hook.PULL_TIME, 0.0, 1.0)
-	var to_pos := HeightMap.cell_center(_hook_pull["to"])
-	var h0: int = _hook_pull["h0"]
-	var h1 := map.get_height(_hook_pull["to"])
-	mv.pos = (_hook_pull["from"] as Vector2).lerp(to_pos, k)
-	player.lift_px = (h1 - h0) * StackSprite.LEVEL_PX * k + sin(k * PI) * 6.0
-	hook_rope.show_rope(mv.pos, (h0 * StackSprite.LEVEL_PX) + player.lift_px + 8.0, to_pos, h1 * StackSprite.LEVEL_PX, 0.05)
-	if k >= 1.0:
-		mv.place(_hook_pull["to"])
-		player.lift_px = 0.0
-		_hook_pull = {}
-		if area_state.result == AreaState.Result.PLAYING and not is_switching():
-			player.controllable = true
-		Sfx.play("land")
+	FieldHazards.step_hook(self, delta)
 
 func hook_pulling() -> bool:
 	return not _hook_pull.is_empty()
@@ -3621,31 +3293,11 @@ const BOULDER_CELLS := 350
 
 ## 崖のふちの高い所に岩を置く。町・たき火・ボスの間（広場）と、敵のいないエリアには置かない。
 func _place_boulders(info: Dictionary) -> void:
-	boulders.clear()
-	if area.open_flat or not area.bosses.is_empty() or area.enemies.is_empty():
-		return
-	var reach := _reachable_cells(info)
-	var avoid := _story_avoid(info)
-	for y in map.size.y:
-		for x in map.size.x:
-			var c := Vector2i(x, y)
-			if not reach.has(c):
-				avoid[c] = true
-	for m in area.merchants:
-		for dy in range(-2, 3):
-			for dx in range(-2, 3):
-				avoid[m[0] + Vector2i(dx, dy)] = true
-	var count := clampi(map.size.x * map.size.y / BOULDER_CELLS, 1, 3)
-	for c in Boulder.spots(map, avoid, count, hash(area.id)):
-		add_boulder(c)
+	FieldHazards.place_boulders(self, info)
 
 ## 岩を1つ置く（テストでも使う）。
 func add_boulder(c: Vector2i) -> Boulder:
-	var b := Boulder.new(map, c)
-	var s := _marker(c, Props.boulder(), 2)
-	s.sort_map = map
-	boulders.append([b, s, 0.0])
-	return b
+	return FieldHazards.add_boulder(self, c)
 
 func boulders_rolling() -> int:
 	var n := 0
@@ -3656,18 +3308,7 @@ func boulders_rolling() -> int:
 
 ## そばの、押せる岩（同じ高さ）。なければ null。
 func boulder_here() -> Boulder:
-	var mv := player.mover
-	var best: Boulder = null
-	var best_d := BOULDER_REACH
-	for r in boulders:
-		var b: Boulder = r[0]
-		if not b.resting() or b.height != mv.height:
-			continue
-		var d := mv.pos.distance_to(b.pos)
-		if d < best_d:
-			best = b
-			best_d = d
-	return best
+	return FieldHazards.boulder_here(self)
 
 ## F：そばの岩を押す。動かなければ「動かない」。
 func try_push_boulder() -> bool:
@@ -3680,83 +3321,22 @@ func try_push_boulder() -> bool:
 
 ## 岩を d の向きへ押す。転がりだしたら true。
 func push_boulder(b: Boulder, d: Vector2) -> bool:
-	if not b.push(d):
-		_popup_text(b.pos, b.height, "動かない", Color("b0b8c8"))
-		return false
-	Sfx.play("rumble", b.pos)
-	camera.shake(1.0)
-	return true
+	return FieldHazards.push_boulder(self, b, d)
 
 ## 剣・鉄球・爆弾が岩に当たった：当てた所から遠ざかる向きへ押す。
 func _hit_boulders(point: Vector2, h: int, radius: float, from: Vector2) -> void:
-	for r in boulders:
-		var b: Boulder = r[0]
-		if b.resting() and absi(b.height - h) <= 1 and b.pos.distance_to(point) < radius + Boulder.RADIUS * 0.5:
-			push_boulder(b, b.pos - from)
+	FieldHazards.hit_boulders(self, point, h, radius, from)
 
 func _step_boulders(delta: float) -> void:
-	for i in range(boulders.size() - 1, -1, -1):
-		var r = boulders[i]
-		var b: Boulder = r[0]
-		var s = r[1]
-		if not b.rolling():
-			continue
-		var before := b.height
-		var ev := b.update(delta)
-		match ev:
-			"drop":
-				r[2] = float(before - b.height) * StackSprite.LEVEL_PX
-				camera.shake(1.5)
-				Sfx.play("land", b.pos, -2.0)
-			"crash":
-				_boulder_crash(b)
-			"fall", "sink":
-				Sfx.play("splash" if ev == "sink" else "fall", b.pos)
-		r[2] = maxf(0.0, r[2] - delta * 220.0)
-		if is_instance_valid(s):
-			s.world_pos = b.pos
-			s.base_height = b.height
-			s.lift_px = r[2] + absf(sin(b.pos.x * 0.4 + b.pos.y * 0.4)) * 1.2
-		if b.state == Boulder.State.GONE:
-			if is_instance_valid(s):
-				s.queue_free()
-			boulders.remove_at(i)
-			continue
-		_boulder_hits(b)
+	FieldHazards.step_boulders(self, delta)
 
 ## 転がる岩が、同じ高さの敵と主人公に当たる。
 func _boulder_hits(b: Boulder) -> void:
-	for e in targets():
-		if not is_instance_valid(e) or not e.walker.alive or e.walker.flying or e.walker.height != b.height:
-			continue
-		if e.walker.pos.distance_to(b.pos) > Boulder.RADIUS + body_extra(e) or not b.can_hit(e.get_instance_id()):
-			continue
-		var dmg := b.damage_to(e.walker.max_hp, e is Boss)
-		if Charms.has(run.inventory, Charms.GLOVES):
-			dmg = ceili(dmg * Charms.GLOVES_MULT)
-		var col := Color("ffb347") if b.fallen > 0 else Color.WHITE
-		if b.fallen > 0:
-			_popup_text(e.walker.pos, e.walker.height + 3, "岩が %d段 落ちた！" % b.fallen, Color("ffd54a"))
-		damage_target(e, dmg, b.pos - b.dir * 12.0, "", col, "boulder", Boulder.KNOCK)
-		camera.shake(2.0)
-	var mv := player.mover
-	if area_state.result == AreaState.Result.PLAYING and mv.height == b.height and mv.pos.distance_to(b.pos) < Boulder.RADIUS \
-			and b.can_hit("player"):
-		hurt_player(b.player_damage())
+	FieldHazards.boulder_hits(self, b)
 
 ## 砕けた：土ぼこりと音。ひびの岩・もろい壁にぶつかったなら壊す。
 func _boulder_crash(b: Boulder) -> void:
-	camera.shake(3.0)
-	Sfx.play("break", b.pos)
-	var dust := ImpactDust.new()
-	dust.setup(camera, b.pos, b.height, 5)
-	_area_root.add_child(dust)
-	var at := HeightMap.cell_center(b.crash_cell)
-	for g in _closed_gimmicks():
-		if g.kind in [Gimmick.Kind.CRACK, Gimmick.Kind.BRITTLE] and g.cells.has(b.crash_cell):
-			open_gimmick(g)
-		elif g.by_bomb(at, 10.0):
-			open_gimmick(g)
+	FieldHazards.boulder_crash(self, b)
 
 
 # ---------------------------------------------------------------- 幻の橋（2026-11-26 独自の開発1）
@@ -3766,133 +3346,37 @@ var phantom: PhantomBridge
 var _phantom_slabs: Array = []
 var _phantom_rune: StackSprite
 var _rune_shimmer: RuneShimmer
+var _phantom_goal_rune: StackSprite
+var _goal_shimmer: RuneShimmer
 var _phantom_chest: StackSprite
 var _phantom_chest_cell := Vector2i(-1, -1)
+var _gaze_cd := {}
+var _gaze_beams: Array = []
+var _gaze_overlay: Node2D
 
-## 地図を読んだすぐあと（地形を描く前）に、幻の橋をかける所を決める。行けない高い所がなければ、低い地面に柱を立てる。
-## 町・広場・ボスの間には置かない。
+## 地図を読んだすぐあと（地形を描く前）に、幻の橋をかける所を決める。
 func _plan_phantom(info: Dictionary) -> void:
-	phantom = null
-	if area.open_flat or not area.bosses.is_empty() or area.theme == "town":
-		return
-	var reach := _reachable_cells(info)
-	var avoid := _story_avoid(info)
-	for m in area.merchants:
-		for dy in range(-2, 3):
-			for dx in range(-2, 3):
-				avoid[m[0] + Vector2i(dx, dy)] = true
-	var b := PhantomBridge.find(map, reach, avoid, hash(area.id))
-	if b == null:
-		b = PhantomBridge.plan(map, reach, avoid, hash(area.id))
-		if b != null:
-			b.raise(map)
-	phantom = b
+	FieldStory.plan_phantom(self, info)
 
 ## 橋の板・瞳の印・向こうの宝箱を置く（地形を描いたあと）。
 func _place_phantom() -> void:
-	_phantom_slabs.clear()
-	_phantom_rune = null
-	_rune_shimmer = null
-	_phantom_chest = null
-	_phantom_chest_cell = Vector2i(-1, -1)
-	if phantom == null:
-		return
-	phantom.view_scale = Charms.EYE_VIEW if Charms.has(run.inventory, Charms.EYE) else 1.0
-	for c in phantom.cells:
-		var s := _marker(c, Props.phantom_slab(), 0, false)
-		s.base_height = phantom.height
-		s.lift_px = -float(Props.SLAB_Z) * StackSprite.LEVEL_PX / 8.0
-		s.force_hidden = true
-		_phantom_slabs.append(s)
-	_phantom_rune = _marker(phantom.start, Props.eye_rune(), 1, false)
-	_phantom_rune.lift_px = 0.5
-	_phantom_rune.turn = Vector2(phantom.dir).angle() - PI / 2
-	_rune_shimmer = RuneShimmer.new()
-	_rune_shimmer.setup(camera, _phantom_rune)
-	_phantom_rune.get_parent().add_child(_rune_shimmer)
-	var room: Array = phantom.pillar if not phantom.pillar.is_empty() else PhantomBridge.region(map, phantom.goal, {})
-	var far := phantom.goal
-	for c in room:
-		if map.get_height(c) == phantom.height and Vector2(c - phantom.start).length() > Vector2(far - phantom.start).length():
-			far = c
-	_phantom_chest_cell = far
-	_phantom_chest = _marker(far, Props.chest_open() if phantom_opened() else Props.chest(), 1)
-	_step_phantom(0.0)
+	FieldStory.place_phantom(self)
 
 func phantom_opened() -> bool:
 	return run.flags.get("phantom:" + area.id, false)
 
 ## カメラの向きで、橋をかける・外す。消えたとき橋の上にいたら、下の地面へ落ちる。
 func _step_phantom(delta: float) -> void:
-	if phantom == null:
-		return
-	var mv := player.mover
-	var changed := phantom.update(map, camera.angle, mv.cell(), delta)
-	var a := phantom.alpha(camera.angle)
-	for s in _phantom_slabs:
-		if is_instance_valid(s):
-			s.force_hidden = a <= 0.01
-			s.modulate = Color(1, 1, 1, a * (0.9 if phantom.solid else 0.6))
-	if is_instance_valid(_phantom_rune):
-		_phantom_rune.modulate = Color(1, 1, 1, 0.85 + 0.15 * a)
-	if is_instance_valid(_rune_shimmer):
-		_rune_shimmer.visible = not phantom_opened()
-	if not changed:
-		return
-	if phantom.solid:
-		Sfx.play("seal", HeightMap.cell_center(phantom.start), -6.0)
-		return
-	var c := mv.cell()
-	if phantom.has(c):
-		mv.place(c)  # 足場が消えた：下の地面へ落ちる
-		player.anim.play_land()
-		Sfx.play("fall", mv.pos, -4.0)
-	for e in targets():
-		if is_instance_valid(e) and phantom.has(e.walker.cell()) and not e.walker.flying:
-			e.walker.height = map.get_height(e.walker.cell())
+	FieldStory.step_phantom(self, delta)
 
 ## そばの、幻の橋の向こうの宝箱（まだ開けていない）。
 func phantom_chest_here() -> bool:
-	if _phantom_chest_cell.x < 0 or phantom_opened():
-		return false
-	return map.get_height(_phantom_chest_cell) == player.mover.height \
-			and player.mover.pos.distance_to(HeightMap.cell_center(_phantom_chest_cell)) <= CHEST_REACH
+	return FieldStory.phantom_chest_here(self)
 
 ## 瞳の印の上か、そばにいる。
 func on_eye_rune() -> bool:
-	return phantom != null and player.mover.height == phantom.height \
-			and player.mover.pos.distance_to(HeightMap.cell_center(phantom.start)) <= 20.0
+	return FieldStory.on_eye_rune(self)
 
 ## 幻の橋の向こうの宝箱を開ける：記憶のかけら・装飾品・お金。
 func open_phantom_chest() -> bool:
-	if not phantom_chest_here():
-		return false
-	run.flags["phantom:" + area.id] = true
-	if is_instance_valid(_phantom_chest):
-		_phantom_chest.set_model(Props.chest_open())
-		effect_at(Props.rain_ring(10.0), _phantom_chest.world_pos, _phantom_chest.base_height, 0.3)
-	Sfx.play("chest")
-	player.anim.play_pickup()
-	var reward := Story.phantom_reward(area.id)
-	if reward.begins_with("frag"):
-		# どこで拾っても、まだ読んでいない一番小さい番号のかけら（2026-11-27 ユーザーの決めたこと）
-		var n := Story.next_fragment(run.flags)
-		if n > 0:
-			run.flags[Story.fragment_flag(n)] = true
-			var got := Story.fragment_count(run.flags)
-			_open_dialogue("記憶のかけら %d（%d / %d）" % [n, got, Story.FRAGMENTS.size()], [Story.fragment(n)])
-			# 闇の王を先に倒していたら、12個目でガルドが自分を取り戻す
-			if got == Story.FRAGMENTS.size() and run.is_boss_defeated(Story.DARK_KING):
-				_story_queue.append([0.4, "ガルド", Story.GARDE_LATE, false])
-	elif reward != "":
-		run.inventory.add(reward, 1)
-		apply_stats()
-		if phantom != null:
-			phantom.view_scale = Charms.EYE_VIEW if Charms.has(run.inventory, Charms.EYE) else 1.0
-		notice("%sを手に入れた！\n%s" % [ItemCatalog.name_of(reward), ItemCatalog.KEYS[reward]["info"]], 4.0)
-		Sfx.play("item")
-	else:
-		run.inventory.money += Story.PHANTOM_MONEY
-		notice("お金 ＋%d" % Story.PHANTOM_MONEY, 1.5)
-	autosave()
-	return true
+	return FieldStory.open_phantom_chest(self)

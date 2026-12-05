@@ -103,8 +103,10 @@ func test_journal_lists_kills_fragments_and_charms():
 	assert_string_contains(shield_row, "弱点：鉄球")
 	var charms := JournalPanel.charm_rows(f.run)
 	assert_eq(charms.size(), Charms.ALL.size() + 1)
+	assert_false(ItemCatalog.KEYS.has("charm_boots"))
+	assert_eq(Story.phantom_reward("mt_6"), "skill_book")
 	f.run.inventory.add(Charms.RING, 1)
-	assert_string_contains(JournalPanel.charm_rows(f.run)[0][0], "1 / 7")
+	assert_string_contains(JournalPanel.charm_rows(f.run)[0][0], "1 / %d" % Charms.ALL.size())
 	f.menu.open()
 	f.menu.show_page(InventoryMenu.Page.JOURNAL)
 	f.run.flags[Story.fragment_flag(3)] = true

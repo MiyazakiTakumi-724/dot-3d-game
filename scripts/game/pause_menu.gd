@@ -41,7 +41,7 @@ func setup(s: GameSettings) -> void:
 		["つづける", func(): close()],
 		["設定・操作", func(): show_settings(true)],
 		["セーブしてタイトルへ", func(): to_title.emit()],
-		["セーブしてゲームをおわる", func(): quit_game.emit()],
+		["セーブしてゲームを終える", func(): quit_game.emit()],
 	]
 	for i in items.size():
 		var b := Button.new()

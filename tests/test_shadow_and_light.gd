@@ -89,3 +89,36 @@ func test_tufts_only_on_grass():
 	Terrain.add_tufts(s2, m, {"theme": "lava"}, Vector2i(3, 3))
 	assert_null(s2.tuft_mesh, "黒い土には立てない")
 	s2.free()
+
+func test_hint_image_marks_ao_and_shaded_cells_only():
+	var m := HeightMap.new(Vector2i(10, 10))
+	for y in 10:
+		for x in 10:
+			m.set_height(Vector2i(x, y), 1)
+	m.set_height(Vector2i(2, 5), 5)  # 高い壁（東北東 (3..5, 4..5) に影を落とす）
+	var img := ShadowMap.hint_image(m, {"theme": "grass"})
+	var wall_east := int(round(img.get_pixel(3, 5).r * 255.0))
+	assert_true((wall_east & ShadowMap.HINT_SHADED) != 0, "崖の影が届く東側には SHADED が立つ")
+	assert_true((wall_east & ShadowMap.HINT_AO) != 0, "高い段の隣には AO が立つ")
+	var open := int(round(img.get_pixel(9, 9).r * 255.0))
+	assert_eq(open, 0, "開けた平地は SHADED も AO も 0")
+
+func test_puddle_flag_and_theme_atmosphere():
+	var m := _flat(4, 1)
+	var deco := {"theme": "mist", "puddles": {Vector2i(1, 1): true}, "paths": {Vector2i(2, 1): true}}
+	var img := ShadowMap.height_image(m, deco)
+	var R := ShadowMap.RES
+	var puddle_b := int(round(img.get_pixel(R + R / 2, R + R / 2).b * 255.0))
+	assert_ne(puddle_b & ShadowMap.FLAG_PUDDLE, 0, "水たまりのフラグが立つ")
+	assert_eq(puddle_b & ShadowMap.FLAG_PATH, 0, "水たまり単独では道のフラグは立たない")
+	for t in ["grass", "mist", "lava", "tower", "castle"]:
+		assert_true(Atmosphere.config(t).has("glow_color"), "%s に glow_color がある" % t)
+	var cam := StackCamera.new()
+	add_child_autofree(cam)
+	var atmo := Atmosphere.new()
+	add_child_autofree(atmo)
+	atmo.setup(cam)
+	atmo.set_theme("tower")
+	atmo.set_occluder_map(img, Vector2(m.size), ShadowMap.HEIGHT_RANGE)
+	atmo.set_lights([[Vector2(24, 24), 8.0, 64.0, 0.9, 0.7]])
+	assert_eq(atmo.theme, "tower")

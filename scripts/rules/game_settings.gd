@@ -51,12 +51,23 @@ func load_dict(d: Dictionary) -> void:
 		keys.load_dict(d["keys"])
 
 func save_file(path := FILE) -> bool:
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var dir := path.get_base_dir()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(to_dict(), "\t"))
 	f.close()
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
+	if err != OK:
+		err = DirAccess.rename_absolute(tmp, path)
+	if err != OK:
+		var direct := FileAccess.open(path, FileAccess.WRITE)
+		if direct == null:
+			return false
+		direct.store_string(JSON.stringify(to_dict(), "\t"))
+		direct.close()
 	return true
 
 ## 保存した設定を読む。ないか壊れていれば false（今の値のまま）。

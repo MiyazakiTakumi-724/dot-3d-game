@@ -10,12 +10,14 @@
 shader_type canvas_item;
 
 uniform sampler2D height_tex : filter_nearest;
+uniform sampler2D hint_tex : filter_nearest, hint_default_white;
 uniform vec2 area_cells = vec2(16.0, 16.0);
 uniform vec2 sun = vec2(-0.94, 0.34);
 uniform float cells_per_level = 0.55;
 uniform float height_range = 16.0;
 uniform vec4 shade_color : source_color = vec4(0.10, 0.07, 0.28, 0.42);
 uniform int res = 8;
+uniform int detail_level = 1;
 uniform float cam_angle = 0.0;
 
 const int S_GRASS = 1;
@@ -27,6 +29,7 @@ const int S_MOSS = 6;
 const int S_WATER = 7;
 const int S_LAVA = 8;
 const int F_PATH = 1;
+const int F_PUDDLE = 2;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -195,6 +198,28 @@ vec4 path_detail(vec2 wp, vec2 local, vec2 cell, int surf) {
 	return vec4(c, 1.0);
 }
 
+vec4 puddle_detail(vec2 wp, vec2 local, vec2 cell) {
+	vec2 center = vec2(15.5, 15.5) + vec2(hash(cell + vec2(3.1, 7.4)) - 0.5, hash(cell + vec2(8.2, 1.9)) - 0.5) * 6.0;
+	vec2 rel = local - center;
+	float r = length(rel * vec2(0.85, 1.12));
+	float wob = (vnoise(wp * 0.22) - 0.5) * 3.5;
+	float rad = 7.5 + hash(cell + vec2(5.0, 2.0)) * 3.5 + wob;
+	if (r > rad) {
+		return vec4(0.0);
+	}
+	vec4 d = vec4(0.09, 0.16, 0.24, 0.42);
+	if (r > rad - 1.4) {
+		d = vec4(0.04, 0.09, 0.16, 0.52);
+	}
+	float ring = abs(r - fract(TIME * 0.45 + hash(cell) * 6.0) * rad * 0.85);
+	if (ring < 0.75) {
+		d = over(d, vec4(0.68, 0.86, 0.98, 0.34));
+	} else if (sin((local.x - local.y) * 0.55 + TIME * 1.4 + hash(cell) * 9.0) > 0.78 && r < rad - 1.8) {
+		d = over(d, vec4(0.75, 0.9, 1.0, 0.32));
+	}
+	return d;
+}
+
 vec4 water_detail(vec2 wp, vec2 local, vec2 cell) {
 	float t = TIME;
 	vec4 d = vec4(0.0);
@@ -221,6 +246,41 @@ vec4 water_detail(vec2 wp, vec2 local, vec2 cell) {
 			d = over(d, vec4(0.92, 1.0, 1.0, 0.6));
 		} else if (dist < foam + 2.0 && hash(vec2(a, floor(t * 2.0))) > 0.6) {
 			d = over(d, vec4(0.92, 1.0, 1.0, 0.3));
+		}
+	}
+	if (detail_level > 0) {
+		// 広がっては消える水面の波紋
+		vec2 rc = cell + vec2(0.5) + (vec2(hash(cell + vec2(2.1, 4.7)), hash(cell + vec2(6.3, 1.8))) - 0.5) * 0.45;
+		float phase = fract(TIME * 0.36 + hash(cell + vec2(9.1, 3.2)) * 5.0);
+		if (hash(cell + vec2(11.0, 5.0)) > 0.68) {
+			float rdist = length(cell + (local + 0.5) / 32.0 - rc) * 32.0;
+			float rr = 2.0 + phase * 9.0;
+			if (abs(rdist - rr) < 0.7 && phase < 0.85) {
+				d = over(d, vec4(0.84, 0.96, 1.0, (1.0 - phase) * 0.38));
+			}
+		}
+		// 岸の近くの静かな水面にはスイレンの葉と花・岸の映り込み
+		bool shore = false;
+		vec2 sdirs[4] = vec2[](vec2(0.0, -1.0), vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(-1.0, 0.0));
+		for (int i = 0; i < 4; i++) {
+			vec2 n = cell + sdirs[i];
+			if (!outside(n) && surf_of(cell_info(n)) != S_WATER) {
+				shore = true;
+			}
+		}
+		if (shore && sin(TIME * 1.6 + wp.x * 0.28 + wp.y * 0.14) > 0.72 && hash(floor(wp / 2.0)) > 0.55) {
+			d = over(d, vec4(0.75, 0.93, 0.98, 0.25));
+		}
+		if (!shore && hash(cell + vec2(17.0, 29.0)) > 0.78) {
+			vec2 lc = vec2(15.5) + vec2(hash(cell + vec2(3.0, 9.0)) - 0.5, hash(cell + vec2(7.0, 1.0)) - 0.5) * 10.0;
+			vec2 ld = local - lc;
+			float lr = length(ld);
+			if (lr < 4.6 && !(ld.x > 0.5 && abs(ld.y) < 1.2)) {
+				d = over(d, lr > 3.6 ? vec4(0.18, 0.45, 0.22, 0.92) : vec4(0.28, 0.62, 0.3, 0.92));
+				if (lr < 1.35 && hash(cell + vec2(4.0, 13.0)) > 0.45) {
+					d = over(d, lr < 0.65 ? vec4(1.0, 0.9, 0.42, 0.95) : vec4(1.0, 0.72, 0.84, 0.95));
+				}
+			}
 		}
 	}
 	return d;
@@ -290,6 +350,12 @@ vec4 surface_detail(int surf, int flags, vec2 cell, vec2 local, vec2 wp) {
 			d = p;
 		}
 	}
+	if ((flags & F_PUDDLE) != 0 && surf != S_WATER && surf != S_LAVA && detail_level > 0) {
+		vec4 pu = puddle_detail(wp, local, cell);
+		if (pu.a > 0.0) {
+			d = over(d, pu);
+		}
+	}
 	return d;
 }
 
@@ -338,17 +404,22 @@ void fragment() {
 		vec2 wp = cell * 32.0 + local;
 		vec2 p = (wp + 0.5) / 32.0;
 		vec4 info = cell_info(cell);
+		int hint = int(texelFetch(hint_tex, clamp(ivec2(cell), ivec2(0), ivec2(area_cells) - 1), 0).r * 255.0 + 0.5);
 		int surf = surf_of(info);
 		vec4 d = surface_detail(surf, flags_of(info), cell, local, wp);
 		float bay = bayer4(wp);
-		if (surf != S_WATER && surf != S_LAVA) {
+		if (surf != S_LAVA && (hint & 2) != 0) {
 			float ao = occlusion(cell, local, info.a * height_range);
 			if (ao > bay) {
-				d = over(d, vec4(0.06, 0.04, 0.16, 0.2));
+				if (surf == S_WATER) {
+					d = over(d, vec4(0.03, 0.14, 0.28, 0.36));
+				} else {
+					d = over(d, vec4(0.06, 0.04, 0.16, 0.2));
+				}
 			}
 		}
 		float shade = 0.0;
-		if (surf != S_LAVA) {
+		if (surf != S_LAVA && (hint & 1) != 0) {
 			// 日の向きと影の長さを、1pxごとに少しずらす（影のふちが点々になる）
 			float ang = (bay - 0.5) * 0.26;
 			vec2 sd = vec2(sun.x * cos(ang) - sun.y * sin(ang), sun.x * sin(ang) + sun.y * cos(ang));

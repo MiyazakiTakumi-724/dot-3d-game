@@ -69,3 +69,66 @@ func problems() -> Array[String]:
 			if mine.keys().size() != theirs.keys().size() or not mine.keys().all(func(k): return theirs.has(k)):
 				out.append("%s→%s の出口が、相手の出口と大陸の上で重ならない" % [a.id, ex.target])
 	return out
+
+## ボス部屋で死んだときに、墓石を置く「ボス部屋の前」のエリアとマスを返す。
+## from_area が分かっていればその戻り口を使い、無ければ最初の出口（ボス部屋への入口側）を使う。
+func boss_grave_spot(boss_area_id: String, map_loader: Callable, from_area := "") -> Dictionary:
+	var a := area(boss_area_id)
+	if a == null or a.bosses.is_empty() or a.exits.is_empty():
+		return {}
+	var ex: ExitDef = null
+	if from_area != "":
+		for e in a.exits:
+			if e.target == from_area:
+				ex = e
+				break
+	if ex == null:
+		ex = a.exits[0]
+	var front := area(ex.target)
+	var pex := partner(boss_area_id, ex)
+	if front == null or pex == null:
+		return {}
+	var loaded: Array = map_loader.call(front)
+	var m: HeightMap = loaded[0]
+	var info: Dictionary = loaded[1]
+	var avoid := {}
+	for e in front.exits:
+		for c in e.cells(front.size()):
+			avoid[c] = true
+	if info.has("checkpoint"):
+		avoid[info["checkpoint"]] = true
+	for mk in front.merchants:
+		avoid[mk[0]] = true
+	for pk in front.pickups:
+		avoid[pk[0]] = true
+	for g in front.gimmicks:
+		for c in g.cells:
+			avoid[c] = true
+		for c in g.trigger:
+			avoid[c] = true
+	var ecells := pex.cells(front.size())
+	var mid: Vector2i = ecells[ecells.size() / 2]
+	var inward := -pex.outward()
+	var start: Vector2i = mid + inward * 2
+	if not m.in_bounds(start):
+		start = mid + inward
+	var target_h := m.get_height(mid) if m.in_bounds(mid) else 0
+	var seen := {start: true}
+	var todo: Array[Vector2i] = [start]
+	var fallback := Vector2i(-1, -1)
+	var head := 0
+	while head < todo.size():
+		var c := todo[head]
+		head += 1
+		if m.in_bounds(c) and not m.is_wall(c) and not m.is_water(c) and not m.is_pit(c) and not m.is_void(c) and not avoid.has(c):
+			if m.get_height(c) == target_h:
+				return {"area": front.id, "cell": c}
+			if fallback.x < 0:
+				fallback = c
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if seen.has(n) or not m.in_bounds(n) or (n - start).abs().x > 5 or (n - start).abs().y > 5:
+				continue
+			seen[n] = true
+			todo.append(n)
+	return {"area": front.id, "cell": fallback if fallback.x >= 0 else mid + inward}

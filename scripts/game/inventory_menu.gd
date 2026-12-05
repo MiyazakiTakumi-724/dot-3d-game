@@ -26,6 +26,7 @@ var run: RunState
 var settings: GameSettings
 var page: Page = Page.EQUIP
 var selected_slot: Equipment.Slot = Equipment.Slot.BALL
+var _backdrop: Control
 var _panel: ColorRect
 var _page_buttons := {}
 var _equip_root: Control
@@ -47,17 +48,28 @@ func setup(r: RunState, s: GameSettings = null) -> void:
 	settings = s if s != null else GameSettings.new()
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_backdrop = Control.new()
+	_backdrop.size = Vector2(320, 180)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backdrop.hide()
+	add_child(_backdrop)
 	_panel = ColorRect.new()
 	_panel.color = Color(0.05, 0.07, 0.1, 1.0)
 	_panel.position = PANEL_POS
 	_panel.size = PANEL_SIZE
 	add_child(_panel)
-	_page_buttons[Page.EQUIP] = _button(_panel, "装備", Vector2(4, 3), func(): show_page(Page.EQUIP))
-	_page_buttons[Page.STATS] = _button(_panel, "ステータス", Vector2(42, 3), func(): show_page(Page.STATS))
-	_page_buttons[Page.ITEMS] = _button(_panel, "持ち物", Vector2(130, 3), func(): show_page(Page.ITEMS))
-	_page_buttons[Page.SETTINGS] = _button(_panel, "設定", Vector2(176, 3), func(): show_page(Page.SETTINGS))
-	_page_buttons[Page.JOURNAL] = _button(_panel, "記録", Vector2(206, 3), func(): show_page(Page.JOURNAL))
-	_close_hint = _label(_panel, "Tab：閉じる", Vector2(244, 6))
+	var tabs := HBoxContainer.new()
+	tabs.position = Vector2(4, 3)
+	tabs.add_theme_constant_override("separation", 3)
+	_panel.add_child(tabs)
+	_page_buttons[Page.EQUIP] = _button(tabs, "装備", Vector2.ZERO, func(): show_page(Page.EQUIP))
+	_page_buttons[Page.STATS] = _button(tabs, "ステータス", Vector2.ZERO, func(): show_page(Page.STATS))
+	_page_buttons[Page.ITEMS] = _button(tabs, "持ち物", Vector2.ZERO, func(): show_page(Page.ITEMS))
+	_page_buttons[Page.SETTINGS] = _button(tabs, "設定", Vector2.ZERO, func(): show_page(Page.SETTINGS))
+	_page_buttons[Page.JOURNAL] = _button(tabs, "記録", Vector2.ZERO, func(): show_page(Page.JOURNAL))
+	_close_hint = _label(_panel, "%s：閉じる" % KeyBinds.label("inventory"), Vector2(PANEL_SIZE.x - 86, 6))
+	_close_hint.size = Vector2(80, 12)
+	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_close_hint.modulate.a = 0.7
 	_build_equip_page()
 	_build_stats_page()
@@ -133,14 +145,25 @@ var _close_hint: Label
 var _journal_root: Control
 var journal: JournalPanel
 var _items_root: Control
+var _items_cats: HBoxContainer
+var _cat_buttons := {}
+var item_category: ItemCatalog.Category = ItemCatalog.Category.ALL
 var _items_box: GridContainer
 var _items_hint: Label
 
 func _build_items_page() -> void:
 	_items_root = _page_root()
+	_items_cats = HBoxContainer.new()
+	_items_cats.position = Vector2(6, 21)
+	_items_cats.add_theme_constant_override("separation", 3)
+	_items_root.add_child(_items_cats)
+	for c in [ItemCatalog.Category.ALL, ItemCatalog.Category.GEAR, ItemCatalog.Category.MATERIAL, ItemCatalog.Category.KEY, ItemCatalog.Category.TOOL]:
+		var cat: ItemCatalog.Category = c
+		var b := _button(_items_cats, ItemCatalog.CATEGORY_NAMES[cat], Vector2.ZERO, func(): select_item_category(cat))
+		_cat_buttons[cat] = b
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(6, 24)
-	scroll.size = Vector2(294, 128)
+	scroll.position = Vector2(6, 38)
+	scroll.size = Vector2(294, 114)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_items_root.add_child(scroll)
 	_items_box = GridContainer.new()
@@ -148,27 +171,61 @@ func _build_items_page() -> void:
 	_items_box.add_theme_constant_override("h_separation", 2)
 	_items_box.add_theme_constant_override("v_separation", 2)
 	scroll.add_child(_items_box)
-	_items_hint = _label(_items_root, "カーソルを合わせると説明　道具は 5 で持ち、クリックで使う", Vector2(6, 154))
+	_items_hint = _label(_items_root, "カーソルで詳細　クリック：装備・道具・矢を切り替え", Vector2(6, 154))
 	_items_hint.modulate.a = 0.7
 
-## 持ち物のページに並べる品物 [[id, 数], ...]：お金・装備（枠とランクの順）・大事な物・道具・矢・素材。
-func grid_items() -> Array:
+func select_item_category(cat: ItemCatalog.Category) -> void:
+	item_category = cat
+	tip.hide_tip()
+	if page == Page.ITEMS:
+		_refresh_items()
+
+## 持ち物のページに並べる品物 [[id, 数], ...]（区分フィルタあり）：お金（すべて時のみ）・装備・大事な物・道具・矢・素材。
+func grid_items(cat: ItemCatalog.Category = item_category) -> Array:
 	var inv := run.inventory
 	var out: Array = []
-	if inv.money > 0:
-		out.append([ItemCatalog.MONEY, inv.money])
-	for slot in Equipment.WEAPONS + Equipment.ARMOR:
-		for id in inv.equipment.items(slot):
-			out.append([id, 1])
-	for id in inv.ids(ItemCatalog.is_key):
-		out.append([id, inv.count(id)])
-	for id in inv.tools():
-		out.append([id, inv.count(id)])
-	for id in inv.ids(ItemCatalog.is_arrow):
-		out.append([id, inv.count(id)])
-	for id in inv.materials():
-		out.append([id, inv.count(id)])
+	if cat == ItemCatalog.Category.ALL:
+		if inv.money > 0:
+			out.append([ItemCatalog.MONEY, inv.money])
+		for slot in Equipment.WEAPONS + Equipment.ARMOR:
+			for id in inv.equipment.items(slot):
+				out.append([id, 1])
+		for id in inv.keys():
+			out.append([id, inv.count(id)])
+		for id in inv.tools():
+			out.append([id, inv.count(id)])
+		for id in inv.ids(ItemCatalog.is_arrow):
+			out.append([id, inv.count(id)])
+		for id in inv.materials():
+			out.append([id, inv.count(id)])
+		return out
+	for id in inv.category_ids(cat):
+		out.append([id, 1 if cat == ItemCatalog.Category.GEAR else inv.count(id)])
 	return out
+
+## 持ち物ページのアイテムをクリックしたときの操作（装備切替・道具／矢選択）。
+func activate_item(id: String) -> bool:
+	var inv := run.inventory
+	if ItemCatalog.exists(id):
+		if choose(id):
+			_items_hint.text = "装備中：%s" % ItemCatalog.label(id)
+			return true
+		return false
+	if ItemCatalog.is_tool_item(id):
+		if inv.select_tool(id):
+			_items_hint.text = "セットした道具：%s" % ItemCatalog.name_of(id)
+			_refresh_items()
+			return true
+		return false
+	if ItemCatalog.is_arrow(id):
+		var kind: Variant = Arrow.ID.find_key(id)
+		if kind != null and choose_arrow(int(kind) as Arrow.Kind):
+			_items_hint.text = "セットした矢：%s" % ItemCatalog.name_of(id)
+			return true
+		_items_hint.text = "弓の技能が足りないため選べない"
+		return false
+	_items_hint.text = "%s：%s" % [ItemCatalog.name_of(id), ItemCatalog.describe(id)]
+	return true
 
 ## 持ち物のページの行（テスト用にも使う）：お金、道具、矢、素材の順。
 func item_lines() -> Array[String]:
@@ -180,16 +237,24 @@ func item_lines() -> Array[String]:
 		if inv.arrow_count(k) > 0:
 			out.append("%s ×%d" % [Arrow.NAMES[k], inv.arrow_count(k)])
 	for id in inv.materials():
-		out.append("%s ×%d　（素材）" % [ItemCatalog.name_of(id), inv.count(id)])
+		out.append("%s ×%d　素材" % [ItemCatalog.name_of(id), inv.count(id)])
 	return out
 
 func _refresh_items() -> void:
+	var inv := run.inventory
+	for c in _cat_buttons:
+		var cat: ItemCatalog.Category = c
+		var b: Button = _cat_buttons[cat]
+		var n := grid_items(cat).size()
+		b.text = "%s(%d)" % [ItemCatalog.CATEGORY_NAMES[cat], n]
+		b.modulate = Color.WHITE if cat == item_category else Color(1, 1, 1, 0.55)
 	for c in _items_box.get_children():
 		_items_box.remove_child(c)
 		c.queue_free()
 	for row in grid_items():
 		var id: String = row[0]
-		_items_box.add_child(ItemTip.make_slot(id, row[1], tip, Callable(), false))
+		var press: Callable = Callable() if id == ItemCatalog.MONEY else func(): activate_item(id)
+		_items_box.add_child(ItemTip.make_slot(id, row[1], tip, press, false))
 
 func _build_settings_page() -> void:
 	_settings_root = _page_root()
@@ -212,7 +277,7 @@ func set_sfx_level(v: int) -> void:
 func set_fullscreen(v: bool) -> void:
 	settings_panel.set_value("fullscreen", v)
 
-## 全画面とウィンドウ（1920×1080）を切りかえる。画面のない所（テスト）では何もしない。
+## 全画面とウィンドウ（使える画面に収まる整数倍のウィンドウ）を切りかえる。画面のない所（テスト）では何もしない。
 static func apply_window(full: bool) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -220,7 +285,12 @@ static func apply_window(full: bool) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	else:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-		DisplayServer.window_set_size(Vector2i(1920, 1080))
+		var scr := DisplayServer.window_get_current_screen()
+		var usable := DisplayServer.screen_get_usable_rect(scr)
+		var mult := maxi(2, mini((usable.size.x - 32) / 320, (usable.size.y - 48) / 180))
+		var sz := Vector2i(320 * mult, 180 * mult)
+		DisplayServer.window_set_size(sz)
+		DisplayServer.window_set_position(usable.position + (usable.size - sz) / 2)
 
 func set_soft_flash(v: bool) -> void:
 	settings_panel.set_value("soft_flash", v)
@@ -241,10 +311,12 @@ func is_open() -> bool:
 func open() -> void:
 	_close_hint.text = "%s：閉じる" % KeyBinds.label("inventory")
 	refresh()
+	_backdrop.show()
 	_panel.show()
 
 func close() -> void:
 	tip.hide_tip()
+	_backdrop.hide()
 	_panel.hide()
 
 func show_page(p: Page) -> void:
@@ -281,7 +353,7 @@ func _add_arrow_choices() -> void:
 		var mark := "●" if inv.arrow_kind == kind else "○"
 		var text := "%s %s ×%d" % [mark, Arrow.NAMES[kind], inv.arrow_count(kind)]
 		if not Arrow.usable(kind, run.stats.skills_in(PlayerStats.Stat.BOW)):
-			text += "（技能が要る）"
+			text += " 技能が必要"
 		var b := _button(_rank_box, text, Vector2.ZERO, func(): choose_arrow(kind))
 		b.disabled = not Arrow.usable(kind, run.stats.skills_in(PlayerStats.Stat.BOW))
 
@@ -315,6 +387,7 @@ func refresh() -> void:
 	_journal_root.visible = page == Page.JOURNAL
 	var pts := run.stats.points
 	_page_buttons[Page.STATS].text = "ステータス" + ("（%d）" % pts if pts > 0 else "")
+	_close_hint.text = "%s：閉じる" % KeyBinds.label("inventory")
 	for p in _page_buttons:
 		_page_buttons[p].modulate = Color.WHITE if p == page else Color(1, 1, 1, 0.55)
 	match page:
@@ -345,7 +418,7 @@ func _refresh_equip() -> void:
 		var b: Button = _slot_buttons[slot]
 		b.text = weapon_label(slot, eq.current(slot))
 		b.modulate = Color(1.0, 0.9, 0.5) if slot == selected_slot else Color.WHITE
-	_detail_title.text = Equipment.NAMES[selected_slot] + ("（武器）" if Equipment.WEAPONS.has(selected_slot) else "")
+	_detail_title.text = Equipment.NAMES[selected_slot]
 	for c in _rank_box.get_children():
 		_rank_box.remove_child(c)
 		c.queue_free()
@@ -366,9 +439,10 @@ func _refresh_equip() -> void:
 			text = "%s %s ランク%d\n　いのち＋%d" % [mark, ItemCatalog.name_of(id), rank, rank * Equipment.HP_PER_ARMOR_RANK + int(ItemCatalog.trait_value(id, "hp", 0))]
 		var t := ItemCatalog.trait_of(id)
 		if selected_slot == Equipment.Slot.STAFF:
+			var cost_mult := float(ItemCatalog.trait_value(id, "cost", 1.0))
 			var names: Array[String] = []
 			for sp in ItemCatalog.spells(id):
-				names.append(Magic.NAMES[sp])
+				names.append("%s マナ%d" % [Magic.NAMES[sp], Magic.cost_of(sp, cost_mult)])
 			t = "・".join(names)
 		if t != "":
 			text += "\n　" + t
@@ -383,8 +457,8 @@ func _refresh_equip() -> void:
 	if selected_slot == Equipment.Slot.BOW:
 		_add_arrow_choices()
 	var inv := run.inventory
-	_items.text = "お金 %d　道具 %d種\n矢 ×%d　素材 %d種\n（くわしくは「持ち物」）" % [inv.money, inv.tools().size(),
-		inv.arrow_count(Arrow.Kind.NORMAL), inv.materials().size()]
+	_items.text = "お金 %dG　道具 %d種\n矢 ×%d　素材 %d種" % [inv.money, inv.tools().size(),
+		inv.all_arrows(), inv.materials().size()]
 
 func _refresh_stats() -> void:
 	var st := run.stats
@@ -406,7 +480,7 @@ func _effect_text(stat: PlayerStats.Stat) -> String:
 			return "つよさ %d" % st.attack()
 		PlayerStats.Stat.MOVE:
 			return "足の速さ＋%d%%" % roundi((st.move_speed_mult() - 1.0) * 100.0)
-	return "威力＋%d%%" % (st.points_in(stat) * 10)
+	return "威力＋%d%%" % roundi(st.points_in(stat) * Damage.POINT_RATE * 100.0)
 
 ## 技能の欄：覚えた数と、次に覚える技能まであと何ポイントか。
 func _skill_text(stat: PlayerStats.Stat) -> String:
@@ -427,8 +501,15 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
-	if (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE) \
-			or KeyBinds.event_is(event, "inventory"):
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+		if page == Page.SETTINGS and settings_panel.controls_shown():
+			if not settings_panel.waiting_key():
+				get_viewport().set_input_as_handled()
+				settings_panel.show_controls(false)
+			return
+		get_viewport().set_input_as_handled()
+		close_requested.emit()
+	elif KeyBinds.event_is(event, "inventory"):
 		get_viewport().set_input_as_handled()
 		close_requested.emit()
 

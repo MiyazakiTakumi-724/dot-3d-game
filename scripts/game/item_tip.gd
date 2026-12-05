@@ -3,8 +3,10 @@ extends ColorRect
 ## 品物にカーソルを合わせたときに出す、詳しい説明の箱（2026-11-25 夜の設計 2章）。
 ## 持ち物のページ・装備のページ・お店の画面で使う。hover(…) でしばらく合わせると出し（show_item はすぐ出す）、hide_tip() で消す。
 
-const PAD := Vector2(4, 3)
-const MAX_W := 170.0
+const PAD := Vector2(5, 4)
+const MAX_W := 180.0
+const FONT_SIZE := 10
+const OUTLINE_PAD := 2.0  ## outline_size=2 の左右ふち余白
 
 var _title: Label
 var _body: Label
@@ -27,10 +29,11 @@ func _init() -> void:
 	z_index = 20
 	_title = UiText.label()
 	_title.position = PAD
+	_title.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	add_child(_title)
 	_body = UiText.label()
-	_body.position = PAD + Vector2(0, 12)
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.position = PAD + Vector2(0, 13)
+	_body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_body.modulate = Color(0.85, 0.9, 1.0)
 	add_child(_body)
 	hide()
@@ -55,23 +58,36 @@ func texts(id: String, count := 0) -> Array:
 ## 品物の説明を、画面の点 at のそばに出す（画面からはみ出さないようにずらす）。left なら at の左に出す。
 ## 箱の幅は文字に合わせ、MAX_W より長い行は折り返す（2026-11-30。前は折り返す本文の幅を正しく測れず、
 ## 箱がせまいまま文字が右へはみ出していた）。
+func _raw_width(lbl: Label) -> float:
+	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lbl.custom_minimum_size = Vector2.ZERO
+	lbl.size = Vector2.ZERO
+	return ceilf(lbl.get_minimum_size().x)
+
+
+func _layout_label(lbl: Label, pos: Vector2, width: float) -> float:
+	lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	lbl.custom_minimum_size = Vector2(width, 0)
+	lbl.size = Vector2(width, 0)
+	lbl.position = pos
+	var h := ceilf(lbl.get_minimum_size().y) + OUTLINE_PAD
+	lbl.size = Vector2(width, h)
+	return h
+
+
 func show_item(id: String, count := 0, at := Vector2.ZERO, left := false) -> void:
 	item_id = id
 	var t := texts(id, count)
 	_title.text = t[0]
 	_title.modulate = ItemIcons.rank_color(id).lightened(0.45) if ItemCatalog.exists(id) else Color.WHITE
 	_body.text = t[1]
-	_title.size = Vector2.ZERO
-	# 折り返さないときの幅を測ってから、箱の幅を決めて折り返す
-	_body.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_body.custom_minimum_size = Vector2.ZERO
-	_body.size = Vector2.ZERO
-	var inner := maxf(_title.get_minimum_size().x, minf(MAX_W - PAD.x * 2, _body.get_minimum_size().x))
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size.x = inner
-	_body.size = Vector2(inner, 0)
+	var max_inner := MAX_W - PAD.x * 2
+	var inner := clampf(maxf(_raw_width(_title), _raw_width(_body)) + OUTLINE_PAD, 24.0, max_inner)
+	var title_h := _layout_label(_title, PAD, inner)
+	var body_pos := Vector2(PAD.x, PAD.y + title_h + 1.0)
+	var body_h := _layout_label(_body, body_pos, inner)
 	var w := ceilf(inner + PAD.x * 2)
-	var h := ceilf(_body.position.y + _body.get_combined_minimum_size().y + PAD.y)
+	var h := ceilf(body_pos.y + body_h + PAD.y)
 	size = Vector2(w, h)
 	var p := Vector2(at.x - w - 4.0, at.y) if left else at + Vector2(10, 8)
 	if not left and p.x + w > SCREEN.x - EDGE:
@@ -159,8 +175,8 @@ static func make_slot(id: String, count: int, tip: ItemTip, on_press := Callable
 	if count > 1:
 		var l := UiText.label()
 		l.text = str(count) if count < 1000 else "999+"
-		l.position = Vector2(0, 10)
-		l.size = Vector2(20, 10)
+		l.position = Vector2(0, 9)
+		l.size = Vector2(19, 10)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)

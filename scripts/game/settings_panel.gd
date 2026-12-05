@@ -7,8 +7,8 @@ extends Control
 signal changed
 
 const SIZE := Vector2(304, 168)
-const ROW_Y := 23.0
-const ROW_H := 17.0
+const ROW_Y := 18.0
+const ROW_H := 15.0
 const BUTTON_X := 92.0
 
 var settings: GameSettings
@@ -29,14 +29,14 @@ const PAD_LINES := [
 	"A：調べる・話す　X：回転斬り　Y：鉤縄　B：しゃがむ",
 	"LB・RB：カメラを回す　十字キー上：全体マップ",
 	"十字キー下：持ちかえ　十字キー左右：魔法・道具",
-	"Back：持ち物　Start：止める画面",
+	"Back：持ち物　Start：ポーズ画面",
 	"メニューは、カーソルを合わせて RT で押す",
 ]
 ## キーを待っている [動作, 何番目] （空なら待っていない）
 var _wait: Array = []
-const KEY_Y := 40.0
+const KEY_Y := 36.0
 const KEY_ROWS := 6
-const KEY_ROW_H := 13.0
+const KEY_ROW_H := 12.0
 const KEY_COL_W := 146.0
 ## 名前の幅と、キーの欄1つの幅
 const KEY_NAME_W := 70.0
@@ -45,12 +45,12 @@ const KEY_SLOT_W := 37.0
 const FIXED_LINES := [
 	"左クリック：使う（弓は押して溜め、離して撃つ）",
 	"ホイール：魔法・道具を替える　右ドラッグ：カメラ",
-	"1〜5：持ちかえ　Esc：止める画面　F11：全画面",
+	"1〜5：持ちかえ　Esc：ポーズ画面　F11：全画面",
 ]
 
 ## 行：[名前, 画面の見出し, [[値, 文字], ...], 説明]
 const ROWS := [
-	["easy_mode", "難易度", [[false, "普通"], [true, "簡単"]], "簡単：敵から受けるダメージだけが半分になる"],
+	["easy_mode", "難易度", [[false, "普通"], [true, "簡単"]], "簡単：敵から受けるダメージが半分になる"],
 	["soft_flash", "画面の光", [[false, "ふつう"], [true, "弱い"]], "弱い：画面が白く光る演出を弱くする"],
 	["shake", "画面のゆれ", [[true, "あり"], [false, "なし"]], "なし：鉄球や爆発で画面をゆらさない"],
 	["slow_turn", "カメラを回す間", [[false, "ふつう"], [true, "ゆっくり"]], "ゆっくり：カメラを回している間だけ、時間がゆっくり進む"],
@@ -88,10 +88,16 @@ func setup(s: GameSettings) -> void:
 	_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_controls.visible = false
 	add_child(_controls)
-	_label(_controls, "操作とキー", Vector2(6, 25))
-	_pad_button = _button(_controls, "パッド", Vector2(SIZE.x - 172, 22), func(): show_pad(not _pad_root.visible))
-	_button(_controls, "はじめに戻す", Vector2(SIZE.x - 130, 22), reset_keys)
-	_button(_controls, "もどる", Vector2(SIZE.x - 54, 22), func(): show_controls(false))
+	_label(_controls, "操作とキー", Vector2(6, 24))
+	var hdr := HBoxContainer.new()
+	hdr.position = Vector2(SIZE.x - 196, 21)
+	hdr.size = Vector2(190, 14)
+	hdr.alignment = BoxContainer.ALIGNMENT_END
+	hdr.add_theme_constant_override("separation", 4)
+	_controls.add_child(hdr)
+	_pad_button = _button(hdr, "パッド", Vector2.ZERO, func(): show_pad(not _pad_root.visible))
+	_button(hdr, "はじめに戻す", Vector2.ZERO, reset_keys)
+	_button(hdr, "もどる", Vector2.ZERO, func(): show_controls(false))
 	_keys_root = Control.new()
 	_keys_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_controls.add_child(_keys_root)
@@ -186,9 +192,9 @@ func press_key(key: int) -> void:
 			if other != "" and other != action:
 				_key_note.text = "%s は「%s」から入れかえた" % [KeyBinds.key_name(key), KeyBinds.title(other)]
 			else:
-				_key_note.text = "%s にした" % KeyBinds.key_name(key)
+				_key_note.text = "%s を割り当てた" % KeyBinds.key_name(key)
 		elif key in KeyBinds.FIXED:
-			_key_note.text = "%s は変えられないキー" % KeyBinds.key_name(key)
+			_key_note.text = "%s は変更できないキー" % KeyBinds.key_name(key)
 		else:
 			_key_note.text = "「%s」のキーがなくなるので、入れかえられない" % KeyBinds.title(other)
 	_keys_changed()

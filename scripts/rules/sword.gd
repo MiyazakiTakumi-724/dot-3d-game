@@ -10,6 +10,7 @@ const REACH := 22.0  ## 体の中心から届く距離（px）
 const HALF_ARC := PI / 3.0  ## 正面から左右にこの角度まで
 const CLOSE := 6.0  ## これより近いものは、向きに関係なく当たる
 const FALL_WINDOW := 0.35  ## 飛び降りてからこの秒数のうちに振ると落下斬り
+const FALL_WINDOW_STRONG := 0.6  ## 技能「落下斬り強化」で落下斬りの受付時間を延長
 const SPIN_INTERVAL := 0.8  ## 回転斬り（技能）の後、次に振れるまで【提案】
 const THRUST_REACH := 36.0  ## 技能「突き」で正面に届く距離【提案】
 const THRUST_HALF_ARC := PI / 9.0

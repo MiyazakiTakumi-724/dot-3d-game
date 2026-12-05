@@ -181,31 +181,68 @@ const DECO_BIAS := 5
 static func build(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dictionary = {}) -> void:
 	# 地面に落ちる木や崖の影（2026-11-26）。エリアの地面の柱で1つの材質を使う
 	var shade := ShadowMap.material(map, deco)
+	var cells_map := {}
 	for y in map.size.y:
 		for x in map.size.x:
-			var cell := Vector2i(x, y)
-			var keys := _cell_keys(map, cell, deco)
-			if keys.is_empty():
-				continue
-			var h := map.get_height(cell)
-			var bottom := 0 if keys[0] == "wall" else column_bottom(map, cell, deco)
-			var s := _place(parent, camera, cell, bottom, 0, _cached(keys[0]))
-			var ground := keys[0].begins_with("ground/")
-			if ground or keys[0].begins_with("water/") or keys[0].begins_with("lava/"):
-				# 上の面の模様と影（ShadowMap・shadow.gdshader）。水と溶岩の面は WATER_DROP_PX 低い
-				s.material = shade
-				s.shade_on = true
-				s.shade_cell = cell
-				s.shade_height = h
-				s.shade_layer = (h - bottom) * StackSprite.LEVEL_PX - (0 if ground else WATER_DROP_PX)
-			if ground:
-				# 段のふちの明るい線は、モデルを増やさずにスプライトが上の面に描く
-				s.rim_sides = lower_sides(map, cell)
-				s.rim_layer = (h - bottom) * StackSprite.LEVEL_PX
-				s.rim_color = top_color(h).lightened(0.38)
-				add_tufts(s, map, deco, cell)
-			if keys.size() > 1:
-				_place(parent, camera, cell, h, DECO_BIAS, _cached(keys[1]))
+			_build_cell(map, camera, parent, deco, shade, Vector2i(x, y), cells_map)
+	parent.set_meta("shade", shade)
+	parent.set_meta("cells", cells_map)
+
+## 仕掛けなどで一部のマスだけ高さ・床が変わったとき、そのマスと隣だけを差し替える。
+static func update_cells(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dictionary, changed: Array) -> void:
+	if parent == null or not parent.has_meta("cells") or not parent.has_meta("shade"):
+		if parent != null:
+			for c in parent.get_children():
+				parent.remove_child(c)
+				c.queue_free()
+			build(map, camera, parent, deco)
+		return
+	var cells_map: Dictionary = parent.get_meta("cells")
+	var shade: ShaderMaterial = parent.get_meta("shade")
+	ShadowMap.update_material(shade, map, deco)
+	var dirty := {}
+	for cell in changed:
+		for d in [Vector2i.ZERO, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+			var n: Vector2i = cell + d
+			if map.in_bounds(n):
+				dirty[n] = true
+	for c in dirty:
+		for n in cells_map.get(c, []):
+			if is_instance_valid(n):
+				parent.remove_child(n)
+				n.queue_free()
+		cells_map.erase(c)
+		_build_cell(map, camera, parent, deco, shade, c, cells_map)
+
+static func _build_cell(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dictionary, shade: ShaderMaterial, cell: Vector2i, cells_map: Dictionary) -> void:
+	var keys := _cell_keys(map, cell, deco)
+	if keys.is_empty():
+		return
+	var nodes := []
+	var h := map.get_height(cell)
+	var bottom := 0 if keys[0] == "wall" else column_bottom(map, cell, deco)
+	var s := _place(parent, camera, cell, bottom, 0, _cached(keys[0]))
+	nodes.append(s)
+	var ground := keys[0].begins_with("ground/")
+	if ground or keys[0].begins_with("water/") or keys[0].begins_with("lava/"):
+		# 上の面の模様と影（ShadowMap・shadow.gdshader）。水と溶岩の面は WATER_DROP_PX 低い
+		s.material = shade
+		s.shade_on = true
+		s.shade_cell = cell
+		s.shade_height = h
+		s.shade_layer = (h - bottom) * StackSprite.LEVEL_PX - (0 if ground else WATER_DROP_PX)
+		s.bleed_sides = bleed_sides(map, cell, deco)
+	if ground:
+		# 段のふちの明るい線は、モデルを増やさずにスプライトが上の面に描く
+		s.rim_sides = lower_sides(map, cell)
+		s.cliff_sides = cliff_sides(map, cell)
+		s.rim_layer = (h - bottom) * StackSprite.LEVEL_PX
+		s.rim_color = top_color(h, surface_at(map, deco, cell)).lightened(0.38)
+		add_tufts(s, map, deco, cell)
+	if keys.size() > 1:
+		var deco_bias := 0 if keys[1].begins_with("tallgrass/") else DECO_BIAS
+		nodes.append(_place(parent, camera, cell, h, deco_bias, _cached(keys[1])))
+	cells_map[cell] = nodes
 
 ## 草の葉の線の色の目印（shadow.gdshader）：根もと（ゆれない）と先（風でゆれる）
 const TUFT_BASE_A := 0.70
@@ -325,8 +362,10 @@ static func _cell_keys(map: HeightMap, cell: Vector2i, deco: Dictionary) -> Arra
 	return out
 
 ## 地面の上の面の種類。地方（theme）と高さと、石畳の印（paving）で決まる。
-## grass 草、alpine 山の草（黄色がかる）、snow 雪、ash 溶岩の地方の黒い土、stone 石畳、moss 霧の谷の暗い苔。
+## grass 草、alpine 山の草（黄色がかる）、snow 雪、ash 溶岩の地方の黒い土、stone 石畳、moss 霧の谷の暗い苔、wood 家の木の床。
 static func surface(theme: String, h: int, kind: String = "") -> String:
+	if theme == "home":
+		return "wood"
 	if kind == "paving" or theme == "tower":
 		return "stone"
 	match theme:
@@ -510,6 +549,8 @@ static func top_color(h: int, surf: String = "grass") -> Color:
 			return Color("9a958c").lerp(Color("cfc9bd"), t)
 		"moss":
 			return Color("3f5f4a").lerp(Color("8aa48a"), t)  # 霧の谷：青みのある暗い苔
+		"wood":
+			return Color("9e6b3d")  # 主人公の家の木の床
 	return Color("5aa23a").lerp(Color("c4e48a"), t)
 
 ## 隣が低い辺のビット（1＝北、2＝東、4＝南、8＝西）。マップの外・島の外・奈落も低いとみなす。
@@ -520,6 +561,34 @@ static func lower_sides(map: HeightMap, cell: Vector2i) -> int:
 	for i in 4:
 		var n: Vector2i = cell + dirs[i]
 		if not map.in_bounds(n) or map.is_void(n) or map.is_pit(n) or map.get_height(n) < h:
+			bits |= 1 << i
+	return bits
+
+## 隣との段差が2段以上（急な崖・奈落・外周）の辺のビット（1＝北、2＝東、4＝南、8＝西）。
+static func cliff_sides(map: HeightMap, cell: Vector2i) -> int:
+	var h := map.get_height(cell)
+	var bits := 0
+	var dirs := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	for i in 4:
+		var n: Vector2i = cell + dirs[i]
+		if not map.in_bounds(n) or map.is_void(n) or map.is_pit(n) or h - map.get_height(n) >= 2:
+			bits |= 1 << i
+	return bits
+
+## 隣（北1・東2・南4・西8）が同じ高さ以上のマスなら、回転時の1px隙間を防ぐため少し重ねて描く。
+## 崖のふち・水辺の高い岸からはみ出さないよう、低い隣や空の向きには広げない。
+static func bleed_sides(map: HeightMap, cell: Vector2i, deco: Dictionary = {}) -> int:
+	var h := map.get_height(cell)
+	var wet := _is_wet(map, cell, deco)
+	var bits := 0
+	var dirs := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+	for i in 4:
+		var n: Vector2i = cell + dirs[i]
+		if not map.in_bounds(n) or map.is_void(n) or map.is_pit(n):
+			continue
+		if not wet and _is_wet(map, n, deco) and map.get_height(n) <= h:
+			continue
+		if map.get_height(n) >= h:
 			bits |= 1 << i
 	return bits
 
@@ -578,6 +647,8 @@ static func ground_model(h: int, depth: int, v: int = 0, flowers: bool = false, 
 		if from_top == 0:
 			if surf == "stone":
 				_stone_top(img, grass, v, h)
+			elif surf == "wood":
+				_wood_top(img, grass, v)
 			elif surf == "snow" or surf == "ash":
 				_plain_top(img, grass, v, h, surf)
 			else:
@@ -639,7 +710,7 @@ static func _cliff_color(grass: Color, vf: int, from_top: int, along: int, face:
 		if _hash3(along / 2, vf / 3, face, 7) == 0:
 			c = STONE_COLOR.darkened(0.1 * deep)
 	if from_top > 6 and vf > 0 and vf % (StackSprite.LEVEL_PX * FINE) == 0:
-		c = c.darkened(0.2)  # 1段ごとの線
+		c = c.darkened(0.28)  # 1段ごとの線（視認性向上）
 	return c
 
 ## 草地でない地面の崖の側面（山は灰色の岩、溶岩の地方は黒い岩、石畳は積んだ石）。
@@ -671,6 +742,20 @@ static func _plain_top(img: Image, base: Color, _v: int, _h: int, _surf: String)
 ## 石畳の上の面。石の形とふちの光は shadow.gdshader がマスごとに描く（大きさの違う石）。
 static func _stone_top(img: Image, base: Color, _v: int, _h: int) -> void:
 	img.fill(base)
+
+## 主人公の家の木の床（横長の板張り）。
+static func _wood_top(img: Image, base: Color, v: int) -> void:
+	for yy in TEX:
+		var plank := (yy / 6) % 2 == 0
+		var seam := yy % 6 == 0
+		for xx in TEX:
+			var joint := (xx + (16 if plank else 0)) % 32 == 0
+			var c := base if plank else base.darkened(0.08)
+			if seam or joint:
+				c = base.darkened(0.28)
+			elif _hash3(xx / 4, yy / 2, v, 9) == 0:
+				c = c.lightened(0.06)
+			img.set_pixel(xx, yy, c)
 
 ## 水の柱。上の面は水面（地面より WATER_DROP_PX 低い）、側面は滝（縦の筋）。
 ## foam：上の段から滝が落ちてくる所なので、水面に白い泡を出す。

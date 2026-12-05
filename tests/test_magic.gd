@@ -8,7 +8,7 @@ func test_rain_radius_grows_with_height():
 	assert_eq(Magic.rain_radius(4, 2), Magic.RAIN_BASE_RADIUS + 2 * Magic.RAIN_RADIUS_PER_LEVEL)
 	assert_eq(Magic.rain_radius(0, 2), Magic.RAIN_BASE_RADIUS)
 
-## 魔法ごとに待ち時間がある。ほかの魔法は（少しの間をおけば）使える
+## 攻撃魔法に待ち時間はなく連射の間合いだけ。回復魔法には8秒の待ち時間がある
 func test_spell_cooldown():
 	var m := Magic.new()
 	var mana := Mana.new()
@@ -16,12 +16,16 @@ func test_spell_cooldown():
 	mana.value = 200.0
 	assert_true(m.try_cast(Magic.Spell.FIREBALL, mana))
 	m.update(Magic.INTERVAL)
-	assert_false(m.try_cast(Magic.Spell.FIREBALL, mana))
-	assert_gt(m.remaining(Magic.Spell.FIREBALL), 0.0)
-	assert_true(m.try_cast(Magic.Spell.FIRE_PILLAR, mana))
-	m.update(Magic.COOLDOWN[Magic.Spell.FIREBALL])
 	assert_eq(m.remaining(Magic.Spell.FIREBALL), 0.0)
 	assert_true(m.try_cast(Magic.Spell.FIREBALL, mana))
+	m.update(Magic.INTERVAL)
+	assert_true(m.try_cast(Magic.Spell.HEAL, mana))
+	m.update(Magic.INTERVAL)
+	assert_false(m.try_cast(Magic.Spell.HEAL, mana))
+	assert_gt(m.remaining(Magic.Spell.HEAL), 0.0)
+	m.update(Magic.COOLDOWN[Magic.Spell.HEAL])
+	assert_eq(m.remaining(Magic.Spell.HEAL), 0.0)
+	assert_true(m.try_cast(Magic.Spell.HEAL, mana))
 
 ## マナの燃費は悪い：満タン（50）から無の弾は5発、炎の雨は1回まで【提案】
 func test_mana_costs_are_high():

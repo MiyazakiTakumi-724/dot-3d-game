@@ -43,7 +43,7 @@ func warm(names: Array) -> void:
 	_warm = names.duplicate()
 
 ## 地方の見た目（AreaDef.theme）→ 曲。ボスと戦っている間は boss（闇の王とブライトは last）、タイトルは title。
-const THEME_TRACKS := {"town": "town", "grass": "field", "mountain": "mountain", "castle": "castle", "lava": "lava",
+const THEME_TRACKS := {"town": "town", "home": "town", "grass": "field", "mountain": "mountain", "castle": "castle", "lava": "lava",
 	"tower": "tower", "mist": "mist"}
 
 static func track_for(theme: String, boss_group := "", title := false) -> String:

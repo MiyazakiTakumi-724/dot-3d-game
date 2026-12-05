@@ -7,8 +7,12 @@ var size: Vector3i:
 		size = v
 		_voxels.clear()
 		_textures = []
+		_non_empty = PackedInt32Array()
+		_atlas = {}
 var _voxels: Dictionary = {}  # Vector3i -> Color
 var _textures: Array[ImageTexture] = []
+var _non_empty := PackedInt32Array()
+var _atlas: Dictionary = {}
 ## 輪切りの画像から直接作ったとき（地形の柱など。ボクセルを1つずつ置くより何倍も速い）の画像
 var _images: Array[Image] = []
 
@@ -23,11 +27,15 @@ func set_voxel(p: Vector3i, c: Color) -> void:
 	if p.x >= 0 and p.y >= 0 and p.z >= 0 and p.x < size.x and p.y < size.y and p.z < size.z:
 		_voxels[p] = c
 		_textures = []  # 使い回している側の配列は空にしない（新しい配列にする）
+		_non_empty = PackedInt32Array()
+		_atlas = {}
 
 ## そのボクセルを消す。
 func remove_voxel(p: Vector3i) -> void:
 	if _voxels.erase(p):
 		_textures = []
+		_non_empty = PackedInt32Array()
+		_atlas = {}
 
 ## 置いてあるボクセル（位置 → 色）。読むだけに使う。
 func voxels() -> Dictionary:
@@ -53,6 +61,8 @@ func move_box(from: Vector3i, to: Vector3i, offset: Vector3i) -> void:
 	for q: Vector3i in moved:
 		set_voxel(q, moved[q])
 	_textures = []
+	_non_empty = PackedInt32Array()
+	_atlas = {}
 
 ## そのボクセルの色。何もなければ透明。
 func get_voxel(p: Vector3i) -> Color:
@@ -62,12 +72,42 @@ func get_voxel(p: Vector3i) -> Color:
 		return _images[p.z].get_pixel(p.x, p.y)
 	return _voxels.get(p, Color(0, 0, 0, 0))
 
+## 空でない輪切り画像の番号一覧（描画で完全に透明な段を飛ばすため）。
+func non_empty() -> PackedInt32Array:
+	if _non_empty.is_empty() and size.z > 0:
+		var out := PackedInt32Array()
+		if not _voxels.is_empty():
+			var seen := PackedByteArray()
+			seen.resize(size.z)
+			for p: Vector3i in _voxels:
+				seen[p.z] = 1
+			for z in size.z:
+				if seen[z] != 0:
+					out.append(z)
+		elif not _images.is_empty():
+			for z in _images.size():
+				if _images[z].get_used_rect().has_area():
+					out.append(z)
+		_non_empty = out
+	return _non_empty
+
 ## 輪切りの画像をテクスチャにしたもの。同じモデルを使うスプライト同士で共有する（作り直しは形が変わったときだけ）。
 func textures() -> Array[ImageTexture]:
 	if _textures.is_empty():
 		for img in slices():
 			_textures.append(ImageTexture.create_from_image(img))
 	return _textures
+
+## 輪切りを縦に1枚の絵へまとめたもの（1px のすき間つき。スプライトの描く回数を減らす）。
+func atlas() -> Dictionary:
+	if _atlas.is_empty() and size.x > 0 and size.y > 0 and size.z > 0:
+		var imgs := slices()
+		var h := imgs.size() * (size.y + 1) - 1
+		var sheet := Image.create(size.x, maxi(1, h), false, Image.FORMAT_RGBA8)
+		for i in imgs.size():
+			sheet.blit_rect(imgs[i], Rect2i(Vector2i.ZERO, Vector2i(size.x, size.y)), Vector2i(0, i * (size.y + 1)))
+		_atlas = {"tex": ImageTexture.create_from_image(sheet), "slice": Vector2i(size.x, size.y), "count": imgs.size()}
+	return _atlas
 
 func slices() -> Array[Image]:
 	if not _images.is_empty():

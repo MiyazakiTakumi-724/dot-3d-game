@@ -46,7 +46,9 @@ static func magic(attack: int, power: float, points: int) -> int:
 static func enemy_hit(enemy_attack: int, easy := false, defense := 0) -> int:
 	return maxi(1, _floor(enemy_attack * (0.5 if easy else 1.0)) - defense)
 
-## 敵の体力・攻撃力：レベルが1上がるごとに、レベル1の値の15%ずつ増える（2026-11-25 夜に20%から下げた。主人公の伸びを下げたので）。
-const ENEMY_GROWTH := 0.15
+## 敵の体力・攻撃力：レベルが1上がるごとに25%増え、Lv4以降はさらに15%ずつ伸び幅が増す（後半の手応えを保つ）。
+const ENEMY_GROWTH := 0.25
+const ENEMY_LATE_GROWTH := 0.15
 static func enemy_scaled(base: int, level: int) -> int:
-	return _floor(base * (1.0 + (level - 1) * ENEMY_GROWTH))
+	var lv := maxi(1, level)
+	return _floor(base * (1.0 + (lv - 1) * ENEMY_GROWTH + maxi(0, lv - 3) * ENEMY_LATE_GROWTH))

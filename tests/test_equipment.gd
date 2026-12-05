@@ -69,8 +69,8 @@ func test_armor_adds_hp():
 	eq.gain("armor_dragon")
 	eq.equip("armor_dragon")
 	assert_eq(eq.armor_hp(), Equipment.HP_PER_ARMOR_RANK * 5 + 10)
-	assert_eq(eq.armor_bonus("def"), 3.0)
-	assert_eq(eq.trait_of(Equipment.Slot.ARMOR, "regen"), 1)
+	assert_eq(eq.armor_bonus("def"), 5.0)
+	assert_eq(eq.trait_of(Equipment.Slot.ARMOR, "regen"), 2)
 
 ## 杖は1つの枠で、持っている杖（無の杖・炎の杖…）から選ぶ
 func test_staffs_share_one_slot():

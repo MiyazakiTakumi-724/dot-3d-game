@@ -202,6 +202,8 @@ func test_town_people_walk_around() -> void:
 				held[c] = true
 		else:
 			held[p["cell"]] = true
+	if HomeArea.TOWNS.has(f.area.id):
+		held[HomeArea.lantern_cell(f.area.id)] = true
 	for y in f.map.size.y:
 		for x in f.map.size.x:
 			var c := Vector2i(x, y)
@@ -378,3 +380,30 @@ func test_inn_town_has_rumor_people() -> void:
 	var w := Continent.build()
 	assert_not_null(w.area(Story.INN_TOWN))
 	assert_eq(w.area(Story.INN_TOWN).theme, "town")
+
+func test_bad_end_reveals_remaining_fragments_on_world_map() -> void:
+	assert_string_contains("".join(Story.BAD_ENDING), "地図の上")
+	var w := Continent.build()
+	var r := RunState.new("town", Continent.START_CELL)
+	var view := WorldMapView.new()
+	view.setup(w, r)
+	add_child_autofree(view)
+	assert_eq(view.fragment_marks().size(), 0, "バッドエンド前はかけらの印を出さない")
+
+	r.flags[Story.BAD_END_FLAG] = true
+	assert_eq(view.fragment_marks().size(), 12, "バッドエンド後は未取得のかけらエリア12か所に印が出る")
+	r.flags["phantom:hills"] = true
+	r.flags[Story.fragment_flag(1)] = true
+	var marks := view.fragment_marks()
+	assert_eq(marks.size(), 11)
+	assert_false("hills" in marks, "拾ったかけらの印は消える")
+
+	for i in range(2, Story.FRAGMENTS.size() + 1):
+		r.flags[Story.fragment_flag(i)] = true
+	assert_eq(view.fragment_marks().size(), 0, "すべて集めたら印は消える")
+
+func test_town_npcs_mention_hero_house() -> void:
+	var town_sena: Dictionary = Story.people("town")[0]
+	var inn_toma: Dictionary = Story.people(Story.INN_TOWN)[0]
+	assert_string_contains("".join(town_sena["chat"].back()), "青い提灯")
+	assert_string_contains("".join(inn_toma["chat"].back()), "収納箱")
