@@ -1990,6 +1990,9 @@ def inflate_all(gs):
         new_gimmicks = []
         for gid, kind, cells, trig in g.gimmicks:
             new_trig = [first(c) for c in trig]
+            if kind == 'VINES' and list(trig) == list(cells):
+                # つたは広げた両方のマスを斬れるようにする（2026-12-04 に Antigravity が cs_1・lv_4・mt_4 を手で直したのと同じ形）
+                new_trig = [c2 for c in trig for c2 in copies(c)]
             if kind == 'PILLAR':
                 for c in trig:
                     fc = first(c)
