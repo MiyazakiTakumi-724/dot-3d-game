@@ -27,7 +27,8 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
    `docs/superpowers/specs/2026-11-25-world-map-design.md`（大陸の全体の最初の設計）と食い違う所は、こちらが優先。
 10. `docs/superpowers/specs/2026-11-24-world-areas-design.md`：試作3「大陸のエリアをつなぐ」の設計（ユーザー承認済み、実装済み）。試作2の設計と食い違う所はこちらが優先。計画は `docs/superpowers/plans/2026-11-24-world-areas.md`。
 11. `docs/superpowers/specs/2026-11-23-death-loop-design.md`：試作2「死と取り返しの流れ」の設計（ユーザー承認済み）。持ち物・墓石・奈落のルールは試作3でもこのまま。
-12. 古い計画（完了済み）：`docs/superpowers/plans/` の 2026-11-23・2026-11-24 の試作1・試作2のもの。
+12. `docs/superpowers/plans/2026-12-01-comprehensive-overhaul.md`：2026-12-01〜04 に Antigravity（別のAI）がユーザーのPCのフォルダで直した計画（実装済み、2026-12-05 に取り込んだ）。すべて【提案】。このうち技能の入れかえ（突き・高所射撃・よじ登り）・攻撃の魔法の待ち時間をなくす・構えと当たりの色を逆にする、の3つはユーザーが前に決めたことと食い違うので、ユーザーに聞いている（2026-12-05）。
+13. 古い計画（完了済み）：`docs/superpowers/plans/` の 2026-11-23・2026-11-24 の試作1・試作2のもの。
 
 ## 現状
 
@@ -121,7 +122,14 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 品物の説明の箱は文字の幅に合わせ、画面の中に収め、0.5秒合わせてから出す（`ItemTip.HOVER_DELAY`）。
 - 日本語の見直し（Gemini は Vercel の AI Gateway が 401 で使えず、Claude が見直した）。
 
-テストはGUTで757件、すべて通る（1分45秒ほど）。
+2026-12-01〜04 に Antigravity が直した（計画は `docs/superpowers/plans/2026-12-01-comprehensive-overhaul.md`、2026-12-05 に取り込んだ）：
+- 主人公の家と倉庫（`HomeArea`・`Storage`・`StorageMenu`）：町と霧見の宿場の家の戸で F、中の収納箱に預ける。どの家でも同じ中身。セーブに入る。
+- field.gd を分けた：`FieldMagic`（魔法・弓・弾き返し）・`FieldHazards`・`FieldStory`。敵とボスの技は `EnemyMoves`・`BossSpecials`。
+- 仕掛けを4つ足した（`Gimmick`）：PILLAR（崩れる支柱）・SEESAW（重りの板）・DRAIN（水門で水や溶岩を下げる）・GAZE（カメラの向きで視線を外す像）。
+- 鉤縄はセナからもらう（`Story.HOOK_GIFT_PAGES`）。磨かれた欠片（Lv3以上）・技能の書・エリクサー。品物のカテゴリのタブ。地方の敵のレベルはどこも2（塔は5）。
+- 技能（`PlayerStats.SKILLS`）：剣は落下斬り強化・弾き返し・回転斬り、弓は矢の種類・走り撃ち・連射、体の動きはしゃがみ・受け身・回避ステップ。
+
+テストはGUTで809件、すべて通る（2分ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -204,6 +212,8 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   phantom_bridge.gd  幻の橋（view_angle の向きから見ると solid。find は地図の行けない高い所へ、plan は柱を立てる所）
   charms.gd          装飾品7つの効き目の数
   wanderer.gd        町の人が歩きまわる（家のまわりのマスを1マスずつ。occupied はふさぐマス、hold で立ち止まる）
+  storage.gd         主人公の家の収納（2026-12 Antigravity。装備と数で持つ物を預ける。鍵になる物は持ち歩く）
+  home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
 scripts/render/  描画まわり
   shadow_map.gd      地面に落ちる影（2026-11-26）。エリアの物のてっぺんの高さの絵（1マス8×8）と、地面の柱の材質（shadow.gdshader が日の方へたどる）。日は SUN
   atmosphere.gd      画面全体の空気（2026-11-26、CanvasLayer 1）。atmosphere.gdshader をかけ算で重ねる：雲の影・ふちの暗さ・地方の暗さと明かり（set_lights、16まで）。
@@ -257,6 +267,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   hit_spark.gd・defeat_fx.gd・level_up_fx.gd・rune_shimmer.gd（scripts/game/）  当たりの火花・倒れた敵が飛ぶ・レベルの光・瞳の印の光の粒（2026-11-29。本当の秒で進む）
   overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
+field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd・storage_menu.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）と、家の収納の画面
 scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
 scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・レバー・UI・明かり）
 scenes/field.tscn     メインシーン（試作3）
