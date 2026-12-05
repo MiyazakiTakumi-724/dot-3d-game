@@ -705,9 +705,9 @@ func test_null_bolt_auto_aims_enemy():
 		f._step_bolts(1.0 / 60)
 	assert_eq(hp - e.walker.hp, Damage.magic(PlayerStats.BASE_ATTACK, Magic.POWER[Magic.Spell.NULL_BOLT], 0))
 	assert_false(f.cast_spell(screen))  # 次に使えるまで少し待つ
-	assert_string_contains(f.hotbar_text(), "無の弾")
-	f.magic.update(Magic.INTERVAL)
-	assert_true(f.cast_spell(screen))  # 攻撃魔法には固有の待機時間がない
+	assert_string_contains(f.hotbar_text(), "無の弾(2)")  # あと何秒で使えるか
+	f.magic.update(Magic.COOLDOWN[Magic.Spell.NULL_BOLT])
+	assert_true(f.cast_spell(screen))  # 魔法ごとの待ち時間が過ぎれば使える
 
 ## マナが足りなければ使えない
 func test_no_mana_no_cast():
