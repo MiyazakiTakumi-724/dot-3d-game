@@ -413,7 +413,7 @@ func _dispatch(delta: float, p: Player) -> void:
 		"女王蜂": _queen(delta, p)
 		"宝箱の王": _chest_king(delta, p)
 
-## 色と姿（当たったら赤、ためている間は白く点滅（Tint）。目を回していると黄色く点滅。2段目は少し赤い）。
+## 色と姿（当たったら白、ためている間は赤く点滅（Tint）。目を回していると黄色く点滅。2段目は少し赤い）。
 func _look() -> void:
 	if _hit_flash > 0.0:
 		flash_color = Tint.HURT_COLOR
@@ -421,7 +421,7 @@ func _look() -> void:
 		self_modulate = Color.WHITE
 	elif _wind >= 0.0 or _glow or _tele > 0.0:
 		flash_color = Color.WHITE
-		white_flash = Tint.windup_flash(_t)
+		white_flash = 0.0
 		self_modulate = Tint.windup(_t)
 	else:
 		flash_color = Color.WHITE

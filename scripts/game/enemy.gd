@@ -234,7 +234,7 @@ func make_small() -> void:
 func _sort_map() -> HeightMap:
 	return walker.map if walker != null else null
 
-## 当たった（赤く光る。影の敵は少しの間だけ姿を見せる）。
+## 当たった（白く光る。影の敵は少しの間だけ姿を見せる）。
 func flash() -> void:
 	_hurt_flash = 0.25
 
@@ -480,7 +480,7 @@ func _howl() -> void:
 			e.frenzy = WOLF_FRENZY
 			e._howled = true
 
-## ためている間は体を白く点滅させる（よけるための合図）。当たったら赤（Tint）。毒は緑、やけどは赤、遅いと青。
+## ためている間は体を赤く点滅させる（よけるための合図）。当たったら白（Tint）。毒は緑、やけどは赤、遅いと青。
 func _tint() -> void:
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_fuse >= 0.0 and int(_fuse * 12.0) % 2 == 0) \
 		or (_act != "" and _act_wind > 0.0)
@@ -490,8 +490,8 @@ func _tint() -> void:
 		self_modulate = Color.WHITE
 	elif winding or _hit_flash > 0.0:
 		flash_color = Color.WHITE
-		white_flash = Tint.windup_flash(_bob) if winding else 0.75
-		self_modulate = Tint.windup(_bob) if winding else Tint.WIND_A
+		white_flash = 0.0
+		self_modulate = Tint.windup(_bob)
 	else:
 		flash_color = Color.WHITE
 		white_flash = 0.0
