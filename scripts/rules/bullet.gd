@@ -18,7 +18,7 @@ var slope := 0.0  ## 1px進むごとの高さの変化
 ## 当たったときに与えるダメージ（撃った敵の攻撃力）
 var damage: int = 1
 var alive := true
-## 「弾き返し」で剣で跳ね返した弾なら true（敵に当たるようになる）
+## 回転斬りで跳ね返した弾なら true（敵に当たるようになる）
 var reflected := false
 
 ## from（段 from_h）から、target に立つ段 target_h の相手の体の真ん中へ向けて、speed px/秒で撃つ。

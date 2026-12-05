@@ -25,8 +25,9 @@ var aim_screen = null
 var _invulnerable := 0.0
 ## 剣を振った跡を見せる残り時間と、落下斬りか
 ## 技能「しゃがみ」を覚えていれば、C か左Ctrlを押している間しゃがむ（遅くなり、撃つ敵の弾をよけられる）
-## 「回避ステップ」を覚えると、しゃがみの代わりに素早い回避（2秒待ち）に置き換わる
 var can_crouch := false
+## 回避ステップ（2秒待ち）と走り撃ち（弓を溜めても遅くならない）が使えるか。2026-12 に Antigravity が技能にしたが、
+## 技能はユーザーが決めた形（よじ登り・高所射撃）に戻したので、今はどこからも true にならない（仕組みだけ残している）
 var can_dodge := false
 var can_run_bow := false
 var crouching := false

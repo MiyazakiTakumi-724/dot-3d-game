@@ -54,6 +54,7 @@ const OTHER := {
 	# 装飾品（2026-11-26）
 	"charm_cape": ["feather", "d06a5a", "f0e0c0"], "charm_gloves": ["ore", "8a7a6a", "d0b080"], "charm_hawk": ["eye", "f0d080", "6a4a1a"],
 	"charm_ring": ["coin", "b8c0f0", "6a70b0"], "charm_quiver": ["arrow", "c08a4a", "5a3a1a"], "charm_eye": ["eye", "8ad0ff", "2a2a60"],
+	"charm_boots": ["boot", "8a5a3a", "c8a070"],
 	"dark_shard": ["shard", "3a2a4a", "b08ae0"], "mist_moss": ["leaf", "6a9a8a", "c0e0d0"], "dark_crest": ["crest", "2a2430", "b08ae0"],
 	# 道具
 	"potion": ["flask", "e04a5a", "ffd0d8"], "potion_m": ["flask", "c02a5a", "ffb0c8"], "potion_l": ["flask_big", "a01a4a", "ffa0c0"],

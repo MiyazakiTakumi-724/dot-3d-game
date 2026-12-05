@@ -842,15 +842,13 @@ func defense() -> int:
 ## 最大が増えた分は今の体力も増える。毎フレーム呼んでよい（防具が墓石に入ったときなども、これで合う）。
 func apply_stats() -> void:
 	var move_skills := run.stats.skills_in(PlayerStats.Stat.MOVE)
-	player.can_dodge = move_skills >= 3
 	player.can_crouch = move_skills >= 1
-	player.can_run_bow = _bow_skills() >= 2
 	rules.max_drop = 3 + (1 if move_skills >= 2 else 0)  # 受け身
 	var inv := run.inventory
 	if Charms.has(inv, Charms.CAPE):
 		rules.max_drop += Charms.CAPE_DROP  # 羽根のマント
-	player.mover.slow_climb = false
-	player.mover.climb_seconds = PlayerMover.CLIMB_SECONDS
+	player.mover.slow_climb = move_skills >= 3 or Charms.has(inv, Charms.BOOTS)  # よじ登り・登山靴
+	player.mover.climb_seconds = Charms.BOOTS_CLIMB if Charms.has(inv, Charms.BOOTS) else PlayerMover.CLIMB_SECONDS
 	var new_max := run.stats.max_hp(run.inventory.equipment.armor_hp())
 	if new_max > player.max_hp:
 		player.hp += new_max - player.max_hp
@@ -1407,23 +1405,21 @@ func swing_sword() -> bool:
 	var st := run.stats
 	var strong_fall := st.skills_in(PlayerStats.Stat.SWORD) >= 1
 	var fall := mv.recent_drop(Sword.FALL_WINDOW_STRONG if strong_fall else Sword.FALL_WINDOW)
-	var parry := st.skills_in(PlayerStats.Stat.SWORD) >= 2  # 技能「弾き返し」
-	player.swing(fall > 0 or strong_fall, false)
-	Sfx.play("sword")
+	var thrust := st.skills_in(PlayerStats.Stat.SWORD) >= 2  # 技能「突き」
+	player.swing(fall > 0 or strong_fall, thrust)
+	Sfx.play("thrust" if thrust else "sword")
 	for g in _closed_gimmicks():
-		if g.by_sword(mv.pos, mv.height, mv.facing, map, false, reach):
+		if g.by_sword(mv.pos, mv.height, mv.facing, map, thrust, reach):
 			try_open_gimmick(g)
-	if parry:
-		FieldMagic.parry_bullets(self, false, reach)
 	var hi_fall := fall >= PRAISE_LEVELS
 	var fall_hit := false
 	for e in targets():
-		if Sword.hits(mv.pos, mv.height, mv.facing, e.walker.pos, e.walker.height, false, reach + body_extra(e) / Sword.REACH):
+		if Sword.hits(mv.pos, mv.height, mv.facing, e.walker.pos, e.walker.height, thrust, reach + body_extra(e) / Sword.REACH):
 			var dmg := Damage.sword(current_attack(), st.points_in(PlayerStats.Stat.SWORD), fall, strong_fall)
 			if strong_fall and fall == 0:
 				dmg = maxi(dmg + 1, roundi(dmg * 1.25))  # 落下斬り強化：平地での踏み込み斬りも強化
 			if damage_target(e, dmg, mv.pos, id, Color("ffb347") if fall > 0 else Color.WHITE, "sword",
-					KNOCK_FALL_SLASH if fall > 0 else -1.0, hi_fall) and hi_fall:
+					KNOCK_THRUST if thrust else (KNOCK_FALL_SLASH if fall > 0 else -1.0), hi_fall) and hi_fall:
 				fall_hit = true
 				if e is Enemy and e.walker.alive:
 					e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS * 0.75)
@@ -1432,11 +1428,11 @@ func swing_sword() -> bool:
 		camera.shake(1.2)
 	for r in boulders:
 		var b: Boulder = r[0]
-		if b.resting() and Sword.hits(mv.pos, mv.height, mv.facing, b.pos, b.height, false, reach):
+		if b.resting() and Sword.hits(mv.pos, mv.height, mv.facing, b.pos, b.height, thrust, reach):
 			push_boulder(b, mv.facing)
 	if run.grave != null and run.grave.area_id == area.id:
 		var g := run.grave.cell
-		if Sword.hits(mv.pos, mv.height, mv.facing, HeightMap.cell_center(g), map.get_height(g), false):
+		if Sword.hits(mv.pos, mv.height, mv.facing, HeightMap.cell_center(g), map.get_height(g), thrust):
 			_remove_grave_marker()
 			run.break_grave()
 	return true
@@ -1712,11 +1708,11 @@ func _on_skill_learned(skill: String) -> void:
 		"しゃがみ": "%s：しゃがむ（敵の弾をよける）" % " か ".join(_keys_of("crouch")),
 		"回転斬り": "剣を持って %s：回転斬り" % _k("spin"),
 		"受け身": "4段まで飛び降りられる",
-		"回避ステップ": "移動しながら %s：回避ステップ（止まって押すとしゃがみ）" % " か ".join(_keys_of("crouch")),
+		"よじ登り": "2段の段差に向かって歩き続けると登れる",
 		"矢の種類": "%s：弓の枠で毒矢などを選べる" % _k("inventory"),
-		"走り撃ち": "弓を構えたまま全力で走り・溜められる",
+		"高所射撃": "自分より低い所へ撃つと、段数に応じて矢が強くなる",
 		"落下斬り強化": "落下斬りの受付と威力が増え、平地斬りも強くなる",
-		"弾き返し": "剣を振って敵の弾を跳ね返せる",
+		"突き": "剣が正面へ細く長く届く",
 		"魔法2つ目": "杖に魔法が2つあれば、ホイールで替えて使える",
 		"最大マナ＋15・回復": "マナが %d までたまり、自然回復も早くなる" % run.stats.max_mana(),
 		"魔法3つ目": "杖に魔法が3つあれば、3つとも使える",

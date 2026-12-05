@@ -10,8 +10,9 @@ const HAWK := "charm_hawk"
 const RING := "charm_ring"
 const QUIVER := "charm_quiver"
 const EYE := "charm_eye"
+const BOOTS := "charm_boots"
 
-const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE]
+const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE, BOOTS]
 
 ## 羽根のマント：飛び降りられる段数に足す
 const CAPE_DROP := 2
@@ -25,6 +26,8 @@ const RING_REGEN := 1.5
 const QUIVER_SAVE := 0.25
 ## 瞳の首飾り：幻の橋が見える向きのはばの倍率
 const EYE_VIEW := 1.6
+## 登山靴：2段のよじ登りが、技能がなくてもでき、この秒で登る
+const BOOTS_CLIMB := 0.3
 
 static func has(inv: Inventory, id: String) -> bool:
 	return inv != null and inv.count(id) > 0
