@@ -53,7 +53,7 @@ func test_thrust_reaches_farther_in_front():
 	assert_false(Sword.hits(Vector2.ZERO, 2, Vector2.RIGHT, Vector2(26, 18), 2, true))
 	# 上へは届かない
 	assert_false(Sword.hits(Vector2.ZERO, 2, Vector2.RIGHT, Vector2(30, 0), 3, true))
-	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.SWORD][1], "突き")
+	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.SWORD][1], "弾き返し")
 
 ## 長剣など：届く長さの倍率（特色 reach）
 func test_reach_mult():

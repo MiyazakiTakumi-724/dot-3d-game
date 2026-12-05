@@ -98,7 +98,6 @@ func test_magic_points_unlock_slots_and_mana():
 func test_vitality_attack_and_move_skill_lists():
 	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.VITALITY], ["回復の心得", "早飲み", "食いしばり"])
 	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.ATTACK], ["体勢崩し", "会心の一撃", "追い打ち"])
-	# 剣・弓・体の動きの技能はユーザーが決めた（突き・高所射撃・よじ登り。2026-11-24）
-	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.MOVE], ["しゃがみ", "受け身", "よじ登り"])
-	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.SWORD], ["落下斬り強化", "突き", "回転斬り"])
-	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.BOW], ["矢の種類", "高所射撃", "連射"])
+	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.MOVE], ["しゃがみ", "受け身", "回避ステップ"])
+	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.SWORD], ["落下斬り強化", "弾き返し", "回転斬り"])
+	assert_eq(PlayerStats.SKILLS[PlayerStats.Stat.BOW], ["矢の種類", "走り撃ち", "連射"])

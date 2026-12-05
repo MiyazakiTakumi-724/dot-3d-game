@@ -203,8 +203,7 @@ static func fire_arrow(f, kind: Arrow.Kind, r: float, target: Vector2) -> void:
 	a.rate = r
 	a.from_h = mv.height
 	a.launch(mv.pos, mv.height * StackSprite.LEVEL_PX + 6.0, land, land_h * StackSprite.LEVEL_PX)
-	var lower := maxi(0, mv.height - land_h) if f._bow_skills() >= 2 else 0  # 技能「高所射撃」
-	var dmg := Damage.bow(f.current_attack(), r, Arrow.MULT[kind], f.run.stats.points_in(PlayerStats.Stat.BOW), lower)
+	var dmg := Damage.bow(f.current_attack(), r, Arrow.MULT[kind], f.run.stats.points_in(PlayerStats.Stat.BOW), 0)
 	var s := StackSprite.new()
 	s.camera = f.camera
 	s.sort_by_cell = true

@@ -176,7 +176,7 @@ const FRAGMENTS := [
 const PHANTOM_REWARDS := {
 	"hills": "frag:1", "forest": "frag:2", "mt_1": "frag:3", "gr_3": "frag:4", "cs_3": "frag:5", "lv_4": "frag:6",
 	"mt_8": "frag:7", "gr_8": "frag:8", "cs_8": "frag:9", "lv_8": "frag:10", "mv_1": "frag:11", "mv_4": "frag:12",
-	"gr_4": "charm_eye", "mt_6": "charm_boots", "cs_4": "charm_gloves", "cs_7": "charm_ring",
+	"gr_4": "charm_eye", "mt_6": "skill_book", "cs_4": "charm_gloves", "cs_7": "charm_ring",
 	"lv_7": "charm_cape", "tw_5": "charm_hawk",
 }
 ## 宝のないエリアの幻の橋のお金

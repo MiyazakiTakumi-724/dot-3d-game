@@ -705,9 +705,9 @@ func test_null_bolt_auto_aims_enemy():
 		f._step_bolts(1.0 / 60)
 	assert_eq(hp - e.walker.hp, Damage.magic(PlayerStats.BASE_ATTACK, Magic.POWER[Magic.Spell.NULL_BOLT], 0))
 	assert_false(f.cast_spell(screen))  # 次に使えるまで少し待つ
-	assert_string_contains(f.hotbar_text(), "無の弾(2)")  # あと何秒で使えるか
-	f.magic.update(Magic.COOLDOWN[Magic.Spell.NULL_BOLT])
-	assert_true(f.cast_spell(screen))  # 魔法ごとの待ち時間が過ぎれば使える
+	assert_string_contains(f.hotbar_text(), "無の弾")
+	f.magic.update(Magic.INTERVAL)
+	assert_true(f.cast_spell(screen))  # 攻撃魔法には固有の待機時間がない
 
 ## マナが足りなければ使えない
 func test_no_mana_no_cast():
@@ -829,7 +829,7 @@ func test_enemy_drop_and_pick():
 	_walk_out(_exit("town", "hills"))
 	assert_eq(f.drops_left(), 0)
 
-## 技能（体の動き）：しゃがみ・受け身・よじ登りが、ポイントを振ると使えるようになる（ユーザーが決めた）
+## 技能（体の動き）：しゃがみ・受け身・回避ステップが、ポイントを振ると使えるようになる（回避ステップでしゃがみが置き換わる）
 func test_move_skills_apply():
 	f.run.stats.add_exp(PlayerStats.exp_to_reach(10))
 	f.open_inventory()
@@ -838,71 +838,16 @@ func test_move_skills_apply():
 		f.menu.allocate(PlayerStats.Stat.MOVE)
 	assert_signal_emit_count(f.menu, "skill_learned", 2)
 	assert_true(f.player.can_crouch)
+	assert_false(f.player.can_dodge)
 	assert_eq(f.rules.max_drop, 4)
 	assert_false(f.player.mover.slow_climb)
 	assert_string_contains(f.ui_message(), "受け身")
 	for i in 3:
 		f.menu.allocate(PlayerStats.Stat.MOVE)
 	assert_signal_emit_count(f.menu, "skill_learned", 3)
-	assert_true(f.player.mover.slow_climb)
-	assert_eq(f.player.mover.climb_seconds, PlayerMover.CLIMB_SECONDS)
-	assert_false(f.player.can_dodge, "回避ステップは技能にない")
-	assert_string_contains(f.ui_message(), "よじ登り")
-
-## 登山靴：技能がなくても2段をよじ登れ、速い
-func test_boots_charm_gives_quick_climb():
-	assert_false(f.player.mover.slow_climb)
-	f.run.inventory.add(Charms.BOOTS, 1)
-	f.apply_stats()
-	assert_true(f.player.mover.slow_climb)
-	assert_eq(f.player.mover.climb_seconds, Charms.BOOTS_CLIMB)
-
-## 技能「突き」：剣を振ると前へ細く長く突き、遠くの敵に届く。振っても敵の弾は弾き返さない
-func test_thrust_skill_reaches_far():
-	f.run.stats.add_exp(PlayerStats.exp_to_reach(10))
-	for i in 6:
-		f.run.stats.allocate(PlayerStats.Stat.SWORD)
-	f.apply_stats()
-	f.run.inventory.equipment.gain("sword_1")
-	f.hotbar.select_slot(2, f.run.inventory.equipment)
-	var m := HeightMap.new(Vector2i(10, 4))
-	_use_map(m, Vector2i(2, 1))
-	f.player.mover.facing = Vector2.RIGHT
-	var e := _solo_enemy(m, Vector2i(4, 1))
-	e.walker.pos = f.player.mover.pos + Vector2(30, 0)
-	var hp_before: int = e.walker.hp
-	var b := Bullet.new()
-	b.pos = f.player.mover.pos + Vector2(10, 0)
-	b.height = f.player.mover.height
-	b.z = b.height * 8.0 + Bullet.CENTER_PX
-	b.vel = Vector2(-60, 0)
-	b.damage = 2
-	f._bullets.append([b, StackSprite.new()])
-	assert_true(f.swing_sword())
-	assert_lt(e.walker.hp, hp_before, "突きは30px先に届く")
-	assert_false(b.reflected, "剣を振っても弾は弾き返さない（回転斬りだけ）")
-
-## 技能「高所射撃」：自分より低い所へ撃つと、段数に応じて矢が強くなる
-func test_high_shot_skill_adds_damage_downhill():
-	f.run.inventory.equipment.gain("bow_1")
-	f.run.inventory.add_arrows(Arrow.Kind.NORMAL, 5)
-	f.hotbar.select_slot(3, f.run.inventory.equipment)
-	var m := HeightMap.new(Vector2i(12, 4))
-	for y in 4:
-		for x in 4:
-			m.set_height(Vector2i(x, y), 2)
-	_use_map(m, Vector2i(1, 1))
-	var target := HeightMap.cell_center(Vector2i(7, 1))
-	f._fire_arrow(Arrow.Kind.NORMAL, 1.0, target)
-	var plain: int = f._shots[-1][2]
-	f.run.stats.add_exp(PlayerStats.exp_to_reach(10))
-	for i in 6:
-		f.run.stats.allocate(PlayerStats.Stat.BOW)
-	f.apply_stats()
-	f._fire_arrow(Arrow.Kind.NORMAL, 1.0, target)
-	var high: int = f._shots[-1][2]
-	assert_gt(high, plain, "高所射撃で2段下へ撃つと強い")
-	assert_false(f.player.can_run_bow, "走り撃ちは技能にない")
+	assert_true(f.player.can_dodge)
+	assert_true(f.player.can_crouch, "回避ステップ取得後も止まってCtrlでしゃがめる")
+	assert_string_contains(f.ui_message(), "回避ステップ")
 
 ## しゃがむと、撃つ敵の弾が当たらない
 func test_crouch_dodges_bullets():
@@ -1896,21 +1841,15 @@ func test_ui_improvements():
 	f.dialogue._input(hit)
 	assert_false(f.dialogue.is_choosing(), "選択肢をクリックすれば確定する")
 
-## 回避ステップ（2秒クールタイム・無敵・素早い移動）・走り撃ちの仕組みと、回転斬りの弾き返し。
-## 回避ステップと走り撃ちは Antigravity が技能にしたが、技能はユーザーが決めた形（よじ登り・高所射撃）に戻したので、
-## 今は手に入らない（can_dodge・can_run_bow を立てたときだけ使える仕組みとして残している）。
+## 回避ステップ（2秒クールタイム・無敵・素早い移動）・走り撃ち・弾き返し
 func test_dodge_run_bow_and_parry():
 	f.run.stats.add_exp(PlayerStats.exp_to_reach(30))
 	for i in 9:
 		f.run.stats.allocate(PlayerStats.Stat.MOVE)
-		f.run.stats.allocate(PlayerStats.Stat.SWORD)
 	for i in 6:
 		f.run.stats.allocate(PlayerStats.Stat.BOW)
+		f.run.stats.allocate(PlayerStats.Stat.SWORD)
 	f.apply_stats()
-	assert_false(f.player.can_dodge)
-	assert_false(f.player.can_run_bow)
-	f.player.can_dodge = true
-	f.player.can_run_bow = true
 
 	# 1. 回避ステップ：移動量は控えめ・クールタイム2秒・無敵中は被弾しない
 	var m := HeightMap.new(Vector2i(10, 4))
@@ -1953,7 +1892,7 @@ func test_dodge_run_bow_and_parry():
 	assert_gt(f.bow.rate(), Bow.MIN_RATE + (1.0 - Bow.MIN_RATE) * 0.5, "走り撃ち中は移動しても半減せず溜まる")
 	f.bow.cancel()
 
-	# 3. 弾き返し：回転斬りで敵の弾を跳ね返して敵に当てられる
+	# 3. 弾き返し：剣を振ると敵の弾を跳ね返して敵に当てられる
 	f.run.inventory.equipment.gain("sword_1")
 	f.hotbar.select_slot(2, f.run.inventory.equipment)
 	f.player.mover.place(Vector2i(2, 1))
@@ -1967,8 +1906,8 @@ func test_dodge_run_bow_and_parry():
 	b.damage = 2
 	f._bullets.append([b, StackSprite.new()])
 	var hp_before: int = e.walker.hp
-	assert_true(f.spin_slash())
-	assert_true(b.reflected, "回転斬りで敵の弾を弾き返す")
+	assert_true(f.swing_sword())
+	assert_true(b.reflected, "剣を振ると敵の弾を弾き返す")
 	assert_gt(b.vel.x, 0.0, "向いている方向へ速く跳ね返す")
 	for step in 20:
 		f._step_bullets(0.05)
