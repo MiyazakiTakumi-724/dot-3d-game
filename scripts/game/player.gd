@@ -104,7 +104,7 @@ func _apply_model() -> void:
 		held = ""
 	elif pose == "drink":
 		held = "heal"
-	elif pose != "" and not pose.begins_with("step") and not pose in HeroModel.item_poses(held):
+	elif not pose in HeroModel.ANY_POSES and not pose in HeroModel.item_poses(held):
 		pose = ""
 	var m := HeroModel.build(held, armor_look, pose)
 	if m != _shown_model:
@@ -253,6 +253,7 @@ func _process(delta: float) -> void:
 		_draw_facing = Vector2.from_angle(lerp_angle(_draw_facing.angle(), mover.facing.angle(), minf(1.0, 22.0 * delta)))
 	_crouch_mix = move_toward(_crouch_mix, 1.0 if crouching else 0.0, delta * 14.0)
 	anim.set_charge(charge)
+	anim.set_dodge(_dodge_t > 0.0 and hp > 0)
 	anim.set_climb(mover.climb_progress() if hp > 0 else 0.0)
 	anim.update(delta, moved if moved < TELEPORT_PX else 0.0)
 	if anim.stepped and controllable:
@@ -328,7 +329,7 @@ func _draw() -> void:
 		draw_arc(Vector2(0, -4), 16.5, 0.0, TAU, 24, Color(0.6, 0.88, 1.0, 0.55 * (1.0 - sk * 0.5)), 3.0)
 		draw_arc(Vector2(0, -4), 16.0, 0.0, TAU, 24, Color(1, 1, 1, 0.92 * (1.0 - sk * 0.5)), 1.5)
 	if charge >= 0.0:
-		var y := -_layers.size() * voxel_scale - 4.0  # 頭の上（弓を持っている間は、鉄球は頭に乗せていない）
+		var y := -21.0  # 頭の上（弓を持っている間は、鉄球は頭に乗せていない）
 		var k := (charge - Bow.MIN_RATE) / (1.0 - Bow.MIN_RATE)
 		draw_rect(Rect2(-7, y, 14, 3), Color(0.05, 0.05, 0.08))
 		draw_rect(Rect2(-6, y + 1, 12.0 * k, 1), Color("ffd23f") if k >= 1.0 else Color("e8d9b0"))

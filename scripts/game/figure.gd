@@ -26,9 +26,10 @@ const POSES := {
 	"reach": {"hand_l": Vector3(-1.5, 8.5, -1.0), "hand_r": Vector3(-1.5, 8.5, -1.0), "lean": 1.8, "foot_l": Vector2(2.0, 0.0), "foot_r": Vector2(-1.5, 0.0)},
 	"sword": {"hand_l": Vector3(1.0, -2.0, -6.0), "hand_r": Vector3(-0.5, 7.5, -3.0), "twist": 0.2, "foot_l": Vector2(-2.5, 0.0), "foot_r": Vector2(3.0, 0.0), "sink": 1.0},
 	"cast": {"hand_l": Vector3(3.0, 6.0, 1.0), "hand_r": Vector3(1.0, 6.0, 7.0), "lean": 1.5, "foot_l": Vector2(-2.0, 0.0), "foot_r": Vector2(2.0, 0.0)},
+	"dodge": {"foot_l": Vector2(-5.5, 1.5), "foot_r": Vector2(5.0, 0.0), "hand_l": Vector3(2.0, -5.0, -4.0), "hand_r": Vector3(2.5, -4.0, -5.0), "twist": 0.2, "sink": 3.0, "lean": 2.5, "head": Vector2(-0.5, 0.0)},
 	"chat": {"hand_l": Vector3(1.0, 0.5, -7.5), "hand_r": Vector3(1.5, 5.5, 0.5), "twist": 0.08},
 }
-const ALIAS := {"step_l": "walk0", "step_r": "walk2"}
+const ALIAS := {"step_l": "walk0", "pass_l": "walk1", "step_r": "walk2", "pass_r": "walk3"}
 
 var g: VoxelGrid
 var cx := 0.0
@@ -186,7 +187,7 @@ func cheeks(c := Color("f0968c")) -> void:
 		g.front_rect(x, x, z, z, c, int(head.y) - 1)
 
 ## 髪：てっぺん・後ろ・横。前髪は額に少しかかる。fringe はおでこを出す量（大きいほど出る）。
-func hair(c: Color, dark := Color(0, 0, 0, 0), fringe := 2.2, long_z := 0.0) -> void:
+func hair(c: Color, dark := Color(0, 0, 0, 0), fringe := 3.4, long_z := 0.0) -> void:
 	upper()
 	var r := head_radius()
 	var shell := r + Vector3(1.0, 1.0, 0.9) * s
@@ -195,6 +196,10 @@ func hair(c: Color, dark := Color(0, 0, 0, 0), fringe := 2.2, long_z := 0.0) -> 
 		g.limb(head + Vector3(0, -r.y * 0.62, 0), Vector3(cx, cy - r.y * 0.75, head.z - long_z), r.x * 0.72, r.x * 0.5, c)
 	g.ell(head, shell, c, Vector4(0, -1, 0.0, -(head.y + 0.5)))
 	g.ell(head, shell, c, Vector4(0, 0, 1, head.z + fringe * s))
+	# 毛の流れ：つむじから前と後ろへの細い筋
+	for k: int in [-2, -1, 1, 2]:
+		g.paint(head + Vector3(k * r.x * 0.3, r.y * (0.45 if k % 2 == 0 else 0.7), r.z), Vector3(0.55, r.y * 0.55, r.z), d)
+		g.paint(head + Vector3(k * r.x * 0.34, -r.y * 0.8, r.z * 0.3), Vector3(0.55, r.y * 0.6, r.z * 0.9), d)
 	# もみあげと、前髪の段
 	for side: int in [-1, 1]:
 		g.limb(head + Vector3(side * r.x * 0.95, r.y * 0.15, 1.0), head + Vector3(side * r.x * 0.92, r.y * 0.3, -r.z * 0.55), 1.3 * s, 0.9 * s, c)
@@ -204,7 +209,7 @@ func hair(c: Color, dark := Color(0, 0, 0, 0), fringe := 2.2, long_z := 0.0) -> 
 		g.front_rect(x - 1, x, roundi(head.z + fringe * s) - drop, roundi(head.z + fringe * s), d if k % 2 == 1 else c, int(head.y))
 
 ## マント：肩から後ろへ。歩き・攻撃でなびく（lift はすその後ろへの広がり）。
-func cape(c: Color, dark: Color, z_bottom := 3.0, w0 := 6.0, w1 := 8.5) -> void:
+func cape(c: Color, dark: Color, z_bottom := 3.0, w0 := 6.0, w1 := 8.5, hem := Color(0, 0, 0, 0)) -> void:
 	upper()
 	var top := shoulder_l.z + 1.5 * s
 	var trail := 2.0 + absf(float((p["foot_l"] as Vector2).x)) * 0.5 + maxf(0.0, float(p["lean"])) * 0.6
@@ -220,7 +225,7 @@ func cape(c: Color, dark: Color, z_bottom := 3.0, w0 := 6.0, w1 := 8.5) -> void:
 			var yy := y + fold + edge * edge * 2.2 * s
 			var col := dark if fold < -0.3 else c
 			if t > 0.94:
-				col = dark
+				col = hem if hem.a > 0.0 else dark
 			g.box(Vector3(cx + k, yy, z), Vector3(0.6, 0.9, 0.6), col)
 
 ## 肩当て。
@@ -248,3 +253,24 @@ func blade(h: Vector3, dir: Vector3, length: float, w: float, steel: Color, guar
 	g.box(mid, Vector3(w, length * 0.5, maxf(0.65, 0.5 * s)), steel, b)
 	g.box(mid + dir * (length * 0.5 + 0.8), Vector3(w * 0.5, 1.2, maxf(0.6, 0.5 * s)), steel, b)
 	g.box(mid, Vector3(maxf(0.45, w * 0.3), length * 0.46, maxf(0.8, 0.5 * s + 0.4)), steel.lightened(0.5), b)
+
+## 横に寝かせて持つ弓（上から弧が見えるように）。nock があれば、弦をそこまで引いて矢を番える。
+func bow(h: Vector3, wood: Color, grip: Color, string: Color, half := 9.5, nock := Vector3.INF) -> void:
+	upper()
+	var drawn := nock != Vector3.INF
+	var tips: Array[Vector3] = []
+	for i in 25:
+		var t := (i - 12) / 12.0
+		var at := h + Vector3(t * half, 1.5 - (5.2 if drawn else 3.6) * t * t, t * 2.5)
+		g.ell(at, Vector3.ONE * (1.05 if absf(t) < 0.8 else 0.8), wood if absf(t) > 0.18 else grip)
+		if i == 0 or i == 24:
+			tips.append(at)
+	var mid := nock if drawn else (tips[0] + tips[1]) * 0.5
+	for tip in tips:
+		g.limb(tip, mid, 0.5, 0.5, VoxelGrid.glow(string))
+	if drawn:
+		var d := (h + Vector3(0, 1.5, 0.8) - nock).normalized()
+		var tip := h + d * 6.0 + Vector3(0, 0, 0.8)
+		g.limb(nock, tip, 0.65, 0.65, Color("c08a50"))
+		g.limb(nock, nock + d * 2.0, 1.3, 1.0, VoxelGrid.glow(Color("f4f1ea")))
+		g.limb(tip, tip + d * 2.4, 1.2, 0.5, Color("dfe7f0"))

@@ -12,11 +12,11 @@ func test_walk_cycle_by_distance():
 	a.update(0.016, 1.0)
 	assert_eq(a.pose(), "step_l")
 	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.pose(), "")
+	assert_eq(a.pose(), "pass_l")
 	a.update(0.016, HeroAnim.STEP_PX)
 	assert_eq(a.pose(), "step_r")
 	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.pose(), "")
+	assert_eq(a.pose(), "pass_r")
 	a.update(0.016, HeroAnim.STEP_PX)
 	assert_eq(a.pose(), "step_l")
 	a.update(0.016, 0.0)  # 止まったら立ち姿に戻る
@@ -74,8 +74,14 @@ func test_land_squash():
 ## 剣を振っている間は振る姿（slash）。技能「突き」なら突く姿（thrust）で、前へ踏み込む
 func test_sword_poses_and_lunge():
 	a.play_swing(0.2)
-	assert_eq(a.pose(), "slash")
-	a.update(0.25, 0.0)
+	assert_eq(a.pose(), "slash_wind")  # 引いて
+	a.update(0.06, 0.0)
+	assert_eq(a.pose(), "slash")  # 振り出して
+	a.update(0.08, 0.0)
+	assert_eq(a.pose(), "slash_follow")  # 振り抜く
+	a.update(0.1, 0.0)
+	assert_eq(a.pose(), "slash_follow")  # 振り抜いた姿で少し止まる
+	a.update(HeroAnim.FOLLOW_TIME, 0.0)
 	assert_eq(a.pose(), "")
 	a.play_swing(0.2, true)
 	a.update(0.1, 0.0)

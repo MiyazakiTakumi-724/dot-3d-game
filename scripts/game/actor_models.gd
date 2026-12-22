@@ -1,126 +1,184 @@
 class_name ActorModels
 extends RefCounted
-## イベントシーンの人物の形（2026-12-22）【提案】。町の人（Props.villager）に歩く足と手の動きを足し、
-## ストーリーの人（母リナ・父ダン・騎士ガルド・昔の人）と、塔の上の目（ブライト）と村の灯りを作る。
+## 町の人・商人・ストーリーの人（母リナ・父ダン・騎士ガルド・昔の人）の形と、塔の上の目（ブライト）・村の灯り（2026-12-22、
+## 2026-12-23 に人を作り直した：主人公と同じ等身と骨組み（Figure）で、顔・手・服の飾りを付け、4コマで歩く）【提案】。
 ## 前は +y、上は +z。ボクセル1つは Props.VOXEL_SCALE（本当の画面の1px）。一度作った形は使い回す。
 
-const SIZE := Vector3i(28, 28, 44)
-const SKIN := Color("f0c49a")
-const DARK := Color("2a1a10")
-const STEEL := Color("aab4c4")
+const SIZE := Vector3i(44, 44, 46)
+const SKIN := Color("f2c8a2")
 const GOLD := Color("f2c14e")
+const STEEL := Color("aab4c4")
+const WOOD := Color("8a5a34")
 
-## 服・髪・飾り。skirt は長い服、cape はマント、armor は鎧、hood は頭巾
+## 服の色と飾り。cloth 服・trim ふち・hair 髪・pants ズボン。s 背の高さ・hunch 前かがみ・belly 胴の太さ・
+## skirt 長い服・apron 前かけ・cape マント・armor 鎧・hat つばの広い帽子・hood 頭巾・scarf ずきん・beard ひげ・long_hair 長い髪・tail 結んだ髪・bun おだんご・
+## vest 上着・pack 荷物・hold 手に持つ物（cane 杖・hammer 金づち）・bow 背中の弓・smile 笑った目
 const PEOPLE := {
-	"lina": {"cloth": Color("e8e0f0"), "trim": Color("e0a040"), "hair": Color("c48a2c"), "skirt": true, "long_hair": true},
-	"dan": {"cloth": Color("7a4a30"), "trim": Color("d8c090"), "hair": Color("3a2a1a"), "beard": true},
-	"garde": {"cloth": Color("4a6aa8"), "trim": Color("f2c14e"), "hair": Color("8a5a2a"), "cape": Color("b03a3a"), "armor": true},
-	"kid": {"cloth": Color("2e6bd4"), "trim": Color("ffd257"), "hair": Color("ecc054"), "small": true},
-	"ancient": {"cloth": Color("d8ccb0"), "trim": Color("8a6a40"), "hair": Color("5a4a3a"), "skirt": true, "hood": true},
+	"lina": {"cloth": Color("efe6f2"), "trim": Color("e0a040"), "hair": Color("c98a34"), "skirt": true, "long_hair": true, "apron": Color("c9708a"), "iris": Color("4a8a5a")},
+	"dan": {"cloth": Color("9a5a3a"), "trim": Color("d8c090"), "hair": Color("4a3222"), "beard": true, "vest": Color("5f4a38"), "belly": 1.08, "iris": Color("6a4a2a")},
+	"garde": {"cloth": Color("4a6cb4"), "trim": Color("f2c14e"), "hair": Color("94602c"), "cape": Color("b83a3a"), "armor": true, "iris": Color("3a6ab0")},
+	"kid": {"cloth": Color("2e6bd4"), "trim": Color("ffd257"), "hair": Color("ecc054"), "s": 0.8, "iris": Color("2f66e8")},
+	"ancient": {"cloth": Color("d8ccb0"), "trim": Color("8a6a40"), "hair": Color("5a4a3a"), "skirt": true, "hood": Color("bfae8c")},
 	"ancient_red": {"cloth": Color("b0503a"), "trim": Color("e0c080"), "hair": Color("4a2a1a"), "armor": true},
-	"ancient_blue": {"cloth": Color("3f5fa0"), "trim": Color("c0d0f0"), "hair": Color("2a2a3a"), "armor": true},
+	"ancient_blue": {"cloth": Color("3f5fa0"), "trim": Color("c0d0f0"), "hair": Color("2f2a3e"), "armor": true},
+	"hunter": {"cloth": Color("5a8a4a"), "trim": Color("d8b060"), "hair": Color("7a3e26"), "cape": Color("35603c"), "tail": true, "bow": true, "pants": Color("6a4a34"), "iris": Color("3f9a5a")},
+	"elder": {"cloth": Color("7d5a96"), "trim": Color("e0b860"), "hair": Color("ece8e2"), "skirt": true, "beard": true, "long_beard": true, "hold": "cane", "hunch": 1.0},
+	"smith": {"cloth": Color("c9b48c"), "trim": Color("8a5a34"), "hair": Color("5a3524"), "apron": Color("6a4a38"), "hold": "hammer", "belly": 1.05, "pants": Color("4a4458")},
+	"child": {"cloth": Color("e07a4a"), "trim": Color("fff0c0"), "hair": Color("7a4a2a"), "s": 0.76, "tail": true, "skirt": true, "iris": Color("8a5a2a")},
+	"granny": {"cloth": Color("a5746a"), "trim": Color("e8d8c0"), "hair": Color("dcd8d2"), "s": 0.92, "skirt": true, "scarf": Color("b8484c"), "apron": Color("ece2cc"), "hold": "cane", "hunch": 2.6, "smile": true},
+	"traveler": {"cloth": Color("5a72a0"), "trim": Color("d0b070"), "hair": Color("5a3e2a"), "hat": Color("8a6238"), "cape": Color("46547c"), "pants": Color("5a4a3a")},
+	"spirit": {"cloth": Color("a5c8ee"), "trim": Color("e4f2ff"), "hair": Color("d4e8ff"), "skirt": true, "long_hair": true, "skin": Color("dceeff")},
+	"merchant0": {"cloth": Color("5c9048"), "trim": Color("e8c878"), "hair": Color("6a4028"), "hat": Color("c09a54"), "pack": true, "belly": 1.14, "smile": true, "apron": Color("e8dcc0")},
+	"merchant1": {"cloth": Color("a84444"), "trim": Color("d8c090"), "hair": Color("2f2630"), "vest": Color("5a3a34"), "beard": true, "belly": 1.1, "pack": true},
+	"merchant2": {"cloth": Color("6a56a4"), "trim": Color("f0c860"), "hair": Color("4a3a58"), "hat": Color("4f3f80"), "pack": true, "cape": Color("8a6ab8"), "smile": true},
+	"merchant3": {"cloth": Color("cfc0a4"), "trim": Color("8a5a34"), "hair": Color("4a2e22"), "apron": Color("5c3f32"), "beard": true, "belly": 1.2, "hold": "hammer", "arm_r": 2.4},
 }
 const VILLAGERS := ["hunter", "elder", "smith", "child", "granny", "traveler", "spirit"]
-## 手や体の動きの姿（町の人は手がないので、足だけ）
-const POSES := ["", "step_l", "step_r", "raise", "reach", "sword"]
+const POSES := ["", "step_l", "pass_l", "step_r", "pass_r", "raise", "reach", "sword", "hurt"]
 
 static var _cache := {}
 
 static func has_person(look: String) -> bool:
-	return PEOPLE.has(look) or look in VILLAGERS
+	return PEOPLE.has(look)
 
-## 人の形。pose は step_l / step_r（歩く）・raise（両手を上げる）・reach（前へ手を出す）・sword（剣を構える）・down（倒れる）。
+## 人の形。pose は step_l → pass_l → step_r → pass_r（歩く）・raise（両手を上げる）・reach（前へ手を出す）・sword（剣を構える）・down（倒れる）。
 static func person(look: String, pose := "") -> VoxelModel:
 	var key := look + "/" + pose
 	if not _cache.has(key):
-		if pose == "down":
-			_cache[key] = _lay_down(person(look))
-		elif look in VILLAGERS:
-			var base := Props.villager(look)
-			_cache[key] = _step_legs(base, pose, Vector2i(9, 10), Vector2i(13, 14), 4 if look != "child" else 2) if pose.begins_with("step") else base
-		else:
-			_cache[key] = VoxelShade.apply(_person(PEOPLE[look], pose))
+		var g := _person(PEOPLE.get(look, PEOPLE["traveler"]), "" if pose == "down" else pose)
+		_cache[key] = (g.laid_down() if pose == "down" else g).model()
 	return _cache[key]
 
-## 片方の足を前へ、もう片方を後ろへずらす。
-static func _step_legs(src: VoxelModel, pose: String, a: Vector2i, b: Vector2i, top: int) -> VoxelModel:
-	var m := src.copy()
-	var d := 3 if pose == "step_l" else -3
-	m.move_box(Vector3i(a.x, 8, 0), Vector3i(a.y, 14, top), Vector3i(0, d, 0))
-	m.move_box(Vector3i(b.x, 8, 0), Vector3i(b.y, 14, top), Vector3i(0, -d, 0))
-	return m
-
-static func _person(o: Dictionary, pose: String) -> VoxelModel:
-	var m := VoxelModel.new()
-	m.size = SIZE
-	var s := 0.75 if o.get("small", false) else 1.0
+static func _person(o: Dictionary, pose: String) -> VoxelGrid:
+	var g := VoxelGrid.new(SIZE)
+	var s: float = o.get("s", 1.0)
 	var cloth: Color = o["cloth"]
 	var trim: Color = o["trim"]
 	var hair: Color = o["hair"]
-	var d := {"step_l": 3, "step_r": -3}.get(pose, 0) as int
-	var leg := int(6 * s)
-	VoxelDraw.fill(m, Vector3i(10, 12 + d, 0), Vector3i(12, 15 + d, leg), Color("3a2a1a"))
-	VoxelDraw.fill(m, Vector3i(15, 12 - d, 0), Vector3i(17, 15 - d, leg), Color("3a2a1a"))
-	var bz := 11.5 * s
+	var skin: Color = o.get("skin", SKIN)
+	var hold: String = o.get("hold", "") if not pose in ["raise", "reach", "sword"] else ""
+	var over := {}
+	if hold == "cane":
+		over = {"hand_r": Vector3(1.6, 5.0, -4.6)}
+	elif hold == "hammer":
+		over = {"hand_r": Vector3(2.0, 3.6, -5.4)}
+	var kid := s < 0.85
+	var fg := Figure.new(g, {"pants": o.get("pants", Color("54423a")), "boots": Color("4a3226"), "leg": 7.4, "torso": 10.0, "width": 5.2, "depth": 4.3,
+		"belly": o.get("belly", 1.0), "head_r": 7.4 if not kid else 8.6, "arm_r": o.get("arm_r", 1.85), "leg_r": 2.2, "s": s, "hunch": o.get("hunch", 0.0)}, pose, over)
+	fg.legs()
 	if o.has("cape"):
-		VoxelDraw.fill(m, Vector3i(8, 8, 4), Vector3i(19, 9, int(21 * s)), o["cape"])
-		VoxelDraw.fill(m, Vector3i(9, 7, 2 + absi(d) / 3), Vector3i(18, 8, 5), (o["cape"] as Color).darkened(0.2))
+		fg.cape(o["cape"], (o["cape"] as Color).darkened(0.25), 4.0 * s, 5.4, 7.8, trim)
+	fg.torso(cloth)
 	if o.get("skirt", false):
-		for z in range(int(2 * s), int(12 * s)):
-			VoxelDraw.cylinder(m, Vector2(13.5, 13.5), 6.6 - z * 0.17, z, z, cloth)
-		VoxelDraw.cylinder(m, Vector2(13.5, 13.5), 6.4, int(2 * s), int(2 * s), trim)
-	VoxelDraw.ellipsoid(m, Vector3(13.5, 13.5, bz), Vector3(5.8 * s + 0.4, 4.7, 7.4 * s), cloth)  # 胴
-	VoxelDraw.fill(m, Vector3i(9, 17, int(9 * s)), Vector3i(18, 17, int(9 * s)), trim)  # 帯
+		fg.skirt(cloth, trim, 1.6, 7.8 * s, 5.0 * s, fg.hip_z + 4.0 * s)
+	else:
+		fg.skirt(cloth, trim, fg.hip_z - 1.6 * s, 6.4 * s * float(o.get("belly", 1.0)), 5.2 * s * float(o.get("belly", 1.0)), fg.hip_z + 3.0 * s)
+	fg.upper()
+	if o.has("vest"):  # 前の開いた上着
+		for side: int in [-1, 1]:
+			g.paint(fg.chest + Vector3(side * 4.4, 0, 0) * s, Vector3(3.3, 8.0, 7.0) * s, o["vest"])
+		g.paint(fg.chest + Vector3(0, -4, 0) * s, Vector3(8, 4, 8) * s, o["vest"])
+	fg.belt(Color("5a3a28"), trim)
+	if o.has("apron"):
+		fg.lower()
+		g.paint(Vector3(fg.cx, fg.cy + 6.5 * s, fg.hip_z - 1.0), Vector3(4.6, 5.5, 7.5) * s, o["apron"])
+		fg.upper()
+		g.paint(fg.chest + Vector3(0, 5.0, 0.5) * s, Vector3(3.2, 3.6, 4.4) * s, o["apron"])
 	if o.get("armor", false):
-		VoxelDraw.fill(m, Vector3i(10, 17, int(11 * s)), Vector3i(17, 18, int(16 * s)), STEEL)
-		VoxelDraw.fill(m, Vector3i(13, 18, int(12 * s)), Vector3i(14, 19, int(15 * s)), trim)
-		VoxelDraw.ellipsoid(m, Vector3(7.5, 13.5, 17.0 * s), Vector3(2.8, 3.2, 2.4), STEEL)
-		VoxelDraw.ellipsoid(m, Vector3(19.5, 13.5, 17.0 * s), Vector3(2.8, 3.2, 2.4), STEEL)
-	# 腕：肩から手へ
-	var sl := Vector3(7.5, 13.5, 16.0 * s)
-	var sr := Vector3(19.5, 13.5, 16.0 * s)
-	var hl := Vector3(6.5, 14.5 - d * 0.8, 9.0 * s)
-	var hr := Vector3(20.5, 14.5 + d * 0.8, 9.0 * s)
-	match pose:
-		"raise":
-			hl = Vector3(5.5, 16.0, 29.0 * s)
-			hr = Vector3(21.5, 16.0, 29.0 * s)
-		"reach":
-			hl = Vector3(9.5, 22.0, 15.0 * s)
-			hr = Vector3(17.5, 22.0, 15.0 * s)
-		"sword":
-			hr = Vector3(20.0, 20.5, 14.0 * s)
-	VoxelDraw.rod(m, sl, hl, cloth.darkened(0.1), 2)
-	VoxelDraw.rod(m, sr, hr, cloth.darkened(0.1), 2)
-	VoxelDraw.ellipsoid(m, hl, Vector3(1.6, 1.6, 1.6), SKIN)
-	VoxelDraw.ellipsoid(m, hr, Vector3(1.6, 1.6, 1.6), SKIN)
+		g.ell(fg.chest + Vector3(0, 0.8, 1.2) * s, Vector3(5.6, 4.6, 4.4) * s, STEEL)
+		g.paint(fg.chest + Vector3(0, 5.4, 1.6) * s, Vector3(1.4, 1.8, 2.2) * s, trim)
+	if o.get("pack", false):  # 背負った荷物
+		var at := fg.chest + Vector3(0, -7.8, 1.0) * s
+		g.box(at, Vector3(6.6, 3.6, 7.4) * s, Color("a87444"), Basis.IDENTITY, 2.0)
+		g.box(at + Vector3(0, -0.3, 0) * s, Vector3(6.9, 3.6, 0.8) * s, Color("6e4526"), Basis.IDENTITY, 0.8)
+		g.limb(at + Vector3(-7.0, 0, 9.4) * s, at + Vector3(7.0, 0, 9.4) * s, 2.5 * s, 2.5 * s, Color("e0d4b8"))
+		for side: int in [-1, 1]:
+			g.limb(at + Vector3(side * 4.0, 0, 9.4) * s, at + Vector3(side * 4.4, 0, 9.4) * s, 2.8 * s, 2.8 * s, Color("8a4a3a"))
+	if o.get("bow", false):  # 背中の弓と矢筒
+		var b := fg.chest + Vector3(0, -7.0, 2.0) * s
+		for i in 15:
+			var t := (i - 7) / 7.0
+			g.ell(b + Vector3(t * 7.0, -1.8 + 2.4 * t * t, t * 9.0) * s, Vector3.ONE * 0.95, WOOD)
+		g.limb(b + Vector3(4.0, 0.8, 6.0) * s, b + Vector3(1.0, 0.4, -4.0) * s, 1.7, 1.5, Color("6a3f28"))
+		for i in 3:
+			g.limb(b + Vector3(3.4 + i, 0.8, 6.5) * s, b + Vector3(3.8 + i * 1.1, 0.6, 9.5) * s, 0.5, 0.8, Color("f4f1ea"))
+	fg.arms(cloth.lightened(0.05), skin, -1, trim if o.get("armor", false) else cloth.darkened(0.18))
+	if o.get("armor", false):
+		fg.pauldrons(STEEL, 2.8, trim)
+	_face(fg, o, skin, hair, trim, s, pose)
+	fg.upper()
+	var h := fg.hand_r
+	match hold:
+		"cane":
+			fg.lower()
+			var top := fg.body_xf * h + Vector3(0, 0, 4.0 if o.get("hunch", 0.0) > 2.0 else 11.0)
+			g.limb(Vector3(top.x, top.y + 0.8, 0.5), top, 0.9, 1.0, WOOD)
+			g.ell(top, Vector3(1.8, 1.8, 1.6), GOLD if o.get("long_beard", false) else WOOD.lightened(0.15))
+		"hammer":
+			var d := Vector3(0.1, 0.8, 0.7).normalized()
+			g.limb(h - d * 1.5, h + d * 5.0, 0.9, 0.9, WOOD)
+			g.box(h + d * 6.0, Vector3(3.0, 1.5, 1.6), Color("8f97a6"), Basis.IDENTITY, 0.6)
+			g.ell(h, Vector3.ONE * 2.0, skin)
 	if pose == "sword":
-		VoxelDraw.rod(m, hr + Vector3(-2, 1, 1), hr + Vector3(2, 1, 1), GOLD, 1)
-		VoxelDraw.rod(m, hr + Vector3(0, 1, 1), hr + Vector3(0, 6, 15), Color("e8eef6"), 2)
-	var hz := 23.5 * s + (1.5 if s < 1.0 else 2.0)
-	VoxelDraw.ellipsoid(m, Vector3(13.5, 14.0, hz), Vector3(4.8, 4.8, 4.7), SKIN)  # 頭
-	VoxelDraw.ellipsoid(m, Vector3(13.5, 13.0, hz + 1.4), Vector3(5.3, 5.1, 4.2), hair, func(p): return p.y <= 14 or p.z >= hz + 2.4)
-	if o.get("long_hair", false):
-		VoxelDraw.fill(m, Vector3i(10, 8, int(hz) - 9), Vector3i(17, 10, int(hz)), hair)
-	if o.get("beard", false):
-		VoxelDraw.fill(m, Vector3i(11, 18, int(hz) - 4), Vector3i(16, 18, int(hz) - 3), hair)
-	if o.get("hood", false):
-		VoxelDraw.ellipsoid(m, Vector3(13.5, 13.0, hz + 0.8), Vector3(5.9, 5.8, 5.4), cloth.darkened(0.12), func(p): return p.y <= 15 or p.z >= hz + 3.0)
-	for x in [11, 15]:
-		VoxelDraw.fill(m, Vector3i(x, 18, int(hz)), Vector3i(x, 19, int(hz) + 1), DARK)  # 目
-	return m
+		fg.blade(h, Vector3(0.1, 0.75, 0.65), 11.0, 1.4, Color("e8eef6"), GOLD)
+		g.ell(h, Vector3.ONE * 2.0 * s, skin)
+	return g
 
-## 後ろへ倒して、あおむけに横たわらせる。
-static func _lay_down(src: VoxelModel) -> VoxelModel:
-	var vox := src.voxels()
-	var y_min := src.size.y
-	for p: Vector3i in vox:
-		y_min = mini(y_min, p.y)
-	var m := VoxelModel.new()
-	m.size = Vector3i(src.size.x, src.size.z, src.size.y - y_min)
-	for p: Vector3i in vox:
-		m.set_voxel(Vector3i(p.x, src.size.z - 1 - p.z, p.y - y_min), vox[p])
-	return m
+static func _face(fg: Figure, o: Dictionary, skin: Color, hair: Color, trim: Color, s: float, pose: String) -> void:
+	var g := fg.g
+	fg.upper()
+	g.ell(Vector3(fg.cx, fg.cy, fg.shoulder_l.z + 1.0 * s), Vector3(4.2, 4.0, 1.4) * s, trim)  # えり
+	var hd := fg.head
+	var r := fg.head_radius()
+	var lim := int(hd.y)
+	var z := roundi(hd.z)
+	if o.get("long_hair", false):
+		g.limb(hd + Vector3(0, -4.0, 0) * s, hd + Vector3(0, -7.0, -12.0) * s, 6.2 * s, 3.6 * s, hair.darkened(0.12))
+	g.ell(hd, r, skin)
+	if o.get("smile", false) or pose == "hurt":
+		for side: int in [-1, 1]:
+			for q in 3:
+				var x := roundi(fg.cx + side * (2.2 + q) - 0.5)
+				g.front_rect(x, x, z - 1 + (1 if q == 1 else 0), z - 1 + (1 if q == 1 else 0), VoxelGrid.glow(Color("3a2430")), lim)
+	else:
+		fg.eyes(Color("32243a"), o.get("iris", Color("6a4a34")), 0.9, 0.42, 3)
+	fg.cheeks()
+	var white := hair.get_luminance() > 0.75
+	if not white or o.has("scarf"):
+		fg.mouth(Color("b4605a"), 1, -3.6)
+	var covered := o.has("hood") or o.has("scarf")
+	if not covered:
+		fg.hair(hair, hair.darkened(0.2), 6.6 if s < 0.85 else 4.9)
+	else:
+		fg.hair(hair, hair.darkened(0.2), 4.2)
+	fg.upper()
+	if o.get("beard", false):
+		g.ell(hd + Vector3(0, r.y * 0.62, -3.9 * s), Vector3(r.x * 0.74, 2.7 * s, 2.0 * s), hair)
+		if o.get("long_beard", false):
+			g.limb(hd + Vector3(0, r.y * 0.75, -4.0 * s), hd + Vector3(0, r.y * 0.9, -10.5 * s), 3.4 * s, 1.0, hair)
+	if o.get("tail", false):
+		g.ell(hd + Vector3(0, -r.y - 0.6, 2.0) , Vector3(1.8, 1.4, 1.8) * s, trim)
+		g.limb(hd + Vector3(0, -r.y - 1.4, 2.0), hd + Vector3(0, -r.y - 4.4, -5.0) * Vector3(1, 1, s), 2.6 * s, 0.9, hair)
+	if o.has("hood"):
+		g.ell(hd + Vector3(0, -0.8, 0.4) * s, r + Vector3(1.7, 1.4, 1.5) * s, o["hood"], Vector4(0, -1, 0.45, -(hd.y - 0.6) + 0.45 * hd.z))
+		g.ell(Vector3(fg.cx, fg.cy - 0.5, fg.shoulder_l.z + 1.2 * s), Vector3(6.8, 5.4, 2.4) * s, o["hood"])
+	if o.has("scarf"):
+		g.ell(hd + Vector3(0, -0.8, 0.5) * s, r + Vector3(1.3, 1.1, 1.3) * s, o["scarf"], Vector4(0, -1, 0.6, -(hd.y - 1.4) + 0.6 * hd.z))
+		g.ell(hd + Vector3(0, 4.6, -6.0) * s, Vector3(2.4, 1.6, 1.4) * s, o["scarf"])
+		g.limb(hd + Vector3(-6.0, 2.0, -3.5) * s, hd + Vector3(0, 4.6, -6.0) * s, 1.5 * s, 1.5 * s, o["scarf"])
+		g.limb(hd + Vector3(6.0, 2.0, -3.5) * s, hd + Vector3(0, 4.6, -6.0) * s, 1.5 * s, 1.5 * s, o["scarf"])
+	if o.has("hat"):  # つばは後ろへ少し傾ける（顔が見えるように）
+		var hat: Color = o["hat"]
+		var tilt := Basis(Vector3(1, 0, 0), 0.30)
+		var at := hd + Vector3(0, -1.6, 5.0) * s
+		for i in 52:
+			var a := i * TAU / 52.0
+			for q in 4:
+				g.ell(at + tilt * Vector3(cos(a) * (6.6 + q * 1.3), sin(a) * (6.2 + q * 1.1), 0), Vector3(1.1, 1.1, 0.95), hat.darkened(0.06))
+		g.ell(at + tilt * Vector3(0, 0, 0.8), Vector3(7.0, 6.6, 6.0) * s, hat, Vector4(0, 0, 1, at.z - 1.5))
+		for i in 40:
+			var a := i * TAU / 40.0
+			g.ell(at + tilt * Vector3(cos(a) * 6.8, sin(a) * 6.4, 1.6), Vector3(0.9, 0.9, 1.0), trim)
 
 ## 塔の上の目（ブライト）。state：closed・half・open・crack（ひびが入って開いている）。前（+y）と少し上を見る。
 static func eye(state := "open") -> VoxelModel:

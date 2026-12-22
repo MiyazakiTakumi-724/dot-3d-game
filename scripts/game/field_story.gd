@@ -245,7 +245,7 @@ static func step_people(f, delta: float) -> void:
 static func walk_pose(w: Wanderer) -> String:
 	if not w.moving:
 		return ""
-	return ["step_l", "", "step_r", ""][int(w._walked / Wanderer.BOB_STEP) % 4]
+	return HeroAnim.WALK_POSES[int(w._walked / Wanderer.BOB_STEP) % 4]
 
 ## 話している人が、ページごとに軽くはねる（2026-12-22）。
 static func bounce(f, node: StackSprite) -> void:

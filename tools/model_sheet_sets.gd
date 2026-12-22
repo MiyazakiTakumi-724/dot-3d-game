@@ -40,19 +40,17 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 					row.append([BossModels.model(g, v, poses[0]), a, 1.0, Tint.ENEMY_OUTLINE])
 				out.append(row)
 		"people":
-			for p in ActorModels.PEOPLE.keys() + ActorModels.VILLAGERS:
+			for p in ActorModels.PEOPLE.keys():
 				if only == "" or p in only.split(","):
 					var row: Array = []
-					for pose in ["", "step_l", "step_r", "raise", "reach", "sword"]:
+					for pose in ["", "step_l", "pass_l", "raise", "reach", "sword", "down"]:
 						row.append([ActorModels.person(p, pose), angles[0], 1.0, Player.OUTLINE_COLOR])
 					row.append([ActorModels.person(p), angles[-1], 1.0, Player.OUTLINE_COLOR])
 					out.append(row)
-			if only == "" or only == "merchant":
-				out.append(range(4).map(func(v): return [Props.merchant(v), angles[0], 1.0, Player.OUTLINE_COLOR]))
 		"hero":
 			for h in ["", "sword_1", "bow_1", "staff_fire_3", "ball_1"]:
 				var row: Array = []
-				for pose in ["", "step_l", "step_r"] + (HeroModel.item_poses(h) if h != "" else HeroModel.ITEMLESS_POSES):
+				for pose in ["", "step_l", "pass_l"] + (HeroModel.item_poses(h) if h != "" else ["hurt", "dodge"] + HeroModel.ITEMLESS_POSES):
 					for a in angles:
 						row.append([HeroModel.build(h, "", pose), a, 1.0, Player.OUTLINE_COLOR])
 				out.append(row)

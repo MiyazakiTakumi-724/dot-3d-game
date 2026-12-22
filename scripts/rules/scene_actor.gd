@@ -13,7 +13,7 @@ const HOP_PX := 5.0
 const TURN_RATE := 14.0  ## 向きを変えるなめらかさ
 const LEVEL_PX := 8.0
 
-const WALK_POSES := ["step_l", "", "step_r", ""]
+const WALK_POSES := ["step_l", "pass_l", "step_r", "pass_r"]
 
 var id := ""
 var look := ""
