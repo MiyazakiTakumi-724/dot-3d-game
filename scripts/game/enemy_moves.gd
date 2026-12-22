@@ -84,7 +84,7 @@ static func appear_behind(e, dist: float) -> bool:
 	return false
 
 ## 技を選ぶ。始めたら true（このフレームはふだんの動きをしない）。
-static func think(e, _delta: float) -> bool:
+static func think(e, delta: float) -> bool:
 	var to: Vector2 = e._to_target()
 	var d := to.length()
 	var same: bool = absi(e.target.mover.height - e.walker.height) <= 1 and Damage.can_hit(e.walker.height, e.target.mover.height)
@@ -168,7 +168,7 @@ static func think(e, _delta: float) -> bool:
 				e._blink = 0.7  # まわりに撃って消える
 				e._phase_t = 0.0
 				return true
-			if e._summons_left > 0 and e._phase_t >= e.MAGE_BLINK * 0.8 and d < 110.0 and randf() < 0.01:
+			if e._summons_left > 0 and e._phase_t >= e.MAGE_BLINK * 0.8 and d < 110.0 and randf() < (1.0 - pow(0.55, delta)):
 				e._summons_left -= 1
 				e.summon.emit(EnemyKind.Kind.WEAK, e.walker.pos + Vector2.from_angle(randf() * TAU) * 18.0)
 				e._note("summon")
@@ -177,6 +177,8 @@ static func think(e, _delta: float) -> bool:
 			if e._skill_cd <= 0.0 and same and lined and d > 24.0 and d < 90.0:
 				e._skill_cd = 3.5
 				var dir := Vector2(signf(to.x), 0) if absf(to.x) > absf(to.y) else Vector2(0, signf(to.y))
+				if dir == Vector2.ZERO:
+					dir = Vector2.DOWN
 				e._start_act("roll", 0.5, 0.9, 3.2, dir, 12.0)
 				return true
 			if e._skill_cd <= 0.0 and same and d < 18.0:

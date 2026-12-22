@@ -152,6 +152,8 @@ func _say(text: String) -> void:
 	_info_time = 2.0
 
 func _process(delta: float) -> void:
+	if not is_open():
+		return
 	_info_time = maxf(0.0, _info_time - delta)
 	if _info_time <= 0.0 and _info != null:
 		_info.text = "左：しまう　右：取り出す　Shift：全部　%s／Esc：閉じる" % KeyBinds.label("interact")

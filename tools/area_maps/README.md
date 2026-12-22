@@ -1,11 +1,11 @@
 # 大陸のエリアの地図を作るスクリプト
 
-`scripts/areas/` のエリアのデータ（continent.gd 以外の51ファイル）は、ここの `gen.py` が作ったもの。
+`scripts/areas/` のエリアのデータ（continent.gd 以外の52ファイル）は、ここの `gen.py` が作ったもの。
 地図・出口・敵・拾いものを直すときは、`gen.py` を直して作り直す（.gd を手で直すと、次に作り直したときに消える）。
 
 ```sh
 cd tools/area_maps
-python3 gen.py              # 51エリアを作って scripts/areas/*.gd に書き出す
+python3 gen.py              # 52エリアを作って scripts/areas/*.gd に書き出す
 python3 gen.py --preview    # preview_<エリア>.png も作る（Pillow が要る）
 cd ../.. && ./run_tests.sh test_areas_layout.gd
 ```

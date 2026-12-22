@@ -6,6 +6,7 @@ extends StackSprite
 
 var walker: EnemyWalker
 var _hit_flash := 0.0
+var _t := 0.0
 
 func setup(map: HeightMap, cell: Vector2i, cam: StackCamera) -> void:
 	camera = cam
@@ -13,8 +14,9 @@ func setup(map: HeightMap, cell: Vector2i, cam: StackCamera) -> void:
 	walker.speed_mult = 0.0
 	walker.chase_range = 0.0
 	sort_by_cell = true
+	sort_radius = 5.0
 	draw_bias = 1
-	shadow_radius = 7.0
+	shadow_radius = 12.0
 	voxel_scale = BossModels.DRAW_SCALE
 	outline_color = Tint.ENEMY_OUTLINE  # 本物の宝箱の王と見分けが付かないよう、同じふち
 	shadow_alpha = Tint.ENEMY_SHADOW
@@ -46,9 +48,18 @@ func on_hit(_source: String) -> void:
 	pass
 
 func _process(delta: float) -> void:
+	_t += delta
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	flash_color = Tint.HURT_COLOR
 	white_flash = Tint.hurt_flash(_hit_flash)  # 本物の宝箱の王と同じ赤い光
 	world_pos = walker.pos
 	base_height = walker.height
 	super._process(delta)
+
+func _draw() -> void:
+	if camera == null:
+		return
+	_draw_shadow()
+	_draw_stack(turn - camera.angle, 0, 1.0 + sin(_t * 4.5) * 0.04)
+	_draw_rim()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

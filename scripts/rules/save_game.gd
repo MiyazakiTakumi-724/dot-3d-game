@@ -21,15 +21,23 @@ static func write(slot: int, run: RunState, place: String) -> bool:
 	var d := run.to_dict()
 	d["place"] = place
 	d["saved_at"] = Time.get_datetime_string_from_system(false, true)
-	var tmp := path(slot) + ".tmp"
+	var body := JSON.stringify(d)
+	var target := path(slot)
+	var tmp := target + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(d))
+	f.store_string(body)
 	f.close()
 	# 書いている途中で落ちても前のセーブが残るように、書き終えてから入れ替える
-	if DirAccess.rename_absolute(tmp, path(slot)) != OK:
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(target)) == OK:
+		return true
+	var fb := FileAccess.open(target, FileAccess.WRITE)
+	if fb == null:
 		return false
+	fb.store_string(body)
+	fb.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 	return true
 
 static func _load(slot: int) -> Dictionary:

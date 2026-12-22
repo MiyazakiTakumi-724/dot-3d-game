@@ -26,16 +26,22 @@ static func from_images(images: Array[Image]) -> VoxelModel:
 func set_voxel(p: Vector3i, c: Color) -> void:
 	if p.x >= 0 and p.y >= 0 and p.z >= 0 and p.x < size.x and p.y < size.y and p.z < size.z:
 		_voxels[p] = c
-		_textures = []  # 使い回している側の配列は空にしない（新しい配列にする）
-		_non_empty = PackedInt32Array()
-		_atlas = {}
+		if not _textures.is_empty():
+			_textures = []  # 使い回している側の配列は空にしない（新しい配列にする）
+		if not _non_empty.is_empty():
+			_non_empty = PackedInt32Array()
+		if not _atlas.is_empty():
+			_atlas = {}
 
 ## そのボクセルを消す。
 func remove_voxel(p: Vector3i) -> void:
 	if _voxels.erase(p):
-		_textures = []
-		_non_empty = PackedInt32Array()
-		_atlas = {}
+		if not _textures.is_empty():
+			_textures = []
+		if not _non_empty.is_empty():
+			_non_empty = PackedInt32Array()
+		if not _atlas.is_empty():
+			_atlas = {}
 
 ## 置いてあるボクセル（位置 → 色）。読むだけに使う。
 func voxels() -> Dictionary:

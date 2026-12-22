@@ -110,18 +110,19 @@ func _build_equip_page() -> void:
 		_slot_buttons[slot] = _button(_equip_root, "", Vector2(4, 26 + i * 20), func(): select_slot(slot))
 	for i in Equipment.ARMOR.size():
 		var slot: Equipment.Slot = Equipment.ARMOR[i]
-		_slot_buttons[slot] = _button(_equip_root, "", Vector2(124, 56 + i * 20), func(): select_slot(slot))
-	_detail_title = _label(_equip_root, "", Vector2(176, 26))
+		_slot_buttons[slot] = _button(_equip_root, "", Vector2(4, 106 + i * 20), func(): select_slot(slot))
+	_detail_title = _label(_equip_root, "", Vector2(168, 26))
 	# 品物が多くても収まるように、スクロールできる箱に並べる
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(176, 42)
-	scroll.size = Vector2(124, 82)
+	scroll.position = Vector2(168, 42)
+	scroll.size = Vector2(132, 82)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_equip_root.add_child(scroll)
 	_rank_box = VBoxContainer.new()
 	_rank_box.add_theme_constant_override("separation", 2)
 	scroll.add_child(_rank_box)
-	_items = _label(_equip_root, "", Vector2(176, 128))
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v): tip.on_scrolled())
+	_items = _label(_equip_root, "", Vector2(168, 128))
 
 func _build_stats_page() -> void:
 	_stats_root = _page_root()
@@ -135,7 +136,7 @@ func _build_stats_page() -> void:
 		var pts := _label(_stats_root, "", Vector2(62, y + 3))
 		var plus := _button(_stats_root, "＋", Vector2(80, y), func(): allocate(stat))
 		var effect := _label(_stats_root, "", Vector2(104, y + 3))
-		var skill := _label(_stats_root, "", Vector2(190, y + 3))
+		var skill := _label(_stats_root, "", Vector2(184, y + 3))
 		_stat_rows[stat] = [pts, plus, effect, skill]
 
 var _settings_root: Control
@@ -167,11 +168,14 @@ func _build_items_page() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_items_root.add_child(scroll)
 	_items_box = GridContainer.new()
-	_items_box.columns = 13
+	_items_box.columns = 12
 	_items_box.add_theme_constant_override("h_separation", 2)
 	_items_box.add_theme_constant_override("v_separation", 2)
 	scroll.add_child(_items_box)
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v): tip.on_scrolled())
 	_items_hint = _label(_items_root, "カーソルで詳細　クリック：装備・道具・矢を切り替え", Vector2(6, 154))
+	_items_hint.custom_minimum_size.x = 294.0
+	_items_hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_items_hint.modulate.a = 0.7
 
 func select_item_category(cat: ItemCatalog.Category) -> void:
@@ -261,7 +265,9 @@ func _build_settings_page() -> void:
 	# 設定の欄は止める画面・タイトル画面と同じもの（2026-11-26 独自の開発1）
 	settings_panel = SettingsPanel.new()
 	settings_panel.setup(settings)
-	settings_panel.changed.connect(func(): settings_changed.emit())
+	settings_panel.changed.connect(func():
+		_close_hint.text = "%s：閉じる" % KeyBinds.label("inventory")
+		settings_changed.emit())
 	_settings_root.add_child(settings_panel)
 
 ## 設定のページで、操作の一覧を出す（false で設定に戻る）。
@@ -310,6 +316,8 @@ func is_open() -> bool:
 
 func open() -> void:
 	_close_hint.text = "%s：閉じる" % KeyBinds.label("inventory")
+	if _items_hint != null:
+		_items_hint.text = "カーソルで詳細　クリック：装備・道具・矢を切り替え"
 	refresh()
 	_backdrop.show()
 	_panel.show()
@@ -355,6 +363,8 @@ func _add_arrow_choices() -> void:
 		if not Arrow.usable(kind, run.stats.skills_in(PlayerStats.Stat.BOW)):
 			text += " 技能が必要"
 		var b := _button(_rank_box, text, Vector2.ZERO, func(): choose_arrow(kind))
+		b.custom_minimum_size.x = 120.0
+		b.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		b.disabled = not Arrow.usable(kind, run.stats.skills_in(PlayerStats.Stat.BOW))
 
 func allocate(stat: PlayerStats.Stat) -> bool:
@@ -443,16 +453,21 @@ func _refresh_equip() -> void:
 			var names: Array[String] = []
 			for sp in ItemCatalog.spells(id):
 				names.append("%s マナ%d" % [Magic.NAMES[sp], Magic.cost_of(sp, cost_mult)])
-			t = "・".join(names)
+			var sp_text := "\n　".join(names)
+			t = sp_text + ("\n　" + t if t != "" else "")
 		if t != "":
 			text += "\n　" + t
 		var item_id: String = id
 		var b := _button(_rank_box, text, Vector2.ZERO, func(): choose(item_id))
+		b.custom_minimum_size.x = 120.0
+		b.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		b.icon = ItemIcons.texture(id)
 		b.mouse_entered.connect(func(): tip.hover(item_id, 1, b, func(): return b.global_position, true))
 		b.mouse_exited.connect(func(): tip.unhover(b))
 	for id in in_grave:
 		var l := _label(_rank_box, "× %s：墓石の中" % ItemCatalog.label(id), Vector2.ZERO)
+		l.custom_minimum_size.x = 120.0
+		l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		l.modulate.a = 0.7
 	if selected_slot == Equipment.Slot.BOW:
 		_add_arrow_choices()

@@ -42,6 +42,7 @@ func setup() -> void:
 	_center = UiText.label(true)
 	_center.position = Vector2(10, 60)
 	_center.size = Vector2(300, 60)
+	_center.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_center.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_center)
@@ -64,6 +65,7 @@ func setup() -> void:
 	_text = UiText.label()
 	_text.position = PANEL_POS + Vector2(6, 15)
 	_text.size = Vector2(PANEL_SIZE.x - 12, 40)
+	_text.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	add_child(_text)
 	_hint = UiText.label()
 	_hint.size = Vector2(220, 12)
@@ -90,6 +92,7 @@ func open_choice(prompt: String, opts: Array) -> void:
 	_set_visible(true)
 	_center.text = prompt
 	_center.position = Vector2(10, 40)
+	_center.size = Vector2(300, 52)
 	_hint.position = Vector2(94, 166)
 	_hint.text = "%s/%s：選ぶ　%s／クリック：決める" % [KeyBinds.label("move_up"), KeyBinds.label("move_down"), KeyBinds.label("interact")]
 	for l in _option_labels:
@@ -187,7 +190,7 @@ func _process(delta: float) -> void:
 	_guard = maxf(0.0, _guard - delta)
 
 func _input(event: InputEvent) -> void:
-	if not _open:
+	if not _open or get_tree().paused:
 		return
 	if is_choosing():
 		_choice_input(event)
@@ -254,10 +257,11 @@ func _choice_input(event: InputEvent) -> void:
 			pick = true
 	elif KeyBinds.event_is(event, "interact"):
 		pick = true  # ゲームパッドの A
-	elif KeyBinds.event_is(event, "move_up"):
-		move = -1
-	elif KeyBinds.event_is(event, "move_down"):
-		move = 1
+	elif event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_DPAD_UP:
+			move = -1
+		elif event.button_index == JOY_BUTTON_DPAD_DOWN:
+			move = 1
 	if move != 0:
 		get_viewport().set_input_as_handled()
 		selected = posmod(selected + move, options.size())

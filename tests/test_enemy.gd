@@ -233,3 +233,24 @@ func test_enemy_has_walk_and_attack_animations():
 	shooter.free()
 	p.free()
 	cam.free()
+
+## スタン中の敵は動いたり向きを変えたり弾を撃ったりしない
+func test_stunned_shooter_does_not_move_or_shoot():
+	var m := _flat()
+	var cam := StackCamera.new()
+	var rules := MovementRules.new()
+	var p := Player.new()
+	p.setup(m, rules, Vector2i(1, 2), cam)
+	var shooter := Enemy.new()
+	shooter.setup(m, Vector2i(4, 2), Vector2.LEFT, p, cam, EnemyKind.Kind.SHOOTER, 0.05)
+	shooter.aware.alert = true
+	shooter.stun(1.0)
+	watch_signals(shooter)
+	var pos0: Vector2 = shooter.walker.pos
+	for i in 5:
+		shooter._process(0.1)
+	assert_eq(shooter.walker.pos, pos0)
+	assert_signal_emit_count(shooter, "shot", 0)
+	shooter.free()
+	p.free()
+	cam.free()

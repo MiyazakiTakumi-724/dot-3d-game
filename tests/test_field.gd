@@ -288,12 +288,12 @@ func test_start_hint_then_nothing():
 	assert_eq(f.ui_message(), "")
 
 func test_arrows_on_open_exits_only():
-	# 町：西・東・南の出口に矢印、北の門と南西の封印の門には矢印なし（出口の幅の分だけ。2026-11-26 に広げた）
+	# 町：西・東・南の出口に矢印、北の門と南西の封印の門には矢印なし
 	var n := 0
 	for ex in f.area.exits:
 		if ex.door_id == "":
 			n += ex.cells(f.area.size()).size()
-	assert_eq(n, 11)
+	assert_eq(n, 14)
 	assert_eq(f.arrow_count(), n)
 
 ## 死んでいる間に着いた鉄球で、できたばかりの墓石が壊れない（レビューの指摘）
@@ -857,7 +857,7 @@ func test_crouch_dodges_bullets():
 	b.vel = Vector2(1, 0)
 	b.damage = 3
 	f.player.crouching = true
-	f._bullets.append([b, StackSprite.new()])
+	f._on_enemy_shot(b)
 	f._step_bullets(0.016)
 	assert_eq(f.player.hp, f.player.max_hp)
 
@@ -1023,7 +1023,7 @@ func test_ball_from_above_breaks_a_crack():
 	var g := _gimmick(id, Gimmick.Kind.CRACK)
 	f.enter_area(id, g.cells[0])
 	assert_true(f.map.is_wall(g.cells[0]))
-	assert_eq(f.gimmick_markers(g.id), 1)
+	assert_eq(f.gimmick_markers(g.id), g.cells.size())
 	f.ball.rules_ball.fall_levels = 1
 	f._on_ball_landed(HeightMap.cell_center(g.cells[0]), 0)
 	assert_true(f.run.is_gimmick_open(g.id))
@@ -1904,7 +1904,7 @@ func test_dodge_run_bow_and_parry():
 	b.z = b.height * 8.0 + Bullet.CENTER_PX
 	b.vel = Vector2(-60, 0)
 	b.damage = 2
-	f._bullets.append([b, StackSprite.new()])
+	f._on_enemy_shot(b)
 	var hp_before: int = e.walker.hp
 	assert_true(f.swing_sword())
 	assert_true(b.reflected, "剣を振ると敵の弾を弾き返す")
@@ -1914,5 +1914,18 @@ func test_dodge_run_bow_and_parry():
 		if not b.alive:
 			break
 	assert_lt(e.walker.hp, hp_before, "跳ね返した弾が敵に当たってダメージを与える")
+
+## 防具や杖を付け替えても減っていた HP やマナが回復しない
+func test_armor_and_staff_swap_does_not_refill_hp_or_mana():
+	f.run.inventory.equipment.gain("armor_1")
+	f.run.inventory.equipment.gain("staff_none_1")
+	f.apply_stats()
+	f.player.hp = 5
+	f.mana.value = 3.0
+	f.run.inventory.equipment.equip("armor_1")
+	f.run.inventory.equipment.equip("staff_none_1")
+	f.apply_stats()
+	assert_eq(f.player.hp, 5)
+	assert_almost_eq(f.mana.value, 3.0, 0.001)
 
 

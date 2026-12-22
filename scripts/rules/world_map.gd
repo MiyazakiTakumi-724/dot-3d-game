@@ -129,6 +129,10 @@ func boss_grave_spot(boss_area_id: String, map_loader: Callable, from_area := ""
 			var n: Vector2i = c + d
 			if seen.has(n) or not m.in_bounds(n) or (n - start).abs().x > 5 or (n - start).abs().y > 5:
 				continue
+			if m.is_wall(n) or m.is_water(n) or m.is_pit(n) or m.is_void(n):
+				continue
+			if absi(m.get_height(n) - m.get_height(c)) > 1:
+				continue
 			seen[n] = true
 			todo.append(n)
 	return {"area": front.id, "cell": fallback if fallback.x >= 0 else mid + inward}

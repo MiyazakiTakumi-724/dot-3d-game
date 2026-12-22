@@ -103,6 +103,8 @@ const EDGE := 2.0
 
 func hide_tip() -> void:
 	item_id = ""
+	_hover = null
+	_wait = -1.0
 	hide()
 
 ## カーソルを合わせてから説明が出るまでの秒（2026-11-30 ユーザーの指摘：カーソルを一定時間合わせたときだけ出す）。
@@ -146,6 +148,9 @@ func _process(delta: float) -> void:
 
 ## スクロールが止まってからカーソルを動かすと、そのとき重なっている品物を待ち直す。
 func _input(event: InputEvent) -> void:
+	if _hover != null and not is_instance_valid(_hover):
+		_hover = null
+		_wait = -1.0
 	if event is InputEventMouseMotion and quiet_time <= 0.0 and not visible and _wait < 0.0 and _hover != null:
 		_wait = HOVER_DELAY
 

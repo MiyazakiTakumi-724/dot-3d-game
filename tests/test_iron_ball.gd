@@ -271,3 +271,17 @@ func test_ball_dropped_close_is_not_picked_until_player_steps_away():
 	assert_false(b.try_pick_up(p))
 	p.pos += Vector2(6, 0)
 	assert_true(b.try_pick_up(p))
+
+## 水を挟んだ対岸の歩けない場所に置かれた鉄球は、自動で手元へ戻る（can_step で壁越しに届くと誤判定しない）
+func test_ball_stranded_across_water_returns():
+	for y in map.size.y:
+		map.set_water(Vector2i(2, y), true)
+	var p := _player_at(Vector2i(1, 1), Vector2.RIGHT)
+	var b := IronBall.new()
+	b.state = IronBall.State.ON_GROUND
+	b.pos = HeightMap.cell_center(Vector2i(3, 1))
+	b.height = 0
+	b.update(1.5, p, map, rules)
+	b.update(1.5, p, map, rules)
+	assert_eq(b.pos, p.pos)
+	assert_eq(b.cell(), Vector2i(1, 1))

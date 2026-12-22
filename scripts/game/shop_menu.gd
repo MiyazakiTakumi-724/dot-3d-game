@@ -64,8 +64,11 @@ func open(id: String) -> void:
 	refresh()
 	_backdrop.show()
 	_panel.show()
+	Sfx.play("ui_open")
 
 func close() -> void:
+	if is_open():
+		Sfx.play("ui_close")
 	tip.hide_tip()
 	_backdrop.hide()
 	_panel.hide()
@@ -76,11 +79,11 @@ func rows() -> Array:
 	if shop_id == "smith":
 		for i in Recipes.LIST.size():
 			var r: Array = Recipes.LIST[i]
-			out.append([r[0], "%s\n　材料：%s" % [_item_text(r[0], r[1]), Recipes.cost_text(i)], Recipes.can_make(run.inventory, i)])
+			out.append([r[0], "%s\n　材料：%s" % [_item_text(r[0], r[1]), Recipes.cost_text(i)], Recipes.can_make(run.inventory, i, run.storage)])
 	else:
 		for i in Shop.STOCK[shop_id].size():
 			var row: Array = Shop.STOCK[shop_id][i]
-			out.append([row[0], "%s\n　値段：%dG" % [_item_text(row[0], row[2]), row[1]], Shop.can_buy(run.inventory, shop_id, i)])
+			out.append([row[0], "%s\n　値段：%dG" % [_item_text(row[0], row[2]), row[1]], Shop.can_buy(run.inventory, shop_id, i, run.storage)])
 	return out
 
 ## i 番目の行を買う（鍛冶屋なら作る）。
@@ -89,15 +92,17 @@ func choose(i: int) -> bool:
 	var id := ""
 	if shop_id == "smith":
 		id = Recipes.LIST[i][0]
-		ok = Recipes.make(run.inventory, i)
+		ok = Recipes.make(run.inventory, i, run.storage)
 	else:
 		id = Shop.STOCK[shop_id][i][0]
-		ok = Shop.buy(run.inventory, shop_id, i)
+		ok = Shop.buy(run.inventory, shop_id, i, run.storage)
 	if ok:
 		_say("%sを%s" % [ItemCatalog.name_of(id), "作った" if shop_id == "smith" else "買った"])
 		bought.emit(id)
 	else:
-		if (ItemCatalog.exists(id) and run.inventory.equipment.has(id)) or (ItemCatalog.is_key(id) and run.inventory.count(id) > 0):
+		if ItemCatalog.exists(id) and (run.inventory.equipment.has(id) or run.storage.has_gear(id)):
+			_say("もう持っている")
+		elif ItemCatalog.is_key(id) and run.inventory.count(id) > 0:
 			_say("もう持っている")
 		else:
 			_say("お金か素材が足りない" if shop_id == "smith" else "お金が足りない")
@@ -111,12 +116,14 @@ func _item_text(id: String, n: int) -> String:
 	if ItemCatalog.exists(id):
 		if run.inventory.equipment.has(id):
 			text += "（持っている）"
+		elif run.storage.has_gear(id):
+			text += "（収納中）"
 		var t := ItemCatalog.trait_of(id)
 		if ItemCatalog.slot(id) == Equipment.Slot.STAFF:
 			var names: Array[String] = []
 			for sp in ItemCatalog.spells(id):
 				names.append(Magic.NAMES[sp])
-			t = "・".join(names)
+			t = "・".join(names) + ("　" + t if t != "" else "")
 		if t != "":
 			text += "\n　" + t
 	elif ItemCatalog.is_tool_item(id):
@@ -150,6 +157,8 @@ func _say(text: String) -> void:
 	_info_time = 2.0
 
 func _process(delta: float) -> void:
+	if not is_open():
+		return
 	_info_time = maxf(0.0, _info_time - delta)
 	if _info_time <= 0.0 and _info != null:
 		_info.text = "クリック：%s　%s／Esc：閉じる" % ["作る" if shop_id == "smith" else "買う", KeyBinds.label("interact")]

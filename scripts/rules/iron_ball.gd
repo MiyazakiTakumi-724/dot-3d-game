@@ -132,7 +132,7 @@ func update(delta: float, player: PlayerMover, _map: HeightMap, rules: MovementR
 				_pick_armed = player.pos.distance_to(pos) > PICK_RADIUS or player.height != height
 				landed.emit(pos, damage_for(fall_levels, strong))
 		State.ON_GROUND:
-			if rules.can_step(player.height, height) or _walkable(delta, player, _map, rules):
+			if player.cell() == cell() or (_map == null and rules.can_step(player.height, height)) or _walkable(delta, player, _map, rules):
 				_unreachable_for = 0.0
 				return
 			_unreachable_for += delta

@@ -61,6 +61,10 @@ static func thunder(f, point: Vector2) -> void:
 		if e.walker.pos.distance_to(point) < Magic.THUNDER_RADIUS + f.body_extra(e) and e.walker.height <= mv.height:
 			hit_enemy(f, e, Magic.Spell.THUNDER, mv.height)
 	var c := HeightMap.world_to_cell(point)
+	if f.run.grave != null and f.run.grave.area_id == f.area.id and c == f.run.grave.cell \
+			and Damage.can_hit(mv.height, f.map.get_height(c)):
+		f._remove_grave_marker()
+		f.run.break_grave()
 	var ground: int = f.map.get_height(c) if f.map.in_bounds(c) else 0
 	f._effect_sprite(Props.pillar(), point, ground, 0.0, 0.25).modulate = Color(1.2, 1.2, 2.0)
 	f.camera.shake(1.5)
@@ -102,6 +106,7 @@ static func place_bolt(p: Pellet, s: StackSprite) -> void:
 
 static func step_bolts(f, delta: float) -> void:
 	var playing: bool = f.area_state.result == AreaState.Result.PLAYING
+	var tgts: Array = f.targets() if playing else []
 	for i in range(f._bolts.size() - 1, -1, -1):
 		var p: Pellet = f._bolts[i][0]
 		var s: StackSprite = f._bolts[i][1]
@@ -109,7 +114,7 @@ static func step_bolts(f, delta: float) -> void:
 		var from_h: int = f._bolts[i][3]
 		p.step(delta, f.map)
 		if p.alive and playing:
-			for e in f.targets():
+			for e in tgts:
 				if Damage.can_hit(from_h, e.walker.height) and p.hits_body(e.walker.pos, e.walker.height, f.body_extra(e)):
 					if spell != Magic.Spell.FIREBALL:
 						hit_enemy(f, e, spell, from_h)
@@ -143,13 +148,14 @@ static func explode(f, pos: Vector2, z: float, from_h: int) -> void:
 		f._fires.append([pos, f.map.get_height(c), Magic.FIRE_PATCH_SECONDS, s])
 
 static func step_fires(f, delta: float) -> void:
+	var tgts: Array = f.targets() if not f._fires.is_empty() else []
 	for i in range(f._fires.size() - 1, -1, -1):
 		var fl = f._fires[i]
 		fl[2] -= delta
 		if fl[2] <= 0.0:
 			f._fires.remove_at(i)
 			continue
-		for e in f.targets():
+		for e in tgts:
 			if e.walker.height == fl[1] and e.walker.pos.distance_to(fl[0]) < 10.0 \
 					and not e.walker.is_burning():
 				e.walker.burn(Magic.BURN_SECONDS)
@@ -216,7 +222,8 @@ static func fire_arrow(f, kind: Arrow.Kind, r: float, target: Vector2) -> void:
 	s.outline_color = Player.OUTLINE_COLOR
 	s.turn = a.direction().angle() - PI / 2
 	f._area_root.add_child(s)
-	f._shots.append([a, s, dmg, mv.pos])
+	var bow_id: String = f.run.inventory.equipment.current(Equipment.Slot.BOW)
+	f._shots.append([a, s, dmg, mv.pos, bow_id])
 	place_shot(a, s)
 
 static func place_shot(a: Arrow, s: StackSprite) -> void:
@@ -242,36 +249,49 @@ static func stick_arrow(f, a: Arrow) -> void:
 
 static func step_shots(f, delta: float) -> void:
 	for i in range(f._shots.size() - 1, -1, -1):
-		var a: Arrow = f._shots[i][0]
-		var s: StackSprite = f._shots[i][1]
-		var dmg: int = f._shots[i][2]
-		var from: Vector2 = f._shots[i][3]
+		var entry: Array = f._shots[i]
+		var a: Arrow = entry[0]
+		var s: StackSprite = entry[1]
+		var dmg: int = entry[2]
+		var from: Vector2 = entry[3]
+		var bow_id: String = entry[4] if entry.size() > 4 else ""
 		if not a.update(delta):
 			place_shot(a, s)
 			continue
 		s.queue_free()
 		f._shots.remove_at(i)
 		stick_arrow(f, a)
-		arrow_landed(f, a, dmg, from)
+		arrow_landed(f, a, dmg, from, bow_id)
 
-static func arrow_landed(f, a: Arrow, dmg: int, from := Vector2.ZERO) -> void:
+static func arrow_landed(f, a: Arrow, dmg: int, from := Vector2.ZERO, bow_id := "") -> void:
 	if f.area_state.result != AreaState.Result.PLAYING:
 		return
+	var used_bow: String = bow_id if bow_id != "" else f.run.inventory.equipment.current(Equipment.Slot.BOW)
 	for g in f._closed_gimmicks():
 		if g.by_arrow(a.to):
 			f.try_open_gimmick(g)
 	var c := HeightMap.world_to_cell(a.to)
-	if not f.map.in_bounds(c) or f.map.is_water(c) or f.map.is_pit(c):
+	if not f.map.in_bounds(c):
 		return
+	var water_or_pit: bool = f.map.is_water(c) or f.map.is_pit(c)
 	var land_h: int = f.map.get_height(c)
 	for e in f.targets():
-		if Damage.can_hit(a.from_h, land_h) and Arrow.hits(a.to, land_h, e.walker.pos, e.walker.height, f.body_extra(e)):
-			if f.damage_target(e, dmg, from, f.run.inventory.equipment.current(Equipment.Slot.BOW), Color.WHITE, "arrow"):
+		var hit_ok := false
+		if e.walker.flying:
+			hit_ok = Damage.can_hit(a.from_h, e.walker.height) and a.to.distance_to(e.walker.pos) <= Arrow.HIT_RADIUS + f.body_extra(e)
+		elif not water_or_pit:
+			hit_ok = Damage.can_hit(a.from_h, land_h) and Arrow.hits(a.to, land_h, e.walker.pos, e.walker.height, f.body_extra(e))
+		if hit_ok:
+			if f.damage_target(e, dmg, from, used_bow, Color.WHITE, "arrow"):
 				if a.kind == Arrow.Kind.POISON:
 					e.walker.poison(Arrow.POISON_SECONDS)
 				elif a.kind == Arrow.Kind.FIRE:
 					e.walker.burn(Magic.BURN_SECONDS)
-			break
+				break
+			if not (e is Enemy and e.faded):
+				break
+	if water_or_pit:
+		return
 	if f.run.grave != null and f.run.grave.area_id == f.area.id and IronBall.touches_cell(a.to, f.run.grave.cell) \
 			and Damage.can_hit(a.from_h, f.map.get_height(f.run.grave.cell)):
 		f._remove_grave_marker()
@@ -384,11 +404,13 @@ static func parry_bullets(f, around := false, reach := 1.0) -> int:
 		if not in_range:
 			continue
 		var spd := maxf(b.vel.length() * 1.5, 90.0)
+		var old_vel := b.vel
 		var dir: Vector2 = (-b.vel.normalized() if b.vel.length_squared() > 0.01 else (b.pos - mv.pos).normalized()) if around else mv.facing.normalized()
 		if dir.length_squared() < 0.01:
 			dir = Vector2.RIGHT
+		b.z = b.get_z()
 		b.vel = dir * spd
-		b.slope = -b.slope
+		b.slope = -b.slope if dir.dot(old_vel) < 0.0 else 0.0
 		b.height = mv.height
 		b.reflected = true
 		if s != null:
@@ -400,20 +422,22 @@ static func parry_bullets(f, around := false, reach := 1.0) -> int:
 	return hit
 
 static func step_bullets(f, delta: float) -> void:
+	var playing: bool = f.area_state.result == AreaState.Result.PLAYING
+	var tgts: Array = f.targets() if playing and not f._bullets.is_empty() else []
 	for i in range(f._bullets.size() - 1, -1, -1):
 		var b: Bullet = f._bullets[i][0]
 		var s: StackSprite = f._bullets[i][1]
 		b.step(delta, f.map)
-		var playing: bool = f.area_state.result == AreaState.Result.PLAYING
-		if playing and b.reflected:
+		if playing and b.alive and b.reflected:
 			var bh: int = roundi((b.get_z() - Bullet.CENTER_PX) / float(StackSprite.LEVEL_PX))
-			for e in f.targets():
+			var back := b.vel.normalized() * 12.0 if b.vel.length_squared() > 0.01 else Vector2.ZERO
+			for e in tgts:
 				if e.walker.alive and absi(bh - e.walker.height) <= 1 and b.pos.distance_to(e.walker.pos) < 8.0 + f.body_extra(e):
 					b.alive = false
 					var dmg := maxi(b.damage, maxi(1, f.current_attack() / 2))
-					f.damage_target(e, dmg, b.pos, "", Color("8ad8ff"), "sword")
+					f.damage_target(e, dmg, b.pos - back, "", Color("8ad8ff"), "magic")
 					break
-		elif playing and f.player.hp > 0 and not f.player.crouching and not f.player.is_invulnerable() and b.hits(f.player.mover.pos, f.player.mover.height, f.BULLET_HIT_RADIUS):
+		elif playing and b.alive and f.player.hp > 0 and not f.player.crouching and not f.player.is_invulnerable() and b.hits(f.player.mover.pos, f.player.mover.height, f.BULLET_HIT_RADIUS):
 			b.alive = false
 			f.hurt_player(b.damage)
 		if not b.alive or not f.map.in_bounds(HeightMap.world_to_cell(b.pos)):

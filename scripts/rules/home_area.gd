@@ -11,15 +11,15 @@ const HEIGHT := 7
 const TOWNS := {
 	"town": {
 		"title": "主人公の家（はじまりの町）",
-		"door": Vector2i(6, 5),
-		"step": Vector2i(6, 6),
-		"lantern": Vector2i(5, 6),
+		"door": Vector2i(6, 8),
+		"step": Vector2i(6, 9),
+		"lantern": Vector2i(5, 9),
 	},
 	"gr_t": {
 		"title": "主人公の家（霧見の宿場）",
-		"door": Vector2i(6, 3),
-		"step": Vector2i(6, 4),
-		"lantern": Vector2i(5, 4),
+		"door": Vector2i(8, 5),
+		"step": Vector2i(8, 6),
+		"lantern": Vector2i(7, 6),
 	},
 }
 
@@ -105,7 +105,7 @@ static func build_area(id: String) -> AreaDef:
 	a.id = id
 	a.title = TOWNS.get(tid, {}).get("title", "主人公の家")
 	a.region = "はじまりの地" if tid == "town" else "草原"
-	a.theme = "town"
+	a.theme = "home"
 	a.open_flat = true
 	a.heights = ROOM_HEIGHTS
 	a.objects = ROOM_OBJECTS

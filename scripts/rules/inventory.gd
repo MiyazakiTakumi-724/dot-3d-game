@@ -190,5 +190,6 @@ func load_dict(d: Dictionary) -> void:
 					next_counts[str(id)] = int(bd[id])
 	counts = next_counts
 	equipment.load_dict(d.get("equipment", {}))
-	arrow_kind = int(d.get("arrow_kind", 0)) as Arrow.Kind
+	var ak := int(d.get("arrow_kind", 0))
+	arrow_kind = ak as Arrow.Kind if Arrow.KINDS.has(ak) else Arrow.Kind.NORMAL
 	tool_id = str(d.get("tool_id", "potion"))

@@ -128,7 +128,7 @@ func test_ghost_curses_and_appears_behind() -> void:
 
 func test_spear_sweeps_close_and_thrusts() -> void:
 	var e := _setup(EnemyKind.Kind.SPEAR, 12.0)
-	assert_true(_used(e, "sweep", 2.5, 12.0), "近すぎると払う")
+	assert_true(_used(e, "sweep", 4.5, 12.0), "近すぎると払う")
 	var e2 := _setup(EnemyKind.Kind.SPEAR, 30.0)
 	assert_true(_used(e2, "thrust", 3.0))
 

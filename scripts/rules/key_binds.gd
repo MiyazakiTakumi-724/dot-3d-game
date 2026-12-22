@@ -19,7 +19,7 @@ const ACTIONS := [
 	["inventory", "持ち物", [KEY_TAB]],
 	["map", "全体マップ", [KEY_M]],
 	["spin", "回転斬り", [KEY_SPACE]],
-	["crouch", "しゃがむ", [KEY_C, KEY_CTRL]],
+	["crouch", "しゃがみ・回避", [KEY_C, KEY_CTRL]],
 	["hook", "鉤縄", [KEY_R]],
 	["cam_left", "カメラを左へ", [KEY_Q]],
 	["cam_right", "カメラを右へ", [KEY_E]],

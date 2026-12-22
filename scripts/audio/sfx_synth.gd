@@ -161,7 +161,9 @@ static func _add_layer(out: PackedFloat32Array, l: Dictionary, rng: RandomNumber
 					held = rng.randf_range(-1.0, 1.0)
 				x = held
 		y += lp * (x - y)  # こもらせる（1極のローパス）
-		var env := minf(1.0, i / atk) * pow(1.0 - float(i) / n, pw)
+		var decay := 1.0 - float(i) / n
+		var env_d := decay if pw == 1.0 else (decay * decay if pw == 2.0 else pow(decay, pw))
+		var env := minf(1.0, i / atk) * env_d
 		out[k] += y * env * vol
 		f *= ratio
 

@@ -78,11 +78,11 @@ const LIST := [
 ]
 
 ## 今作れるか（素材とお金が足りて、装備ならまだ持っていない）。
-static func can_make(inv: Inventory, index: int) -> bool:
+static func can_make(inv: Inventory, index: int, storage: Storage = null) -> bool:
 	var r: Array = LIST[index]
 	if inv.money < r[3]:
 		return false
-	if ItemCatalog.exists(r[0]) and inv.equipment.has(r[0]):
+	if ItemCatalog.exists(r[0]) and (inv.equipment.has(r[0]) or (storage != null and storage.has_gear(r[0]))):
 		return false
 	var mats: Dictionary = r[2]
 	for m in mats:
@@ -91,8 +91,8 @@ static func can_make(inv: Inventory, index: int) -> bool:
 	return true
 
 ## 作る。作れなければ false。
-static func make(inv: Inventory, index: int) -> bool:
-	if not can_make(inv, index):
+static func make(inv: Inventory, index: int, storage: Storage = null) -> bool:
+	if not can_make(inv, index, storage):
 		return false
 	var r: Array = LIST[index]
 	var mats: Dictionary = r[2]

@@ -1,4 +1,4 @@
-# 大陸の30エリアの地図を作り、scripts/areas/*.gd に書き出す。
+# 大陸の52エリアの地図を作り、scripts/areas/*.gd に書き出す。
 # 使い方: python3 gen.py [--preview]   （--preview で preview_<id>.png も作る。Pillow が要る）
 # 並べ方と中身は docs/superpowers/specs/2026-11-25-full-game-design.md（2026-11-25：野営地を町にし、エリアをせまくし、
 # すべてのエリアに敵を置いた）。
@@ -950,16 +950,18 @@ FLAT_KINDS = {'CHARGER'}   # 段差を登らない敵（4×4の平地を作る�
 DIR_NAMES = ['RIGHT', 'DOWN', 'LEFT', 'UP']
 
 def spawn(g, seed, n, kinds=None):
-    """敵を n 体置く。出口・たき火・仕掛けから離れた、たどり着ける所。敵どうしも離す。"""
+    """敵を n 体置く。出口・たき火・仕掛けから離れた、たどり着ける所。敵どうしは最遠点配置で広く離す。"""
     kinds = kinds or REGION_ENEMIES[g.region]
     rng = random.Random(seed)
     exits = [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
     fire = getattr(g, 'campfire', None)
     cand = [(x, y) for x, y in g.cells() if 2 <= x < g.w - 2 and 2 <= y < g.h - 2]
     rng.shuffle(cand)
+    cx, cy = (g.w - 1) * 0.5, (g.h - 1) * 0.5
     placed = 0
     for i in range(n):
         kind = kinds[(i + seed) % len(kinds)]
+        valid = []
         for (x, y) in cand:
             if g.O[y][x] not in '.Fgs' or (x, y) in g.reserved or (x, y) in g.locked or g.H[y][x] < 0:
                 continue
@@ -979,10 +981,20 @@ def spawn(g, seed, n, kinds=None):
                 hs = [g.H[c[1]][c[0]] for c in sq]
                 if max(hs) - min(hs) > 1:
                     continue
-                pad(g, x, y, 2)
-            enemy(g, x, y, kind, DIR_NAMES[(x + y) % 4])
-            placed += 1
-            break
+            valid.append((x, y))
+        if not valid:
+            continue
+        if g.enemies:
+            x, y = max(valid, key=lambda c: (
+                min(math.hypot(c[0] - ex, c[1] - ey) for ex, ey, *_ in g.enemies),
+                min(math.hypot(c[0] - ex, c[1] - ey) for ex, ey in exits) * 0.1
+            ))
+        else:
+            x, y = max(valid, key=lambda c: math.hypot(c[0] - cx, c[1] - cy))
+        if kind in FLAT_KINDS:
+            pad(g, x, y, 2)
+        enemy(g, x, y, kind, DIR_NAMES[(x + y) % 4])
+        placed += 1
     if placed < n:
         print('  敵を置けなかった:', g.name, n - placed)
 
@@ -1950,8 +1962,14 @@ def continent_bounds():
 
 def pick_dups(lo, hi, seed):
     n = value_noise(seed, 7.0)
-    rng = random.Random(seed)
-    return {c for c in range(lo, hi) if rng.random() < 0.08 + 0.30 * n(c, 0.5)}
+    out = set()
+    acc = 0.35 if seed == GROW_SEED else 0.55
+    for c in range(lo, hi):
+        acc += 0.48 + 0.16 * n(c, 0.5)
+        if acc >= 1.0:
+            acc -= 1.0
+            out.add(c)
+    return out
 
 def inflate_all(gs):
     x0, x1, y0, y1 = continent_bounds()
@@ -2007,10 +2025,10 @@ def inflate_all(gs):
         g.locked = {c2 for c in g.locked for c2 in copies(c)}
         g.pads = [(nx(a), ny(b), copies((c, d))[-1][0], copies((c, d))[-1][1]) for a, b, c, d in g.pads]
         g.must_extra = [first(c) for c in g.must_extra]
-        if g.start:
-            g.start = first(g.start)
         if getattr(g, 'campfire', None):
             g.campfire = first(g.campfire)
+        if g.start:
+            g.start = (g.campfire[0], g.campfire[1] + 1) if getattr(g, 'campfire', None) else first(g.start)
     for name in AREAS:
         ox, oy = AREAS[name]['origin']
         g = gs[name]
@@ -2514,7 +2532,7 @@ def recarve_rest(g, hub):
 # 広げたあとの地図の上で、スライムを高い尾根のすぐ下の溝へ移す。スライムは2段上へは登れないので、
 # 下から近づくと叩けない（下から上へは攻撃できない）。尾根へ回りこんで上から鉄球を落とすと、3段の高さで大きく効く。
 # エリア → (今のスライムのマス, 移す先のマス, 向き)。地図が変わって今のマスにスライムがいなければ、止めて知らせる。
-LESSONS = {'hills': ((9, 20), (6, 17), 'DOWN')}
+LESSONS = {'hills': ((32, 35), (8, 26), 'DOWN')}
 
 def place_lessons(gs):
     for name, (old, new, d) in LESSONS.items():
@@ -2532,7 +2550,7 @@ def place_lessons(gs):
 # ・歩いて寄る敵：上から鉄球を落とせる崖（2段以上高い、歩いて行ける所）のそばへ。高い所を先に取ると得をする。
 RANGED_KINDS = {'SHOOTER', 'LOBBER', 'MAGE'}
 KEEP_KINDS = {'CHARGER', 'MIMIC', 'FLYER', 'WASP'}   # 平地がいる敵・待ちぶせ・飛ぶ敵は、そのまま
-SEAT_FAR = 11        # 今の所から、これより遠くへは動かさない（マス）
+SEAT_FAR = 14        # 今の所から、これより遠くへは動かさない（マス）
 
 def overlook(g, x, y, r=5):
     """まわり r マスの歩ける所のうち、ここより低い割合 − ここより高い割合。"""
@@ -2549,6 +2567,8 @@ def under_ledge(g, x, y, reach):
     """鉄球が届く所（1マスとなり）に、2段以上高くて歩いて行ける足場があるか。"""
     return any((x + dx, y + dy) in reach and g.H[y + dy][x + dx] >= g.H[y][x] + 2
                for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+SEAT_GAP = 7  # 席を移しても、ほかの敵とこのマス数は離す
 
 def seat_enemies(g, hub):
     if not g.enemies:
@@ -2575,7 +2595,8 @@ def seat_enemies(g, hub):
                 return False
             if any(max(abs(x - bx), abs(y - by)) < 7 for bx, by, *_ in g.bosses):
                 return False
-            return all(k == i or max(abs(x - o[0]), abs(y - o[1])) >= 4 for k, o in enumerate(g.enemies))
+            # 敵どうしは広く離したまま（spawn の置き方。連戦にならないように）
+            return all(k == i or dist2((x, y), o[:2]) >= SEAT_GAP ** 2 for k, o in enumerate(g.enemies))
         cells = [c for c in sorted(reach) if ok(*c)]
         if kind in RANGED_KINDS:
             now = overlook(g, x0, y0)

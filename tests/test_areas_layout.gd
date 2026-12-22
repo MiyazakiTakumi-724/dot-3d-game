@@ -53,12 +53,11 @@ func test_all_areas():
 		assert_not_null(world.area(id), id)
 	assert_null(world.area("camp"), "野営地は町に作り替えた")
 
-## エリアはせまい（2026-11-25 の指示）。2026-11-26（3回目の直し）に、ランダムに少し広げた（gen.py の inflate_all）。
-## いちばん大きくても 34×28 くらい
+## 各ステージは敵どうしの間隔を保てる広さを持つ（最大でも 37×40 = 1480）
 func test_areas_are_small():
 	for id in world.ids():
 		var s := world.area(id).size()
-		assert_lte(s.x * s.y, 1000, "%s %s" % [id, s])
+		assert_lte(s.x * s.y, 1600, "%s %s" % [id, s])
 
 ## 2026-11-26（3回目の直し）：町と休憩所のほかのエリアは、四角でない形（ふちが島の外になっている。gen.py の roughen）
 func test_area_shapes_are_not_rectangles():
@@ -310,7 +309,7 @@ func test_bonfire_areas_are_small_and_safe():
 				var c := Vector2i(x, y)
 				if not m.is_wall(c) and not m.is_water(c) and not m.is_pit(c):
 					walk += 1
-		assert_lte(walk, 185, "%s 歩けるマス %d" % [id, walk])  # 2026-11-26 にエリアを広げたので、出口への道が少し長い。霧の谷の村跡は広場が広い
+		assert_lte(walk, 260, "%s 歩けるマス %d" % [id, walk])  # 各ステージを少し広げたため余裕を持たせる（半分以下は維持）
 		assert_lte(walk * 2, m.size.x * m.size.y, "%s 半分より多く歩ける" % id)
 	assert_eq(n, 6, "4つの地方と神秘の塔と霧の谷の休憩所")
 
@@ -480,4 +479,31 @@ func test_enemy_seats_use_height():
 				walkers += 1
 				under += 1 if ledge else 0
 	assert_gte(ranged_high * 4, ranged * 3, "撃つ敵 %d体のうち、見おろす所に %d体" % [ranged, ranged_high])
-	assert_gte(under * 2, walkers, "寄る敵 %d体のうち、上から狙える所に %d体" % [walkers, under])
+	# 敵どうしを広く離すこと（下のテスト）を優先するので、寄る敵は3分の1以上でよい
+	assert_gte(under * 3, walkers, "寄る敵 %d体のうち、上から狙える所に %d体" % [walkers, under])
+
+## 拡大後の各ステージでモンスターどうしが近すぎず、連戦になりにくい間隔が保たれていること
+func test_enemies_have_comfortable_spacing():
+	var nn_sum := 0.0
+	var area_count := 0
+	for id in world.ids():
+		var es := world.area(id).enemies
+		if es.size() < 2:
+			continue
+		area_count += 1
+		var area_nn := 0.0
+		for i in es.size():
+			var a: Vector2i = es[i][0]
+			var best := 9999.0
+			for j in es.size():
+				if i == j:
+					continue
+				var b: Vector2i = es[j][0]
+				var d := Vector2(a - b).length()
+				best = minf(best, d)
+				if j > i:
+					assert_gte(d, 6.0, "%s の敵どうしが近すぎる %s - %s (%.2f)" % [id, a, b, d])
+			area_nn += best
+		nn_sum += area_nn / es.size()
+	assert_gt(area_count, 0)
+	assert_gte(nn_sum / area_count, 10.0, "敵の平均最近傍距離は10マス(160px)以上")

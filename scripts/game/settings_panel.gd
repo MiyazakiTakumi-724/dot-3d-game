@@ -26,7 +26,7 @@ var _pad_button: Button
 const PAD_LINES := [
 	"左スティック：歩く　右スティック：狙う（カーソル）",
 	"RT：使う（弓は引いて溜め、離して撃つ）",
-	"A：調べる・話す　X：回転斬り　Y：鉤縄　B：しゃがむ",
+	"A：調べる・話す　X：回転斬り　Y：鉤縄　B：しゃがみ・回避",
 	"LB・RB：カメラを回す　十字キー上：全体マップ",
 	"十字キー下：持ちかえ　十字キー左右：魔法・道具",
 	"Back：持ち物　Start：ポーズ画面",
@@ -34,9 +34,9 @@ const PAD_LINES := [
 ]
 ## キーを待っている [動作, 何番目] （空なら待っていない）
 var _wait: Array = []
-const KEY_Y := 36.0
+const KEY_Y := 31.0
 const KEY_ROWS := 6
-const KEY_ROW_H := 12.0
+const KEY_ROW_H := 14.0
 const KEY_COL_W := 146.0
 ## 名前の幅と、キーの欄1つの幅
 const KEY_NAME_W := 70.0
@@ -123,11 +123,11 @@ func setup(s: GameSettings) -> void:
 			b.mouse_entered.connect(_hover_key)
 			slots.append(b)
 		_key_buttons[action] = slots
-	var fy := KEY_Y + KEY_ROWS * KEY_ROW_H + 2
+	var fy := KEY_Y + KEY_ROWS * KEY_ROW_H + 1
 	for line in FIXED_LINES:
 		var l := _label(_keys_root, line, Vector2(8, fy))
 		l.modulate = Color(1.0, 0.9, 0.55, 0.9)
-		fy += 11.0
+		fy += 10.0
 	_key_note = _label(_controls, "", Vector2(6, SIZE.y - 13))
 	_key_note.modulate.a = 0.8
 	refresh()
@@ -167,6 +167,8 @@ func show_pad(on: bool) -> void:
 	_keys_root.visible = not on
 	_pad_button.text = "キー" if on else "パッド"
 	_wait = []
+	if _key_note != null:
+		_key_note.text = ""
 
 func _hover_key() -> void:
 	if _wait.is_empty():
@@ -184,6 +186,8 @@ func press_key(key: int) -> void:
 	_wait = []
 	if key == KEY_ESCAPE:
 		_key_note.text = ""
+		refresh()
+		return
 	elif key == KEY_BACKSPACE or key == KEY_DELETE:
 		_key_note.text = "外した" if settings.keys.clear(action, slot) else "最後の1つは外せない"
 	else:

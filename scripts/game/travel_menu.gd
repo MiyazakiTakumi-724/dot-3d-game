@@ -100,13 +100,17 @@ func refresh() -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open():
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode in [KEY_F, KEY_ESCAPE, KEY_TAB] or KeyBinds.event_is(event, "interact") or KeyBinds.event_is(event, "inventory"):
-			get_viewport().set_input_as_handled()
-			close()
-		elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
+	if (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_F, KEY_ESCAPE, KEY_TAB]) \
+			or KeyBinds.event_is(event, "interact") or KeyBinds.event_is(event, "inventory"):
+		get_viewport().set_input_as_handled()
+		close()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9:
 			get_viewport().set_input_as_handled()
 			choose(event.physical_keycode - KEY_1)
+		elif event.physical_keycode >= KEY_KP_1 and event.physical_keycode <= KEY_KP_9:
+			get_viewport().set_input_as_handled()
+			choose(event.physical_keycode - KEY_KP_1)
 
 func _label(parent: Node, text: String, pos: Vector2) -> Label:
 	var l := Label.new()
@@ -123,6 +127,7 @@ func _button(parent: Node, text: String, on_press: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.x = ROW_W
+	b.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	UiText.style_button(b)
 	b.pressed.connect(on_press)
 	parent.add_child(b)

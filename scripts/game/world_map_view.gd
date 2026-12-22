@@ -11,7 +11,7 @@ extends Control
 ## 2026-11-26（3回目の直し）：エリアの形が四角でなくなったので、長方形でなく、エリアの本当の形（1マス1点の絵）で描く。
 ## 高い所ほど明るく、水は青、ふち（島の外のとなり）は暗くして形を見せる。
 
-const BOX := Rect2(10, 14, 300, 142)  ## 地図を描く所（ゲームの座標）
+const BOX := Rect2(8, 14, 282, 142)  ## 地図を描く所（ゲームの座標）
 const COLORS := {
 	"grass": Color("5f9a42"), "town": Color("c9a66b"), "mountain": Color("9a9aa0"),
 	"castle": Color("8a8478"), "lava": Color("8a3a2a"), "tower": Color("d8d4e8"), "mist": Color("4f6a5e"),
@@ -42,12 +42,6 @@ func setup(w: WorldMap, r: RunState) -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(320, 180)
-	for id in world.ids():
-		var loaded = Continent.load_map(world.area(id))
-		var info: Dictionary = loaded[1]
-		if info.has("checkpoint"):
-			_fires[id] = info["checkpoint"]
-		_shapes[id] = shape_texture(loaded[0], COLORS.get(world.area(id).theme, Color.GRAY))
 	_title = UiText.label()
 	_title.position = Vector2(8, 1)
 	add_child(_title)
@@ -55,6 +49,18 @@ func setup(w: WorldMap, r: RunState) -> void:
 	_legend.position = Vector2(8, 160)
 	_legend.text = LEGEND_BASE
 	add_child(_legend)
+
+func _ensure_shape(id: String) -> void:
+	if _shapes.has(id) or world == null:
+		return
+	var a := world.area(id)
+	if a == null:
+		return
+	var loaded = Continent.load_map(a)
+	var info: Dictionary = loaded[1]
+	if info.has("checkpoint"):
+		_fires[id] = info["checkpoint"]
+	_shapes[id] = shape_texture(loaded[0], COLORS.get(a.theme, Color.GRAY))
 
 func _process(delta: float) -> void:
 	if visible:
@@ -142,6 +148,7 @@ static func shape_texture(m: HeightMap, base: Color) -> ImageTexture:
 
 ## エリアの形の絵（テスト用）
 func shape_of(id: String) -> ImageTexture:
+	_ensure_shape(id)
 	return _shapes.get(id)
 
 func area_rect(id: String, lay: Dictionary) -> Rect2:
@@ -166,6 +173,7 @@ func _draw() -> void:
 		var f := UiText.SMALL_FONT
 		draw_string(f, r.get_center() + Vector2(-3, 4), "？", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UNKNOWN_COLOR)
 	for id in run.visited_ids():
+		_ensure_shape(id)
 		var a := world.area(id)
 		var r := area_rect(id, lay)
 		if _shapes.has(id):
@@ -193,7 +201,7 @@ func _draw() -> void:
 	for m in exit_marks():
 		_draw_exit(m, lay)
 	_draw_player(lay)
-	_draw_compass(Vector2(BOX.end.x - 10, BOX.position.y + 12))
+	_draw_compass(Vector2(BOX.end.x + 14, BOX.position.y + 12))
 	var a := world.area(current_id)
 	if a != null and _title != null:
 		_title.text = "%s：閉じる　いま：%s・%s" % [KeyBinds.label("map"), a.region, a.title]
