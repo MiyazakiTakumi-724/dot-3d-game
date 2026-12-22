@@ -461,6 +461,8 @@ func _queue_warm() -> void:
 	_warm_queue.clear()
 	_pose_queue.clear()
 	for id in near + [area.id]:  # 後ろから取るので、今いるエリアの敵が先
+		if HomeArea.is_home(id):  # 家の中に敵はいない（world にもない）
+			continue
 		var a := world.area(id)
 		for b in a.bosses:
 			var g := BossKind.group(b[1])

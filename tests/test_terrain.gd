@@ -182,3 +182,12 @@ func test_interior_ground_tiles_bleed_only_toward_non_lower_neighbors():
 	assert_eq(Terrain.bleed_sides(m, Vector2i(0, 0)), 6)  # 東2＋南4（マップ外へは広げない）
 	m.set_height(Vector2i(2, 3), 1)
 	assert_eq(Terrain.bleed_sides(m, Vector2i(2, 2)) & 4, 0, "崖の南辺は外にはみ出さない")
+
+## 家の戸は、南のふちの真ん中の1マスだけ（主人公の家の HomeArea の door と同じ列）。ほかは窓
+func test_house_has_one_door():
+	var deco := {}
+	for x in range(3, 10):
+		for y in range(3, 9):
+			deco[Vector2i(x, y)] = "house"
+	var doors := range(3, 10).filter(func(x): return Terrain._house_shape(deco, Vector2i(x, 8)).begins_with("0/"))
+	assert_eq(doors, [6])

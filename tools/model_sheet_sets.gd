@@ -66,7 +66,7 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 			if not row.is_empty():
 				out.append(row)
 		"terrain":
-			var list := [Terrain.tree_model(0), Terrain.tree_model(1), Terrain.pine_model(0), Terrain.deadtree_model(0), Terrain.bush_model(0), Terrain.rock_model(0), Terrain.rock_model(1), Terrain.wall_model(), Terrain.tallgrass_model(0), Terrain.stonewall_model(0), Terrain.column_model(0), Terrain.well_model(), Terrain.house_model(0, 0, 0), Terrain.house_model(1, 1, 0)]
+			var list := [Terrain.tree_model(0), Terrain.tree_model(1), Terrain.pine_model(0), Terrain.deadtree_model(0), Terrain.bush_model(0), Terrain.rock_model(0), Terrain.rock_model(1), Terrain.rock_model(2), Terrain.tree_model(2), Terrain.wall_model(), Terrain.tallgrass_model(0), Terrain.stonewall_model(0), Terrain.stonewall_model(1), Terrain.stonewall_model(2), Terrain.column_model(0), Terrain.well_model(), Terrain.house_model(0, 0, 0), Terrain.house_model(1, 1, 0)]
 			for i in range(0, list.size(), int(opt["cols"])):
 				out.append(list.slice(i, i + int(opt["cols"])).map(func(m): return [m, angles[0], 1.0, NO]))
 	return out
