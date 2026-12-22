@@ -91,7 +91,7 @@ const EXITS := [
 const ENEMIES := [
 	[Vector2i(12, 13), Vector2.LEFT, EnemyKind.Kind.BEETLE, 2],
 	[Vector2i(3, 13), Vector2.UP, EnemyKind.Kind.WASP, 2],
-	[Vector2i(14, 5), Vector2.UP, EnemyKind.Kind.WEAK, 2],
+	[Vector2i(12, 7), Vector2.UP, EnemyKind.Kind.WEAK, 2],
 	[Vector2i(11, 21), Vector2.RIGHT, EnemyKind.Kind.CHARGER, 2],
 	[Vector2i(14, 29), Vector2.DOWN, EnemyKind.Kind.SHADOW, 2],
 ]

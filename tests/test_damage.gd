@@ -10,6 +10,12 @@ func test_iron_ball():
 	assert_eq(Damage.iron_ball(10, 2), 10)
 	assert_eq(Damage.iron_ball(12, 0), 6)
 
+## レベルが上がると、鉄球は自動で少しずつ強くなる（2026-12-22 に戻した）
+func test_iron_ball_grows_with_level():
+	assert_eq(Damage.iron_ball(10, 2, 1), 10)
+	assert_eq(Damage.iron_ball(10, 2, 11), 13)
+	assert_gt(Damage.iron_ball(20, 3, 20), Damage.iron_ball(20, 3, 10))
+
 func test_iron_ball_never_below_one():
 	assert_eq(Damage.iron_ball(0, 0), 1)
 
@@ -34,10 +40,10 @@ func test_sword():
 	assert_eq(Damage.sword(10, 0, 0), 3)
 	assert_eq(Damage.sword(10, 10, 0), 4)  # 3 × 1.5 = 4.5
 
-## 落下斬り：×（1 ＋ 落ちた段数 × 0.5）。技能「落下斬り強化」で 0.75
+## 落下斬り：×（1 ＋ 落ちた段数 × 0.5）。技能「落下斬り強化」で 1.0
 func test_falling_slash():
 	assert_eq(Damage.sword(10, 0, 2), 6)
-	assert_eq(Damage.sword(10, 0, 2, true), 7)  # 3 × 2.5 = 7.5
+	assert_eq(Damage.sword(10, 0, 2, true), 9)  # 3 × 3
 
 ## 弓：つよさ × 0.5 × チャージ率 × 矢の倍率 ×（1 ＋ 弓のポイント × 0.05）。フルチャージで5
 func test_bow():

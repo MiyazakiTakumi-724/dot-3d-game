@@ -160,6 +160,9 @@ signal noticed
 var frenzy := 0.0
 var _howled := false
 var _walk_dist := 0.0
+## 飛び降りの見た目（px）と、その落ちる速さ（px/秒。主人公と同じ）
+var _drop_lift := 0.0
+const DROP_SPEED := 200.0
 var _atk_kind := ""
 var _atk_t := 0.0
 var _atk_len := 0.0
@@ -303,6 +306,7 @@ func _process(delta: float) -> void:
 	if _atk_t <= 0.0:
 		_atk_kind = ""
 	var prev_pos := walker.pos
+	var prev_height := walker.height
 	var prev_lunge := lunge_phase
 	var prev_charge := charge_phase
 	_track(delta)
@@ -317,7 +321,7 @@ func _process(delta: float) -> void:
 		_tint()
 		world_pos = walker.pos
 		base_height = walker.height
-		lift_px = 0.0
+		lift_px = _fall_look(prev_height, delta)
 		_walk_dist = 0.0
 		super._process(delta)
 		return
@@ -381,7 +385,7 @@ func _process(delta: float) -> void:
 		var low := lunge_phase == 2
 		lift_px = (4.0 if low else FLY_LIFT) + sin(_bob * (9.0 if kind == EnemyKind.Kind.WASP else 5.0)) * 2.0
 	else:
-		lift_px = 0.0
+		lift_px = _fall_look(prev_height, delta)
 		if kind in [EnemyKind.Kind.WEAK, EnemyKind.Kind.SHADOW] and lunge_phase == 2:
 			lift_px += sin(clampf(_lunge_time / POUNCE_TIME, 0.0, 1.0) * PI) * 7.0
 	if _act != "" and _act_wind <= 0.0 and _act_lift > 0.0 and _act_len > 0.0:
@@ -391,6 +395,13 @@ func _process(delta: float) -> void:
 	else:
 		modulate.a = 1.0
 	super._process(delta)
+
+## 段を下りた・崖から落ちたとき、上から落ちて見せる浮き（px）。すぐ下の段に描くと、落ちたと分からない（2026-12-22）。
+func _fall_look(from_h: int, delta: float) -> float:
+	if walker.height < from_h:
+		_drop_lift += (from_h - walker.height) * LEVEL_PX
+	_drop_lift = maxf(0.0, _drop_lift - DROP_SPEED * delta)
+	return _drop_lift
 
 ## 種類ごとのふだんの動き（技を使っていないとき）。
 func _update_kind(delta: float, alive_target: bool) -> void:
@@ -461,6 +472,8 @@ func _update_wolf(delta: float, alive_target: bool) -> void:
 	if _retreat > 0.0:
 		_retreat -= delta
 		walker.dir = -to.normalized()
+	elif alive_target and d < walker.chase_range and absi(target.mover.height - walker.height) > walker.climb:
+		walker.chase(target.mover.pos, target.mover.height)  # 高い所の相手へは、段を回りこんで詰める
 	elif alive_target and d < walker.chase_range and d > 0.1:
 		if int(_bob / 3.0) != int((_bob - delta) / 3.0):
 			_orbit = -_orbit  # ときどき回る向きを変える
@@ -514,20 +527,39 @@ func _walk(delta: float, alive_target: bool) -> void:
 		var goal := target.mover.pos
 		if kind == EnemyKind.Kind.MELEE:
 			goal = _lead(0.5)  # 先読みして回りこむ
+			var gc := HeightMap.world_to_cell(goal)
+			if not _open(gc) or walker.map.get_height(gc) != target.mover.height:
+				goal = target.mover.pos  # 崖の外や壁の中は先読みしない
 		walker.chase(goal, target.mover.height)
 		var d := _to_target().length()
-		if kind in [EnemyKind.Kind.SHADOW, EnemyKind.Kind.BOMBER] and d > 26.0 and d < walker.chase_range:
+		if kind in [EnemyKind.Kind.SHADOW, EnemyKind.Kind.BOMBER] and d > 26.0 and d < walker.chase_range and not walker.following():
 			# ジグザグ・ふらふら寄る
 			var side := _to_target().normalized().orthogonal() * sin(_bob * (6.0 if kind == EnemyKind.Kind.SHADOW else 3.5)) * 0.9
 			walker.dir = (_to_target().normalized() + side).normalized()
 	walker.step(delta)
 
+## 撃つ敵：相手が高い所にいて撃てないとき、撃てる高さの所まで登る（2026-12-22 の見直し）。登っていれば true。
+func _climb_to_shoot(near: float, delta: float) -> bool:
+	if Damage.can_hit(walker.height, target.mover.height):
+		return false
+	if not walker.seek_high_ground(target.mover.pos, target.mover.height, near + 8.0, SHOOT_RANGE - 20.0):
+		return false
+	walker.speed_mult = EnemyKind.speed_mult(kind)
+	walker.step(delta)
+	if moves_used.is_empty() or moves_used[-1] != "high_ground":
+		_note("high_ground")
+	return true
+
 ## 相手が近いと離れ、遠ければ往復する（射手・投石兵）。
 func _keep_away(delta: float, alive_target: bool, flee: float) -> void:
 	var d := _to_target()
+	walker.hold_high = true  # 見おろせる所を守る
+	if alive_target and _climb_to_shoot(flee, delta):
+		return
 	if alive_target and d.length() < flee and absi(target.mover.height - walker.height) <= 2:
 		walker.dir = -d.normalized()
 		walker.speed_mult = EnemyKind.speed_mult(kind) * 1.2
+		walker.hold_high = false  # 近づかれたら、段を下りてでも離れる
 	elif alive_target and kind == EnemyKind.Kind.SHOOTER and d.length() < flee + 70.0:
 		# 間合いの間は横へ回る（ときどき向きを変える）
 		if int(_bob / 2.5) != int((_bob - delta) / 2.5):
@@ -623,7 +655,7 @@ func _update_spear(delta: float, alive_target: bool) -> void:
 				elif d.length() < SPEAR_KEEP - 8.0:
 					walker.dir = -d.normalized()
 					walker.step(delta)
-				face = d.normalized()
+				face = d.normalized() if not walker.following() else walker.dir
 				if _rest <= 0.0 and d.length() < SPEAR_REACH:
 					lunge_phase = 1
 					_lunge_time = 0.0
@@ -631,7 +663,11 @@ func _update_spear(delta: float, alive_target: bool) -> void:
 					face = _lunge_dir
 					Sfx.play("enemy_windup", walker.pos, -5.0)
 			else:
+				if alive_target:
+					walker.chase(target.mover.pos, target.mover.height)  # 高い所にいる相手へは、段を回りこむ
 				walker.step(delta)
+				if walker.dir != Vector2.ZERO:
+					face = walker.dir
 		1:
 			_lunge_time += delta
 			if _lunge_time < SPEAR_WINDUP * 0.55 and alive_target:
@@ -724,6 +760,8 @@ func _teleport() -> void:
 		var p := HeightMap.cell_center(c)
 		var dist := p.distance_to(target.mover.pos)
 		var score := 100.0 - absf(dist - 64.0)
+		if Damage.can_hit(maxi(0, map.get_height(c)), target.mover.height):
+			score += 60.0  # 撃ちおろせる高い所へ現れる（2026-12-22）
 		if dist > 32.0 and score > best_score:
 			best_score = score
 			best = p

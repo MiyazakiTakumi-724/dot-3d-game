@@ -367,6 +367,7 @@ static func step_bombs(f, delta: float) -> void:
 			if (g.kind == Gimmick.Kind.CRACK and g.by_ball(b[0], 1)) or g.by_bomb(b[0], 20.0):
 				f.try_open_gimmick(g)
 		f._hit_boulders(b[0], b[1], 20.0, b[0])
+		FieldHazards.hit_ledges(f, b[0], b[1])
 
 static func parry_bullets(f, around := false, reach := 1.0) -> int:
 	var mv: PlayerMover = f.player.mover

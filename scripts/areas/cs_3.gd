@@ -60,7 +60,7 @@ const EXITS := [
 ## [マス, 向き, 種類, レベル（倒したボスの数は足す前）]
 const ENEMIES := [
 	[Vector2i(7, 9), Vector2.UP, EnemyKind.Kind.MIMIC, 2],
-	[Vector2i(9, 13), Vector2.DOWN, EnemyKind.Kind.SHOOTER, 2],
+	[Vector2i(9, 16), Vector2.DOWN, EnemyKind.Kind.SHOOTER, 2],
 	[Vector2i(13, 9), Vector2.RIGHT, EnemyKind.Kind.SHIELD, 2],
 	[Vector2i(3, 3), Vector2.RIGHT, EnemyKind.Kind.GHOST, 2],
 ]

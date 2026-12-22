@@ -132,34 +132,100 @@ func _knock_axis(v: Vector2) -> bool:
 	pos = np
 	return true
 
+# ---------------------------------------------------------------- 回りこんで追う（2026-12-22 の見直し）【提案】
+## 段差や壁でまっすぐ行けないときは、HeightPath で道をさがして回りこむ（段を登って、高い所を取り返しに来る）。
+## 追っている間だけ、CHASE_DROP 段まで飛び降りる。道は REPATH 秒ごとにさがし直す。
+const CHASE_DROP := 2
+const REPATH := 0.6
+const REPATH_LOST := 1.4  ## 行ける道がなかったときは、間をあけてさがし直す（重くならないように）
+var _path: Array[Vector2i] = []
+var _repath := 0.0
+var _direct := true
+var _following := false
+## 高い所を守る（撃つ敵）。回り道の途中のほかは、今より低い所へ下りない（2026-12-22）
+var hold_high := false
+
 ## 近くにいる target（高さ target_h）へ向きを変える。step() の前に毎フレーム呼ぶ。
 func chase(target: Vector2, target_h: int) -> void:
 	_chasing = false
+	_following = false
 	if chase_range <= 0.0 or not alive:
 		return
 	var d := target - pos
-	if d.length() > chase_range or d == Vector2.ZERO or (not flying and absi(target_h - height) > climb):
+	if d.length() > chase_range or d == Vector2.ZERO:
 		return
-	dir = d.normalized()
+	if flying or climb <= 0:
+		if flying or target_h == height:
+			_head_for(target)
+		return
+	if _repath <= 0.0:
+		_repath = REPATH
+		_direct = absi(target_h - height) <= climb and HeightPath.straight(map, pos, target, climb, forbidden)
+		_path.clear()
+		if not _direct:
+			_path = HeightPath.find(map, cell(), HeightMap.world_to_cell(target), climb, CHASE_DROP, forbidden)
+			if _path.is_empty():
+				_repath = REPATH_LOST
+	if _direct:
+		_head_for(target)
+	else:
+		_follow_path()
+
+## 撃つ敵：相手が自分より高くて撃てないとき、撃てる高さの所（相手から near〜far）をさがして登る。向かえたら true。
+func seek_high_ground(target: Vector2, target_h: int, near: float, far: float) -> bool:
+	_chasing = false
+	_following = false
+	if not alive or flying or climb <= 0:
+		return false
+	if _repath <= 0.0:
+		_repath = REPATH
+		_direct = false
+		_path = HeightPath.find_high_ground(map, cell(), target, target_h, near, far, climb, CHASE_DROP, forbidden)
+		if _path.is_empty():
+			_repath = REPATH_LOST
+	return _follow_path()
+
+## 回り道の途中か（この間は、横へふらつかずに道のとおりに歩く）。
+func following() -> bool:
+	return _following
+
+func _head_for(target: Vector2) -> void:
+	dir = (target - pos).normalized()
 	_chasing = true
 	_chase_target = target
+
+func _follow_path() -> bool:
+	while not _path.is_empty() and cell() == _path[0] and pos.distance_to(HeightMap.cell_center(_path[0])) < 3.0:
+		_path.pop_front()
+	if _path.is_empty():
+		return false
+	dir = (HeightMap.cell_center(_path[0]) - pos).normalized()
+	_chasing = true
+	_following = true
+	_chase_target = Vector2.INF
+	return true
 
 func can_enter(c: Vector2i) -> bool:
 	if flying:
 		return map.in_bounds(c) and not forbidden.has(c)
 	if map.is_wall(c) or map.is_pit(c) or map.is_water(c) or forbidden.has(c):
 		return false
-	return absi(map.get_height(c) - height) <= climb
+	if hold_high and not _following and map.get_height(c) < height:
+		return false
+	return HeightPath.can_step(height, map.get_height(c), climb, maxi(climb, CHASE_DROP) if _following else climb)
 
 func step(delta: float) -> void:
 	if not alive:
 		return
 	_slow_left = maxf(0.0, _slow_left - delta)
+	_repath = maxf(0.0, _repath - delta)
 	var chasing := _chasing
 	_chasing = false
 	if chasing and pos.distance_to(_chase_target) < CHASE_STOP:
 		return
-	if _try(dir, delta):
+	var moved := _try(dir, delta)
+	_following = false
+	if moved:
 		return
 	if chasing:
 		return  # 追っている間は引き返さず、止まって待つ

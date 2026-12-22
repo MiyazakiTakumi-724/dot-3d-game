@@ -62,9 +62,9 @@ const EXITS := [
 const ENEMIES := [
 	[Vector2i(28, 12), Vector2.DOWN, EnemyKind.Kind.WEAK, 2],
 	[Vector2i(8, 3), Vector2.LEFT, EnemyKind.Kind.CHARGER, 2],
-	[Vector2i(33, 6), Vector2.RIGHT, EnemyKind.Kind.SHADOW, 2],
-	[Vector2i(15, 7), Vector2.RIGHT, EnemyKind.Kind.LOBBER, 2],
-	[Vector2i(12, 15), Vector2.UP, EnemyKind.Kind.BEETLE, 2],
+	[Vector2i(29, 6), Vector2.RIGHT, EnemyKind.Kind.SHADOW, 2],
+	[Vector2i(12, 5), Vector2.RIGHT, EnemyKind.Kind.LOBBER, 2],
+	[Vector2i(12, 14), Vector2.UP, EnemyKind.Kind.BEETLE, 2],
 	[Vector2i(25, 3), Vector2.RIGHT, EnemyKind.Kind.WASP, 2],
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]

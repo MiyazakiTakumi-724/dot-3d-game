@@ -8,7 +8,8 @@ static func _floor(x: float) -> int:
 
 ## 2026-11-25 夜（2回目の直し）に式を見直した（docs/superpowers/specs/2026-11-25-tuning-2.md 2章）。
 ## つよさの基本を5から10にして、どの武器の倍率も半分にした（はじめのダメージは前と同じ）。
-## 武器のポイントは1つで5%（前は10%）。鉄球がレベルで勝手に強くなる分はやめた（伸びはつよさと装備だけ）。
+## 武器のポイントは1つで5%（前は10%）。
+## 2026-12-22：鉄球がレベルで自動で強くなる分（ユーザーの指示で付けて、2回目の直しで外していた）を、ゆるくして戻した。
 ## 武器ごとの倍率
 const BALL_RATE := 0.5
 const SWORD_RATE := 0.3
@@ -17,15 +18,18 @@ const MAGIC_RATE := 0.5
 ## 武器のポイント1つで伸びる割合
 const POINT_RATE := 0.05
 
-## 鉄球：つよさ × 0.5 ×（1 ＋ 落とした高さ × 0.5）。
+## 鉄球がレベル1つで伸びる割合【提案】。ほかの武器はポイントを振って伸びるが、鉄球は振らなくても伸びる
+const BALL_LEVEL_RATE := 0.03
+
+## 鉄球：つよさ × 0.5 ×（1 ＋ 落とした高さ × 0.5）×（1 ＋（レベル − 1）× 0.03）。
 ## 自分より高い所へは落とせないが、念のため負の高さは0として扱う。
-static func iron_ball(attack: int, drop_levels: int) -> int:
-	return _floor(attack * BALL_RATE * (1.0 + maxi(0, drop_levels) * 0.5))
+static func iron_ball(attack: int, drop_levels: int, level := 1) -> int:
+	return _floor(attack * BALL_RATE * (1.0 + maxi(0, drop_levels) * 0.5) * (1.0 + maxi(0, level - 1) * BALL_LEVEL_RATE))
 
 ## 剣：つよさ × 0.3 ×（1 ＋ 剣のポイント × 0.05）。落下斬りは ×（1 ＋ 落ちた段数 × 0.5）、
-## 技能「落下斬り強化」があれば 0.5 が 0.75 になる。
+## 技能「落下斬り強化」があれば 0.5 が 1.0 になる（平らな所での斬りは強くならない。2026-12-22）。
 static func sword(attack: int, points: int, fall_levels: int, strong_fall := false) -> int:
-	var fall_rate := 0.75 if strong_fall else 0.5
+	var fall_rate := 1.0 if strong_fall else 0.5
 	return _floor(attack * SWORD_RATE * (1.0 + points * POINT_RATE) * (1.0 + maxi(0, fall_levels) * fall_rate))
 
 ## 高さ attacker_h から、高さ target_h の相手を攻撃できるか。下から上へは、1段でも当たらない（2026-11-24 決定）。

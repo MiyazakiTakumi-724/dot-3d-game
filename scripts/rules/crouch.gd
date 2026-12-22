@@ -1,9 +1,10 @@
 class_name Crouch
 extends RefCounted
 ## しゃがみ（技能）の時間（2026-11-26 の4回目の直し）。続けてしゃがめるのは MAX_TIME 秒まで。
+## 0.7秒になっていたのを 1.5秒に戻した（2026-12-22）：足音を消して、耳を頼りにする敵（亡霊・廃城の主）のそばを通れる長さ。
 ## 立ったら（離しても、時間が切れても）COOLDOWN 秒は、またしゃがめない。時間が切れたあとは、一度離すまでしゃがまない。
 
-const MAX_TIME := 0.7
+const MAX_TIME := 1.5
 const COOLDOWN := 2.0
 
 var crouching := false

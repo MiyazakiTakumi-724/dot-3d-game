@@ -595,3 +595,93 @@ func test_boss_has_movement_and_attack_animations():
 	assert_gt(giant._atk_t, 0.0)
 	var atk_pose := giant._anim_pose()
 	assert_ne(atk_pose[1], 1.0, "踏みつけ攻撃中は伸縮が入る")
+
+# ---------------------------------------------------------------- 巨人の もろい足場（2026-12-22 の見直し、BossLedge）
+
+func test_giant_ledge_has_cracked_footing():
+	var b := _enter("岩転がしの巨人")
+	assert_eq(f._ledges.size(), BossLedge.COUNT)
+	for l in f._ledges:
+		for c in l[0]:
+			assert_eq(f.map.get_height(c), b.walker.height, "岩棚の上")
+			assert_gt(maxi(absi(c.x - b.walker.cell().x), absi(c.y - b.walker.cell().y)), BossLedge.HOME_CLEAR)
+
+func test_iron_ball_drops_the_giant_with_its_footing():
+	var b := _enter("岩転がしの巨人")
+	_quiet(b)
+	var cells: Array = f._ledges[0][0]
+	var top: int = b.walker.height
+	b.walker.pos = HeightMap.cell_center(cells[0])
+	var hp: int = b.walker.hp
+	f.player.mover.place(_near_cell(f.map, b._home / 16.0))
+	f.ball.rules_ball.height = top
+	assert_true(FieldHazards.hit_ledges(f, HeightMap.cell_center(cells[3]), top))
+	var low: int = f.map.get_height(cells[0])
+	assert_lte(low, top - BossLedge.MIN_DROP, "足場が下の地面まで崩れる")
+	assert_eq(b.walker.height, low, "巨人も一緒に落ちる")
+	assert_lt(b.walker.hp, hp)
+	assert_true(b.guard.broken(), "体勢が崩れる")
+	assert_gt(b.stunned, 2.0)
+	assert_eq(f._ledges.size(), BossLedge.COUNT - 1)
+	assert_true(Damage.can_hit(top, b.walker.height), "岩棚に残った主人公が、上から攻められる")
+	assert_false(Damage.can_hit(b.walker.height, top), "巨人からは届かない")
+
+func test_giant_climbs_back_after_a_while():
+	var b := _enter("岩転がしの巨人")
+	var cells: Array = f._ledges[0][0]
+	var top: int = b.walker.height
+	b.walker.pos = HeightMap.cell_center(cells[0])
+	FieldHazards.break_ledge(f, 0)
+	f.player.set_hp(9999)
+	for i in 400:
+		f.player.set_hp(9999)
+		b._process(0.05)
+		if b.walker.height == top:
+			break
+	assert_eq(b.walker.height, top, "しばらくすると岩棚へ跳んで戻る")
+
+func test_bomb_and_far_ball_on_ledges():
+	_enter("岩転がしの巨人")
+	var c: Vector2i = f._ledges[0][0][0]
+	assert_false(FieldHazards.hit_ledges(f, HeightMap.cell_center(c), f.map.get_height(c) - 4), "高さが違えば崩れない")
+	assert_false(FieldHazards.hit_ledges(f, HeightMap.cell_center(c + Vector2i(0, -5)), f.map.get_height(c)))
+
+# ---------------------------------------------------------------- らせん塔の番人の持ち場（2026-12-22 の見直し、BossPosts）
+
+func test_guardian_climbs_the_spiral_as_it_weakens():
+	f.enter_area("tw_3", f.world.area("tw_3").bosses[0][0])
+	var b: Boss = f.bosses[0]
+	assert_eq(b.posts.size(), 3, "持ち場は3か所")
+	var h := -1
+	for c in b.posts:
+		assert_gt(f.map.get_height(c), h, "上の持ち場ほど高い")
+		h = f.map.get_height(c)
+	assert_eq(b.posts[-1], f.world.area("tw_3").bosses[0][0])
+	assert_eq(b.walker.cell(), b.posts[0], "はじめは下の持ち場")
+	b.wake()
+	b.walker.take_damage(b.walker.max_hp * 0.4)
+	for i in 40:
+		f.player.set_hp(9999)
+		b._process(0.05)
+	assert_eq(b.walker.cell(), b.posts[1])
+	b.walker.take_damage(b.walker.max_hp * 0.3)
+	for i in 40:
+		f.player.set_hp(9999)
+		b._process(0.05)
+	assert_eq(b.walker.cell(), b.posts[2], "最後は塔の上で決着")
+
+func test_guardian_does_not_flee_while_staggered():
+	f.enter_area("tw_3", f.world.area("tw_3").bosses[0][0])
+	var b: Boss = f.bosses[0]
+	b.wake()
+	b.stunned = 3.0
+	b.walker.take_damage(b.walker.max_hp * 0.5)
+	b._process(0.05)
+	assert_eq(b.post, 0)
+
+func test_posts_share_the_hp_evenly():
+	assert_eq(BossPosts.index_for(1.0, 3), 0)
+	assert_eq(BossPosts.index_for(0.7, 3), 0)
+	assert_eq(BossPosts.index_for(0.66, 3), 1)
+	assert_eq(BossPosts.index_for(0.3, 3), 2)
+	assert_eq(BossPosts.index_for(0.0, 3), 2)

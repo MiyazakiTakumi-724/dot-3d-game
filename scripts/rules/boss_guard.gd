@@ -78,6 +78,13 @@ func hit(source: String, dmg: float, poise_mult := 1.0) -> bool:
 		return true
 	return false
 
+## 攻撃によらず、すぐ崩す（巨人が足場ごと落ちたとき。2026-12-22）。
+func break_now() -> void:
+	if not broken():
+		_breaks += 1
+	value = 0.0
+	stagger = STAGGER
+
 func update(delta: float) -> void:
 	if broken():
 		stagger -= delta

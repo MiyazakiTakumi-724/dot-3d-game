@@ -371,7 +371,7 @@ func test_ball_damage_uses_formula():
 	var b: IronBall = f.ball.rules_ball
 	assert_true(b.drop_at(f.player.mover, f.map, target))
 	b.update(1.0, f.player.mover, f.map, f.rules)
-	assert_eq(hp - e.walker.hp, Damage.iron_ball(PlayerStats.BASE_ATTACK, b.fall_levels))
+	assert_eq(hp - e.walker.hp, Damage.iron_ball(PlayerStats.BASE_ATTACK, b.fall_levels, f.run.stats.level))
 
 func test_killing_enemies_levels_up_and_raises_max_hp_with_points():
 	_walk_out(_exit("town", "hills"))
@@ -451,7 +451,7 @@ func test_attack_skills_follow_up_and_strong_fall_slash():
 		f.run.stats.allocate(PlayerStats.Stat.SWORD)
 	f.player.mover.facing = Vector2.RIGHT
 	assert_true(f.swing_sword())
-	assert_gt(hp1 - e1.walker.hp, Damage.sword(f.current_attack(), 3, 0, true), "落下斬り強化で平地斬りも強くなる")
+	assert_eq(hp1 - e1.walker.hp, roundi(Damage.sword(f.current_attack(), 3, 0) * EnemyKind.affinity(e1.kind, "sword")), "落下斬り強化は、平らな所では効かない（高さの得）")
 	e1.stunned = 2.0
 	var hp_mid: int = e1.walker.hp
 	f.damage_target(e1, 10, f.player.mover.pos, "", Color.WHITE, "sword", 0.0)

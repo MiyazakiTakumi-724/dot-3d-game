@@ -305,6 +305,8 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_hot.clear()
 	_rollers.clear()
 	_strikes.clear()
+	_ledges.clear()
+	_ledge_hinted = false
 	_pits_tmp.clear()  # 地図は読み込み直すので、開いた奈落も元に戻る
 	for b in bosses:
 		if is_instance_valid(b):
@@ -476,10 +478,24 @@ func _spawn_bosses() -> void:
 		bosses.append(b)
 		if g == "双子":
 			twins.append(b)
+		elif g == "岩転がしの巨人":
+			FieldHazards.place_ledges(self, d[0])
+		elif g == "らせん塔の番人":
+			b.set_posts(BossPosts.along(map, _lowest_entry(), d[0]))
 	if twins.size() == 2:
 		twins[0].partner = twins[1]
 		twins[1].partner = twins[0]
 		twins[1].hider = true
+
+## 一番低い出入口の前のマス（らせん塔の下の入口）。
+func _lowest_entry() -> Vector2i:
+	var best := Vector2i.ZERO
+	var low := 999
+	for c: Vector2i in area.entry_safe_cells():
+		if HeightPath.open(map, c, {}) and not map.is_void(c) and map.get_height(c) < low:
+			low = map.get_height(c)
+			best = c
+	return best
 
 ## ボスの1体が倒れた。双子は2体とも倒したら。落とし物はランク4の品物とボスの素材。
 func _on_boss_part_died(b: Boss) -> void:
@@ -652,6 +668,8 @@ func _step_rollers(delta: float) -> void:
 	FieldHazards.step_rollers(self, delta)
 
 ## 少しの間だけ開く奈落（岩転がしの巨人・岩窟のぬし。2026-11-25 夜の2回目の直し）。
+var _ledges: Array = []  # 巨人の岩棚の もろい足場 [マスの配列, ひびの絵の配列]（BossLedge）
+var _ledge_hinted := false
 var _pits_tmp: Array = []  # [マスの配列, ひびの残り秒, 開いている残り秒, 絵の配列]
 func boss_pits(cells: Array, warn: float, open_for: float) -> int:
 	return FieldHazards.boss_pits(self, cells, warn, open_for)
@@ -1170,6 +1188,7 @@ func _process(delta: float) -> void:
 		_step_gaze(delta)
 		_step_people(delta)
 		_step_pits(delta)
+		FieldHazards.step_ledge_hint(self)
 		_step_shots(delta)
 		_step_bolts(delta)
 		_step_fires(delta)
@@ -1408,7 +1427,7 @@ func swing_sword() -> bool:
 	var strong_fall := st.skills_in(PlayerStats.Stat.SWORD) >= 1
 	var fall := mv.recent_drop(Sword.FALL_WINDOW_STRONG if strong_fall else Sword.FALL_WINDOW)
 	var parry := st.skills_in(PlayerStats.Stat.SWORD) >= 2  # 技能「弾き返し」
-	player.swing(fall > 0 or strong_fall, false)
+	player.swing(fall > 0, false)
 	Sfx.play("sword")
 	for g in _closed_gimmicks():
 		if g.by_sword(mv.pos, mv.height, mv.facing, map, false, reach):
@@ -1420,8 +1439,6 @@ func swing_sword() -> bool:
 	for e in targets():
 		if Sword.hits(mv.pos, mv.height, mv.facing, e.walker.pos, e.walker.height, false, reach + body_extra(e) / Sword.REACH):
 			var dmg := Damage.sword(current_attack(), st.points_in(PlayerStats.Stat.SWORD), fall, strong_fall)
-			if strong_fall and fall == 0:
-				dmg = maxi(dmg + 1, roundi(dmg * 1.25))  # 落下斬り強化：平地での踏み込み斬りも強化
 			if damage_target(e, dmg, mv.pos, id, Color("ffb347") if fall > 0 else Color.WHITE, "sword",
 					KNOCK_FALL_SLASH if fall > 0 else -1.0, hi_fall) and hi_fall:
 				fall_hit = true
@@ -1715,7 +1732,7 @@ func _on_skill_learned(skill: String) -> void:
 		"回避ステップ": "移動しながら %s：回避ステップ（止まって押すとしゃがみ）" % " か ".join(_keys_of("crouch")),
 		"矢の種類": "%s：弓の枠で毒矢などを選べる" % _k("inventory"),
 		"走り撃ち": "弓を構えたまま全力で走り・溜められる",
-		"落下斬り強化": "落下斬りの受付と威力が増え、平地斬りも強くなる",
+		"落下斬り強化": "落下斬りの受付が長くなり、高く落ちるほど大きく効く",
 		"弾き返し": "剣を振って敵の弾を跳ね返せる",
 		"魔法2つ目": "杖に魔法が2つあれば、ホイールで替えて使える",
 		"最大マナ＋15・回復": "マナが %d までたまり、自然回復も早くなる" % run.stats.max_mana(),
@@ -1922,7 +1939,7 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 		if g.by_ball(land_pos, ball.rules_ball.fall_levels):
 			try_open_gimmick(g)
 	var id := ball.rules_ball.item
-	var damage := Damage.iron_ball(current_attack() if hotbar.selected == Hotbar.Item.IRON_BALL else _ball_attack(), ball.rules_ball.fall_levels)
+	var damage := Damage.iron_ball(current_attack() if hotbar.selected == Hotbar.Item.IRON_BALL else _ball_attack(), ball.rules_ball.fall_levels, run.stats.level)
 	var radius := IronBall.hit_radius(float(ItemCatalog.trait_value(id, "radius", 1.0)))
 	var hi_ball := ball.rules_ball.fall_levels >= PRAISE_LEVELS
 	var direct_hits := {}
@@ -1947,6 +1964,7 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 				_knock(e, land_pos, 10.0)
 				_popup_text(e.walker.pos, e.walker.height + 1, "衝撃！", Color("ffd54a"))
 	_hit_boulders(land_pos, ball.rules_ball.height, radius, player.mover.pos)
+	FieldHazards.hit_ledges(self, land_pos, ball.rules_ball.height)
 
 func _ball_attack() -> int:
 	var extra := int(ItemCatalog.trait_value(ball.rules_ball.item, "atk", 0)) + int(buffs.value("atk"))

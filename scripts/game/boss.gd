@@ -294,6 +294,25 @@ func _interrupt() -> void:
 		_wind_kind = ""
 	walker.speed_mult = _base_speed
 
+## 足場ごと高さ h の地面へ落ちた（BossLedge）。体勢を崩して目を回し、しばらくしてから岩棚へ跳んで戻る。落ちたダメージを返す。
+const LEDGE_FALL_RATE := 0.08  ## 落ちたときのダメージ（最大いのちの割合）【提案】
+const LEDGE_DOWN := 5.0  ## 目を回したあと、岩棚へ戻ろうとするまでの秒
+var _fall_lift := 0.0
+func fall_with_ledge(at: Vector2, h: int) -> int:
+	_interrupt()
+	_fall_lift = maxf(0.0, (walker.height - h) * LEVEL_PX)
+	walker.pos = at
+	walker.height = h
+	guard.break_now()
+	stunned = BossGuard.STAGGER
+	_left_home = true
+	_special = LEDGE_DOWN
+	_far_t = 0.0
+	flash()
+	var dmg := maxi(1, int(walker.max_hp * LEDGE_FALL_RATE))
+	walker.take_damage(dmg)
+	return dmg
+
 ## 攻撃が当たったあと（宝箱の王は口を開けて噛み返し、すぐ入れ替わる）。
 func on_hit(_source: String) -> void:
 	if group == "宝箱の王" and active:
@@ -364,6 +383,8 @@ func _process(delta: float) -> void:
 		wake()
 	if active and walker.alive:
 		_check_phase()
+		if not posts.is_empty():
+			_check_posts()
 		if group == "双子" and not enraged and partner != null and (not is_instance_valid(partner) or not partner.walker.alive):
 			enraged = true
 			hider = false
@@ -398,6 +419,28 @@ func _process(delta: float) -> void:
 	_step_rocks(delta)
 	_look()
 	super._process(delta)
+
+## らせん塔の番人の持ち場（BossPosts、下から順）。いのちが減ると、塔の外周を次の持ち場へ跳んで登る（2026-12-22）。
+var posts: Array[Vector2i] = []
+var post := 0
+
+func set_posts(cells: Array[Vector2i]) -> void:
+	posts = cells
+	post = 0
+	if not posts.is_empty():
+		walker.pos = HeightMap.cell_center(posts[0])
+		_fix_height()
+
+func _check_posts() -> void:
+	if post >= posts.size() - 1 or _leap_time > 0.0 or stunned > 0.0:
+		return  # 崩れている間は逃げない（崩した得を取り上げない）
+	if BossPosts.index_for(float(walker.hp) / walker.max_hp, posts.size()) <= post:
+		return
+	post += 1
+	_interrupt()
+	if field._notice_time <= 0.0:  # 「怒った！」が出ている間は、それを消さない
+		field.notice("番人が塔の上へ登った\n外周を登って追いかけよう", 2.5)
+	_leap(HeightMap.cell_center(posts[post]), 1.0, "ring")
 
 func _dispatch(delta: float, p: Player) -> void:
 	match group:
@@ -447,6 +490,9 @@ func _look() -> void:
 		lift_px = sin(k * PI) * 26.0
 	if _leap_time > 0.0:
 		lift_px = sin(clampf(1.0 - _leap_time / _leap_total, 0.0, 1.0) * PI) * 30.0
+	if _fall_lift > 0.0:
+		_fall_lift = maxf(0.0, _fall_lift - Enemy.DROP_SPEED * get_process_delta_time())
+		lift_px = maxf(lift_px, _fall_lift)
 	if group == "岩窟のぬし":
 		var want := "curl" if _wind_kind == "rolling" or stunned > 0.0 else ""
 		_use_model(want)

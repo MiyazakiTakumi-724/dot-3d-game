@@ -2527,6 +2527,75 @@ def place_lessons(gs):
         g.enemies[i] = (new[0], new[1], d, *g.enemies[i][3:])
         g.reserved.add(new)
 
+# 敵を高さで置き直す（2026-12-22 の見直し）【提案】。spawn は高さを見ないで置くので、撃つ敵27体のうち高い所にいるのは2体だけだった。
+# ・撃つ敵：まわりを見おろせる高い所へ。下からは攻撃が届かないので、登る道をさがすか、物かげを通って近づく。
+# ・歩いて寄る敵：上から鉄球を落とせる崖（2段以上高い、歩いて行ける所）のそばへ。高い所を先に取ると得をする。
+RANGED_KINDS = {'SHOOTER', 'LOBBER', 'MAGE'}
+KEEP_KINDS = {'CHARGER', 'MIMIC', 'FLYER', 'WASP'}   # 平地がいる敵・待ちぶせ・飛ぶ敵は、そのまま
+SEAT_FAR = 11        # 今の所から、これより遠くへは動かさない（マス）
+
+def overlook(g, x, y, r=5):
+    """まわり r マスの歩ける所のうち、ここより低い割合 − ここより高い割合。"""
+    n = low = high = 0
+    for yy in range(y - r, y + r + 1):
+        for xx in range(x - r, x + r + 1):
+            if (xx, yy) != (x, y) and g.inside(xx, yy) and walkable(g, xx, yy):
+                n += 1
+                low += g.H[yy][xx] < g.H[y][x]
+                high += g.H[yy][xx] > g.H[y][x]
+    return (low - high) / n if n else 0.0
+
+def under_ledge(g, x, y, reach):
+    """鉄球が届く所（1マスとなり）に、2段以上高くて歩いて行ける足場があるか。"""
+    return any((x + dx, y + dy) in reach and g.H[y + dy][x + dx] >= g.H[y][x] + 2
+               for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+def seat_enemies(g, hub):
+    if not g.enemies:
+        return
+    reach = set(bfs(g, hub)) & set(bfs(g, hub, reverse=True))
+    exits = [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
+    fire = getattr(g, 'campfire', None)
+    lesson = LESSONS.get(g.name, (None, None))[1]
+    had_bridge = _has_phantom_bridge(g)
+    for i, e in enumerate(list(g.enemies)):
+        x0, y0, d, kind = e[:4]
+        if kind in KEEP_KINDS or (x0, y0) == lesson:
+            continue
+        def ok(x, y):
+            if (x, y) == (x0, y0):
+                return True
+            if (x, y) not in reach or g.O[y][x] not in '.Fgs' or (x, y) in g.reserved or (x, y) in g.locked:
+                return False
+            if not (2 <= x < g.w - 2 and 2 <= y < g.h - 2) or max(abs(x - x0), abs(y - y0)) > SEAT_FAR:
+                return False
+            if min(max(abs(x - ex), abs(y - ey)) for ex, ey in exits) < 5:
+                return False
+            if fire and max(abs(x - fire[0]), abs(y - fire[1])) < 5:
+                return False
+            if any(max(abs(x - bx), abs(y - by)) < 7 for bx, by, *_ in g.bosses):
+                return False
+            return all(k == i or max(abs(x - o[0]), abs(y - o[1])) >= 4 for k, o in enumerate(g.enemies))
+        cells = [c for c in sorted(reach) if ok(*c)]
+        if kind in RANGED_KINDS:
+            now = overlook(g, x0, y0)
+            seats = [c for c in cells if overlook(g, *c) > now]
+            seats.sort(key=lambda c: (-round(overlook(g, *c), 3), dist2(c, (x0, y0)), c))
+        else:
+            seats = [] if under_ledge(g, x0, y0, reach) else [c for c in cells if under_ledge(g, *c, reach)]
+            seats.sort(key=lambda c: (dist2(c, (x0, y0)), c))
+        # 敵のまわりには幻の橋がかからないので、橋の置き場所がなくなる席は選ばない
+        for best in seats[:24]:
+            g.enemies[i] = (best[0], best[1], *e[2:])
+            if _has_phantom_bridge(g) or not had_bridge:
+                g.reserved.discard((x0, y0))
+                g.reserved.add(best)
+                break
+            g.enemies[i] = e
+
+def dist2(a, b):
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
 def main():
     gs = {}
     for k, make in MAKERS.items():
@@ -2549,6 +2618,8 @@ def main():
             stabilize_liquids(g)
         ensure_phantom_bridge(g, hubs[k])
     place_lessons(gs)
+    for k, g in gs.items():
+        seat_enemies(g, hubs[k])
     for g in gs.values():
         write_gd(g)
         if '--preview' in sys.argv:

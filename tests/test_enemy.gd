@@ -163,7 +163,8 @@ func test_chase_fuzz_never_enters_bad_cell():
 			var c := w.cell()
 			if c != prev:
 				assert_false(m.is_water(c), "water %s" % c)
-				assert_lte(absi(m.get_height(c) - m.get_height(prev)), 1, "step %s→%s" % [prev, c])
+				assert_lte(m.get_height(c) - m.get_height(prev), 1, "climb %s→%s" % [prev, c])
+				assert_lte(m.get_height(prev) - m.get_height(c), EnemyWalker.CHASE_DROP, "step %s→%s" % [prev, c])
 				prev = c
 
 ## 敵のレベルで体力と攻撃力が増え、後半ほど大きく伸びる

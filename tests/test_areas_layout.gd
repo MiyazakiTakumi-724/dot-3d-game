@@ -448,3 +448,36 @@ func test_no_floating_water_or_void_holes():
 						var n: Vector2i = c + d
 						if m.in_bounds(n) and m.is_water(n):
 							assert_lte(m.get_height(n), h, "%s: 水が橋より高い %s" % [id, c])
+
+## 高さを生かした敵の置き方（2026-12-22 の見直し、gen.py の seat_enemies）：撃つ敵の多くは見おろせる所に、
+## 歩いて寄る敵の多くは、上から鉄球を落とせる所（2段以上高い足場のそば）にいる。
+func test_enemy_seats_use_height():
+	var ranged := 0
+	var ranged_high := 0
+	var walkers := 0
+	var under := 0
+	for id in world.ids():
+		var m: HeightMap = maps[id]
+		for e in world.area(id).enemies:
+			var c: Vector2i = e[0]
+			var low := 0
+			var high := 0
+			var ledge := false
+			for dy in range(-5, 6):
+				for dx in range(-5, 6):
+					var n := c + Vector2i(dx, dy)
+					if not HeightPath.open(m, n, {}):
+						continue
+					var dh := m.get_height(n) - m.get_height(c)
+					low += 1 if dh < 0 else 0
+					high += 1 if dh > 0 else 0
+					if dh >= 2 and absi(dx) <= 3 and absi(dy) <= 3:
+						ledge = true
+			if e[2] in [EnemyKind.Kind.SHOOTER, EnemyKind.Kind.LOBBER, EnemyKind.Kind.MAGE]:
+				ranged += 1
+				ranged_high += 1 if low > high else 0
+			elif not EnemyKind.flies(e[2]):
+				walkers += 1
+				under += 1 if ledge else 0
+	assert_gte(ranged_high * 4, ranged * 3, "撃つ敵 %d体のうち、見おろす所に %d体" % [ranged, ranged_high])
+	assert_gte(under * 2, walkers, "寄る敵 %d体のうち、上から狙える所に %d体" % [walkers, under])

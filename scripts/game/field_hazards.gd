@@ -150,6 +150,77 @@ static func boss_pits(f, cells: Array, warn: float, open_for: float) -> int:
 		Sfx.play("crack", HeightMap.cell_center(ok[0]))
 	return ok.size()
 
+# ---------------------------------------------------------------- 巨人の岩棚の もろい足場（2026-12-22、BossLedge）
+
+static func place_ledges(f, home: Vector2i) -> void:
+	for cells in BossLedge.spots(f.map, home):
+		var marks: Array = []
+		for c in cells:
+			marks.append(f._marker(c, Props.crack_mark(), 0, false))
+		f._ledges.append([cells, marks])
+
+## point に鉄球・爆弾が落ちた。もろい足場なら崩す。崩れたら true。
+static func hit_ledges(f, point: Vector2, h: int) -> bool:
+	var c := HeightMap.world_to_cell(point)
+	for i in f._ledges.size():
+		if f._ledges[i][0].has(c) and f.map.get_height(c) == h:
+			break_ledge(f, i)
+			return true
+	return false
+
+static func break_ledge(f, i: int) -> void:
+	var cells: Array = f._ledges[i][0]
+	for m in f._ledges[i][1]:
+		if is_instance_valid(m):
+			m.queue_free()
+	f._ledges.remove_at(i)
+	var top: int = f.map.get_height(cells[0])
+	var low := BossLedge.floor_height(f.map, cells)
+	for c in cells:
+		f.map.set_height(c, low)
+	Terrain.update_cells(f.map, f.camera, f._terrain_root, f._deco, cells)
+	f._sync_occluder_map()
+	f.camera.shake(4.5)
+	Sfx.play("break")
+	Sfx.play("stomp", HeightMap.cell_center(cells[0]))
+	for c in cells:
+		var dust := ImpactDust.new()
+		dust.setup(f.camera, HeightMap.cell_center(c), low, 5)
+		f._area_root.add_child(dust)
+	var center := HeightMap.cell_center(cells[0])
+	for b in f.bosses:
+		# 体が大きいので、足場のふちに立っていても一緒に落ちる
+		if not is_instance_valid(b) or not b.walker.alive or b.airborne() or b.walker.height != top or b._leap_time > 0.0 \
+				or b.walker.pos.distance_to(center) > 30.0:
+			continue
+		var at: Vector2 = b.walker.pos
+		if not cells.has(b.walker.cell()):
+			at = center + (at - center).limit_length(20.0)
+		var dmg: int = b.fall_with_ledge(at, low)
+		f._popup(at, low, dmg, Color("ffd54a"))
+		f._popup_text(at, low + 5, "崖落とし！", Color("ffd54a"))
+		f.notice("%sが足場ごと落ちた！\n上から攻めよう" % b.group, 2.5)
+	var mv: PlayerMover = f.player.mover
+	if cells.has(mv.cell()):
+		mv.height = low
+	var rb: IronBall = f.ball.rules_ball
+	if rb.state == IronBall.State.ON_GROUND and cells.has(rb.cell()):
+		rb.height = low
+	for e in f.enemies:
+		if is_instance_valid(e) and e.walker.alive and not e.airborne() and cells.has(e.walker.cell()):
+			e.walker.height = low
+
+## もろい足場のそばに初めて来たら、一度だけ言葉で教える。
+static func step_ledge_hint(f) -> void:
+	if f._ledges.is_empty() or f._ledge_hinted or f._notice_time > 0.0:
+		return
+	var mv: PlayerMover = f.player.mover
+	for l in f._ledges:
+		if f.map.get_height(l[0][0]) == mv.height and mv.pos.distance_to(HeightMap.cell_center(l[0][0])) < 44.0:
+			f._ledge_hinted = true
+			f.notice("足場に大きなひびが入っている\n鉄球を落とせば崩れそうだ", 3.0)
+			return
+
 static func step_pits(f, delta: float) -> void:
 	for i in range(f._pits_tmp.size() - 1, -1, -1):
 		var p = f._pits_tmp[i]

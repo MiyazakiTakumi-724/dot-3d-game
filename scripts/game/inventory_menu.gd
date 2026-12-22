@@ -18,7 +18,7 @@ enum Page { EQUIP, STATS, ITEMS, SETTINGS, JOURNAL }  ## JOURNAL：記録（2026
 
 const PANEL_POS := Vector2(8, 6)
 const PANEL_SIZE := Vector2(304, 168)
-const PORTRAIT_CENTER := Vector2(92, 104)  ## パネルの中の、主人公の足元の位置
+const PORTRAIT_CENTER := Vector2(92, 118)  ## パネルの中の、主人公の足元の位置
 const PORTRAIT_SCALE := 4.0
 const PORTRAIT_TURN := 0.8  ## 主人公の姿が回る速さ（1秒あたりのラジアン）
 
@@ -67,7 +67,7 @@ func setup(r: RunState, s: GameSettings = null) -> void:
 	_page_buttons[Page.ITEMS] = _button(tabs, "持ち物", Vector2.ZERO, func(): show_page(Page.ITEMS))
 	_page_buttons[Page.SETTINGS] = _button(tabs, "設定", Vector2.ZERO, func(): show_page(Page.SETTINGS))
 	_page_buttons[Page.JOURNAL] = _button(tabs, "記録", Vector2.ZERO, func(): show_page(Page.JOURNAL))
-	_close_hint = _label(_panel, "%s：閉じる" % KeyBinds.label("inventory"), Vector2(PANEL_SIZE.x - 86, 6))
+	_close_hint = _label(_panel, "%s：閉じる" % KeyBinds.label("inventory"), Vector2(PANEL_SIZE.x - 92, 6))
 	_close_hint.size = Vector2(80, 12)
 	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_close_hint.modulate.a = 0.7

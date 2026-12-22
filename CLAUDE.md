@@ -5,6 +5,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
+2. `docs/superpowers/specs/2026-12-22-height-review.md`：仕様と思想（高低差）に合わせる見直し。敵が段を回りこんで高い所を取り返しに来る、撃つ敵を高い所へ、巨人のもろい足場、らせん塔を登る番人、鉄球のレベルの伸び。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-11-30-story-and-polish.md`：ストーリーの作り直し（ユーザーが決めた）と、遊んでみての直し（曲・壁・鉄球・ボスの攻撃の絵・数値・宿場の店、
    2026-11-30 のモンスターの感知範囲・村人と主人公の描く順・説明の箱・日本語の見直し）。下の sakurai-review と食い違う所はこちらが優先。
 3. `docs/superpowers/specs/2026-11-29-sakurai-review.md`：sakurai スキル（桜井政博さんの原則）でのレビューの直し。ユーザーが「7以外やってみよう」と決めた。
@@ -132,7 +133,13 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 攻撃の魔法の待ち時間はなし（回復だけ8秒）。敵とボスの色は、構えは白く点滅・当たると赤（`Tint.HURT_COLOR`・`StackSprite.flash_color`）。
   この3つ（技能・魔法の待ち時間・色）は前にユーザーが決めた形と違うが、2026-12-05 にユーザーがこのままにすると決めた。
 
-テストはGUTで809件、すべて通る（2分ほど）。
+2026-12-22 に仕様と思想に合わせる見直しを入れた（設計は `2026-12-22-height-review.md`）：
+- 敵とボスの道さがし（`HeightPath`、`EnemyWalker.chase`・`seek_high_ground`・`hold_high`）。追う敵は段を回りこんで登り、2段まで飛び降りる。撃つ敵は撃てる高さへ登り、高い所を守る。
+- 敵の置き方（`gen.py` の `seat_enemies`）：撃つ敵は見おろせる所、寄る敵は上から鉄球を落とせる崖のそば。
+- 巨人の岩棚のもろい足場（`BossLedge`、`FieldHazards.place_ledges`・`break_ledge`、`Boss.fall_with_ledge`）、らせん塔の番人の持ち場（`BossPosts`、`Boss.set_posts`）。
+- 鉄球はレベルで3%ずつ伸びる（`Damage.BALL_LEVEL_RATE`）。しゃがみは1.5秒。落下斬り強化は平らな所では効かない。
+
+テストはGUTで834件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -197,6 +204,9 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   iron_ball.gd       鉄球の状態（HELD/FALLING/ON_GROUND）、ダメージ、拾い直し。drop_at で好きな点に落とす（24pxまで）、当たりは半径8px。
                      手から放して DROP_TIME（0.15秒）＋1段につき0.1秒で着く。from_pos・fall_progress は描画用、dropped・picked_up は主人公の動き用の合図
   bullet.gd          敵の弾。aim で狙った相手の体へまっすぐ飛ぶ（高さ z も一定の傾きで変わる）。壁と弾より高い地面で止まる。当たるのは弾の高さが体の中で、撃った所より高くない相手（hits）。通り道のマスを1つずつ調べて、壁の角でもすり抜けない
+  height_path.gd     高さを考えた道さがし（2026-12-22。find・find_high_ground・straight）
+  boss_ledge.gd      巨人の岩棚のもろい足場の場所（2026-12-22）
+  boss_posts.gd      らせん塔の番人の持ち場（2026-12-22）
   enemy_walker.gd    敵の往復移動と体力と体当たり（touches）、毒とやけど（poison / burn / update_poison、毎秒 DOT_DAMAGE＝2）。climb で登れる段数、chase で近くのプレイヤーへ寄る、forbidden に入らない
   stage_state.gd     試作1のクリア・ゲームオーバーの判定
   inventory.gd       持ち物（お金と counts：素材・道具・矢の id → 数）と equipment。add(id) は装備なら equipment へ。current_tool・cycle_tool は手に持つ道具。take_arrow は撃つ矢を取り出す
