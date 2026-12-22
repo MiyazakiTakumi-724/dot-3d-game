@@ -3226,7 +3226,7 @@ func _debug_scene(id: String) -> void:
 		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
 	if id in ["king_intro", "bright_intro"]:  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_fall", "garde", "boss_beat"]:
+	if id in ["king_fall", "garde", "garde_late", "boss_beat"]:
 		_last_boss_cell = player.mover.cell() + Vector2i(0, -3)
 		for b in bosses:
 			b.queue_free()

@@ -34,14 +34,14 @@ const PEOPLE := {
 	"merchant3": {"cloth": Color("cfc0a4"), "trim": Color("8a5a34"), "hair": Color("4a2e22"), "apron": Color("5c3f32"), "beard": true, "belly": 1.2, "hold": "hammer", "arm_r": 2.4},
 }
 const VILLAGERS := ["hunter", "elder", "smith", "child", "granny", "traveler", "spirit"]
-const POSES := ["", "step_l", "pass_l", "step_r", "pass_r", "raise", "reach", "sword", "hurt"]
+const POSES := ["", "step_l", "pass_l", "step_r", "pass_r", "raise", "reach", "sword", "kneel", "hurt"]
 
 static var _cache := {}
 
 static func has_person(look: String) -> bool:
 	return PEOPLE.has(look)
 
-## 人の形。pose は step_l → pass_l → step_r → pass_r（歩く）・raise（両手を上げる）・reach（前へ手を出す）・sword（剣を構える）・down（倒れる）。
+## 人の形。pose は step_l → pass_l → step_r → pass_r（歩く）・raise（両手を上げる）・reach（前へ手を出す）・kneel（片ひざをつく）・sword（剣を構える）・down（倒れる）。
 static func person(look: String, pose := "") -> VoxelModel:
 	var key := look + "/" + pose
 	if not _cache.has(key):

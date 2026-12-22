@@ -731,25 +731,25 @@ static func _wolf(pose: String) -> VoxelGrid:
 	var arch: float = [0.0, 1.8, 0.0, 1.8][k] if k >= 0 else (2.5 if pose == "wind" else 0.0)
 	var low := {"wind": 3.5, "hit": -1.0}.get(pose, 0.0) as float
 	var hz := 14.5 + bob - low * 0.6
-	beast_legs(g, [Vector3(cx - 4.0, 39, hz - 1.5), Vector3(cx + 4.0, 39, hz - 1.5), Vector3(cx - 3.8, 21, hz - 1.0), Vector3(cx + 3.8, 21, hz - 1.0)], pose, 1.6, fur.darkened(0.12), dark, 6.0)
-	g.ell(Vector3(cx, 21.5, hz + 0.6 + (1.5 if pose == "wind" else 0.0)), Vector3(5.6, 6.6, 5.6), fur)
-	g.ell(Vector3(cx, 29.0, hz + 0.8 + arch), Vector3(5.2, 9.0, 5.0), fur)
-	g.ell(Vector3(cx, 38.0, hz + 1.0), Vector3(6.4, 7.6, 6.6), fur)
+	beast_legs(g, [Vector3(cx - 4.0, 39, hz - 1.5), Vector3(cx + 4.0, 39, hz - 1.5), Vector3(cx - 5.2, 21, hz - 1.0), Vector3(cx + 5.2, 21, hz - 1.0)], pose, 1.6, fur.darkened(0.12), dark, 6.0)
+	g.ell(Vector3(cx, 21.5, hz + 0.6 + (1.5 if pose == "wind" else 0.0)), Vector3(7.2, 6.0, 5.8), fur)
+	g.ell(Vector3(cx, 29.0, hz + 0.8 + arch), Vector3(4.6, 9.0, 4.8), fur)
+	g.ell(Vector3(cx, 38.0, hz + 1.0), Vector3(7.4, 7.0, 6.8), fur)
 	g.paint(Vector3(cx, 30, hz - 5), Vector3(6, 18, 4.4), pale)
-	g.paint(Vector3(cx, 29, hz + 6.5 + arch), Vector3(3.0, 16, 4.0), dark)
+	g.paint(Vector3(cx, 27, hz + 6.5 + arch), Vector3(2.2, 13, 4.0), dark)
 	g.ell(Vector3(cx, 43.0, hz + 3.4 - low * 0.4), Vector3(6.4, 4.6, 6.2), pale)  # 首の毛
 	for i in 7:
 		var a := i * PI / 6.0
 		g.limb(Vector3(cx + cos(a) * 4.5, 42.0, hz + 3.4 + sin(a) * 4.0), Vector3(cx + cos(a) * 7.0, 39.0, hz + 3.4 + sin(a) * 6.6), 1.8, 0.5, fur)
 	# 尾
 	var wag := [2.5, 0.0, -2.5, 0.0][k] as float if k >= 0 else 0.0
-	var tail_z := {"wind": -5.0, "hit": 3.0, "hurt": -6.0}.get(pose, -1.0) as float
+	var tail_z := {"wind": -5.0, "hit": 3.0, "hurt": -6.0}.get(pose, 5.0) as float  # ふだんは上げている（後ろから見て狼と分かるように）
 	var t0 := Vector3(cx, 15.5, hz + 2.0)
 	var t1 := Vector3(cx + wag * 0.5, 9.0, hz + 2.5 + tail_z * 0.5)
 	var t2 := Vector3(cx + wag, 3.0, hz + 2.0 + tail_z)
 	g.limb(t0, t1, 1.6, 2.8, fur)
 	g.limb(t1, t2, 2.8, 0.7, fur)
-	g.limb(t1.lerp(t2, 0.6), t2, 1.8, 0.7, pale)
+	g.limb(t1.lerp(t2, 0.45), t2, 2.3, 0.8, pale)
 	# 頭
 	var hd := Vector3(cx, 48.0 + (2.5 if pose == "hit" else 0.0), hz + 6.0 - low + (2.0 if pose == "hurt" else 0.0))
 	g.ell(hd, Vector3(5.6, 5.2, 4.9), fur)

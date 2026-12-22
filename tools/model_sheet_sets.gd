@@ -43,7 +43,7 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 			for p in ActorModels.PEOPLE.keys():
 				if only == "" or p in only.split(","):
 					var row: Array = []
-					for pose in ["", "step_l", "pass_l", "raise", "reach", "sword", "down"]:
+					for pose in ["", "step_l", "pass_l", "raise", "reach", "sword", "kneel", "down"]:
 						row.append([ActorModels.person(p, pose), angles[0], 1.0, Player.OUTLINE_COLOR])
 					row.append([ActorModels.person(p), angles[-1], 1.0, Player.OUTLINE_COLOR])
 					out.append(row)

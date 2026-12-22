@@ -33,6 +33,29 @@ func test_stage_scenes_play_to_the_end():
 		assert_true(_run_to_end(), id + " が終わる")
 		_back_to_play(id)
 
+## 舞台から戻ったそのフレームに、地面の絵がもう元のカメラの場所に並んでいる（前は1フレームだけ割れた地面が見えた）
+func test_ground_is_in_place_on_the_frame_we_return():
+	f.camera.locked = true
+	FieldScenes.play(f, "voice:6")
+	for i in 200:
+		if f.cutscene.mode == Cutscene.Mode.PLAYING and f.cutscene._on_set:
+			break
+		f.cutscene.step(0.1)
+	f.camera.angle = 0.8
+	await get_tree().process_frame
+	f.cutscene.skip_all()
+	assert_lt(f.cutscene.process_priority, 0)
+	await get_tree().process_frame
+	var tile: StackSprite = f._terrain_root.get_children().filter(func(c): return c is StackSprite)[0]
+	assert_almost_eq(tile.position, f.camera.world_to_screen(tile.world_pos, tile.base_height * StackSprite.LEVEL_PX + tile.lift_px), Vector2.ONE * 0.01)
+
+## ひざをつく姿は、体を地面に沈めるのではなく、足を曲げた模型
+func test_people_really_kneel():
+	for look in ["hero", "garde", "lina"]:
+		var m := ActorSprite.model_for(look, "kneel")
+		assert_ne(m, ActorSprite.model_for(look, ""), look)
+		assert_lt(m.non_empty()[-1], ActorSprite.model_for(look, "").non_empty()[-1], look)
+
 func test_stage_scenes_can_be_skipped():
 	var angle: float = f.camera.angle
 	for id in _stage_ids():

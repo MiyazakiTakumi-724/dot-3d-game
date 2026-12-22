@@ -220,7 +220,7 @@ static func _bright_intro() -> Array:
 ## ふつうのボス：倒れた所から光が立ちのぼるのを、主人公が見上げる。
 static func _boss_beat(p: Array, dark: bool) -> Array:
 	var c := DARK if dark else PALE
-	var out := [["face", "hero", "boss"], ["walk", "hero", "boss", 40.0], ["cam&", "boss", 0.8], ["wait", 0.4],
+	var out := [["face", "hero", "boss"], ["cam&", "boss", 0.8], ["walk", "hero", "boss", 40.0], ["wait", 0.4],
 		["grains", "boss", c, 34, 14.0, 40.0, 2.0], ["sfx", "seal", -8.0], ["turn&", 0.35, 5.0]]
 	for i in p.size():
 		if i == 1:

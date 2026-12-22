@@ -70,6 +70,7 @@ var _guard := 0.0
 func setup(f: Node) -> void:
 	field = f
 	camera = f.camera
+	process_priority = -10  # カメラを動かしてから、地面や人の絵が並ぶ（後だと1フレームずれて、地面が割れたり人が沈んだりする）
 	_world = Node2D.new()
 	_world.scale = Vector2.ONE * StackCamera.PIXEL_SCALE  # 親が Node なので、field の2倍を受けつがない
 	add_child(_world)

@@ -4,9 +4,6 @@ extends StackSprite
 ## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・bright ブライト・eye 目・lantern 灯り・
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
 
-## ひざをついたときに描かない下の輪切りの数
-const KNEEL := {"hero": 8, "king": 0, "bright": 0}
-const KNEEL_DEFAULT := 6
 const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
 	"slime": EnemyKind.Kind.WEAK, "ghost": EnemyKind.Kind.GHOST}
 ## 浮いていて影だけ落とすもの・向きを変えても回さないもの
@@ -43,7 +40,7 @@ static func _walk4(pose: String) -> String:
 
 static func model_for(look: String, pose: String, armor_id := "", frame := 0) -> VoxelModel:
 	if look == "hero":
-		var p: String = {"raise": "climb", "reach": "push", "kneel": "", "sword": ""}.get(pose, pose)
+		var p: String = {"raise": "climb", "reach": "push", "sword": ""}.get(pose, pose)
 		return HeroModel.build("", armor_id, p)
 	if look == "king":
 		return BossModels.model("闇の王", "", {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
@@ -66,7 +63,7 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 			return ActorModels.mote(Color("ffd860"))
 		"mote_dark":
 			return ActorModels.mote(Color("4a2a78"))
-	return ActorModels.person(look, "" if pose == "kneel" else pose)
+	return ActorModels.person(look, pose)
 
 func sync(delta: float) -> void:
 	_anim_t += delta
@@ -90,11 +87,7 @@ func sync(delta: float) -> void:
 
 ## 頭の上（感情の印と名前を出す所。画面の座標）。
 func head() -> Vector2:
-	var low: float = _kneel_layers() * voxel_scale
-	return position - Vector2(0, (6.0 if actor.pose == "down" else top_px) - low)
-
-func _kneel_layers() -> int:
-	return int(KNEEL.get(actor.look, KNEEL_DEFAULT)) if actor.shown_pose() == "kneel" else 0
+	return position - Vector2(0, (6.0 if actor.pose == "down" else top_px))
 
 func _draw() -> void:
 	if camera == null or actor == null:
@@ -107,5 +100,5 @@ func _draw() -> void:
 	if actor.pose == "down" and not actor.is_walking():
 		# 倒れた姿は、画面の上でいつも横に寝かせる（主人公と同じ）
 		rot = -PI / 2 if actor.shown_facing.rotated(-camera.angle).x >= 0.0 else PI / 2
-	_draw_stack(rot, _kneel_layers(), 1.0, Vector2(actor.jitter(), 0))
+	_draw_stack(rot, 0, 1.0, Vector2(actor.jitter(), 0))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
