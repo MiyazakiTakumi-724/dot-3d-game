@@ -23,6 +23,19 @@ static func from_images(images: Array[Image]) -> VoxelModel:
 	m._images = images
 	return m
 
+## 輪切りを縦に並べた1枚の絵（atlas と同じ並び、RGBA8）のデータから作る（VoxelGrid）。used は輪切りごとの、空でなければ1。
+## 画像とテクスチャは、描くときに初めて作る（作るのは別のスレッドでもよい）。
+static func from_sheet(s: Vector3i, data: PackedByteArray, used: PackedByteArray) -> VoxelModel:
+	var m := VoxelModel.new()
+	m.size = s
+	m._sheet = data
+	for z in s.z:
+		if used[z] != 0:
+			m._non_empty.append(z)
+	return m
+
+var _sheet := PackedByteArray()
+
 func set_voxel(p: Vector3i, c: Color) -> void:
 	if p.x >= 0 and p.y >= 0 and p.z >= 0 and p.x < size.x and p.y < size.y and p.z < size.z:
 		_voxels[p] = c
@@ -43,7 +56,17 @@ func remove_voxel(p: Vector3i) -> void:
 		if not _atlas.is_empty():
 			_atlas = {}
 
-## 置いてあるボクセル（位置 → 色）。読むだけに使う。
+## 置いてあるボクセルの数。
+func count() -> int:
+	if _sheet.is_empty():
+		return _voxels.size()
+	var n := 0
+	for i in range(3, _sheet.size(), 4):
+		if _sheet[i] != 0:
+			n += 1
+	return n
+
+## 置いてあるボクセル（位置 → 色）。読むだけに使う（VoxelGrid で作った模型では空。count と get_voxel を使う）。
 func voxels() -> Dictionary:
 	return _voxels
 
@@ -72,6 +95,11 @@ func move_box(from: Vector3i, to: Vector3i, offset: Vector3i) -> void:
 
 ## そのボクセルの色。何もなければ透明。
 func get_voxel(p: Vector3i) -> Color:
+	if not _sheet.is_empty():
+		if p.x < 0 or p.y < 0 or p.z < 0 or p.x >= size.x or p.y >= size.y or p.z >= size.z:
+			return Color(0, 0, 0, 0)
+		var i := ((p.z * (size.y + 1) + p.y) * size.x + p.x) * 4
+		return Color8(_sheet[i], _sheet[i + 1], _sheet[i + 2], _sheet[i + 3])
 	if not _images.is_empty():
 		if p.x < 0 or p.y < 0 or p.z < 0 or p.x >= size.x or p.y >= size.y or p.z >= size.z:
 			return Color(0, 0, 0, 0)
@@ -98,7 +126,10 @@ func non_empty() -> PackedInt32Array:
 	return _non_empty
 
 ## 輪切りの画像をテクスチャにしたもの。同じモデルを使うスプライト同士で共有する（作り直しは形が変わったときだけ）。
+## VoxelGrid で作った模型は、いつも1枚の絵（atlas）で描くので、輪切りごとのテクスチャは作らない（中身は null で、数だけ合わせる）。
 func textures() -> Array[ImageTexture]:
+	if _textures.is_empty() and not _sheet.is_empty():
+		_textures.resize(size.z)
 	if _textures.is_empty():
 		for img in slices():
 			_textures.append(ImageTexture.create_from_image(img))
@@ -106,7 +137,10 @@ func textures() -> Array[ImageTexture]:
 
 ## 輪切りを縦に1枚の絵へまとめたもの（1px のすき間つき。スプライトの描く回数を減らす）。
 func atlas() -> Dictionary:
-	if _atlas.is_empty() and size.x > 0 and size.y > 0 and size.z > 0:
+	if _atlas.is_empty() and not _sheet.is_empty():
+		var whole := Image.create_from_data(size.x, size.z * (size.y + 1), false, Image.FORMAT_RGBA8, _sheet)
+		_atlas = _pack(whole)
+	elif _atlas.is_empty() and size.x > 0 and size.y > 0 and size.z > 0:
 		var imgs := slices()
 		var h := imgs.size() * (size.y + 1) - 1
 		var sheet := Image.create(size.x, maxi(1, h), false, Image.FORMAT_RGBA8)
@@ -115,9 +149,49 @@ func atlas() -> Dictionary:
 		_atlas = {"tex": ImageTexture.create_from_image(sheet), "slice": Vector2i(size.x, size.y), "count": imgs.size()}
 	return _atlas
 
+## 輪切りごとに、色のある所だけを切り取って1枚の絵につめる（ボスのように大きい模型で、何もない所まで描かないように。2026-12-23）。
+## rects は絵の中の場所、offs は輪切りの左上からのずれ。
+func _pack(whole: Image) -> Dictionary:
+	var n := size.z
+	var rects: Array[Rect2] = []
+	var offs: Array[Vector2] = []
+	var cuts: Array[Rect2i] = []
+	var spots: Array[Vector2i] = []
+	var area := 0
+	var widest := 1
+	for z in n:
+		var from := Rect2i(0, z * (size.y + 1), size.x, size.y)
+		var used := whole.get_region(from).get_used_rect() if _non_empty.has(z) else Rect2i()
+		offs.append(Vector2(used.position))
+		cuts.append(Rect2i(from.position + used.position, used.size))
+		area += (used.size.x + 1) * (used.size.y + 1)
+		widest = maxi(widest, used.size.x)
+	var width := clampi(ceili(sqrt(area * 1.15)), widest, 2048)
+	var at := Vector2i.ZERO
+	var row := 0
+	for c in cuts:
+		if at.x + c.size.x > width:
+			at = Vector2i(0, at.y + row + 1)
+			row = 0
+		spots.append(at)
+		rects.append(Rect2(at, c.size))
+		row = maxi(row, c.size.y)
+		at.x += c.size.x + 1
+	var sheet := Image.create(width, maxi(1, at.y + row), false, Image.FORMAT_RGBA8)
+	for z in n:
+		if cuts[z].size.x > 0:
+			sheet.blit_rect(whole, cuts[z], spots[z])
+	return {"tex": ImageTexture.create_from_image(sheet), "slice": Vector2i(size.x, size.y), "count": n, "rects": rects, "offs": offs}
+
 func slices() -> Array[Image]:
 	if not _images.is_empty():
 		return _images
+	if not _sheet.is_empty():
+		var step := size.x * (size.y + 1) * 4
+		var parts: Array[Image] = []
+		for z in size.z:
+			parts.append(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, _sheet.slice(z * step, z * step + size.x * size.y * 4)))
+		return parts
 	var out: Array[Image] = []
 	for z in size.z:
 		var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)

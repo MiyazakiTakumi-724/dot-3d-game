@@ -143,6 +143,7 @@ var specials_used: Array = []
 var guard: BossGuard
 var _walk_dist := 0.0
 var _atk_kind := ""
+var _atk_last := ""
 var _atk_t := 0.0
 var _atk_len := 0.0
 var _atk_dir := Vector2.DOWN
@@ -152,6 +153,8 @@ func _play_atk(kind_name: String, seconds: float, dir := Vector2.ZERO) -> void:
 	_atk_t = seconds
 	_atk_len = seconds
 	_atk_dir = dir.normalized() if dir.length_squared() > 0.01 else facing()
+	_atk_last = kind_name
+	_follow_t = seconds + FOLLOW_TIME
 
 func setup(f: Node, name_: String, cell: Vector2i, map: HeightMap, cam: StackCamera, defeated := 0) -> void:
 	field = f
@@ -378,6 +381,7 @@ func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	_vis_t += delta
 	_atk_t = maxf(0.0, _atk_t - delta)
+	_follow_t = maxf(0.0, _follow_t - delta)
 	if _atk_t <= 0.0:
 		_atk_kind = ""
 	stunned = maxf(0.0, stunned - delta)
@@ -502,17 +506,52 @@ func _look() -> void:
 	if _fall_lift > 0.0:
 		_fall_lift = maxf(0.0, _fall_lift - Enemy.DROP_SPEED * get_process_delta_time())
 		lift_px = maxf(lift_px, _fall_lift)
-	if group == "岩窟のぬし":
-		var want := "curl" if _wind_kind == "rolling" or stunned > 0.0 else ""
-		_use_model(want)
-	elif group == "宝箱の王":
-		_use_model("open" if open_time > 0.0 or _wind >= 0.0 else "")
+	_show_pose()
 
-var _variant := ""
-func _use_model(v: String) -> void:
-	if v != _variant:
-		_variant = v
-		set_model(BossModels.model(group, v))
+const HIT_PART := 0.4  ## 攻撃の動きのうち、当てる姿の割合（残りは振り抜いた姿）
+const FOLLOW_TIME := 0.22  ## 攻撃が終わったあとも、振り抜いた姿で止まっている時間
+var _follow_t := 0.0
+var _shown := "?"
+
+## 今の形（variant）。
+func variant_name() -> String:
+	if group == "岩窟のぬし":
+		return "curl" if _wind_kind == "rolling" or stunned > 0.0 else ""
+	if group == "宝箱の王":
+		return "open" if open_time > 0.0 or _wind >= 0.0 else ""
+	return ""
+
+## 今の姿（BossModels.POSES。2026-12-23）：目を回す ＞ 構え ＞ 当てる・振り抜く ＞ 走る・歩く。
+func pose_name() -> String:
+	if stunned > 0.0:
+		return "hurt"
+	if _wind >= 0.0 or _tele > 0.0:
+		return "wind"
+	if _leap_time > 0.0 or _wind_kind == "leaping" and _dash_time > 0.0:
+		return "hit"
+	if _atk_t > 0.0 and _atk_len > 0.0:
+		if _atk_kind == "cast":
+			return "cast"
+		if not (_atk_kind == "charge" and _walk_dist > 0.01):
+			return "hit" if 1.0 - _atk_t / _atk_len < HIT_PART else "follow"
+	elif _glow:
+		return "cast"
+	elif _follow_t > 0.0:
+		return "follow" if _atk_last != "cast" else "cast"
+	var beat := BossModels.beat(group)
+	if beat > 0.0:
+		return EnemyModels.WALK[int(_vis_t * beat) % 4]
+	if _walk_dist <= 0.01:
+		return ""
+	return EnemyModels.WALK[int(_walk_dist / BossModels.stride(group)) % 4]
+
+func _show_pose() -> void:
+	var v := variant_name()
+	var pose := pose_name() if v != "curl" and not (group == "宝箱の王" and v == "") else ""
+	var key := v + "/" + pose
+	if key != _shown:
+		_shown = key
+		set_model(BossModels.model(group, v, pose))
 
 ## ためてから攻撃する。ためが終わったら kind を返す（なければ ""）。ためている間は、ほかの技は始まらない。
 func _windup(delta: float, seconds: float, kind: String, start: bool) -> String:
@@ -1435,11 +1474,11 @@ func _anim_pose() -> Array:
 			rot += sin(_walk_dist * freq) * 0.22
 			offset.y -= absf(sin(_walk_dist * freq)) * 1.1
 	elif group in ["双子", "ブライト", "らせん塔の番人"]:
-		offset.y -= 1.5 + sin(_t * 3.0) * 1.5
+		offset.y -= 1.5 + sin(_vis_t * 3.0) * 1.5
 		if _walk_dist > 0.01 or _orbit_t > 0.0:
 			rot += sin(_t * 5.0) * 0.08
 	elif group == "女王蜂":
-		stretch *= 1.0 + sin(_t * 18.0) * 0.05
+		offset.y -= sin(_vis_t * 5.0) * 1.0
 		if _walk_dist > 0.01:
 			rot += sin(_t * 4.5) * 0.1
 	elif group == "宝箱の王":
@@ -1449,42 +1488,34 @@ func _anim_pose() -> Array:
 			offset.y -= absf(sin(_t * 10.0)) * 1.4
 	elif _walk_dist > 0.01:
 		var step := sin(_walk_dist * 0.28)
-		rot += step * 0.14
-		offset.y -= absf(step) * 1.6
-		stretch *= 1.0 - (1.0 - absf(step)) * 0.04
+		rot += step * 0.04
+		offset.y -= absf(step) * 0.8
 	if _wind_kind == "rolling" and _dash_time > 0.0:
 		rot += _t * 14.0
 		stretch *= 0.92
 	elif _dash_time > 0.0 or _rush_t > 0.0:
 		offset += screen_face * 2.5
-		stretch *= 0.92
 	if _leap_time > 0.0 or _wind_kind == "leaping":
-		stretch *= 1.12
+		stretch *= 1.04
 	if _wind >= 0.0 or _tele > 0.0:
-		stretch *= 0.86
-		offset -= screen_face * 2.4
-		offset.x += sin(_t * 45.0) * 0.8
-		if group in ["廃城の主", "闇の王", "らせん塔の番人", "草むらの大蛇"]:
-			rot -= 0.28
+		offset -= screen_face * 1.6
+		offset.x += sin(_t * 45.0) * 0.6  # 力をためて震える
 	if _atk_t > 0.0 and _atk_len > 0.0:
 		var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
 		var adir := _atk_dir.rotated(-camera.angle)
 		match _atk_kind:
 			"slam":
-				stretch *= (1.16 if p < 0.3 else 0.78)
+				stretch *= (1.06 if p < 0.2 else (0.9 if p < 0.5 else 1.0))
 				offset.y -= sin(p * PI) * 3.5
 			"sweep", "spin":
-				rot += p * TAU if _atk_kind == "spin" else lerpf(-1.05, 1.05, p)
+				rot += p * TAU if _atk_kind == "spin" else lerpf(-0.6, 0.6, p)
 				offset += adir * sin(p * PI) * 4.5
 			"bite", "lunge":
 				offset += adir * sin(p * PI) * 5.0
-				stretch *= (1.14 if p < 0.4 else 0.88)
 			"charge", "leap":
 				offset += adir * sin(p * PI) * 4.0
-				stretch *= 0.9
 			"cast":
 				offset.y -= sin(p * PI) * 3.0
-				stretch *= 1.08
 	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
 	return [rot, stretch, offset]
 

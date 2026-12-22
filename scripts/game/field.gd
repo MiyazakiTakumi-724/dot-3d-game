@@ -169,6 +169,9 @@ const STUCK_ARROW_SECONDS := 0.8  ## 落ちた矢を地面に刺さったまま�
 var _arrow_blink := 0.0
 ## まだ作っていない、ほかのエリアのモデルの名前（遊んでいる間に少しずつ作る）
 var _warm_queue: Array[String] = []
+var _pose_queue: Array = []  # [名前, 組む関数, しまう関数]。先に作っておく敵とボスの姿（後ろから取る）
+var _pose_task := -1
+var _pose_out: Array = []
 const WARM_BUDGET_MS := 10.0  ## 1フレームでモデル作りに使う時間
 
 func _ready() -> void:
@@ -456,12 +459,60 @@ func _queue_warm() -> void:
 			near.append(ex.target)
 	var seen := {}
 	_warm_queue.clear()
+	_pose_queue.clear()
+	for id in near + [area.id]:  # 後ろから取るので、今いるエリアの敵が先
+		var a := world.area(id)
+		for b in a.bosses:
+			var g := BossKind.group(b[1])
+			var made := [["", BossModels.POSES]] if g != "宝箱の王" else [["open", BossModels.POSES], ["", [""]], ["decoy", [""]]]
+			if g == "岩窟のぬし":
+				made.append(["curl", [""]])
+			for v in made:
+				for pose in v[1]:
+					if not run.is_boss_defeated(g) and not BossModels.is_cached(g, v[0], pose):
+						_pose_queue.append([BossModels.key_of(g, v[0], pose), BossModels.build.bind(g, v[0], pose), BossModels.store])
+		var kinds := {}
+		for d in a.enemies:
+			kinds[d[2]] = true
+		for k in kinds:
+			for i in range(EnemyModels.ALL_POSES.size() - 1, -1, -1):
+				var pose: String = EnemyModels.ALL_POSES[i]
+				if not EnemyModels.is_cached(k, pose):
+					_pose_queue.append([EnemyModels.key_of(k, pose), EnemyModels.build.bind(k, pose), EnemyModels.store])
 	for id in near:
 		var loaded := Continent.load_map(world.area(id))
 		for k in Terrain.model_keys(loaded[0], loaded[1]["deco"]):
 			if not Terrain.is_cached(k) and not seen.has(k):
 				seen[k] = true
 				_warm_queue.append(k)
+
+## 敵とボスの姿を1つずつ、別のスレッドで先に組んでおく（大きいボスは1つ0.1秒以上かかるので、遊んでいる間に止めない。2026-12-23）。
+func _warm_pose() -> void:
+	if _pose_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_pose_task):
+			return
+		_finish_pose_task()
+	if not _pose_queue.is_empty():
+		var it: Array = _pose_queue.pop_back()
+		_pose_out = [null, it]
+		_pose_task = WorkerThreadPool.add_task(_build_pose.bind(_pose_out))
+
+static func _build_pose(out: Array) -> void:
+	out[0] = ((out[1][1] as Callable).call() as VoxelGrid).model()
+
+func _finish_pose_task() -> void:
+	WorkerThreadPool.wait_for_task_completion(_pose_task)
+	_pose_task = -1
+	var m: VoxelModel = _pose_out[0]
+	if m != null:
+		(_pose_out[1][2] as Callable).call(_pose_out[1][0], m)
+		m.atlas()
+	_pose_out = []
+
+func _exit_tree() -> void:
+	if _pose_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_pose_task)
+		_pose_task = -1
 
 func warm_left() -> int:
 	return _warm_queue.size()
@@ -1190,6 +1241,8 @@ func _process(delta: float) -> void:
 		bow.cancel()
 	player.charge = bow.rate() if bow.charging else -1.0
 	player.set_look(held_look(), run.inventory.equipment.current(Equipment.Slot.ARMOR))
+	if _pose_task >= 0 or not _pose_queue.is_empty() and not is_switching():
+		_warm_pose()
 	if not _warm_queue.is_empty() and not is_switching():
 		Terrain.warm(_warm_queue, WARM_BUDGET_MS)
 	elif not is_switching():

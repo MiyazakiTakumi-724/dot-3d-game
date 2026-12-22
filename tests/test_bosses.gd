@@ -241,7 +241,7 @@ func test_chest_king_hides_among_decoys():
 func test_real_chest_has_a_tail_decoys_do_not():
 	var real := BossModels.model("宝箱の王")
 	var fake := BossModels.model("宝箱の王", "decoy")
-	assert_gt(real.voxels().size(), fake.voxels().size())
+	assert_gt(real.count(), fake.count())
 
 ## 2026-11-25 夜のエラー：転がる大岩が砕けたり大蛇の影が消えたりして、絵が先に消えていると、次のフレームで止まった
 func test_effects_freed_elsewhere_do_not_stop_the_game():
@@ -685,3 +685,28 @@ func test_posts_share_the_hp_evenly():
 	assert_eq(BossPosts.index_for(0.66, 3), 1)
 	assert_eq(BossPosts.index_for(0.3, 3), 2)
 	assert_eq(BossPosts.index_for(0.0, 3), 2)
+
+## 2026-12-23：どのボスも、構え・当てる・振り抜くの姿が立ち姿と違う形になる
+func test_every_boss_has_its_own_attack_poses():
+	for g in WHERE:
+		var v := "open" if g == "宝箱の王" else ""
+		var seen := {}
+		for pose in ["", "wind", "hit", "follow", "hurt"]:
+			seen[hash(BossModels.model(g, v, pose)._sheet)] = true
+		assert_eq(seen.size(), 5, g)
+
+func test_boss_shows_windup_then_hit_then_follow():
+	var b := _enter("廃城の主")
+	b._wind = 0.5
+	assert_eq(b.pose_name(), "wind")
+	b._wind = -1.0
+	b._tele = 0.0
+	b._play_atk("sweep", 0.34, Vector2.DOWN)
+	assert_eq(b.pose_name(), "hit")
+	b._atk_t = 0.1
+	assert_eq(b.pose_name(), "follow")
+	b._atk_t = 0.0
+	b._follow_t = 0.1
+	assert_eq(b.pose_name(), "follow", "振り抜いた姿で少し止まる")
+	b.stunned = 1.0
+	assert_eq(b.pose_name(), "hurt")

@@ -150,6 +150,9 @@ func model() -> VoxelModel:
 var _atlas: Texture2D
 var _slice := Vector2i.ZERO
 var _count := 0
+## 切り取って詰めた絵（VoxelGrid の模型）の、輪切りごとの場所とずれ
+var _rects: Array[Rect2] = []
+var _offs: Array[Vector2] = []
 var _src_layers: Array[ImageTexture] = []
 
 func set_model(m: VoxelModel) -> void:
@@ -163,6 +166,12 @@ func set_model(m: VoxelModel) -> void:
 	_atlas = a.get("tex")
 	_slice = a.get("slice", Vector2i.ZERO)
 	_count = int(a.get("count", 0))
+	if a.has("rects"):
+		_rects = a["rects"]
+		_offs = a["offs"]
+	else:
+		_rects = []
+		_offs = []
 	queue_redraw()
 
 func _process(_delta: float) -> void:
@@ -263,7 +272,9 @@ func _bleed_rect(base: Rect2, margin: float) -> Rect2:
 
 func _draw_slice(i: int, mod := Color.WHITE) -> void:
 	var margin := TERRAIN_BLEED_PX / maxf(voxel_scale, 0.01)
-	if _atlas != null and _layers.size() == _count and _count > 0 and _layers[0] == _src_layers[0]:
+	if not _rects.is_empty() and _layers.size() == _count:
+		draw_texture_rect_region(_atlas, Rect2(_offs[i] - Vector2(_slice) * 0.5, _rects[i].size), _rects[i], mod)
+	elif _atlas != null and _layers.size() == _count and _count > 0 and _layers[0] == _src_layers[0]:
 		var src := Rect2(0, i * (_slice.y + 1), _slice.x, _slice.y)
 		var dst := _bleed_rect(Rect2(-Vector2(_slice) * 0.5, Vector2(_slice)), margin)
 		draw_texture_rect_region(_atlas, dst, src, mod)

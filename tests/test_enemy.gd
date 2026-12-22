@@ -217,9 +217,13 @@ func test_enemy_has_walk_and_attack_animations():
 	goblin.setup(m, Vector2i(3, 2), Vector2.LEFT, p, cam, EnemyKind.Kind.MELEE)
 	goblin.aware.alert = true
 	goblin.walker.step(0.2)
-	goblin._walk_dist += 6.0
-	var walk_pose := goblin._anim_pose(goblin.face_turn())
-	assert_ne(walk_pose[2], Vector2.ZERO, "歩行中に上下ボブが入る")
+	goblin._cooldown = 5.0
+	var seen := {}
+	for i in 8:
+		goblin._walk_dist = 0.5 + i * EnemyModels.stride(goblin.kind) * 0.5
+		seen[goblin.pose_name()] = true
+	for w in EnemyModels.WALK:
+		assert_true(seen.has(w), "足を交互に出す4コマの歩き：" + w)
 	goblin._play_atk("swing", 0.22, Vector2.LEFT)
 	goblin._process(0.08)
 	assert_eq(goblin._atk_kind, "swing")

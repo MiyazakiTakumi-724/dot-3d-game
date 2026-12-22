@@ -176,6 +176,7 @@ func _play_atk(kind_name: String, seconds: float, dir := Vector2.ZERO) -> void:
 	_atk_t = seconds
 	_atk_len = seconds
 	_atk_dir = dir.normalized() if dir.length_squared() > 0.01 else _facing_vec()
+	_follow_t = seconds + FOLLOW_TIME
 
 func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, cam: StackCamera, enemy_kind: EnemyKind.Kind = EnemyKind.Kind.WEAK, first_shot_delay: float = SHOOT_INTERVAL, enemy_level := 1) -> void:
 	kind = enemy_kind
@@ -241,6 +242,7 @@ func _sort_map() -> HeightMap:
 ## 当たった（赤く光る。影の敵は少しの間だけ姿を見せる）。
 func flash() -> void:
 	_hurt_flash = 0.25
+	_hurt_pose_t = HURT_POSE_TIME
 
 ## 浮いているか（剣と鉄球が届かない）。
 func airborne() -> bool:
@@ -307,6 +309,8 @@ func _to_target() -> Vector2:
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	_hurt_flash = maxf(0.0, _hurt_flash - delta)
+	_hurt_pose_t = maxf(0.0, _hurt_pose_t - delta)
+	_follow_t = maxf(0.0, _follow_t - delta)
 	_rest = maxf(0.0, _rest - delta)
 	stunned = maxf(0.0, stunned - delta)
 	flipped = maxf(0.0, flipped - delta)
@@ -511,6 +515,7 @@ func _howl() -> void:
 
 ## ためている間は体を白く点滅させる（よけるための合図）。当たったら赤（Tint）。毒は緑、やけどは赤、遅いと青。
 func _tint() -> void:
+	_show_pose()
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_fuse >= 0.0 and int(_fuse * 12.0) % 2 == 0) \
 		or (_act != "" and _act_wind > 0.0)
 	if _hurt_flash > 0.0:
@@ -932,6 +937,55 @@ func face_turn() -> float:
 	var dir := face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
 	return dir.angle() - PI / 2
 
+## 今の姿（EnemyModels の pose）。痛い ＞ 攻撃（当てる→余韻）＞ 構え ＞ 歩く・羽ばたく ＞ 立つ。
+## 攻撃の姿は、最初の3割で一気に振り抜き、残りは余韻を見せる（桜井さん：モーション）。
+const HIT_PART := 0.35
+const POSED_ATTACKS := ["swing", "sweep", "spin", "thrust", "bite", "pounce", "charge", "dive", "throw", "cast", "shoot"]
+const HURT_POSE_TIME := 0.2
+const FOLLOW_TIME := 0.16  ## 攻撃が終わったあとも、振り抜いた姿で止まっている時間
+const DRAW_TIME := 0.45  ## 撃つ・投げる・魔法の前に、構えの姿を見せる時間
+var _hurt_pose_t := 0.0
+var _follow_t := 0.0
+
+func pose_name() -> String:
+	if stunned > 0.0 or flipped > 0.0 or walker.knocking():
+		return "hurt"
+	if _atk_t > 0.0 and _atk_len > 0.0 and _atk_kind in POSED_ATTACKS:
+		if _atk_kind == "charge" and _walk_dist > 0.01:
+			return _walk_pose()  # 突進は、頭を下げて走る
+		return "hit" if 1.0 - _atk_t / _atk_len < HIT_PART else "follow"
+	if is_winding():
+		return "wind"
+	if _atk_t > 0.0 and _atk_kind == "howl":
+		return "wind"
+	if _hurt_pose_t > 0.0:
+		return "hurt"
+	if _follow_t > 0.0 and _act == "" and lunge_phase == 0 and charge_phase == 0 and _atk_dir != Vector2.ZERO:
+		return "follow"
+	return _walk_pose()
+
+func is_winding() -> bool:
+	return melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or _fuse >= 0.0 or (_act != "" and _act_wind > 0.0) \
+		or _about_to_shoot()
+
+## もうすぐ撃つ・投げる（弓を引く・岩をかかげる姿を見せる）。
+func _about_to_shoot() -> bool:
+	return kind in [EnemyKind.Kind.SHOOTER, EnemyKind.Kind.LOBBER, EnemyKind.Kind.MAGE] and aware != null and aware.alert \
+		and _cooldown < DRAW_TIME and target != null and _to_target().length() < SHOOT_RANGE and Damage.can_hit(walker.height, target.mover.height)
+
+func _walk_pose() -> String:
+	var beat := EnemyModels.beat(kind)
+	if beat > 0.0:
+		return EnemyModels.WALK[int(_bob * beat) % 4]
+	if _walk_dist <= 0.01:
+		return ""
+	return EnemyModels.WALK[int(_walk_dist / EnemyModels.stride(kind)) % 4]
+
+func _show_pose() -> void:
+	if not awake and kind == EnemyKind.Kind.MIMIC:
+		return
+	set_model(EnemyModels.model(kind, true, pose_name()))
+
 func _anim_pose(face_angle: float) -> Array:
 	var rot := face_angle - camera.angle
 	var stretch := 1.0
@@ -939,20 +993,14 @@ func _anim_pose(face_angle: float) -> Array:
 	var screen_face := _facing_vec().rotated(-camera.angle)
 	if _walk_dist > 0.01 and not walker.knocking():
 		var step_s := sin(_walk_dist * 0.45)
-		offset.y -= absf(step_s) * 1.2
-		rot += step_s * 0.1
-	if walker.flying:
-		stretch += sin(_bob * (14.0 if kind == EnemyKind.Kind.WASP else 9.0)) * 0.08
-		if lunge_phase == 2:
-			stretch *= 0.9
+		offset.y -= absf(step_s) * 0.5
+		rot += step_s * 0.03
 	if _act == "roll":
 		rot += _bob * 14.0
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_act != "" and _act_wind > 0.0)
 	if winding:
-		stretch *= 0.86
 		offset -= screen_face * 1.6
-		if kind in [EnemyKind.Kind.MELEE, EnemyKind.Kind.SHIELD, EnemyKind.Kind.DARK_KNIGHT]:
-			rot -= 0.35
+		offset.x += sin(_bob * 60.0) * 0.4  # 力をためて小さく震える
 	if _fuse >= 0.0:
 		stretch = 1.0 + sin(_bob * 26.0) * 0.14
 		offset.x += sin(_bob * 50.0) * 1.0
@@ -961,20 +1009,16 @@ func _anim_pose(face_angle: float) -> Array:
 		var adir := _atk_dir.rotated(-camera.angle)
 		match _atk_kind:
 			"swing", "sweep", "spin":
-				rot += p * TAU if _atk_kind == "spin" else (lerpf(-1.1, 1.1, p) if _atk_kind == "sweep" else lerpf(-0.7, 0.8, p))
+				rot += p * TAU if _atk_kind == "spin" else (lerpf(-0.8, 0.8, p) if _atk_kind == "sweep" else 0.0)
 				offset += adir * sin(p * PI) * 3.0
 			"thrust":
 				offset += adir * sin(p * PI) * 4.5
-				stretch *= 0.92
 			"bite", "pounce", "charge", "dive":
 				offset += adir * sin(p * PI) * 3.2
-				stretch *= (1.16 if p < 0.45 else 0.88)
 			"throw":
-				stretch *= (1.14 if p < 0.35 else 0.88)
 				offset += adir * sin(p * PI) * 2.5
 			"cast":
 				offset.y -= sin(p * PI) * 2.2
-				stretch *= 1.08
 			"shoot":
 				offset -= adir * (1.0 - p) * 2.0
 			"howl":
@@ -982,6 +1026,11 @@ func _anim_pose(face_angle: float) -> Array:
 				offset.y -= sin(p * PI) * 2.2
 	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
 	return [rot, stretch, offset]
+
+## 立ち姿の一番上の輪切りの番号（体力のバーなどを出す高さ。姿が変わっても動かさない）。
+func top_layers() -> int:
+	var ne := EnemyModels.model(kind, awake).non_empty()
+	return ne[-1] + 1 if not ne.is_empty() else _layers.size()
 
 func _draw_attack_fx(n: int) -> void:
 	if _atk_t <= 0.0 or _atk_len <= 0.0:
@@ -1026,7 +1075,7 @@ func _draw() -> void:
 		_draw_shadow()
 	var pose := _anim_pose(face_angle)
 	var flip := flipped > 0.0
-	var n := _layers.size()
+	var n := top_layers()
 	_draw_stack(pose[0], 0, pose[1], pose[2], flip)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_attack_fx(n)

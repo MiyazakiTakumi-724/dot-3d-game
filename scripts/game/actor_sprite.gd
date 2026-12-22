@@ -5,7 +5,7 @@ extends StackSprite
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
 
 ## ひざをついたときに描かない下の輪切りの数
-const KNEEL := {"hero": 8, "king": 11}
+const KNEEL := {"hero": 8, "king": 0, "bright": 0}
 const KNEEL_DEFAULT := 6
 const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
 	"slime": EnemyKind.Kind.WEAK, "ghost": EnemyKind.Kind.GHOST}
@@ -38,16 +38,19 @@ static func scale_of(look: String) -> float:
 		return 0.8
 	return Props.VOXEL_SCALE
 
+static func _walk4(pose: String) -> String:
+	return String(Figure.ALIAS.get(pose, pose))
+
 static func model_for(look: String, pose: String, armor_id := "", frame := 0) -> VoxelModel:
 	if look == "hero":
 		var p: String = {"raise": "climb", "reach": "push", "kneel": "", "sword": ""}.get(pose, pose)
 		return HeroModel.build("", armor_id, p)
 	if look == "king":
-		return BossModels.model("闇の王")
+		return BossModels.model("闇の王", "", {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
 	if look == "bright":
-		return BossModels.model("ブライト")
+		return BossModels.model("ブライト", "", {"raise": "cast", "reach": "hit", "kneel": "hurt"}.get(pose, _walk4(pose)))
 	if ENEMIES.has(look):
-		return EnemyModels.model(ENEMIES[look])
+		return EnemyModels.model(ENEMIES[look], true, {"kneel": "hurt", "raise": "wind", "sword": "wind"}.get(pose, _walk4(pose)))
 	match look:
 		"eye":
 			return ActorModels.eye(pose if pose != "" else "open")
