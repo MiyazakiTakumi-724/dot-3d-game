@@ -74,6 +74,8 @@ static func strike_landed(f, model: VoxelModel, at: Vector2, h: int, radius: flo
 			f._area_root.add_child(dust)
 
 static func boss_roll(f, from: Vector2, dir: Vector2, dmg: int, model: VoxelModel = null) -> void:
+	if dir.length_squared() < 0.01:
+		return
 	var c := HeightMap.world_to_cell(from)
 	while f.map.in_bounds(c) and (f.map.is_wall(c) or f.map.is_pit(c)):
 		c += Vector2i(dir.round())
@@ -144,6 +146,7 @@ static func boss_pits(f, cells: Array, warn: float, open_for: float) -> int:
 			continue
 		ok.append(c)
 		var s: StackSprite = f._effect_sprite(Props.crack_mark(), HeightMap.cell_center(c), f.map.get_height(c), 0.3, warn + open_for)
+		s.set_meta("custom_alpha", true)
 		sprites.append(s)
 	if not ok.is_empty():
 		f._pits_tmp.append([ok, warn, open_for, sprites])
@@ -169,7 +172,7 @@ static func step_pits(f, delta: float) -> void:
 					p[3][j].set_model(Props.hole())
 					p[3][j].modulate.a = 1.0
 					p[3][j].set_meta("steady", true)
-			if f.area_state.result == AreaState.Result.PLAYING and p[0].has(f.player.mover.cell()):
+			if f.area_state.result == AreaState.Result.PLAYING and f._hook_pull.is_empty() and p[0].has(f.player.mover.cell()):
 				f.player.mover.fell = true
 			continue
 		p[2] -= delta
@@ -214,7 +217,7 @@ static func use_hook(f, screen = null) -> bool:
 	var mv: PlayerMover = f.player.mover
 	var hand: float = mv.height * StackSprite.LEVEL_PX + 8.0
 	var e = aim["enemy"]
-	if e != null and e is Enemy and Hook.reaches(mv.pos, e.walker.pos):
+	if e != null and e is Enemy and not e.faded and e._blink <= 0.0 and Hook.reaches(mv.pos, e.walker.pos):
 		f.hook.use()
 		Sfx.play("hook", e.walker.pos)
 		f.hook_rope.show_rope(mv.pos, hand, e.walker.pos, e.walker.height * StackSprite.LEVEL_PX + 6.0, 0.22)
@@ -232,9 +235,11 @@ static func use_hook(f, screen = null) -> bool:
 		return true
 	var phantom_cells := {}
 	if f.phantom != null:
+		var bridge_cells := {}
 		for pc in f.phantom.cells:
 			phantom_cells[pc] = true
-		var goal_region: Array = f.phantom.pillar if not f.phantom.pillar.is_empty() else PhantomBridge.region(f.map, f.phantom.goal, {})
+			bridge_cells[pc] = true
+		var goal_region: Array = f.phantom.pillar if not f.phantom.pillar.is_empty() else PhantomBridge.region(f.map, f.phantom.goal, bridge_cells)
 		for pc in goal_region:
 			phantom_cells[pc] = true
 		phantom_cells[f.phantom.goal] = true
@@ -287,7 +292,7 @@ static func step_hook(f, delta: float) -> void:
 		mv.place(f._hook_pull["to"])
 		f.player.lift_px = 0.0
 		f._hook_pull = {}
-		if f.area_state.result == AreaState.Result.PLAYING and not f.is_switching():
+		if f.area_state.result == AreaState.Result.PLAYING and not f.is_switching() and (f.dialogue == null or not f.dialogue.is_open()):
 			f.player.controllable = true
 		Sfx.play("land")
 
@@ -376,7 +381,8 @@ static func step_boulders(f, delta: float) -> void:
 		boulder_hits(f, b)
 
 static func boulder_hits(f, b: Boulder) -> void:
-	for e in f.targets():
+	var tgts: Array = f.targets()
+	for e in tgts:
 		if not is_instance_valid(e) or not e.walker.alive or e.walker.flying or e.walker.height != b.height:
 			continue
 		if e.walker.pos.distance_to(b.pos) > Boulder.RADIUS + f.body_extra(e) or not b.can_hit(e.get_instance_id()):

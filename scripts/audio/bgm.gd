@@ -18,10 +18,12 @@ var _streams := {}
 var _task := -1
 var _task_name := ""
 var _task_bytes := PackedByteArray()
+var _task_cancel := [false]
 ## 手があいたときに先に作っておく曲（まだ取っていないものだけ）
 var _warm: Array = []
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	BgmSynth._make_noise()
 	for i in 2:
 		var p := AudioStreamPlayer.new()
@@ -57,41 +59,69 @@ func _path(name: String) -> String:
 	return "%s/%s_v%d.pcm" % [DIR, name, BgmSynth.VERSION]
 
 func _load(name: String) -> void:
+	if not BgmSynth.TRACKS.has(name):
+		return
 	if FileAccess.file_exists(_path(name)):
 		var bytes := FileAccess.get_file_as_bytes(_path(name))
-		if bytes.size() > 0:
+		if bytes.size() > 0 and bytes.size() % 2 == 0:
 			_streams[name] = BgmSynth.to_stream(bytes)
 			return
 	_start_render()
 
 func _start_render() -> void:
-	if _task >= 0:
+	if _task >= 0 or level <= 0:
 		return
 	var name := want
-	if name == "" or _streams.has(name):
+	if name == "" or _streams.has(name) or not BgmSynth.TRACKS.has(name):
 		name = ""
 		while not _warm.is_empty() and name == "":
 			var n: String = _warm.pop_front()
-			if not _streams.has(n) and not FileAccess.file_exists(_path(n)):
+			if BgmSynth.TRACKS.has(n) and not _streams.has(n) and not FileAccess.file_exists(_path(n)):
 				name = n
 	if name == "":
 		return
 	_task_name = name
-	_task = WorkerThreadPool.add_task(func(): _task_bytes = BgmSynth.to_bytes(BgmSynth.render(_task_name)))
+	var flag := [false]
+	_task_cancel = flag
+	_task = WorkerThreadPool.add_task(func():
+		var samples := BgmSynth.render(_task_name, BgmSynth.BARS, flag)
+		_task_bytes = PackedByteArray() if flag[0] else BgmSynth.to_bytes(samples))
+
+static func _write_pcm(p: String, bytes: PackedByteArray) -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var tmp := p + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_buffer(bytes)
+	f.close()
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(p)) != OK:
+		var fb := FileAccess.open(p, FileAccess.WRITE)
+		if fb:
+			fb.store_buffer(bytes)
+			fb.close()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 
 func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.01)
+	var lv := clampi(level, 0, LEVEL_DB.size() - 1)
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		_streams[_task_name] = BgmSynth.to_stream(_task_bytes)
-		DirAccess.make_dir_recursive_absolute(DIR)
-		var f := FileAccess.open(_path(_task_name), FileAccess.WRITE)
-		if f:
-			f.store_buffer(_task_bytes)
+		if not _task_cancel[0] and _task_bytes.size() > 0:
+			_streams[_task_name] = BgmSynth.to_stream(_task_bytes)
+			_write_pcm(_path(_task_name), _task_bytes)
 		_task_bytes = PackedByteArray()
 		_start_render()
-	elif _task < 0 and not _warm.is_empty():
+	elif _task < 0 and not _warm.is_empty() and lv > 0:
 		_start_render()
+	if lv <= 0:
+		for k in 2:
+			if _players[k].playing:
+				_players[k].stop()
+			_names[k] = ""
+			_amp[k] = 0.0
+		return
 	# 鳴らす曲を、どちらかの鳴らす所に入れる
 	if want != "" and _streams.has(want) and not _names.has(want):
 		var k := 0 if _amp[0] <= _amp[1] else 1
@@ -100,17 +130,19 @@ func _process(delta: float) -> void:
 		p.play()
 		_names[k] = want
 		_amp[k] = 0.0
+	var pause_duck := -6.0 if is_inside_tree() and get_tree().paused else 0.0
 	for k in 2:
 		var target := 1.0 if _names[k] == want and want != "" else 0.0
-		_amp[k] = move_toward(_amp[k], target, delta / FADE)
+		_amp[k] = move_toward(_amp[k], target, real / FADE)
 		var p: AudioStreamPlayer = _players[k]
 		if _amp[k] <= 0.0 and _names[k] != want:
 			if p.playing:
 				p.stop()
 			_names[k] = ""
-		p.volume_db = LEVEL_DB[level] + linear_to_db(maxf(0.0001, _amp[k]))
+		p.volume_db = LEVEL_DB[lv] + pause_duck + linear_to_db(maxf(0.0001, _amp[k]))
 
 func _exit_tree() -> void:
 	if _task >= 0:
+		_task_cancel[0] = true
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1

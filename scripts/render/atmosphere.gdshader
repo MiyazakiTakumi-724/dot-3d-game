@@ -71,8 +71,9 @@ void fragment() {
 	vec2 w_xy = world / 16.0;
 	float frag_z = focus_height / 8.0;
 	if (occ_cells.x > 1.5 && w_xy.x >= 0.0 && w_xy.y >= 0.0 && w_xy.x < occ_cells.x && w_xy.y < occ_cells.y) {
-		float gz = texture(occ_tex, w_xy / occ_cells).a * occ_height_range;
-		if (gz > 0.01) {
+		vec4 occ = texture(occ_tex, w_xy / occ_cells);
+		float gz = occ.a * occ_height_range;
+		if (occ.g > 0.0) {
 			vec2 rel_g = rel + vec2(0.0, gz * 8.0 - focus_height);
 			vec2 c_g = (focus + rot_v(rel_g, angle)) / 16.0;
 			if (c_g.x >= 0.0 && c_g.y >= 0.0 && c_g.x < occ_cells.x && c_g.y < occ_cells.y) {

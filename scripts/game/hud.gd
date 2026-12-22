@@ -86,10 +86,10 @@ func _draw() -> void:
 func _draw_crouch() -> void:
 	var p: Player = field.player
 	var at: Vector2 = field.camera.world_to_screen(p.mover.pos, p.mover.height * StackSprite.LEVEL_PX) + Vector2(-7, 5)
-	if p.can_dodge and (p._dodge_t > 0.0 or p.dodge_cd > 0.0):
+	var c: Crouch = p.crouch
+	if p.can_dodge and (p._dodge_t > 0.0 or (p.dodge_cd > 0.0 and not (p.can_crouch and c.crouching))):
 		_bar(at.round(), 14.0, 1.0, p.dodge_gauge(), Color("8ad8ff") if p._dodge_t > 0.0 else Color(0.55, 0.56, 0.62))
 		return
-	var c: Crouch = p.crouch
 	if not p.can_crouch or not (c.crouching or c.cooling()):
 		return
 	_bar(at.round(), 14.0, 1.0, c.gauge(), Color("8ad8ff") if c.crouching else Color(0.55, 0.56, 0.62))
@@ -120,13 +120,16 @@ func _draw_status() -> void:
 	var buff_strs: Array[String] = []
 	var buffs: Buffs = field.buffs
 	for k in buffs.active():
-		buff_strs.append("%s%d" % [{"atk": "力", "def": "守", "speed": "速"}[k], ceili(buffs.remaining(k))])
+		var bname: String = {"atk": "力", "def": "守", "speed": "速"}.get(k, str(k))
+		buff_strs.append("%s%d" % [bname, ceili(buffs.remaining(k))])
 	var y_extra := 42.0
 	if not buff_strs.is_empty():
 		_text(Vector2(4, y_extra), "　".join(buff_strs), Color("d8e0f0"))
 		y_extra += 11.0
 	if run.grave != null:
-		_text(Vector2(4, y_extra), "墓石：%s" % field.world.area(run.grave.area_id).title, Color("d8e0f0"))
+		var garea: AreaDef = field.world.area(run.grave.area_id)
+		var gtitle: String = garea.title if garea != null else run.grave.area_id
+		_text(Vector2(4, y_extra), "墓石：%s" % gtitle, Color("d8e0f0"))
 
 func _heart(at: Vector2) -> void:
 	for r in [Rect2(1, 1, 2, 2), Rect2(5, 1, 2, 2), Rect2(0, 2, 8, 3), Rect2(1, 5, 6, 1), Rect2(2, 6, 4, 1), Rect2(3, 7, 2, 1)]:

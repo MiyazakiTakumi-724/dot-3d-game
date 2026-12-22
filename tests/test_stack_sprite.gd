@@ -218,3 +218,18 @@ func test_large_sprite_draws_over_adjacent_ground_and_tallgrass_all_angles():
 					var s := n as StackSprite
 					s.refresh()
 					assert_gt(serpent.z_index, s.z_index, "angle=%s cell=%s" % [cam.angle, c])
+
+## フラッシュ終了時にシェーダーマテリアルを外し、同一モデル再設定はスキップして配列を共有維持する
+func test_flash_clears_material_and_set_model_is_idempotent():
+	var s: StackSprite = autofree(StackSprite.new())
+	var m := VoxelModel.new()
+	m.size = Vector3i(4, 4, 4)
+	m.set_voxel(Vector3i(1, 1, 1), Color.RED)
+	s.set_model(m)
+	var layers := s._layers
+	s.set_model(m)
+	assert_same(s._layers, layers)
+	s.white_flash = 0.8
+	assert_not_null(s.material)
+	s.white_flash = 0.0
+	assert_null(s.material)

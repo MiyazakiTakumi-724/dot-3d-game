@@ -60,6 +60,13 @@ func bonfire_areas() -> Array[String]:
 func bonfire_cell(area_id: String) -> Vector2i:
 	return _bonfires.get(area_id, Vector2i(-1, -1))
 
+## 地図の調整でたき火の位置が変わったとき、セーブ済み座標を現在のたき火マスへ合わせる。
+func sync_bonfire_cell(area_id: String, cell: Vector2i) -> void:
+	if _bonfires.has(area_id):
+		_bonfires[area_id] = cell
+	if checkpoint_area == area_id:
+		checkpoint_cell = cell
+
 ## 休んだことのあるたき火へ移る（そこで休んだことになる）。行けなければ false。
 func travel_to(area_id: String) -> bool:
 	if not _bonfires.has(area_id):
@@ -268,20 +275,30 @@ func load_dict(d: Dictionary) -> void:
 	var g = d.get("grave", null)
 	grave = Gravestone.from_dict(g) if g is Dictionary else null
 	checkpoint_area = str(d.get("checkpoint_area", checkpoint_area))
-	var cc: Array = d.get("checkpoint_cell", [checkpoint_cell.x, checkpoint_cell.y])
-	checkpoint_cell = Vector2i(int(cc[0]), int(cc[1]))
+	var cc = d.get("checkpoint_cell", [checkpoint_cell.x, checkpoint_cell.y])
+	if cc is Array and cc.size() >= 2:
+		checkpoint_cell = Vector2i(int(cc[0]), int(cc[1]))
 	_picked = _keys_set(d.get("picked", []))
 	_open_doors = _keys_set(d.get("doors", []))
 	_open_gimmicks = _keys_set(d.get("gimmicks", []))
 	_visited = _keys_set(d.get("visited", []))
 	_bonfires = {}
-	var bf: Dictionary = d.get("bonfires", {})
-	for k in bf:
-		_bonfires[str(k)] = Vector2i(int(bf[k][0]), int(bf[k][1]))
+	var bf = d.get("bonfires", {})
+	if bf is Dictionary:
+		for k in bf:
+			var v = bf[k]
+			if v is Array and v.size() >= 2:
+				_bonfires[str(k)] = Vector2i(int(v[0]), int(v[1]))
 	_bonfire_order.clear()
-	for k in d.get("bonfire_order", []):
-		if _bonfires.has(str(k)):
-			_bonfire_order.append(str(k))
+	var order = d.get("bonfire_order", [])
+	if order is Array:
+		for k in order:
+			var sk := str(k)
+			if _bonfires.has(sk) and not _bonfire_order.has(sk):
+				_bonfire_order.append(sk)
+	for k in _bonfires:
+		if not _bonfire_order.has(k):
+			_bonfire_order.append(k)
 	_remember_bonfire(checkpoint_area, checkpoint_cell)
 	cleared = bool(d.get("cleared", false))
 	play_time = float(d.get("play_time", 0.0))

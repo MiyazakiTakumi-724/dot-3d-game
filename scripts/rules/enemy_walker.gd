@@ -184,6 +184,9 @@ func _try_axis(v: Vector2, delta: float) -> bool:
 		height = maxi(0, map.get_height(cell()))
 	return true
 
+func tick_slow(delta: float) -> void:
+	_slow_left = maxf(0.0, _slow_left - delta)
+
 ## 遅くする（氷のつぶて・霜の武器）。もう遅ければ長い方にする。
 func slow(seconds: float) -> void:
 	if alive:

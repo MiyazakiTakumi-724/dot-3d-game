@@ -23,7 +23,12 @@ static func from_dict(d: Dictionary) -> Gravestone:
 	g.money = int(d.get("money", 0))
 	var counts_in: Dictionary = d.get("counts", {})
 	for id in counts_in:
-		g.counts[str(id)] = int(counts_in[id])
+		var sid := str(id)
+		var n := int(counts_in[id])
+		if ItemCatalog.is_counted(sid) and n > 0:
+			g.counts[sid] = n
 	for id in d.get("equipment", []):
-		g.equipment.append(str(id))
+		var sid := str(id)
+		if ItemCatalog.exists(sid) and not g.equipment.has(sid):
+			g.equipment.append(sid)
 	return g

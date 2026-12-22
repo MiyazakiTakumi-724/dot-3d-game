@@ -209,6 +209,8 @@ static func cage(b, p: Player) -> void:
 static func golem_roll(b, p: Player) -> void:
 	var d: Vector2 = p.mover.pos - b.walker.pos
 	b._dash_dir = Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y))
+	if b._dash_dir == Vector2.ZERO:
+		b._dash_dir = Vector2.DOWN
 	b._dash_time = 2.0
 	b._wind_kind = "rolling"
 

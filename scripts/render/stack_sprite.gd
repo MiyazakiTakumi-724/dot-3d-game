@@ -65,6 +65,8 @@ func _apply_flash() -> void:
 		var sm := material as ShaderMaterial
 		sm.set_shader_parameter("flash", white_flash)
 		sm.set_shader_parameter("flash_color", Vector3(flash_color.r, flash_color.g, flash_color.b))
+		if white_flash <= 0.0:
+			material = null
 ## 地面の柱の上の面のふちに引く明るい線（隣が低い辺。1＝北、2＝東、4＝南、8＝西）と、上の面の輪切りの番号・色
 var rim_sides := 0
 var cliff_sides := 0
@@ -151,6 +153,8 @@ var _count := 0
 var _src_layers: Array[ImageTexture] = []
 
 func set_model(m: VoxelModel) -> void:
+	if m == _model:
+		return
 	_model = m
 	_layers = m.textures()
 	_src_layers = _layers
@@ -208,9 +212,10 @@ func refresh() -> void:
 
 ## 一番下の輪切り（position）から一番上（輪切りの枚数だけ上）までのどこかが、画面に入っているか。
 func _on_screen() -> bool:
-	var m := VISIBLE_MARGIN
+	var m := maxf(VISIBLE_MARGIN, Vector2(_slice).length() * 0.5 * voxel_scale + 4.0)
+	var top_m := maxf(m, lift_px + shadow_radius + 4.0)
 	return position.x > -m and position.x < 320.0 + m \
-		and position.y + m > 0.0 and position.y - _layers.size() * layer_step() - m < 180.0
+		and position.y + top_m > 0.0 and position.y - _layers.size() * layer_step() - m < 180.0
 
 ## 足元の影。横長の楕円（ドット絵らしく、少ない色の半透明の黒）。
 ## 2026-11-26：日の向き（ShadowMap.SUN）の逆へのびる、青みのある長い影も重ねる（地面の木や崖の影と同じ向き）。
@@ -285,25 +290,33 @@ func _draw_tufts() -> void:
 ## 輪切りを下から重ねて描く。rot は画面の上での回転、skip は描かない下の輪切りの数（その分だけ下げて描く）。
 ## stretch は輪切りの間の詰め方（1でそのまま。小さいと縦に縮む）、offset は全体をずらす量（歩くときの上下のゆれなど）。
 ## outline_color があれば、先に全部の輪切りを上下左右へ本当の画面の1pxずらして描き、ふちにする。
-func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO) -> void:
+func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, flip_z := false) -> void:
 	var s := Vector2.ONE * voxel_scale
 	var indices: PackedInt32Array = _non_empty
 	if _model == null:
 		indices = PackedInt32Array()
 		for k in _layers.size():
 			indices.append(k)
+	var draw_indices: PackedInt32Array = indices
+	var n := _count if _count > 0 else _layers.size()
+	if flip_z:
+		draw_indices = PackedInt32Array()
+		for k in range(indices.size() - 1, -1, -1):
+			draw_indices.append(indices[k])
 	if outline_color.a > 0.0:
 		var d := 1.0 / StackCamera.PIXEL_SCALE
-		for i in indices:
-			if i < skip:
+		for i in draw_indices:
+			var pos_i := (n - 1 - i) if flip_z else i
+			if pos_i < skip:
 				continue
 			for off in [Vector2(-d, 0), Vector2(d, 0), Vector2(0, -d), Vector2(0, d)]:
-				draw_set_transform(_layer_pos(i, skip, stretch) + offset + off, rot, s)
+				draw_set_transform(_layer_pos(pos_i, skip, stretch) + offset + off, rot, s)
 				_draw_slice(i, outline_color)
-	for i in indices:
-		if i < skip:
+	for i in draw_indices:
+		var pos_i := (n - 1 - i) if flip_z else i
+		if pos_i < skip:
 			continue
-		draw_set_transform(_layer_pos(i, skip, stretch) + offset, rot, s)
+		draw_set_transform(_layer_pos(pos_i, skip, stretch) + offset, rot, s)
 		_draw_slice(i)
 
 ## 輪切り1枚ぶんの高さ（ゲームの座標のpx）。

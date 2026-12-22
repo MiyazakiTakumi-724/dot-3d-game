@@ -128,3 +128,19 @@ func test_settings_round_trip():
 	assert_false(t.shake)
 	assert_true(t.slow_turn)
 	DirAccess.remove_absolute(path)
+
+## 古いセーブや存在しない装備 id が墓石や装備データに入っても落ちずに読み飛ばす
+func test_unknown_gear_in_gravestone_and_equipment_is_ignored():
+	var g := Gravestone.from_dict({
+		"area": "town",
+		"cell": [1, 1],
+		"money": 10,
+		"equipment": ["sword_1", "deleted_legacy_item"],
+		"counts": {"potion": 1},
+	})
+	assert_not_null(g)
+	assert_eq(g.equipment, ["sword_1"])
+	var eq := Equipment.new()
+	eq.restore(["deleted_legacy_item", "sword_1"])
+	assert_true(eq.has("sword_1"))
+	assert_false(eq.has("deleted_legacy_item"))

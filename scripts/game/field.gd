@@ -96,6 +96,9 @@ var magic := Magic.new()
 var mana := Mana.new()
 var heal_cooldown := 0.0
 var _guts_ready := true
+var _last_stat_hp := -1
+var _last_stat_mana := -1
+var _boss_group_max := {}
 
 func heal_cooldown_max() -> float:
 	return HEAL_COOLDOWN_FAST if run.stats.skills_in(PlayerStats.Stat.VITALITY) >= 2 else HEAL_COOLDOWN
@@ -285,7 +288,15 @@ const STEP_SOUNDS := {"grass": "step_grass", "mountain": "step_gravel", "lava": 
 ## 土の道を描く地方（町と塔は石畳）
 const TRAIL_THEMES := ["grass", "mountain", "lava", "castle", "mist"]
 
+func _cancel_hook() -> void:
+	_hook_pull.clear()
+	if is_instance_valid(hook_rope):
+		hook_rope.visible = false
+	if is_instance_valid(player):
+		player.lift_px = 0.0
+
 func enter_area(id: String, cell: Vector2i) -> void:
+	_cancel_hook()
 	for e in enemies:
 		if is_instance_valid(e):
 			if e.shot.is_connected(_on_enemy_shot):
@@ -463,6 +474,7 @@ func _spawn_enemies() -> void:
 
 ## まだ倒していないボスを置く。双子は2体で1つ（片方はもう片方の後ろに隠れる）。
 func _spawn_bosses() -> void:
+	_boss_group_max.clear()
 	var twins: Array[Boss] = []
 	for d in area.bosses:
 		var g := BossKind.group(d[1])
@@ -474,6 +486,7 @@ func _spawn_bosses() -> void:
 		b.walker.died.connect(_on_boss_part_died.bind(b))
 		_area_root.add_child(b)
 		bosses.append(b)
+		_boss_group_max[g] = int(_boss_group_max.get(g, 0)) + b.walker.max_hp
 		if g == "双子":
 			twins.append(b)
 	if twins.size() == 2:
@@ -518,7 +531,8 @@ func _on_boss_part_died(b: Boss) -> void:
 		if not voice.is_empty():
 			_story_queue.append([0.6, Story.BRIGHT_SPEAKER, voice, false])
 	apply_stats()
-	autosave()
+	if not (g == Story.BRIGHT and not Story.true_route(fl)):
+		autosave()
 
 ## ボスが手下を呼ぶ（廃城の主の亡霊・女王蜂の蜂・ブライトの影）。手下は倒しても落とし物も経験値もなく、戻ってもこない。
 func spawn_minion(kind: EnemyKind.Kind, at: Vector2) -> Enemy:
@@ -803,7 +817,7 @@ const MISSING_NAMES := {Hotbar.Item.SWORD: "剣", Hotbar.Item.BOW: "弓", Hotbar
 
 ## ゲームパッドの十字キー下：持っている物だけを順に持ちかえる。
 func _pad_slot_step(d: int) -> void:
-	if in_title or get_tree().paused or area_state.result != AreaState.Result.PLAYING or menu.is_open():
+	if in_title or get_tree().paused or area_state.result != AreaState.Result.PLAYING or modal_open() or (dialogue != null and dialogue.is_open()) or is_switching():
 		return
 	if hotbar.step(d, run.inventory.equipment):
 		Sfx.play("ui_click", null, -8.0)
@@ -851,14 +865,22 @@ func apply_stats() -> void:
 		rules.max_drop += Charms.CAPE_DROP  # 羽根のマント
 	player.mover.slow_climb = false
 	player.mover.climb_seconds = PlayerMover.CLIMB_SECONDS
-	var new_max := run.stats.max_hp(run.inventory.equipment.armor_hp())
-	if new_max > player.max_hp:
-		player.hp += new_max - player.max_hp
-	player.max_hp = new_max
-	player.hp = mini(player.hp, new_max)
 	var eq := run.inventory.equipment
+	var stat_hp := run.stats.max_hp(0)
+	var new_max := run.stats.max_hp(eq.armor_hp())
+	var next_hp := player.hp
+	if _last_stat_hp >= 0 and stat_hp > _last_stat_hp and next_hp > 0:
+		next_hp += stat_hp - _last_stat_hp
+	_last_stat_hp = stat_hp
+	player.max_hp = new_max
+	player.set_hp(mini(next_hp, new_max))
 	player.speed_mult = run.stats.move_speed_mult() * (1.0 + eq.armor_bonus("speed") + buffs.value("speed"))
-	mana.set_max(run.stats.max_mana() + int(eq.armor_bonus("mana")) + int(eq.trait_of(Equipment.Slot.STAFF, "mana", 0)))
+	var stat_mana := run.stats.max_mana()
+	var total_mana := stat_mana + int(eq.armor_bonus("mana")) + int(eq.trait_of(Equipment.Slot.STAFF, "mana", 0))
+	if _last_stat_mana >= 0 and stat_mana > _last_stat_mana:
+		mana.value += stat_mana - _last_stat_mana
+	_last_stat_mana = stat_mana
+	mana.set_max(total_mana, false)
 
 ## 手に持っている武器を足した攻撃力。
 ## ランクのほかに、品物の特色「つよさ＋」と力の薬も足す。
@@ -942,7 +964,7 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 	var gray := Color("b0b8c8")
 	if rule == "block" and high_drop and e is Enemy and e.kind == EnemyKind.Kind.SHIELD:
 		rule = "weak"
-		e.stunned = maxf(e.stunned, 1.5)
+		e.stun(1.5)
 		_popup_text(e.walker.pos, e.walker.height + 3, "盾砕き！", Color("ffd54a"))
 	match rule:
 		"miss":
@@ -1131,16 +1153,17 @@ func _process(delta: float) -> void:
 		camera.angle = wrapf(camera.angle + TITLE_TURN * delta, -PI, PI)
 	else:
 		run.play_time += delta / maxf(Engine.time_scale, 0.01)
-	roster.tick(delta)
-	hook.update(delta)
-	sword.update(delta)
-	bow.update(delta * float(run.inventory.equipment.trait_of(Equipment.Slot.BOW, "charge", 1.0)), false if player.can_run_bow else player.moving)
-	magic.update(delta)
-	heal_cooldown = maxf(0.0, heal_cooldown - delta)
-	buffs.update(delta)
-	if area_state.result == AreaState.Result.PLAYING:
-		mana.update(delta * (Charms.RING_REGEN if Charms.has(run.inventory, Charms.RING) else 1.0) * run.stats.mana_regen_mult())
-		_regen(delta)
+		if not is_switching() and (dialogue == null or not dialogue.is_open()):
+			roster.tick(delta)
+			hook.update(delta)
+			sword.update(delta)
+			bow.update(delta * float(run.inventory.equipment.trait_of(Equipment.Slot.BOW, "charge", 1.0)), false if player.can_run_bow else player.moving)
+			magic.update(delta)
+			heal_cooldown = maxf(0.0, heal_cooldown - delta)
+			buffs.update(delta)
+			if area_state.result == AreaState.Result.PLAYING:
+				mana.update(delta * (Charms.RING_REGEN if Charms.has(run.inventory, Charms.RING) else 1.0) * run.stats.mana_regen_mult())
+				_regen(delta)
 	player.mover.tick(delta)
 	if bow.charging and (hotbar.selected != Hotbar.Item.BOW or modal_open() or area_state.result != AreaState.Result.PLAYING):
 		bow.cancel()
@@ -1151,7 +1174,8 @@ func _process(delta: float) -> void:
 	elif not is_switching():
 		Sfx.warm_step(2.0)  # 効果音を少しずつ作っておく
 	Sfx.listener = player.mover.pos
-	_step_story_queue(delta)
+	if not in_title:
+		_step_story_queue(delta)
 	camera.locked = dialogue != null and dialogue.is_open()  # 読んでいる・話している間はカメラを回さない
 	if is_switching():
 		_update_switch(delta)
@@ -1184,7 +1208,8 @@ func _process(delta: float) -> void:
 			travel_menu.close()
 		if storage_menu != null and storage_menu.is_open() and not HomeArea.near_storage(area.id, player.mover.cell()):
 			storage_menu.close()
-		_step_hook(delta)
+		if area_state.result == AreaState.Result.PLAYING:
+			_step_hook(delta)
 		if area_state.result == AreaState.Result.PLAYING and not in_title:
 			if player.hp <= 0 or player.mover.fell:
 				kill_player(player.mover.fell)
@@ -1302,20 +1327,35 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F11:
 		settings.fullscreen = not settings.fullscreen
 		InventoryMenu.apply_window(settings.fullscreen)
+		settings.save_file()
 		menu.refresh()
+		if title_menu != null and title_menu._settings_panel != null:
+			title_menu._settings_panel.refresh()
+		if pause_menu != null and pause_menu._settings_panel != null:
+			pause_menu._settings_panel.refresh()
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if in_title:
 		return
+	if dialogue != null and dialogue.is_open():
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		if map_view.visible:
 			toggle_map()
 		elif not is_switching():
+			Engine.time_scale = 1.0
 			pause_menu.open(run.play_time)
 		get_viewport().set_input_as_handled()
 		return
 	if area_state.result != AreaState.Result.PLAYING or is_switching():
+		return
+	if KeyBinds.event_is(event, "map") and not (menu != null and menu.is_open()) and not (shop_menu != null and shop_menu.is_open()) \
+			and not (travel_menu != null and travel_menu.is_open()) and not (storage_menu != null and storage_menu.is_open()):
+		toggle_map()
+		get_viewport().set_input_as_handled()
+		return
+	if modal_open() or not player.controllable:
 		return
 	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		var d := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
@@ -1330,6 +1370,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			release_bow()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_face_cursor()
 		use_item()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_5:
@@ -1347,8 +1388,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			spin_slash()
 		elif KeyBinds.event_is(event, "hook"):
 			use_hook()
-		elif KeyBinds.event_is(event, "map"):
-			toggle_map()
 		else:
 			return
 		get_viewport().set_input_as_handled()
@@ -1512,13 +1551,18 @@ func _bow_range() -> float:
 func _arrow_landed(a: Arrow, dmg: int, from := Vector2.ZERO) -> void:
 	FieldMagic.arrow_landed(self, a, dmg, from)
 
-## 毒のダメージ（毎秒1）。
+## 毒・やけどのダメージ。
 func _step_poison(delta: float) -> void:
-	for e in enemies + bosses:
-		if is_instance_valid(e) and e.walker.alive:
-			var d: int = e.walker.update_poison(delta)
-			if d > 0:
-				_popup(e.walker.pos, e.walker.height, d, Color("9be36b"))
+	if area_state.result != AreaState.Result.PLAYING:
+		return
+	for list in [enemies, bosses]:
+		for e in list:
+			if is_instance_valid(e) and e.walker.alive:
+				var d: int = e.walker.update_poison(delta)
+				if d > 0:
+					_popup(e.walker.pos, e.walker.height, d, Color("ff9a52") if e.walker.is_burning() else Color("9be36b"))
+					if not e.walker.alive:
+						Sfx.play("boss_die" if e is Boss else "enemy_die", e.walker.pos)
 
 ## 回転斬り（剣の3つ目の技能、Space）。周りの敵をまとめて斬る。式は普通の一振りと同じ。
 func spin_slash() -> bool:
@@ -1580,6 +1624,7 @@ func held_look() -> String:
 func _hold_to_swing() -> void:
 	var held := hotbar.selected == Hotbar.Item.SWORD or hotbar.selected == Hotbar.Item.STAFF
 	if held and not modal_open() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_face_cursor()
 		use_item()
 
 ## 手に持つ杖で、今使える魔法（ステータスの魔法の数まで）。
@@ -1681,7 +1726,8 @@ func _step_effects(delta: float) -> void:
 			_effects.remove_at(i)
 			continue
 		var flicker := 1.0 if s.has_meta("steady") else 0.85 + 0.15 * sin(_arrow_blink * 20.0)  # 炎はゆらめく
-		s.modulate.a = (1.0 if s.has_meta("hold") else clampf(_effects[i][1] * 4.0, 0.0, 1.0)) * flicker
+		if not s.get_meta("custom_alpha", false):
+			s.modulate.a = (1.0 if s.has_meta("hold") else clampf(_effects[i][1] * 4.0, 0.0, 1.0)) * flicker
 		if _effects[i].size() >= 6:  # 模型を替えて動かす（[絵, 残り秒, 模型の列, 1枚の秒, くり返すか, たった秒]）
 			var e: Array = _effects[i]
 			var frames: Array = e[2]
@@ -1764,6 +1810,13 @@ func close_inventory() -> void:
 func _aim_point() -> Vector2:
 	return camera.pick_ground(get_local_mouse_position(), map, MAX_HEIGHT)
 
+func _face_cursor() -> void:
+	if area_state.result != AreaState.Result.PLAYING or is_switching() or player == null or player.mover == null:
+		return
+	var target := IronBall.reach_point(player.mover.pos, _aim_point(), ball.rules_ball.reach)
+	if target.distance_to(player.mover.pos) > 4.0:
+		player.mover.facing = (target - player.mover.pos).normalized()
+
 ## カーソルの方を向かせ、鉄球が落ちる点に印を出す。
 func _update_aim() -> void:
 	var playing := area_state.result == AreaState.Result.PLAYING and not is_switching()
@@ -1805,6 +1858,7 @@ func _update_aim() -> void:
 func kill_player(fell: bool) -> void:
 	if not area_state.on_player_died(fell):
 		return
+	_cancel_hook()
 	var grave_area := area.id
 	var c := player.mover.last_safe_cell if fell else player.mover.cell()
 	if not area.bosses.is_empty():
@@ -1831,14 +1885,23 @@ func kill_player(fell: bool) -> void:
 
 ## 野営地のたき火から再開する。敵は復活しない（倒した敵は時間で戻る）。
 func respawn() -> void:
+	_cancel_hook()
 	buffs.clear()
 	heal_cooldown = 0.0
 	_guts_ready = true
 	enter_area(run.checkpoint_area, run.respawn_cell())
 	_sync_ball_rank()  # ランク2以上の鉄球は墓石に入っているので、ランク1に戻る
+	if Hotbar.WEAPON_SLOT.has(hotbar.selected) and run.inventory.equipment.effective(Hotbar.WEAPON_SLOT[hotbar.selected]) == 0:
+		hotbar.selected = Hotbar.Item.IRON_BALL
+	apply_stats()
 	player.set_hp(player.max_hp)
 	player.clear_invulnerable()
 	player.anim.revive()
+	player._dodge_t = 0.0
+	player.dodge_cd = 0.0
+	player._drop_lift = 0.0
+	player.crouching = false
+	player.crouch.reset()
 	player.lift_px = 0.0
 	player.modulate.a = 1.0
 	player.controllable = true
@@ -2023,7 +2086,6 @@ func _place_gimmicks() -> void:
 					var st := _marker(t, Props.gaze_statue(is_gaze_frontal(g)), 1)
 					st.turn = face_turn
 					st.set_meta("gaze_statue", true)
-					st.always_redraw = true
 					ns.append(st)
 				for c in g.cells:
 					if not g.trigger.has(c):
@@ -2093,9 +2155,12 @@ func try_open_gimmick(g: Gimmick) -> bool:
 	return true
 
 func _step_gaze(delta: float) -> void:
+	var had_beams := not _gaze_beams.is_empty()
 	_gaze_beams.clear()
+	if _gaze_overlay == null:
+		return
 	if area == null or map == null or player == null or player.mover == null or area_state.result != AreaState.Result.PLAYING:
-		if is_instance_valid(_gaze_overlay):
+		if had_beams and is_instance_valid(_gaze_overlay):
 			_gaze_overlay.beams = _gaze_beams
 			_gaze_overlay.queue_redraw()
 		return
@@ -2108,7 +2173,8 @@ func _step_gaze(delta: float) -> void:
 		var th: int = map.get_height(tc)
 		var frontal := is_gaze_frontal(g)
 		for s in _gimmick_nodes.get(g.id, []):
-			if is_instance_valid(s) and s.get_meta("gaze_statue", false):
+			if is_instance_valid(s) and s.get_meta("gaze_statue", false) and s.get_meta("gaze_frontal", !frontal) != frontal:
+				s.set_meta("gaze_frontal", frontal)
 				s.set_model(Props.gaze_statue(frontal))
 		if not frontal:
 			_gaze_cd.erase(g.id)
@@ -2118,15 +2184,19 @@ func _step_gaze(delta: float) -> void:
 			_gaze_beams.append([sp, th * StackSprite.LEVEL_PX + 10.0, mv.pos, mv.height * StackSprite.LEVEL_PX + 8.0, cd < 0.25])
 			if cd <= 0.0:
 				cd = GAZE_INTERVAL
-				hurt_player(GAZE_DAMAGE)
-				_popup_text(mv.pos, mv.height + 2, "視線！", Color("ff6070"))
-				Sfx.play("hit", mv.pos)
-				var push := (mv.pos - sp).normalized()
-				if push != Vector2.ZERO:
-					for step in 3:
-						mv.move(push * 4.0)
+				if hurt_player(GAZE_DAMAGE):
+					_popup_text(mv.pos, mv.height + 2, "視線！", Color("ff6070"))
+					Sfx.play("hit", mv.pos)
+					var push := (mv.pos - sp).normalized()
+					if push != Vector2.ZERO:
+						var saved_facing := mv.facing
+						for step in 3:
+							mv.move(push * 4.0)
+						mv.facing = saved_facing
 			_gaze_cd[g.id] = cd
-	if is_instance_valid(_gaze_overlay):
+		else:
+			_gaze_cd.erase(g.id)
+	if is_instance_valid(_gaze_overlay) and (had_beams or not _gaze_beams.is_empty()):
 		_gaze_overlay.beams = _gaze_beams
 		_gaze_overlay.queue_redraw()
 
@@ -2207,7 +2277,7 @@ func open_gimmick(g: Gimmick) -> void:
 					var nh: int = map.get_height(e.walker.cell())
 					var dh := maxi(1, e.walker.height - nh)
 					e.walker.height = nh
-					e.stunned = maxf(e.stunned, 2.5)
+					e.stun(2.5)
 					e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS)
 					var fd := EnemyWalker.fall_damage(e.walker.max_hp, dh + 1)
 					if fd > 0:
@@ -2349,8 +2419,15 @@ func _puddle_cells(m: HeightMap, deco: Dictionary) -> Dictionary:
 	return out
 
 func _sync_occluder_map() -> void:
-	if atmosphere != null and map != null:
-		atmosphere.set_occluder_map(ShadowMap.height_image(map, _deco), Vector2(map.size), ShadowMap.HEIGHT_RANGE)
+	if atmosphere == null or map == null:
+		return
+	if _terrain_root != null and _terrain_root.has_meta("shade"):
+		var sh: ShaderMaterial = _terrain_root.get_meta("shade")
+		var htex: Texture2D = sh.get_shader_parameter("height_tex") if sh != null else null
+		if htex != null:
+			atmosphere.set_occluder_texture(htex, Vector2(map.size), float(ShadowMap.HEIGHT_RANGE))
+			return
+	atmosphere.set_occluder_map(ShadowMap.height_image(map, _deco), Vector2(map.size), ShadowMap.HEIGHT_RANGE)
 
 ## 魔法（弾・炎・雷）が point のまわり radius に当たった。水晶が光る・視線の石像が砕ける。
 func _magic_gimmicks(point: Vector2, radius: float) -> void:
@@ -2475,6 +2552,7 @@ func try_use_house() -> bool:
 			storage_menu.open()
 			return true
 		if HomeArea.near_bed(area.id, c):
+			_guts_ready = true
 			player.set_hp(player.max_hp)
 			mana.value = mana.max_value
 			Sfx.play("rest")
@@ -2543,36 +2621,36 @@ func _build_ui() -> void:
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(_message)
 	_boss_bar = Control.new()
-	_boss_bar.position = Vector2(80, 24)
+	_boss_bar.position = Vector2(128, 2)
 	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_boss_bar)
 	var bg := ColorRect.new()
 	bg.color = Color(0.1, 0.05, 0.05, 0.85)
-	bg.size = Vector2(160, 4)
+	bg.size = Vector2(148, 4)
 	bg.position = Vector2(0, 12)
 	_boss_bar.add_child(bg)
 	_boss_fill = ColorRect.new()
 	_boss_fill.color = Color("e74c3c")
-	_boss_fill.size = Vector2(160, 4)
+	_boss_fill.size = Vector2(148, 4)
 	_boss_fill.position = Vector2(0, 12)
 	_boss_bar.add_child(_boss_fill)
 	var half := ColorRect.new()  # 半分の印（ここを切ると2段目）
 	half.color = Color(1, 1, 1, 0.7)
 	half.size = Vector2(1, 4)
-	half.position = Vector2(80, 12)
+	half.position = Vector2(74, 12)
 	_boss_bar.add_child(half)
 	var gbg := ColorRect.new()
 	gbg.color = Color(0.08, 0.08, 0.1, 0.85)
-	gbg.size = Vector2(160, 2)
+	gbg.size = Vector2(148, 2)
 	gbg.position = Vector2(0, 17)
 	_boss_bar.add_child(gbg)
 	_guard_fill = ColorRect.new()
 	_guard_fill.color = Color("e8d27a")
-	_guard_fill.size = Vector2(160, 2)
+	_guard_fill.size = Vector2(148, 2)
 	_guard_fill.position = Vector2(0, 17)
 	_boss_bar.add_child(_guard_fill)
 	_boss_label = UiText.label()
-	_boss_label.size = Vector2(160, 12)
+	_boss_label.size = Vector2(148, 12)
 	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_bar.add_child(_boss_label)
 	_boss_bar.visible = false
@@ -2592,22 +2670,21 @@ func _build_ui() -> void:
 	_update_ui()
 
 func _update_ui() -> void:
-	_status.text = status_text()
 	var b := active_boss()
 	_message.text = ui_message()
 	_boss_bar.visible = b != null
 	if b != null:
 		_boss_label.text = b.group + ("（怒り）" if b.phase == 2 else "") + ("　崩れた！" if b.guard.broken() else "")
-		_guard_fill.size.x = 160.0 * (b.guard.stagger / BossGuard.STAGGER if b.guard.broken() else b.guard.ratio())
+		_guard_fill.size.x = 148.0 * (b.guard.stagger / BossGuard.STAGGER if b.guard.broken() else b.guard.ratio())
 		_guard_fill.color = Color("ffd54a") if b.guard.broken() else Color("c8c0a0")
-		_boss_fill.size.x = 160.0 * b.walker.hp / b.walker.max_hp
 		var twin_hp := 0
 		var twin_max := 0
 		for o in bosses:
 			if is_instance_valid(o) and o.group == b.group:
 				twin_hp += o.walker.hp
 				twin_max += o.walker.max_hp
-		_boss_fill.size.x = 160.0 * twin_hp / maxf(1.0, twin_max)
+		var denom := maxi(twin_max, int(_boss_group_max.get(b.group, 0)))
+		_boss_fill.size.x = 148.0 * twin_hp / maxf(1.0, denom)
 
 ## 左上の2行。
 func status_text() -> String:
@@ -2716,8 +2793,9 @@ func ui_message() -> String:
 		return ""
 	if area_state.result == AreaState.Result.DYING:
 		return "やられた…\nたき火からやり直す"
-	if _gate_here() != null:
-		var door := _gate_here().door_id
+	var gate := _gate_here()
+	if gate != null:
+		var door := gate.door_id
 		if not run.can_open_door(door):
 			return door_hint(door)
 		return _k("interact") + "：門を開ける"
@@ -2758,8 +2836,10 @@ func ui_message() -> String:
 				return _k("interact") + "：外に出る"
 	if travel_menu != null and near_campfire() and not travel_menu.is_open() and run.bonfire_areas().size() > 1:
 		return _k("interact") + "：たき火から移動する"
-	if _grave_hint_time > 0.0:
-		var msg := "ボス部屋の前に墓石がある（%s）\n攻撃して壊すと、持ち物が戻る" % world.area(run.grave.area_id).title if (_grave_before_boss and run.grave != null) else "死んだ場所に墓石がある\n攻撃して壊すと、持ち物が戻る"
+	if _grave_hint_time > 0.0 and run.grave != null:
+		var grave_area := world.area(run.grave.area_id)
+		var gtitle := grave_area.title if grave_area != null else run.grave.area_id
+		var msg := "ボス部屋の前に墓石がある（%s）\n攻撃して壊すと、持ち物が戻る" % gtitle if _grave_before_boss else "死んだ場所に墓石がある\n攻撃して壊すと、持ち物が戻る"
 		if not run.storage.items().is_empty():
 			msg += "\n（※町の家の収納箱に 預けた道具あり）"
 		return msg
@@ -3175,6 +3255,12 @@ func show_title() -> void:
 	in_title = true
 	save_slot = 0
 	get_tree().paused = false
+	Engine.time_scale = 1.0
+	_story_queue.clear()
+	_after_dialogue = ""
+	_cancel_hook()
+	if dialogue != null and dialogue.is_open():
+		dialogue.close()
 	for m in [menu, shop_menu, travel_menu, storage_menu]:
 		if m != null and m.is_open():
 			m.close()
@@ -3203,15 +3289,39 @@ func _leave_title() -> void:
 
 ## 冒険の状態の外（field が持つもの）を、始めた直後の形に戻す。
 func _reset_session() -> void:
+	_cancel_hook()
 	area_state = AreaState.new()
 	roster = EnemyRoster.new()
 	buffs.clear()
+	heal_cooldown = 0.0
+	_guts_ready = true
+	sword.cooldown = 0.0
+	hook.cooldown = 0.0
+	bow.cancel()
+	hitstop.remaining = 0.0
+	magic._spell_cd.clear()
+	_after_dialogue = ""
+	_flash_time = 0.0
+	_notice_time = 0.0
+	_grave_hint_time = 0.0
+	_start_hint_time = 0.0
+	_last_stat_hp = -1
+	_last_stat_mana = -1
+	_praise.clear()
+	_regen_clock = 0.0
 	hotbar.selected = Hotbar.Item.IRON_BALL
 	ball.rules_ball.return_to_hand()
 	player.clear_invulnerable()
 	player.anim.revive()
+	player._dodge_t = 0.0
+	player.dodge_cd = 0.0
+	player._drop_lift = 0.0
+	player.crouching = false
+	player.crouch.reset()
 	player.lift_px = 0.0
 	player.modulate.a = 1.0
+	if menu != null and menu.journal != null:
+		menu.journal.selected_fragment = 0
 	_story_queue.clear()
 	_bad_end_notice = false
 
@@ -3220,17 +3330,59 @@ func start_new_game(slot: int) -> void:
 	var camp_info: Dictionary = Continent.load_map(world.area(Continent.START_AREA))[1]
 	run.load_dict(RunState.new(Continent.START_AREA, camp_info["checkpoint"]).to_dict())
 	_reset_session()
+	_start_hint_time = 8.0
 	save_slot = slot
 	_leave_title()
 	enter_area(Continent.START_AREA, Continent.START_CELL)
 	_after_load()
 	show_prologue()
 
+## 地図の調整でたき火のマスが変わっていても、古いセーブのたき火・墓石座標を現在の有効な位置へ合わせる。
+func _sync_saved_bonfires() -> void:
+	if world.area(run.checkpoint_area) == null:
+		var town_info: Dictionary = Continent.load_map(world.area(Continent.START_AREA))[1]
+		run.set_checkpoint(Continent.START_AREA, town_info.get("checkpoint", Continent.START_CELL - Vector2i(0, 1)))
+	var ids: Array[String] = run.bonfire_areas()
+	if not ids.has(run.checkpoint_area):
+		ids.append(run.checkpoint_area)
+	for aid in ids:
+		var a := world.area(aid)
+		if a == null:
+			continue
+		var info: Dictionary = Continent.load_map(a)[1]
+		if info.has("checkpoint"):
+			run.sync_bonfire_cell(aid, info["checkpoint"])
+	if run.grave != null:
+		var ga := world.area(run.grave.area_id)
+		if ga == null:
+			run.grave = null
+		else:
+			var gm: HeightMap = Continent.load_map(ga)[0]
+			var gc := run.grave.cell
+			if not gm.in_bounds(gc) or gm.is_void(gc) or gm.is_wall(gc) or gm.is_water(gc) or gm.is_pit(gc):
+				var clamped := Vector2i(clampi(gc.x, 0, gm.size.x - 1), clampi(gc.y, 0, gm.size.y - 1))
+				var seen := {clamped: true}
+				var todo: Array[Vector2i] = [clamped]
+				var head := 0
+				while head < todo.size():
+					var cur := todo[head]
+					head += 1
+					if gm.in_bounds(cur) and not gm.is_void(cur) and not gm.is_wall(cur) and not gm.is_water(cur) and not gm.is_pit(cur):
+						run.grave.cell = cur
+						break
+					for d in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT]:
+						var nxt: Vector2i = cur + d
+						if gm.in_bounds(nxt) and not seen.has(nxt):
+							seen[nxt] = true
+							todo.append(nxt)
+
 ## つづきから：枠 slot を読み、最後に休んだたき火から始める。
 func load_game(slot: int) -> bool:
 	if not SaveGame.read(slot, run):
 		return false
+	_sync_saved_bonfires()
 	_reset_session()
+	_start_hint_time = 8.0
 	save_slot = slot
 	_leave_title()
 	enter_area(run.checkpoint_area, run.respawn_cell())

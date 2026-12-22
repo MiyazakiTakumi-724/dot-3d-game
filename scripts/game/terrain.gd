@@ -202,10 +202,11 @@ static func update_cells(map: HeightMap, camera: StackCamera, parent: Node2D, de
 	ShadowMap.update_material(shade, map, deco)
 	var dirty := {}
 	for cell in changed:
-		for d in [Vector2i.ZERO, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
-			var n: Vector2i = cell + d
-			if map.in_bounds(n):
-				dirty[n] = true
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var n: Vector2i = cell + Vector2i(dx, dy)
+				if map.in_bounds(n):
+					dirty[n] = true
 	for c in dirty:
 		for n in cells_map.get(c, []):
 			if is_instance_valid(n):
@@ -436,7 +437,10 @@ static func is_cached(key: String) -> bool:
 static func warm(keys: Array[String], budget_ms: float) -> void:
 	var start := Time.get_ticks_usec()
 	while not keys.is_empty() and (Time.get_ticks_usec() - start) < budget_ms * 1000.0:
-		_cached(keys.pop_back()).textures()
+		var m := _cached(keys.pop_back())
+		m.textures()
+		m.atlas()
+		m.non_empty()
 
 ## 暗いグラデーションの背景を一番奥に置く（島が浮いて見えるように）。
 static func add_background(parent: Node) -> void:

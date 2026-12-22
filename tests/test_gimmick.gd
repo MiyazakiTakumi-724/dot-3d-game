@@ -208,8 +208,11 @@ func test_two_cell_lava_vines_can_be_cut_from_either_side():
 	var lv4: AreaDef = w.area("lv_4")
 	var m4: HeightMap = Continent.load_map(lv4)[0]
 	var vine: Gimmick = lv4.gimmicks[0]
-	var h: int = m4.get_height(Vector2i(4, 14))
-	assert_true(vine.by_sword(HeightMap.cell_center(Vector2i(4, 14)), h, Vector2.RIGHT, m4), "西側から斬れる")
-	assert_true(vine.by_sword(HeightMap.cell_center(Vector2i(7, 14)), h, Vector2.LEFT, m4), "東側から斬れる")
+	var xs := vine.cells.map(func(c): return c.x)
+	var west := Vector2i(int(xs.min()) - 1, vine.cells[0].y)
+	var east := Vector2i(int(xs.max()) + 1, vine.cells[0].y)
+	var h: int = m4.get_height(west)
+	assert_true(vine.by_sword(HeightMap.cell_center(west), h, Vector2.RIGHT, m4), "西側から斬れる")
+	assert_true(vine.by_sword(HeightMap.cell_center(east), h, Vector2.LEFT, m4), "東側から斬れる")
 	# 隣のマス少し後ろ寄りからでも剣が届けば斬れる
-	assert_true(vine.by_sword(HeightMap.cell_center(Vector2i(7, 14)) + Vector2(6, 0), h, Vector2.LEFT, m4), "少し手前からでも届く")
+	assert_true(vine.by_sword(HeightMap.cell_center(east) + Vector2(6, 0), h, Vector2.LEFT, m4), "少し手前からでも届く")

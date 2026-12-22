@@ -24,10 +24,14 @@ const HISTORY_MAX := 64
 
 ## node の下に鳴らす所を作る（前のものは捨てる）。
 static func attach(node: Node) -> void:
+	for old_p in _players:
+		if is_instance_valid(old_p):
+			old_p.queue_free()
 	_players.clear()
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
 		node.add_child(p)
 		_players.append(p)
 	_next = 0
@@ -40,6 +44,8 @@ static func stream(name: String) -> AudioStreamWAV:
 
 ## 音を少しずつ用意する（1フレームに budget_ms まで）。すべて用意できたら true。
 static func warm_step(budget_ms := 3.0) -> bool:
+	if level <= 0:
+		return true
 	if _warm_names.is_empty() and _streams.size() < SfxSynth.RECIPES.size():
 		for n in SfxSynth.RECIPES:
 			if not _streams.has(n):
@@ -69,8 +75,17 @@ static func play(name: String, at = null, db := 0.0, pitch_var := 0.06) -> void:
 		history.pop_back()
 	if level <= 0 or _players.is_empty():
 		return
-	var p = _players[_next]
-	_next = (_next + 1) % _players.size()
+	var p = null
+	for step in _players.size():
+		var idx := (_next + step) % _players.size()
+		var cand = _players[idx]
+		if is_instance_valid(cand) and cand.is_inside_tree() and not cand.playing:
+			p = cand
+			_next = (idx + 1) % _players.size()
+			break
+	if p == null:
+		p = _players[_next]
+		_next = (_next + 1) % _players.size()
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
 	p.stream = stream(name)

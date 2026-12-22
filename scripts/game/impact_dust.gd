@@ -37,7 +37,7 @@ func _place() -> void:
 	if camera == null:
 		return
 	position = camera.world_to_screen(world_pos, height * StackSprite.LEVEL_PX)
-	z_index = clampi(int(camera.depth_key(world_pos)) * StackSprite.Z_PER_PX + 4, -4000, 4000)
+	z_index = clampi(floori(camera.depth_key(world_pos)) * StackSprite.Z_PER_PX + 4, -4000, 4000)
 
 func _draw() -> void:
 	var k := progress()

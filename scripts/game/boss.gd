@@ -90,6 +90,7 @@ var landed := 0.0
 var burrow := 0.0
 
 var _t := 0.0
+var _vis_t := 0.0
 var _cool := 1.5
 var _wind := -1.0  ## ためている残り秒（負ならためていない）
 var _wind_kind := ""
@@ -222,6 +223,8 @@ func wake() -> void:
 	Sfx.play("roar", walker.pos)
 	if group == "宝箱の王":
 		_refill_decoys()
+	elif group == "双子" and is_instance_valid(partner) and not partner.active:
+		partner.wake()
 
 ## 背中の向き（番人・ブライト）。前は _turn。宝箱の王は前（+y）を向いたまま。
 func facing() -> Vector2:
@@ -352,6 +355,7 @@ func _check_phase() -> void:
 
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	_vis_t += delta
 	_atk_t = maxf(0.0, _atk_t - delta)
 	if _atk_t <= 0.0:
 		_atk_kind = ""
@@ -367,7 +371,8 @@ func _process(delta: float) -> void:
 		if group == "双子" and not enraged and partner != null and (not is_instance_valid(partner) or not partner.walker.alive):
 			enraged = true
 			hider = false
-			walker.speed_mult = _base_speed * 1.6
+			_base_speed *= 1.6
+			walker.speed_mult = _base_speed
 			field.notice("双子の片方が倒れた\nもう片方が怒っている！", 2.0)
 	var prev_pos := walker.pos
 	if active and walker.alive and p.hp > 0 and stunned <= 0.0:
@@ -395,6 +400,8 @@ func _process(delta: float) -> void:
 				_dispatch(delta, p)
 	var moved := walker.pos.distance_to(prev_pos)
 	_walk_dist = _walk_dist + moved if moved > 0.01 else 0.0
+	if group in ["満ち引きする溶岩", "らせん塔の番人", "ブライト", "宝箱の王"] or stunned > 0.0:
+		walker.tick_slow(delta)
 	_step_rocks(delta)
 	_look()
 	super._process(delta)
@@ -427,7 +434,7 @@ func _look() -> void:
 		flash_color = Color.WHITE
 		white_flash = 0.0
 		if stunned > 0.0:
-			self_modulate = Color(1.3, 1.2, 0.6) if int(_t * 8.0) % 2 == 0 else Color.WHITE
+			self_modulate = Color(1.3, 1.2, 0.6) if int(_vis_t * 8.0) % 2 == 0 else Color.WHITE
 		elif walker.is_poisoned():
 			self_modulate = Color(1.4, 0.8, 0.6) if walker.is_burning() else Color(0.7, 1.3, 0.6)
 		elif walker.is_slowed():
@@ -707,7 +714,7 @@ func _knight(delta: float, p: Player) -> void:
 	if _windup(delta, 0.9, "sweep", _dist(p) < 30.0) == "sweep":
 		field.shockwave(walker.pos, walker.height, 34.0)
 		# 横に広く斬る。しゃがむか、騎士より高い所にいればよけられる
-		if _dist(p) < 36.0 and not p.crouching and Damage.can_hit(walker.height, p.mover.height):
+		if _near(p, 36.0) and not p.crouching:
 			field.hurt_player(attack)
 	# 離れていると、剣を振って3方向に衝撃波
 	if _windup(delta, 0.7, "wave", _clock1 >= 5.0 and _dist(p) > 44.0 and _dist(p) < 120.0 and Damage.can_hit(walker.height, p.mover.height)) == "wave":
@@ -770,12 +777,15 @@ func _golem(delta: float, p: Player) -> void:
 	if phase == 2 and _clock3 >= 7.0 and _wind < 0.0:
 		_clock3 = 0.0
 		var d := p.mover.pos - walker.pos
-		field.boss_roll(walker.pos, Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y)), attack)
+		var roll_dir := Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y))
+		field.boss_roll(walker.pos, Vector2.DOWN if roll_dir == Vector2.ZERO else roll_dir, attack)
 	# 2段目：丸まって、主人公の方へ転がる（縦か横にまっすぐ）
 	if phase == 2 and _windup(delta, 0.8, "roll", _dist(p) > 30.0 and _clock2 >= 4.0) == "roll":
 		_clock2 = 0.0
 		var d := p.mover.pos - walker.pos
 		_dash_dir = Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y))
+		if _dash_dir == Vector2.ZERO:
+			_dash_dir = Vector2.DOWN
 		_dash_time = 2.0
 		_wind_kind = "rolling"
 
@@ -864,7 +874,7 @@ func _twin(delta: float, p: Player) -> void:
 	else:
 		_chase(delta, p)
 	if _windup(delta, 0.5, "hit", _near(p, 20.0)) == "hit":
-		if _dist(p) < 22.0:
+		if _near(p, 22.0):
 			field.hurt_player(attack)
 	# 前に立つ方は、少し離れると、ためて突進する
 	if not hider and _windup(delta, 0.6, "charge", _clock1 >= 5.0 and _dist(p) > 30.0 and _dist(p) < 100.0) == "charge":
@@ -976,6 +986,13 @@ func _queen(delta: float, p: Player) -> void:
 			return
 		if _dash_time <= 0.0:
 			_wind_kind = ""
+			var cur := walker.cell()
+			var map := walker.map
+			if not map.in_bounds(cur) or map.is_wall(cur) or map.is_pit(cur) or map.is_water(cur) or walker.forbidden.has(cur):
+				var safe := _landing_cell(walker.pos)
+				if safe.x != -9999:
+					walker.pos = HeightMap.cell_center(safe)
+			_fix_height()
 			landed = QUEEN_LANDED
 			field.shockwave(walker.pos, walker.height, 14.0)
 			_fan(p, 60.0, 8, TAU / 8.0)  # 降りたときにも針を8方向
@@ -1300,7 +1317,7 @@ func _sweep(r: float, low_dodge := false) -> void:
 	_play_atk("spin" if group in ["らせん塔の番人", "闇の王", "廃城の主"] else "sweep", 0.34, p.mover.pos - walker.pos)
 	field.effect_at(Props.rain_ring(r), walker.pos, walker.height, 0.25)
 	Sfx.play("sword", walker.pos)
-	if _dist(p) < r + 2.0 and absi(p.mover.height - walker.height) <= 1 and not (low_dodge and p.crouching):
+	if _near(p, r + 2.0) and not (low_dodge and p.crouching):
 		field.hurt_player(attack)
 
 ## 前と違う大技を選ぶ（テスト用に覚える）。

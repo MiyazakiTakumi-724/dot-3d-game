@@ -200,6 +200,7 @@ func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, 
 	_orbit = 1.0 if (start_cell.x + start_cell.y) % 2 == 0 else -1.0
 	if kind == EnemyKind.Kind.MIMIC:
 		awake = false
+		voxel_scale = Props.VOXEL_SCALE
 		outline_color = Player.OUTLINE_COLOR  # 眠っている擬態箱は宝箱と同じふち（起きると赤黒に）
 		shadow_alpha = 0.3
 		walker.chase_range = 0.0
@@ -251,6 +252,16 @@ func hit_rule(source: String, from: Vector2) -> String:
 	return EnemyKind.hit_rule(kind, source, face, walker.pos, from,
 		{"flipped": flipped > 0.0, "faded": faded, "stunned": stunned > 0.0})
 
+## 目を回し（スタン）させて、進行中の技や歩きを止める。
+func stun(seconds: float) -> void:
+	stunned = maxf(stunned, seconds)
+	_end_act()
+	lunge_phase = 0
+	charge_phase = 0
+	melee.reset()
+	if awake:
+		walker.speed_mult = EnemyKind.speed_mult(kind)
+
 ## 攻撃が当たったあと（甲虫は鉄球でひっくり返る。擬態箱は目を覚ます）。
 func on_hit(source: String) -> void:
 	aware.hurt()  # 撃たれたら、どこからでも気づいて寄ってくる
@@ -276,6 +287,7 @@ func _wake_mimic() -> void:
 		walker.speed_mult = EnemyKind.speed_mult(kind)
 		aware.hurt()  # 起きたら、すぐ襲いかかる
 		_rest = 0.4
+		voxel_scale = EnemyModels.DRAW_SCALE
 		outline_color = Tint.ENEMY_OUTLINE
 		shadow_alpha = Tint.ENEMY_SHADOW
 		set_model(EnemyModels.model(kind, true))
@@ -340,12 +352,14 @@ func _process(delta: float) -> void:
 		if _was_faded and not faded and alive_target:
 			_appear_behind(22.0)  # すけたあと、主人公の背中に現れる
 		_was_faded = faded
-	if _act != "":
+	if _act != "" and stunned <= 0.0:
 		_step_act(delta, alive_target)
 	elif stunned <= 0.0 and flipped <= 0.0 and awake and alive_target and _fuse < 0.0 and _blink <= 0.0 and _think(delta):
 		pass  # 技を始めた
-	else:
+	elif stunned <= 0.0:
 		_update_kind(delta, alive_target)
+	elif kind == EnemyKind.Kind.BOMBER and _fuse >= 0.0:
+		_update_kind(delta, alive_target)  # 点火後の爆発までは進める
 	if prev_lunge == 1 and lunge_phase == 2:
 		_play_atk("thrust" if kind == EnemyKind.Kind.SPEAR else ("dive" if walker.flying else "pounce"),
 			0.22 if kind == EnemyKind.Kind.SPEAR else 0.35, _lunge_dir)
@@ -369,8 +383,10 @@ func _process(delta: float) -> void:
 				_combo = 0.2  # 続けて斬る
 		if was_winding and not melee.is_winding_up() and kind == EnemyKind.Kind.MELEE and _combo < 0.0:
 			_retreat = 0.5  # 叩いたら少し下がる（当て逃げ）
-	if can_shoot and alive_target and _act == "":
+	if can_shoot and alive_target and _act == "" and stunned <= 0.0 and flipped <= 0.0:
 		_update_shooter(delta)
+	if stunned > 0.0 or kind == EnemyKind.Kind.MAGE or not awake:
+		walker.tick_slow(delta)  # 動かない・気絶中も遅さ時間は減らす
 	_tint()
 	_bob += delta
 	var moved := walker.pos.distance_to(prev_pos)
@@ -646,6 +662,7 @@ func _update_spear(delta: float, alive_target: bool) -> void:
 				var c := HeightMap.world_to_cell(walker.pos + _lunge_dir * 10.0)
 				if walker.can_enter(c):
 					walker.pos += _lunge_dir * 10.0
+					walker.height = maxi(0, walker.map.get_height(HeightMap.world_to_cell(walker.pos)))
 				if spear_hits(walker.pos, walker.height, _lunge_dir, target.mover.pos, target.mover.height):
 					melee_hit.emit()
 		2:
@@ -768,7 +785,9 @@ func _update_charge(delta: float, alive_target := true) -> void:
 			if alive_target and lined and d.length() < EnemyKind.CHARGE_RANGE and target.mover.height == walker.height:
 				charge_phase = 1
 				_charge_time = 0.0
-				_charge_dir = (Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y)))
+				_charge_dir = Vector2(signf(d.x), 0) if absf(d.x) > absf(d.y) else Vector2(0, signf(d.y))
+				if _charge_dir == Vector2.ZERO:
+					_charge_dir = Vector2.DOWN
 				walker.dir = _charge_dir
 				Sfx.play("enemy_windup", walker.pos, -4.0)
 			else:
@@ -970,11 +989,7 @@ func _draw() -> void:
 	var pose := _anim_pose(face_angle)
 	var flip := flipped > 0.0
 	var n := _layers.size()
-	if flip:
-		_layers.reverse()  # ひっくり返った甲虫は上下を逆に描く
-	_draw_stack(pose[0], 0, pose[1], pose[2])
-	if flip:
-		_layers.reverse()
+	_draw_stack(pose[0], 0, pose[1], pose[2], flip)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_attack_fx(n)
 	var top := -n * layer_step()

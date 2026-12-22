@@ -19,8 +19,8 @@ func try_spend(cost: int) -> bool:
 	return true
 
 ## 最大を変える。増えた分は今のマナも増え、減ったら切り詰める。
-func set_max(m: int) -> void:
-	if m > max_value:
+func set_max(m: int, gain := true) -> void:
+	if gain and m > max_value:
 		value += m - max_value
 	max_value = m
 	value = minf(value, float(m))

@@ -18,7 +18,13 @@ var _dust_done := false
 ## 敵 e の姿を写す。away はワールドで飛ばされる向き。big は大きくほめる倒し方（高い所からの一撃・崖落とし）。
 func setup_from(e: StackSprite, away: Vector2, face_turn: float, strong := false) -> void:
 	camera = e.camera
+	_model = e._model
 	_layers = e._layers
+	_src_layers = e._src_layers
+	_non_empty = e._non_empty
+	_atlas = e._atlas
+	_slice = e._slice
+	_count = e._count
 	voxel_scale = e.voxel_scale
 	layer_px = e.layer_px
 	outline_color = e.outline_color

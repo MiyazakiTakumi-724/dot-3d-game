@@ -407,3 +407,17 @@ func test_town_npcs_mention_hero_house() -> void:
 	var inn_toma: Dictionary = Story.people(Story.INN_TOWN)[0]
 	assert_string_contains("".join(town_sena["chat"].back()), "青い提灯")
 	assert_string_contains("".join(inn_toma["chat"].back()), "収納箱")
+
+## ポーズ中に会話ウィンドウへクリックが届いてもページが進まない
+func test_dialogue_ignores_click_while_paused() -> void:
+	var f = _field()
+	f.dialogue.open("案内", ["テスト1", "テスト2"])
+	f.dialogue._process(0.25)
+	get_tree().paused = true
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	f.dialogue._input(ev)
+	get_tree().paused = false
+	assert_true(f.dialogue.is_open())
+	assert_eq(f.dialogue.index, 0)

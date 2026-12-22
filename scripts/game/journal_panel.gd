@@ -37,7 +37,7 @@ func setup(r: RunState) -> void:
 		_frag_buttons.append(b)
 	_frag_text = _label(_frag_root, "", Vector2(96, 34))
 	_frag_text.size = Vector2(204, 100)
-	_frag_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # 言葉の間の空白で折り返す
+	_frag_text.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	# 図鑑と装飾品：スクロールする行
 	_list_root = Control.new()
 	_list_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -77,6 +77,8 @@ func refresh() -> void:
 			_fill(charm_rows(run))
 
 func _refresh_fragments() -> void:
+	if selected_fragment > 0 and not run.flags.get(Story.fragment_flag(selected_fragment), false):
+		selected_fragment = 0
 	var got := Story.fragment_count(run.flags)
 	_frag_head.text = "ガルドの記憶　%d / %d　（幻の橋の向こうにある）" % [got, Story.FRAGMENTS.size()]
 	for i in _frag_buttons.size():
@@ -100,8 +102,8 @@ func _fill(rows: Array) -> void:
 		c.queue_free()
 	for r in rows:
 		var l := _label(_list_box, r[0], Vector2.ZERO)
-		l.custom_minimum_size.x = 280.0
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 276.0
+		l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		if r[1]:
 			l.modulate = Color(1, 1, 1, 0.45)
 

@@ -62,7 +62,9 @@ const TRACKS := {
 static var _noise := PackedFloat32Array()
 
 ## 曲の波形（-1〜1、RATE Hz、bars 小節ちょうど）。テストでは bars を小さくして速く作る。
-static func render(name: String, bars := BARS) -> PackedFloat32Array:
+static func render(name: String, bars := BARS, cancel := []) -> PackedFloat32Array:
+	if not TRACKS.has(name):
+		return PackedFloat32Array()
 	var t: Dictionary = TRACKS[name]
 	_make_noise()
 	var beat := 60.0 / float(t["bpm"])
@@ -73,6 +75,8 @@ static func render(name: String, bars := BARS) -> PackedFloat32Array:
 	var scale: Array = SCALES[t["scale"]]
 	var root: int = int(t["root"])
 	for b in bars:
+		if not cancel.is_empty() and cancel[0]:
+			return PackedFloat32Array()
 		var chord: int = _chord_of(t, b)
 		var bar_t := b * 4 * beat
 		# 和音をのばす
@@ -99,6 +103,8 @@ static func render(name: String, bars := BARS) -> PackedFloat32Array:
 	# 旋律
 	var lead: Dictionary = t["lead"]
 	for note in _melody(t, bars):
+		if not cancel.is_empty() and cancel[0]:
+			return PackedFloat32Array()
 		var m: int = root + 12 * int(lead["oct"]) + _deg(scale, int(note[2]))
 		_tone(out, int(note[0]) * slot, int(note[1]) * slot * 0.94, _freq(m), int(lead["wave"]), float(lead["vol"]), 0.008, 0.09,
 			float(lead["duty"]), 0.012)

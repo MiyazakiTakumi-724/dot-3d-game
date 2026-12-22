@@ -73,7 +73,10 @@ func _process(delta: float) -> void:
 		shadow_radius = shadow
 		queue_redraw()
 	force_hidden = rules_ball.state == IronBall.State.HELD
+	var was_falling := always_redraw
 	always_redraw = rules_ball.state == IronBall.State.FALLING
+	if was_falling and not always_redraw:
+		queue_redraw()
 	match rules_ball.state:
 		IronBall.State.HELD:
 			world_pos = player.mover.pos

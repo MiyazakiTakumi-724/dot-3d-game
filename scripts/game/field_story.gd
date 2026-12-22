@@ -35,10 +35,10 @@ static func on_dialogue_done(f) -> void:
 			if f.run.inventory.count(Hook.ID) == 0:
 				f.run.inventory.add(Hook.ID, 1)
 				Sfx.play("chest")
-				f.notice("鉤縄を手に入れた！（R で投げる）", 2.5)
+				f.notice("鉤縄を手に入れた！（%s で投げる）" % f._k("hook"), 2.5)
 				f.autosave()
 	freeze_actors(f, false)
-	if not f.is_switching():
+	if not f.is_switching() and not f.in_title and f._hook_pull.is_empty() and f.area_state.result == AreaState.Result.PLAYING:
 		f.player.controllable = true
 
 ## 最後の選択（2026-11-27）：目を壊す・瞳で眠らせる。選んだ終わりの言葉を出す。
@@ -426,14 +426,19 @@ static func step_phantom(f, delta: float) -> void:
 		return
 	var c: Vector2i = mv.cell()
 	if f.phantom.has(c):
-		mv.place(c)
+		var drop_h := maxi(0, f.map.get_height(c))
+		var levels := maxi(0, mv.height - drop_h)
+		mv.height = drop_h
+		mv.last_drop = levels
+		mv.since_drop = 0.0
 		f.player.anim.play_land()
 		Sfx.play("fall", mv.pos, -4.0)
-	if f.ball != null and f.ball.rules_ball != null and f.ball.rules_ball.state == IronBall.State.ON_GROUND:
+	if f.ball != null and f.ball.rules_ball != null and f.ball.rules_ball.state != IronBall.State.HELD:
 		var bc: Vector2i = f.ball.rules_ball.cell()
 		if f.phantom.has(bc):
 			f.ball.rules_ball.height = f.map.get_height(bc)
-			Sfx.play("ball_land", f.ball.rules_ball.pos, -4.0, 0.04)
+			if f.ball.rules_ball.state == IronBall.State.ON_GROUND:
+				Sfx.play("ball_land", f.ball.rules_ball.pos, -4.0, 0.04)
 	for e in f.targets():
 		if is_instance_valid(e) and f.phantom.has(e.walker.cell()) and not e.walker.flying:
 			e.walker.height = f.map.get_height(e.walker.cell())

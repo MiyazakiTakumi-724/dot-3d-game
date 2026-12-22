@@ -47,7 +47,7 @@ func store(inv: Inventory, id: String, amount := 1) -> bool:
 ## 収納から持ち物 inv へ取り出す。
 func withdraw(inv: Inventory, id: String, amount := 1) -> bool:
 	if ItemCatalog.exists(id):
-		if not gear.has(id):
+		if not gear.has(id) or inv.equipment.has(id):
 			return false
 		gear.erase(id)
 		inv.equipment.gain(id)

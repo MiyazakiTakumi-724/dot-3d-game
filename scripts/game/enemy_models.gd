@@ -21,6 +21,8 @@ static var _cache := {}
 
 ## 種類の形。擬態箱は awake で、宝箱のふりの形と、口を開けた形が替わる。
 static func model(k: EnemyKind.Kind, awake := true) -> VoxelModel:
+	if k == EnemyKind.Kind.MIMIC and not awake:
+		return Props.chest()
 	var key := "%d/%s" % [k, awake]
 	if not _cache.has(key):
 		_cache[key] = VoxelShade.apply(_build(k, awake))

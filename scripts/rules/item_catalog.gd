@@ -158,17 +158,22 @@ const ARROWS := {
 ## お金の id（拾いもの・落とし物で使う）
 const MONEY := "money"
 
+static var _order_cache: Dictionary = {}
+
 ## 一覧（ITEMS）の中の順番。同じランクの品物を並べるときに使う。
 static func order(id: String) -> int:
-	var i := ITEMS.keys().find(id)
-	if i >= 0:
-		return i
-	for t in 3 + 1:
-		var table: Dictionary = [MATERIALS, TOOLS, ARROWS, KEYS][t]
-		i = table.keys().find(id)
-		if i >= 0:
-			return (t + 1) * 1000 + i
-	return 9999
+	if _order_cache.is_empty():
+		var idx := 0
+		for k in ITEMS:
+			_order_cache[k] = idx
+			idx += 1
+		var tables := [MATERIALS, TOOLS, ARROWS, KEYS]
+		for t in tables.size():
+			idx = 0
+			for k in tables[t]:
+				_order_cache[k] = (t + 1) * 1000 + idx
+				idx += 1
+	return int(_order_cache.get(id, 9999))
 
 ## 装備の品物か。
 static func exists(id: String) -> bool:

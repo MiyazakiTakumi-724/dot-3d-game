@@ -243,6 +243,8 @@ func _process(delta: float) -> void:
 			mover.move(camera.screen_dir_to_world(dir.normalized()) * spd * delta, delta)
 		if aim_screen != null:
 			aim_at_screen(aim_screen)
+	else:
+		_dodge_t = 0.0
 	var moved := mover.pos.distance_to(before)
 	moving = moved > 0.01
 	if moved >= TELEPORT_PX or _draw_facing.length_squared() < 0.01:

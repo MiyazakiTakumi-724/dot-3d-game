@@ -83,7 +83,13 @@ func set_theme(t: String) -> void:
 func set_occluder_map(img: Image, cells: Vector2, height_range: float) -> void:
 	if _mat == null or img == null:
 		return
-	_mat.set_shader_parameter("occ_tex", ImageTexture.create_from_image(img))
+	set_occluder_texture(ImageTexture.create_from_image(img), cells, height_range)
+
+## 既存の height_tex（地形の ShadowMap など）をそのまま使い回す。
+func set_occluder_texture(tex: Texture2D, cells: Vector2, height_range: float) -> void:
+	if _mat == null or tex == null:
+		return
+	_mat.set_shader_parameter("occ_tex", tex)
 	_mat.set_shader_parameter("occ_cells", cells)
 	_mat.set_shader_parameter("occ_height_range", height_range)
 
@@ -117,7 +123,7 @@ func set_lights(list: Array) -> void:
 		glows.append(0.0)
 	_mat.set_shader_parameter("lights", packed)
 	_mat.set_shader_parameter("light_worlds", worlds)
-	_mat.set_shader_parameter("light_count", n)
+	_mat.set_shader_parameter("light_count", n if is_dark() else 0)
 	_glow_mat.set_shader_parameter("lights", packed)
 	_glow_mat.set_shader_parameter("glows", glows)
 	_glow_mat.set_shader_parameter("light_count", n)
@@ -154,7 +160,7 @@ class Motes extends Node2D:
 
 	func _spawn(anywhere: bool) -> Array:
 		var center := camera.focus if camera != null else Vector2.ZERO
-		var off := Vector2(_rng.randf_range(-190, 190), _rng.randf_range(-120, 120))
+		var off := Vector2(_rng.randf_range(-195.0, 195.0), _rng.randf_range(-195.0, 195.0))
 		var h := _rng.randf_range(0.0, 90.0) if anywhere else (100.0 if kind == "snow" else 0.0)
 		return [center + off, h, _rng.randf_range(0.6, 1.4), _rng.randf() * TAU]
 
@@ -179,7 +185,7 @@ class Motes extends Node2D:
 				_:
 					p[0] += Vector2(0.0, -2.0) * delta
 			var rel: Vector2 = p[0] - camera.focus
-			if p[1] < -10.0 or p[1] > 130.0 or absf(rel.x) > 200.0 or absf(rel.y) > 130.0:
+			if p[1] < -10.0 or p[1] > 130.0 or absf(rel.x) > 205.0 or absf(rel.y) > 205.0:
 				var fresh := _spawn(false)
 				p[0] = fresh[0]
 				p[1] = fresh[1] if kind in ["snow", "embers"] else _rng.randf_range(0.0, 90.0)

@@ -116,9 +116,12 @@ func take_for_grave() -> Array:
 ## 墓石から取り返したものを戻す。
 func restore(taken: Array) -> void:
 	for id in taken:
-		var s := ItemCatalog.slot(id)
+		var sid := str(id)
+		if not ItemCatalog.exists(sid):
+			continue
+		var s := ItemCatalog.slot(sid)
 		var c := chosen(s)
-		gain(id)
+		gain(sid)
 		if c != "" and has(c):
 			_equipped[s] = c  # gain で好みが変わらないように
 

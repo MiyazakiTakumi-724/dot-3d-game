@@ -66,6 +66,10 @@ func test_every_town_has_home_entrance_and_shared_storage():
 		assert_true(hm.is_wall(Vector2i(0, 0)))
 		assert_false(hm.is_wall(HomeArea.EXIT_DOOR_CELL))
 		assert_eq(loaded[1]["deco"].get("theme"), "home")
+		var town_hm: HeightMap = Continent.load_map(Continent.build().area(tid))[0]
+		assert_true(town_hm.is_wall(HomeArea.door_cell(tid)), "%s の家の扉マスは壁であること" % tid)
+		for free_c: Vector2i in [HomeArea.step_cell(tid), HomeArea.lantern_cell(tid)]:
+			assert_true(town_hm.in_bounds(free_c) and not town_hm.is_wall(free_c) and not town_hm.is_water(free_c) and not town_hm.is_void(free_c), "%s %s が歩ける" % [tid, free_c])
 
 func test_enter_hero_house_store_in_town_and_withdraw_in_inn_town():
 	f.run.inventory.equipment.gain("sword_light")
@@ -136,3 +140,12 @@ func test_home_is_compact_with_furniture():
 		assert_not_null(m)
 		assert_eq(m.size.x % 2, 0)
 		assert_eq(m.size.y % 2, 0)
+
+## 家エリアは室内テーマ "home" になり、すでに持っている装備を収納箱から引き出しても消滅しない
+func test_duplicate_withdraw_preserved_and_home_theme():
+	assert_eq(HomeArea.build_area("town").theme, "home")
+	f.run.inventory.equipment.gain("sword_light")
+	f.run.storage.gear.append("sword_light")
+	var took: bool = f.run.storage.withdraw(f.run.inventory, "sword_light", 1)
+	assert_false(took)
+	assert_true(f.run.storage.gear.has("sword_light"))
