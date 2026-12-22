@@ -127,6 +127,13 @@ var _home_lights: Array = []
 var _bad_end_notice := false
 ## 話す・読む画面（2026-11-26、ストーリー）
 var dialogue: DialogueBox
+## イベントシーン（2026-12-22）。人が動いて見せる場面
+var cutscene: Cutscene
+## 着いたとき・近づいたときの場面を始めるか（テストと画面の確認では、ふだん始めない）
+var scenes_on := false
+var _last_boss_cell := Vector2i(-1, -1)
+## 今話している町の人の絵
+var _talker: StackSprite = null
 ## 曲（2026-11-27）。テスト（headless）と画面の確認では鳴らさない（null）
 var bgm: Bgm = null
 ## エリアの人・看板・墓 {cell, person, node}
@@ -255,7 +262,12 @@ func _ready() -> void:
 	dialogue.setup()
 	dialogue.finished.connect(_on_dialogue_done)
 	dialogue.chose.connect(_on_dialogue_chose)
+	dialogue.page_shown.connect(func(): if _talker != null: FieldStory.bounce(self, _talker))
 	add_child(dialogue)
+	cutscene = Cutscene.new()
+	add_child(cutscene)
+	cutscene.setup(self)
+	scenes_on = _real_run()
 	var map_layer := CanvasLayer.new()
 	map_layer.layer = 5
 	add_child(map_layer)
@@ -534,18 +546,8 @@ func _on_boss_part_died(b: Boss) -> void:
 	else:
 		notice("%sを倒した！" % g, 4.0)
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
-	if g == Story.BRIGHT:
-		if Story.true_route(fl):
-			_story_queue.append([3.0, "", Story.TRUE_PRELUDE, true, "final_choice"])
-		else:
-			_story_queue.append([3.0, "", Story.BAD_ENDING, true, "bad_end"])
-	else:
-		if not Story.boss_beat(g).is_empty():
-			var beat := Story.boss_beat_for(g, fl)
-			_story_queue.append([2.0, "ガルド" if beat == Story.GARDE_BEAT else g, beat, false])
-		var voice := Story.bright_voice_after(g, run)
-		if not voice.is_empty():
-			_story_queue.append([0.6, Story.BRIGHT_SPEAKER, voice, false])
+	_last_boss_cell = cell
+	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
 	apply_stats()
 	if not (g == Story.BRIGHT and not Story.true_route(fl)):
 		autosave()
@@ -835,7 +837,7 @@ const MISSING_NAMES := {Hotbar.Item.SWORD: "剣", Hotbar.Item.BOW: "弓", Hotbar
 
 ## ゲームパッドの十字キー下：持っている物だけを順に持ちかえる。
 func _pad_slot_step(d: int) -> void:
-	if in_title or get_tree().paused or area_state.result != AreaState.Result.PLAYING or modal_open() or (dialogue != null and dialogue.is_open()) or is_switching():
+	if in_title or get_tree().paused or area_state.result != AreaState.Result.PLAYING or modal_open() or (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self) or is_switching():
 		return
 	if hotbar.step(d, run.inventory.equipment):
 		Sfx.play("ui_click", null, -8.0)
@@ -1158,6 +1160,7 @@ func _update_switch(delta: float) -> void:
 			_fade.color.a = 0.0
 			player.controllable = true
 			_area_root.process_mode = Node.PROCESS_MODE_INHERIT
+			FieldScenes.on_arrive(self)
 			if _bad_end_notice:
 				_bad_end_notice = false
 				notice("胸の灯りが かけらのありかを 映している\n%s：全体マップに 印がともった" % _k("map"), 4.5)
@@ -1171,7 +1174,7 @@ func _process(delta: float) -> void:
 		camera.angle = wrapf(camera.angle + TITLE_TURN * delta, -PI, PI)
 	else:
 		run.play_time += delta / maxf(Engine.time_scale, 0.01)
-		if not is_switching() and (dialogue == null or not dialogue.is_open()):
+		if not is_switching() and (dialogue == null or not dialogue.is_open()) and not FieldScenes.playing(self):
 			roster.tick(delta)
 			hook.update(delta)
 			sword.update(delta)
@@ -1194,10 +1197,12 @@ func _process(delta: float) -> void:
 	Sfx.listener = player.mover.pos
 	if not in_title:
 		_step_story_queue(delta)
-	camera.locked = dialogue != null and dialogue.is_open()  # 読んでいる・話している間はカメラを回さない
+	if not in_title:
+		FieldScenes.step(self)
+	camera.locked = (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self)  # 読んでいる・話している間はカメラを回さない
 	if is_switching():
 		_update_switch(delta)
-	elif dialogue != null and dialogue.is_open():
+	elif FieldScenes.playing(self) or (dialogue != null and dialogue.is_open()):
 		pass  # 話している間は世界を止める（2026-11-26）
 	else:
 		if area_state.update(delta):
@@ -1239,13 +1244,15 @@ func _process(delta: float) -> void:
 			player.lift_px = maxf(-FALL_SINK_PX, player.lift_px - FALL_SINK_PX / AreaState.FALL_SECONDS * delta)
 		elif area_state.result == AreaState.Result.DYING and player.mover.fell:
 			player.modulate.a = 0.0
-	_update_aim()
+	if not FieldScenes.playing(self):
+		_update_aim()
 	_update_lights()
 	if map_view != null and map_view.visible:
 		_sync_map()
 	_flash_time = maxf(0.0, _flash_time - delta)
 	_flash.color.a = clampf(_flash_time / 0.5, 0.0, 1.0) * settings.flash_strength()
-	camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, delta)
+	if not FieldScenes.playing(self):  # イベントシーンの間は、場面がカメラを動かす
+		camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, delta)
 	_title_time = maxf(0.0, _title_time - delta)
 	_grave_hint_time = maxf(0.0, _grave_hint_time - delta)
 	_notice_time = maxf(0.0, _notice_time - delta)
@@ -1357,7 +1364,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if in_title:
 		return
-	if dialogue != null and dialogue.is_open():
+	if (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self):
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		if map_view.visible:
@@ -2359,7 +2366,10 @@ func _burn_gimmicks(point: Vector2, radius: float) -> void:
 func _update_lights() -> void:
 	if atmosphere == null:
 		return
-	var list := []
+	if cutscene != null and cutscene.on_set():
+		atmosphere.set_lights(cutscene.lights())
+		return
+	var list := cutscene.lights() if FieldScenes.playing(self) else []
 	var flick := 0.92 + 0.08 * sin(_arrow_blink * 13.0) * sin(_arrow_blink * 7.3)
 	if _campfire_cell.x >= 0:
 		list.append([HeightMap.cell_center(_campfire_cell), map.get_height(_campfire_cell) * StackSprite.LEVEL_PX + 6.0, 100.0 * flick, 1.0])
@@ -2690,7 +2700,7 @@ func _build_ui() -> void:
 func _update_ui() -> void:
 	var b := active_boss()
 	_message.text = ui_message()
-	_boss_bar.visible = b != null
+	_boss_bar.visible = b != null and not FieldScenes.playing(self)
 	if b != null:
 		_boss_label.text = b.group + ("（怒り）" if b.phase == 2 else "") + ("　崩れた！" if b.guard.broken() else "")
 		_guard_fill.size.x = 148.0 * (b.guard.stagger / BossGuard.STAGGER if b.guard.broken() else b.guard.ratio())
@@ -2804,7 +2814,7 @@ func door_hint(door_id: String) -> String:
 func ui_message() -> String:
 	if map_view != null and map_view.visible:
 		return ""
-	if dialogue != null and dialogue.is_open():
+	if (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self):
 		return ""
 	if (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open()) \
 			or (storage_menu != null and storage_menu.is_open()):
@@ -3048,19 +3058,23 @@ func _maybe_screenshot() -> void:
 			_title_time = 0.0
 		elif a == "--prologue":
 			show_prologue()
+		elif a.begins_with("--scene="):  # イベントシーン（2026-12-22）。--auto で言葉を自動で進め、終わったら閉じる
+			_debug_scene(a.trim_prefix("--scene="))
+		elif a == "--auto":
+			cutscene.auto = true
+		elif a.begins_with("--steps="):  # 場面を その秒だけ 進めてから写す
+			cutscene.auto = true
+			for i in int(float(a.trim_prefix("--steps=")) / 0.05):
+				cutscene.step(0.05)
 		elif a == "--ending":
 			_open_dialogue("", Story.ending(Story.flags(run)), true)
 		elif a.begins_with("--ending="):  # bad・prelude・choice・break・sleep（2026-11-27）
-			match a.trim_prefix("--ending="):
-				"bad":
-					_open_dialogue("", Story.BAD_ENDING, true)
-				"prelude":
-					_open_dialogue("", Story.TRUE_PRELUDE, true)
-				"choice":
-					_open_dialogue("", ["…"], true)
-					dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES)
-				var other:
-					_open_dialogue("", Story.ending_after(other), true)
+			if a == "--ending=choice":
+				_open_dialogue("", ["…"], true)
+				dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES)
+			else:
+				var e := a.trim_prefix("--ending=")
+				_debug_scene({"bad": "bad_end", "prelude": "true_prelude"}.get(e, "end_" + e))
 		elif a.begins_with("--walk="):  # 町の人を その秒だけ 歩かせてから写す（2026-11-27）
 			for i in int(float(a.trim_prefix("--walk=")) / 0.05):
 				_step_people(0.05)
@@ -3130,13 +3144,39 @@ func music_track() -> String:
 	for b in bosses:
 		if is_instance_valid(b) and b.active and b.walker.alive:
 			fighting = b.group
+	if FieldScenes.playing(self) and cutscene.music != "":
+		return cutscene.music
 	return Bgm.track_for(area.theme if area != null else "town", fighting, in_title)
 
 # ---------------------------------------------------------------- ストーリー（2026-11-26 の4回目の直し）
 
 ## はじまりの言葉（黒い画面）。テストと画面の確認では出さない。
 func show_prologue() -> void:
-	_open_dialogue("", Story.PROLOGUE, true)
+	FieldScenes.start_prologue(self)
+
+## 確認用：場面を1つ見せる（--scene=frag:1 など。StoryScenes.all_ids）。
+func _debug_scene(id: String) -> void:
+	var ctx := {"got": 12, "gift": true, "frags": true}
+	if StoryScenes.MEET.has(id):  # 待っているセナが出る進み具合にして、エリアを作り直す
+		run.inventory.add(Story.KEEPSAKE, 1)
+		for b in RunState.REGION_BOSSES + [Story.DARK_KING] if id == "sena_tower" else []:
+			run.on_boss_killed(b, 0)
+		enter_area(area.id, player.mover.cell())
+	for p in _people:
+		if p["person"]["id"] == {"wake": "sena"}.get(id, id):
+			ctx["pages"] = Story.lines(p["person"], Story.flags(run))
+			if id != "wake":
+				player.mover.place(FieldScenes.beside(self, p["cell"] + Vector2i(0, 1)))
+	if id == "boss_beat":
+		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
+	if id in ["king_intro", "bright_intro"]:  # 入口から入ってきた所
+		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
+	if id in ["king_fall", "garde", "boss_beat"]:
+		_last_boss_cell = player.mover.cell() + Vector2i(0, -3)
+		for b in bosses:
+			b.queue_free()
+		bosses.clear()
+	FieldScenes.play(self, id, ctx, func(): if cutscene.auto: get_tree().quit())
 
 func _screenshot_mode() -> bool:
 	for a in OS.get_cmdline_user_args():
@@ -3183,7 +3223,11 @@ func _place_story(info: Dictionary) -> void:
 
 ## そばにいると描く順を本当の足元でそろえる動くもの（OverlapSorter が使う。2026-11-30）。
 func overlap_sprites() -> Array:
+	if cutscene != null and cutscene.on_set():
+		return cutscene.sprites()
 	var out: Array = [player, ball]
+	if FieldScenes.playing(self):
+		out.append_array(cutscene.sprites())
 	out.append_array(enemies)
 	for b in bosses:
 		if is_instance_valid(b):

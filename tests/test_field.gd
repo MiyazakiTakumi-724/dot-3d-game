@@ -1436,14 +1436,15 @@ func test_bright_ends_the_game():
 	# 終わりの言葉のあと、目を壊すか眠らせるかを選ぶ（2026-11-27）
 	for i in 40:
 		f._process(0.1)
-	assert_true(f.dialogue.is_open())
-	assert_eq(f.dialogue.pages, Story.TRUE_PRELUDE)
-	f.dialogue.close()
+	assert_eq(f.cutscene.scene_id, "true_prelude")
+	assert_true(f.cutscene.is_playing())
+	f.cutscene.skip_all()
 	assert_true(f.dialogue.is_choosing(), "選ぶ画面")
 	f.dialogue.choose(1)
 	assert_eq(f.run.flags.get(Story.ENDING_FLAG), "sleep")
-	assert_eq(f.dialogue.pages, Story.ENDING_SLEEP)
-	f.dialogue.close()
+	assert_eq(f.cutscene.scene_id, "end_sleep")
+	f.cutscene.skip_all()
+	assert_false(f.cutscene.is_playing())
 	assert_true(f.run.cleared)
 	assert_true(f.player.controllable)
 
@@ -1453,9 +1454,8 @@ func test_bright_without_all_fragments_is_a_bad_end():
 	f.bosses[0].walker.take_damage(99999)
 	for i in 40:
 		f._process(0.1)
-	assert_true(f.dialogue.is_open())
-	assert_eq(f.dialogue.pages, Story.BAD_ENDING)
-	f.dialogue.close()
+	assert_eq(f.cutscene.scene_id, "bad_end")
+	f.cutscene.skip_all()
 	assert_false(f.dialogue.is_choosing())
 	assert_false(f.run.cleared)
 	assert_false(f.run.is_boss_defeated(Story.BRIGHT))

@@ -54,9 +54,11 @@ func test_chest_beyond_gives_a_memory_fragment():
 	assert_true(f.phantom_chest_here())
 	assert_true(f.try_open_chest())
 	assert_true(f.run.flags.get(Story.fragment_flag(1), false))
-	assert_true(f.dialogue.is_open(), "かけらの言葉を見せる")
+	assert_eq(f.cutscene.scene_id, "frag:1", "かけらの記憶を見せる")
+	assert_true(f.cutscene.is_playing())
 	assert_false(f.phantom_chest_here(), "1回だけ")
-	f.dialogue.close()
+	f.cutscene.skip_all()
+	assert_true(f.player.controllable)
 
 func test_chest_beyond_gives_a_charm_that_works():
 	_enter("lv_7")

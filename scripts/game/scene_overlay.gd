@@ -1,0 +1,109 @@
+class_name SceneOverlay
+extends Node2D
+## イベントシーンの、世界の上に描くもの（2026-12-22）：上下の黒い帯・頭の上の感情の印・光の粒。
+## 座標はゲームの画面（320×180）。
+
+const W := 0.5  ## 本当の画面の1px
+const BAR := 13.0
+## 感情の印（7×7 の点の絵）
+const GLYPHS := {
+	"!": ["..##...", "..##...", "..##...", "..##...", ".......", "..##...", "......."],
+	"?": [".###...", "#..##..", "...##..", "..##...", ".......", "..##...", "......."],
+	"note": ["...###.", "...#.#.", "...#...", ".###...", ".###...", ".......", "......."],
+	"heart": [".#.#...", "#####..", "#####..", ".###...", "..#....", ".......", "......."],
+	"anger": ["#..#...", ".##....", "....##.", ".##....", "#..#...", ".......", "......."],
+	"tear": ["..#....", "..#....", ".###...", ".###...", ".###...", ".......", "......."],
+	"zzz": ["####...", "..#....", ".#.....", "####...", ".......", ".......", "......."],
+	"light": ["..#....", "#.#.#..", ".###...", "#####..", ".###...", "#.#.#..", "..#...."],
+}
+const GLYPH_COLORS := {"!": Color("e0402a"), "?": Color("2a5ac0"), "note": Color("2f8a4a"), "heart": Color("e84a6a"),
+	"anger": Color("d0301a"), "tear": Color("3a8ae0"), "zzz": Color("5a5a8a"), "light": Color("e8a010"), "dots": Color("3a3440")}
+
+var camera: StackCamera
+var bars := 0.0  ## 黒い帯の出ぐあい（0〜1）
+var bars_want := 0.0
+## 感情の印 [ActorSprite, 種類, 経った秒, 出しておく秒]
+var _emotes: Array = []
+## 光の粒 [ワールド, 高さpx, 速さ(ワールド), 上がる速さ, 経った秒, 寿命, 色, 向かう先(ActorSprite か null)]
+var _grains: Array = []
+
+func emote(who: ActorSprite, kind: String, seconds: float) -> void:
+	for e in _emotes.duplicate():
+		if e[0] == who:
+			_emotes.erase(e)
+	_emotes.append([who, kind, 0.0, seconds])
+
+func has_emote(who: ActorSprite) -> bool:
+	return _emotes.any(func(e): return e[0] == who)
+
+func clear() -> void:
+	_emotes.clear()
+	_grains.clear()
+
+## 粒を出す。spread は広がる速さ、rise は上がる速さ、to があればそこへ集まる。
+func grains(at: Vector2, h: float, n: int, color: Color, spread: float, rise: float, life: float, to: ActorSprite = null) -> void:
+	for i in n:
+		var v := Vector2.from_angle(randf() * TAU) * spread * randf_range(0.3, 1.0)
+		_grains.append([at + v * 0.1, h + randf_range(0.0, 14.0), v, rise * randf_range(0.5, 1.2), 0.0, life * randf_range(0.7, 1.15), color.lerp(Color.WHITE, randf() * 0.35), to])
+
+func step(delta: float) -> void:
+	bars = move_toward(bars, bars_want, delta * 3.0)
+	for e in _emotes.duplicate():
+		e[2] += delta
+		if e[2] > e[3] or not is_instance_valid(e[0]):
+			_emotes.erase(e)
+	for g in _grains.duplicate():
+		g[4] += delta
+		if g[4] >= g[5]:
+			_grains.erase(g)
+			continue
+		g[0] += g[2] * delta
+		g[1] += g[3] * delta
+		if g[7] != null and is_instance_valid(g[7]):
+			var k := pow(clampf(g[4] / g[5], 0.0, 1.0), 2.0)
+			var a: SceneActor = g[7].actor
+			g[0] = (g[0] as Vector2).lerp(a.pos, k * 0.35)
+			g[1] = lerpf(g[1], a.height * StackSprite.LEVEL_PX + 9.0, k * 0.35)
+		else:
+			g[2] *= 1.0 - minf(1.0, delta * 1.5)
+	queue_redraw()
+
+func _draw() -> void:
+	if camera != null:
+		for g in _grains:
+			var p := camera.world_to_screen(g[0], g[1])
+			var k: float = g[4] / g[5]
+			var s := W * (3.0 if k < 0.35 else (2.0 if k < 0.75 else 1.0))
+			draw_rect(Rect2((p / W).round() * W - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(g[6], 1.0 - k * k))
+	for e in _emotes:
+		if is_instance_valid(e[0]) and e[0].visible:
+			_draw_emote(e[0].head(), e[1], e[2])
+	if bars > 0.0:
+		draw_rect(Rect2(0, 0, 320, BAR * bars), Color.BLACK)
+		draw_rect(Rect2(0, 180.0 - BAR * bars, 320, BAR * bars), Color.BLACK)
+
+## 吹き出しと印。出るときに少しはねる。
+func _draw_emote(head: Vector2, kind: String, t: float) -> void:
+	var pop := 3.0 * sin(PI * minf(1.0, t / 0.22))
+	var o := ((head + Vector2(-6.5, -15.0 - pop)) / W).round() * W
+	var ink := Color("2a2230")
+	draw_rect(Rect2(o + Vector2(1, 0), Vector2(11, 12)), ink)
+	draw_rect(Rect2(o + Vector2(0, 1), Vector2(13, 10)), ink)
+	draw_rect(Rect2(o + Vector2(1, 1), Vector2(11, 10)), Color("fffaf0"))
+	draw_rect(Rect2(o + Vector2(5, 12), Vector2(3, 1)), ink)
+	draw_rect(Rect2(o + Vector2(5.5, 11), Vector2(2, 1.5)), Color("fffaf0"))
+	draw_rect(Rect2(o + Vector2(6, 13), Vector2(1, 1)), ink)
+	var c: Color = GLYPH_COLORS.get(kind, ink)
+	if kind == "dots":
+		for i in 3:
+			if t > 0.18 * i:
+				draw_rect(Rect2(o + Vector2(2.5 + i * 3.0, 5.5), Vector2(2, 2)), c)
+		return
+	var rows: Array = GLYPHS.get(kind, GLYPHS["!"])
+	var w := 0
+	for r: String in rows:
+		w = maxi(w, r.rstrip(".").length())
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "#":
+				draw_rect(Rect2(o + Vector2(6.5 - w * 0.5 + x, 2.5 + y), Vector2.ONE), c)

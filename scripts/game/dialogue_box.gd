@@ -7,6 +7,8 @@ extends CanvasLayer
 signal finished
 ## 選ぶ画面（open_choice）で選んだ（i は 0 から）。選んだときは finished は出さない（2026-11-27 最後の選択）
 signal chose(i: int)
+## 新しいページを出した（話している人が軽くはねる。2026-12-22）
+signal page_shown
 
 const PANEL_POS := Vector2(8, 116)
 const PANEL_SIZE := Vector2(304, 58)
@@ -30,6 +32,8 @@ var options: Array = []
 var selected := 0
 var _option_labels: Array = []
 var _esc_armed := false
+var _shown := 0.0
+const REVEAL_SPEED := 40.0  ## 1秒に出す文字の数
 
 func setup() -> void:
 	layer = 12
@@ -81,7 +85,7 @@ func is_choosing() -> bool:
 	return _open and not options.is_empty()
 
 ## 黒い画面の真ん中に問いと選びものを出す（W/S・上下で選び、F・Enter・クリックで決める。Esc では閉じない）。
-func open_choice(prompt: String, opts: Array) -> void:
+func open_choice(prompt: String, opts: Array, over := false) -> void:
 	options = opts.duplicate()
 	selected = 0
 	pages = [prompt]
@@ -89,6 +93,7 @@ func open_choice(prompt: String, opts: Array) -> void:
 	full = true
 	_open = true
 	_guard = 0.3
+	_bg.color.a = 0.45 if over else 1.0  # over：イベントシーンの絵の上に出す
 	_set_visible(true)
 	_center.text = prompt
 	_center.position = Vector2(10, 40)
@@ -138,6 +143,7 @@ func open(name_: String, pages_: Array, full_screen := false) -> void:
 	pages = pages_.duplicate()
 	index = 0
 	full = full_screen
+	_bg.color.a = 1.0
 	_open = true
 	_guard = 0.15
 	_esc_armed = false
@@ -163,6 +169,39 @@ func close() -> void:
 	_set_visible(false)
 	finished.emit()
 
+## イベントシーン（Cutscene）の言葉を1つ出す。閉じるまで finished は出さず、キーも Cutscene が受ける（2026-12-22）。
+func show_line(name_: String, text: String) -> void:
+	speaker = name_
+	pages = [text]
+	index = 0
+	full = false
+	_open = true
+	_set_visible(true)
+	_show_page()
+
+func hide_line() -> void:
+	_open = false
+	_set_visible(false)
+
+func set_hint(text: String) -> void:
+	_hint.text = text
+
+## 文字を少しずつ出す（2026-12-22）。n 文字ぶん進める。まだ途中なら true。
+func reveal(n: float) -> bool:
+	if not is_revealing():
+		return false
+	_shown += n
+	_text.visible_characters = mini(int(_shown), _text.text.length())
+	if _shown >= _text.text.length():
+		reveal_all()
+	return is_revealing()
+
+func is_revealing() -> bool:
+	return _open and not full and _text.visible_characters >= 0
+
+func reveal_all() -> void:
+	_text.visible_characters = -1
+
 func page_text() -> String:
 	return pages[index] if _open and index < pages.size() else ""
 
@@ -176,6 +215,9 @@ func _show_page() -> void:
 	else:
 		_name.text = speaker
 		_text.text = t
+		_shown = 0.0
+		_text.visible_characters = 0
+		page_shown.emit()
 		_hint.position = PANEL_POS + Vector2(PANEL_SIZE.x - 226, PANEL_SIZE.y - 13)
 		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる")
 
@@ -188,6 +230,8 @@ func _set_visible(v: bool) -> void:
 
 func _process(delta: float) -> void:
 	_guard = maxf(0.0, _guard - delta)
+	if is_processing_input():  # Cutscene の箱は、Cutscene が進める
+		reveal(delta * REVEAL_SPEED)
 
 func _input(event: InputEvent) -> void:
 	if not _open or get_tree().paused:
@@ -213,7 +257,10 @@ func _input(event: InputEvent) -> void:
 	if next:
 		get_viewport().set_input_as_handled()
 		if _guard <= 0.0:
-			advance()
+			if is_revealing():
+				reveal_all()  # 途中なら、まず全部出す
+			else:
+				advance()
 
 func _choice_at(screen_pos: Vector2) -> int:
 	var sx := maxf(scale.x, 0.01)

@@ -1,0 +1,175 @@
+class_name FieldScenes
+extends RefCounted
+## イベントシーン（Cutscene）を、遊んでいる流れに入れる（2026-12-22）。Field から状態 f を渡して動かす。
+
+const NEAR := 1
+
+static func playing(f) -> bool:
+	return f.cutscene != null and f.cutscene.is_playing()
+
+## 場面を始める。終わったら（とばしても）done を呼び、操作を戻す。
+static func play(f, id: String, ctx := {}, done := Callable()) -> void:
+	for m in [f.menu, f.shop_menu, f.travel_menu, f.storage_menu]:
+		if m != null and m.is_open():
+			m.close()
+	if f.map_view != null and f.map_view.visible:
+		f.toggle_map()
+	f.bow.cancel()
+	f._cancel_hook()
+	f.player.controllable = false
+	f.camera.locked = true
+	f._title_time = 0.0
+	FieldStory.freeze_actors(f, true)
+	if not ctx.has("points"):
+		ctx["points"] = points(f)
+	f.cutscene.play(id, StoryScenes.build(id, ctx), func():
+		if done.is_valid():
+			done.call()
+		if not f.cutscene.is_playing():
+			resume(f))
+
+static func resume(f) -> void:
+	FieldStory.freeze_actors(f, false)
+	f.camera.locked = false
+	if not f.is_switching() and not f.in_title and f.area_state.result == AreaState.Result.PLAYING:
+		f.player.controllable = true
+
+## その場の場面で使う場所の名前 → マス。
+static func points(f) -> Dictionary:
+	var out := {}
+	var here: Vector2i = f.player.mover.cell()
+	for b in f.bosses:
+		if is_instance_valid(b):
+			out["boss"] = b.walker.cell()
+	if not out.has("boss") and f._last_boss_cell.x >= 0:
+		out["boss"] = f._last_boss_cell
+	if out.has("boss"):
+		out["step_in"] = ahead(f, here, out["boss"], 3)
+	out["beside"] = beside(f, here)
+	for ex in f.area.exits:
+		var cells: Array = ex.cells(f.map.size)
+		if cells.is_empty():
+			continue
+		var mid: Vector2i = cells[cells.size() / 2]  # 見る向きに使うだけなので、門で閉じていてもよい
+		if ex.target == "mv_5" or (ex.target == "town" and f.area.id == "tw_1"):
+			out["exit"] = mid
+		if ex.target == "tw_2":
+			out["tower"] = mid
+	return out
+
+## from から to へ向かって n マス進んだ、歩いて行けるマス。
+static func ahead(f, from: Vector2i, to: Vector2i, n: int) -> Vector2i:
+	var path := HeightPath.find(f.map, from, to, 1, 3)
+	return path[mini(n, path.size()) - 1] if not path.is_empty() else from
+
+## 主人公のとなりの、2マス離れた立てるマス（なければ1マス）。
+static func beside(f, c: Vector2i) -> Vector2i:
+	for r in [2, 1]:
+		for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN]:
+			var n: Vector2i = c + d * r
+			if f._walkable(n) and absi(f.map.get_height(n) - f.map.get_height(c)) <= 1:
+				return n
+	return c
+
+# ---------------------------------------------------------------- はじまり
+
+## 新しく始めたとき：村が焼かれた夜 → はじまりの町で目がさめる（セナが鉤縄をくれる）。
+static func start_prologue(f) -> void:
+	play(f, "prologue", {}, func(): play_wake(f))
+
+static func play_wake(f) -> void:
+	var sena := person(f, "sena")
+	if sena.is_empty():
+		return
+	var pages := Story.lines(sena["person"], Story.flags(f.run)).duplicate()
+	var gift: bool = f.run.inventory.count(Hook.ID) == 0
+	if not gift and pages.back() == Story.HOOK_GIFT_PAGES[0]:
+		pages.pop_back()
+	play(f, "wake", {"pages": pages, "gift": gift}, func():
+		f.run.flags[Story.heard_flag("sena")] = Story.talk_key(sena["person"], Story.flags(f.run))
+		if gift:
+			FieldStory.give_hook(f)
+		f.autosave())
+
+static func person(f, id: String) -> Dictionary:
+	for p in f._people:
+		if p["person"]["id"] == id:
+			return p
+	return {}
+
+# ---------------------------------------------------------------- 着いたとき・近づいたとき
+
+static func _can_start(f) -> bool:
+	return f.scenes_on and not playing(f) and not f.in_title and not f.is_switching() and not f.modal_open() \
+		and (f.dialogue == null or not f.dialogue.is_open()) and f.area_state.result == AreaState.Result.PLAYING and f._story_queue.is_empty()
+
+## エリアに着いた（画面が明るくなった）とき。
+static func on_arrive(f) -> void:
+	if not _can_start(f):
+		return
+	var alive: bool = f.bosses.any(func(b): return is_instance_valid(b) and b.walker.alive)
+	var id := StoryScenes.on_arrive(f.area.id, f.run.flags, alive)
+	if id == "":
+		return
+	f.run.flags[StoryScenes.seen_flag(id)] = true
+	play(f, id, {"frags": Story.flags(f.run)["frag8"]})
+
+## 毎フレーム：待っている人に近づいたら、向こうから話しかけてくる（1つの話につき1回）。
+static func step(f) -> void:
+	if not _can_start(f) or not f.player.controllable:
+		return
+	for p in f._people:
+		var id: String = p["person"]["id"]
+		if not StoryScenes.MEET.has(id):
+			continue
+		if f.player.mover.pos.distance_to(HeightMap.cell_center(p["cell"])) <= StoryScenes.MEET_RANGE and meet(f, p):
+			return
+
+## 人との場面を始める。もう見た話なら false。
+static func meet(f, p: Dictionary) -> bool:
+	var who: Dictionary = p["person"]
+	var id: String = who["id"]
+	var fl := Story.flags(f.run)
+	var key := Story.talk_key(who, fl)
+	var heard = f.run.flags.get(Story.heard_flag(id))
+	if not StoryScenes.MEET.has(id) or (heard != null and String(heard) == key):
+		return false
+	f.run.flags[Story.heard_flag(id)] = key
+	var pages := Story.lines(who, fl)
+	play(f, StoryScenes.MEET[id], {"pages": pages}, func(): f.autosave())
+	return true
+
+# ---------------------------------------------------------------- 順番待ち（_story_queue）から
+
+## _story_queue の1つ（[残り秒, "@場面", ctx, full, after]）を始める。
+static func start_queued(f, id: String, ctx: Dictionary) -> void:
+	match id:
+		"true_prelude":
+			play(f, id, ctx, func(): f.dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES, true))
+		"bad_end":
+			play(f, id, ctx, func():
+				FieldStory.after_bad_end(f)
+				f._switch_time = f.FADE_SECONDS)  # もう黒いので、すぐ移る
+		_:
+			play(f, id, ctx)
+
+## ボスを倒したあとの場面を順番に入れる。
+static func queue_boss(f, group: String, fl: Dictionary) -> void:
+	if group == Story.BRIGHT:
+		f._story_queue.append([3.0, "@" + ("true_prelude" if Story.true_route(fl) else "bad_end"), {}])
+		return
+	if group == Story.DARK_KING:
+		f._story_queue.append([2.0, "@" + ("garde" if fl.get("all_frags", false) else "king_fall"), {}])
+	elif not Story.boss_beat(group).is_empty():
+		f._story_queue.append([2.0, "@boss_beat", {"pages": Story.boss_beat(group), "dark": group in Story.STORY_BOSSES}])
+	var voice := Story.bright_voice_after(group, f.run)
+	if not voice.is_empty():
+		f._story_queue.append([0.6, "@voice:%d" % Story.story_bosses_defeated(f.run), {}])
+
+## 記憶のかけらを拾った。
+static func fragment(f, n: int, got: int) -> void:
+	play(f, "frag:%d" % n, {"got": got})
+
+## 最後の選択のあと。
+static func ending(f, choice: String) -> void:
+	play(f, "end_" + choice)

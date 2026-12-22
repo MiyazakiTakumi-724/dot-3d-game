@@ -5,6 +5,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
+2. `docs/superpowers/specs/2026-12-22-event-scenes.md`：ストーリーを、文字だけでなく人が動くイベントシーンで見せる（34場面。言葉と筋は前のまま）。ストーリーの「見せ方」はこちらが優先。
 2. `docs/superpowers/specs/2026-12-22-height-review.md`：仕様と思想（高低差）に合わせる見直し。敵が段を回りこんで高い所を取り返しに来る、撃つ敵を高い所へ、巨人のもろい足場、らせん塔を登る番人、鉄球のレベルの伸び。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-11-30-story-and-polish.md`：ストーリーの作り直し（ユーザーが決めた）と、遊んでみての直し（曲・壁・鉄球・ボスの攻撃の絵・数値・宿場の店、
    2026-11-30 のモンスターの感知範囲・村人と主人公の描く順・説明の箱・日本語の見直し）。下の sakurai-review と食い違う所はこちらが優先。
@@ -139,11 +140,16 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 巨人の岩棚のもろい足場（`BossLedge`、`FieldHazards.place_ledges`・`break_ledge`、`Boss.fall_with_ledge`）、らせん塔の番人の持ち場（`BossPosts`、`Boss.set_posts`）。
 - 鉄球はレベルで3%ずつ伸びる（`Damage.BALL_LEVEL_RATE`）。しゃがみは1.5秒。落下斬り強化は平らな所では効かない。
 
+2026-12-22 にイベントシーンを入れた（設計は `2026-12-22-event-scenes.md`。「ストーリーがテキストだけで単調」への直し）：
+- 場面を演じるのは `Cutscene`、中身は `StoryScenes`、いつ始めるかは `FieldScenes`。昔の世界は `SceneSets` の小さな箱庭で見せる。
+- 場面の間は世界もカメラの操作も止まる（`FieldScenes.playing(self)`）。Esc 2回でとばせる。テストでは `f.cutscene.skip_all()`。
+- 順番待ち（`_story_queue`）で `"@場面の id"` と書くと場面になる。ストーリーの言葉を変えるのは `story.gd` だけでよい（場面は `Story` から言葉を取る）。
+
 2026-12-23 に、PC のフォルダで 2026-12-09〜10 に直された版（文書はなく、だれの編集かは未確認）を取り込んで合わせた：
 - セーブの頑丈さ（書けないときの予備・壊れたデータの読み飛ばし）、敵の目回し（`Enemy.stun`）、会話中は時計が止まる、曲と効果音・描画の直し。
 - 地図の広げ方が変わり（`gen.py` の `pick_dups`）、全エリアの座標が変わった。敵どうしは広く離す（`spawn` の最遠点配置）。`seat_enemies` もこの間隔（`SEAT_GAP`）を守る。
 
-テストはGUTで842件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
+テストはGUTで863件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -164,7 +170,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 
 - `run_tests.sh` は、`godot` コマンドにPATHが通っている前提。Windowsでは Godot の実行ファイルに置き換えるか、エディタのGUTパネルから実行する。
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
-- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
+- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`garde`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
 `--inventory=journal`（`journal_beasts`・`journal_charms`）で記録のページ、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
@@ -231,7 +237,9 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   wanderer.gd        町の人が歩きまわる（家のまわりのマスを1マスずつ。occupied はふさぐマス、hold で立ち止まる）
   storage.gd         主人公の家の収納（2026-12 Antigravity。装備と数で持つ物を預ける。鍵になる物は持ち歩く）
   home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
+  scene_timeline.gd・scene_actor.gd・scene_sets.gd・story_scenes.gd  イベントシーンの進行・人の動き・舞台の地図・場面の中身（2026-12-22）
 scripts/render/  描画まわり
+  scene_tone.gdshader  昔の記憶のセピア色（イベントシーン）
   shadow_map.gd      地面に落ちる影（2026-11-26）。エリアの物のてっぺんの高さの絵（1マス8×8）と、地面の柱の材質（shadow.gdshader が日の方へたどる）。日は SUN
   atmosphere.gd      画面全体の空気（2026-11-26、CanvasLayer 1）。atmosphere.gdshader をかけ算で重ねる：雲の影・ふちの暗さ・地方の暗さと明かり（set_lights、16まで）。
                      Motes は地方ごとの舞うもの（綿毛・雪・火の粉・ほこり・きらめき）
@@ -284,6 +292,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   hit_spark.gd・defeat_fx.gd・level_up_fx.gd・rune_shimmer.gd（scripts/game/）  当たりの火花・倒れた敵が飛ぶ・レベルの光・瞳の印の光の粒（2026-11-29。本当の秒で進む）
   overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
+cutscene.gd・actor_sprite.gd・actor_models.gd・scene_overlay.gd・field_scenes.gd（scripts/game/）  イベントシーンを演じる・人の絵・人と目と灯りの模型・黒い帯と頭の上の印と光の粒・いつ始めるか（2026-12-22）
 field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd・storage_menu.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）と、家の収納の画面
 scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
 scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・レバー・UI・明かり）

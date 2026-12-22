@@ -49,7 +49,7 @@ func test_title_start_and_continue_keep_world_visible():
 	assert_true(f.title_menu.is_open())
 
 	f.start_new_game(1)
-	f.dialogue.close()
+	f.cutscene.skip_all()
 	assert_true(f.is_visible_in_tree())
 	assert_true(f._terrain_root.is_visible_in_tree())
 	assert_true(f.player.is_visible_in_tree())

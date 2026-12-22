@@ -199,6 +199,8 @@ func setup(f: Node, name_: String, cell: Vector2i, map: HeightMap, cam: StackCam
 	outline_color = Tint.ENEMY_OUTLINE
 	shadow_alpha = Tint.ENEMY_SHADOW
 	set_model(BossModels.model(group))
+	world_pos = walker.pos  # 動き出す前に始まるイベントシーンでも、正しい所に見えるように
+	base_height = walker.height
 	walker.died.connect(_on_died)
 
 func _on_died() -> void:

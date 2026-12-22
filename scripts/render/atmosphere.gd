@@ -20,6 +20,12 @@ const THEMES := {
 	"lava": {"clouds": 0.0, "ambient": 0.66, "tint": Color(0.95, 0.72, 0.74), "particles": "embers", "glow_color": Color("ff6828"), "fog": 0.14, "fog_color": Color(0.76, 0.36, 0.24)},
 	"tower": {"clouds": 0.0, "ambient": 0.76, "tint": Color(0.84, 0.82, 1.0), "particles": "sparkles", "glow_color": Color("82b8ff"), "fog": 0.14, "fog_color": Color(0.54, 0.60, 0.84)},
 	"mist": {"clouds": 0.1, "ambient": 0.74, "tint": Color(0.8, 0.88, 0.96), "particles": "mist", "fog": 0.2, "fog_color": Color(0.62, 0.72, 0.78), "glow_color": Color("88e0d8")},
+	# イベントシーンの空気（2026-12-22）：夜・燃える村・昔の夕方・明るい朝・けものの荒れる空
+	"night": {"clouds": 0.0, "ambient": 0.55, "tint": Color(0.62, 0.72, 1.0), "particles": "dust", "glow_color": Color("ffb050")},
+	"burn": {"clouds": 0.0, "ambient": 0.6, "tint": Color(1.0, 0.66, 0.56), "particles": "embers", "glow_color": Color("ff7028"), "fog": 0.16, "fog_color": Color(0.6, 0.26, 0.16)},
+	"dusk": {"clouds": 0.18, "ambient": 0.82, "tint": Color(1.0, 0.84, 0.7), "particles": "pollen", "glow_color": Color("ffb050")},
+	"dawn": {"clouds": 0.12, "ambient": 1.0, "tint": Color(1.0, 0.96, 0.88), "particles": "pollen", "glow_color": Color("ffd080")},
+	"omen": {"clouds": 0.3, "ambient": 0.72, "tint": Color(0.86, 0.74, 1.0), "particles": "dust", "glow_color": Color("b080ff"), "fog": 0.08, "fog_color": Color(0.4, 0.3, 0.6)},
 }
 ## 舞うものの数
 const PARTICLES := 46

@@ -1,0 +1,108 @@
+class_name ActorSprite
+extends StackSprite
+## イベントシーンの人物の絵（2026-12-22）。SceneActor の位置・向き・姿を描く。
+## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・bright ブライト・eye 目・lantern 灯り・
+## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
+
+## ひざをついたときに描かない下の輪切りの数
+const KNEEL := {"hero": 8, "king": 11}
+const KNEEL_DEFAULT := 6
+const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
+	"slime": EnemyKind.Kind.WEAK, "ghost": EnemyKind.Kind.GHOST}
+## 浮いていて影だけ落とすもの・向きを変えても回さないもの
+const PROP_LOOKS := ["lantern", "lantern_off", "fire", "grave", "mote_light", "mote_dark"]
+
+var actor: SceneActor
+var armor := ""
+var top_px := 16.0
+var _shown_key := ""
+var _anim_t := 0.0
+
+func setup(a: SceneActor, cam: StackCamera, map: HeightMap, armor_id := "") -> void:
+	actor = a
+	camera = cam
+	sort_map = map
+	armor = armor_id
+	sort_by_cell = true
+	always_redraw = true
+	draw_bias = 2 if a.look == "hero" else 1
+	actor.shown_facing = actor.facing
+	sync(0.0)
+
+static func scale_of(look: String) -> float:
+	if look in ["king", "bright"]:
+		return BossModels.DRAW_SCALE
+	if ENEMIES.has(look):
+		return EnemyModels.DRAW_SCALE
+	if look == "eye":
+		return 0.8
+	return Props.VOXEL_SCALE
+
+static func model_for(look: String, pose: String, armor_id := "", frame := 0) -> VoxelModel:
+	if look == "hero":
+		var p: String = {"raise": "climb", "reach": "push", "kneel": "", "sword": ""}.get(pose, pose)
+		return HeroModel.build("", armor_id, p)
+	if look == "king":
+		return BossModels.model("闇の王")
+	if look == "bright":
+		return BossModels.model("ブライト")
+	if ENEMIES.has(look):
+		return EnemyModels.model(ENEMIES[look])
+	match look:
+		"eye":
+			return ActorModels.eye(pose if pose != "" else "open")
+		"lantern":
+			return ActorModels.lantern(true)
+		"lantern_off":
+			return ActorModels.lantern(false)
+		"fire":
+			return Props.flame(frame)
+		"grave":
+			return Props.grave()
+		"mote_light":
+			return ActorModels.mote(Color("ffd860"))
+		"mote_dark":
+			return ActorModels.mote(Color("4a2a78"))
+	return ActorModels.person(look, "" if pose == "kneel" else pose)
+
+func sync(delta: float) -> void:
+	_anim_t += delta
+	var pose := actor.shown_pose()
+	var frame := int(_anim_t * 8.0) % 3 if actor.look == "fire" else 0
+	var key := "%s/%s/%d" % [actor.look, pose, frame]
+	if key != _shown_key:
+		_shown_key = key
+		voxel_scale = scale_of(actor.look)
+		var m := model_for(actor.look, pose, armor, frame)
+		set_model(m)
+		var ne := m.non_empty()
+		top_px = (ne[-1] if not ne.is_empty() else 30) * voxel_scale
+		outline_color = Color(0, 0, 0, 0) if actor.look in ["fire", "mote_light", "mote_dark"] else (Tint.ENEMY_OUTLINE if ENEMIES.has(actor.look) or actor.look == "king" else Player.OUTLINE_COLOR)
+		shadow_radius = 0.0 if actor.look in ["fire", "lantern", "lantern_off", "grave"] else (14.0 if actor.look == "eye" else (8.0 if voxel_scale > 0.6 else 4.0))
+	world_pos = actor.pos
+	base_height = actor.height
+	lift_px = actor.lift()
+	force_hidden = actor.hidden or actor.alpha <= 0.01
+	modulate.a = actor.alpha
+
+## 頭の上（感情の印と名前を出す所。画面の座標）。
+func head() -> Vector2:
+	var low: float = _kneel_layers() * voxel_scale
+	return position - Vector2(0, (6.0 if actor.pose == "down" else top_px) - low)
+
+func _kneel_layers() -> int:
+	return int(KNEEL.get(actor.look, KNEEL_DEFAULT)) if actor.shown_pose() == "kneel" else 0
+
+func _draw() -> void:
+	if camera == null or actor == null:
+		return
+	_drawn_angle = camera.angle
+	_draw_shadow()
+	var rot := -camera.angle
+	if not actor.look in PROP_LOOKS:
+		rot += actor.shown_facing.angle() - PI / 2
+	if actor.pose == "down" and not actor.is_walking():
+		# 倒れた姿は、画面の上でいつも横に寝かせる（主人公と同じ）
+		rot = -PI / 2 if actor.shown_facing.rotated(-camera.angle).x >= 0.0 else PI / 2
+	_draw_stack(rot, _kneel_layers(), 1.0, Vector2(actor.jitter(), 0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

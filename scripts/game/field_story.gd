@@ -23,6 +23,7 @@ static func open_dialogue(f, name_: String, pages: Array, full := false) -> void
 	freeze_actors(f, true)
 
 static func on_dialogue_done(f) -> void:
+	f._talker = null
 	var then: String = f._after_dialogue
 	f._after_dialogue = ""
 	match then:
@@ -32,21 +33,24 @@ static func on_dialogue_done(f) -> void:
 		"bad_end":
 			after_bad_end(f)
 		"give_hook":
-			if f.run.inventory.count(Hook.ID) == 0:
-				f.run.inventory.add(Hook.ID, 1)
-				Sfx.play("chest")
-				f.notice("鉤縄を手に入れた！（%s で投げる）" % f._k("hook"), 2.5)
-				f.autosave()
+			give_hook(f)
 	freeze_actors(f, false)
 	if not f.is_switching() and not f.in_title and f._hook_pull.is_empty() and f.area_state.result == AreaState.Result.PLAYING:
 		f.player.controllable = true
+
+static func give_hook(f) -> void:
+	if f.run.inventory.count(Hook.ID) == 0:
+		f.run.inventory.add(Hook.ID, 1)
+		Sfx.play("chest")
+		f.notice("鉤縄を手に入れた！（%s で投げる）" % f._k("hook"), 2.5)
+		f.autosave()
 
 ## 最後の選択（2026-11-27）：目を壊す・瞳で眠らせる。選んだ終わりの言葉を出す。
 static func on_dialogue_chose(f, i: int) -> void:
 	var id: String = Story.CHOICE_IDS[clampi(i, 0, Story.CHOICE_IDS.size() - 1)]
 	f.run.flags[Story.ENDING_FLAG] = id
 	f.autosave()
-	open_dialogue(f, "", Story.ending_after(id), true)
+	FieldScenes.ending(f, id)  # 2026-12-22：文字だけの画面から、イベントシーンに
 
 ## 悪い終わりのあと：ブライトは倒れていないことにして、最後に休んだたき火から やり直す。
 static func after_bad_end(f) -> void:
@@ -68,12 +72,15 @@ static func freeze_actors(f, on: bool) -> void:
 					d.set_process(not on)
 
 static func step_story_queue(f, delta: float) -> void:
-	if f._story_queue.is_empty() or (f.dialogue != null and f.dialogue.is_open()) or f.is_switching():
+	if f._story_queue.is_empty() or FieldScenes.playing(f) or (f.dialogue != null and f.dialogue.is_open()) or f.is_switching():
 		return
 	f._story_queue[0][0] -= delta
 	if f._story_queue[0][0] > 0.0 or f.area_state.result != AreaState.Result.PLAYING:
 		return
 	var q = f._story_queue.pop_front()
+	if String(q[1]).begins_with("@"):  # イベントシーン（2026-12-22）
+		FieldScenes.start_queued(f, String(q[1]).trim_prefix("@"), q[2])
+		return
 	open_dialogue(f, q[1], q[2], q[3])
 	f._after_dialogue = q[4] if q.size() > 4 else ""
 
@@ -95,6 +102,8 @@ static func try_talk(f) -> bool:
 	var p := person_here(f)
 	if p.is_empty():
 		return false
+	if FieldScenes.meet(f, p):
+		return true
 	var who: Dictionary = p["person"]
 	var fl := Story.flags(f.run)
 	var id: String = who["id"]
@@ -123,6 +132,7 @@ static func try_talk(f) -> bool:
 		var d: Vector2 = f.player.mover.pos - p["node"].world_pos
 		p["node"].turn = d.angle() - PI / 2  # こちらを向く
 		p["node"].queue_redraw()
+	f._talker = p["node"] if not Story.is_object(who["look"]) else null
 	open_dialogue(f, who["name"], pages)
 	if need_hook:
 		f._after_dialogue = "give_hook"
@@ -222,11 +232,28 @@ static func step_people(f, delta: float) -> void:
 			continue
 		node.world_pos = w.pos
 		node.lift_px = w.lift()
+		var pose := walk_pose(w)
+		if node.get_meta("pose", "") != pose:  # 足を出して歩く（2026-12-22）
+			node.set_meta("pose", pose)
+			node.set_model(ActorModels.person(p["person"]["look"], pose))
 		if w.moving and (not was_moving or w.cell != w.from_cell):
 			var t := w.facing.angle() - PI / 2
 			if node.turn != t:
 				node.turn = t
 				node.queue_redraw()
+
+static func walk_pose(w: Wanderer) -> String:
+	if not w.moving:
+		return ""
+	return ["step_l", "", "step_r", ""][int(w._walked / Wanderer.BOB_STEP) % 4]
+
+## 話している人が、ページごとに軽くはねる（2026-12-22）。
+static func bounce(f, node: StackSprite) -> void:
+	if not is_instance_valid(node):
+		return
+	var tw: Tween = f.create_tween()
+	tw.tween_property(node, "lift_px", 3.0, 0.08)
+	tw.tween_property(node, "lift_px", 0.0, 0.1)
 
 static func person_can_step(f, c: Vector2i, w: Wanderer) -> bool:
 	if f.map.is_wall(c):
@@ -468,9 +495,9 @@ static func open_phantom_chest(f) -> bool:
 		if n > 0:
 			f.run.flags[Story.fragment_flag(n)] = true
 			var got := Story.fragment_count(f.run.flags)
-			open_dialogue(f, "記憶のかけら %d（%d / %d）" % [n, got, Story.FRAGMENTS.size()], [Story.fragment(n)])
+			FieldScenes.fragment(f, n, got)
 			if got == Story.FRAGMENTS.size() and f.run.is_boss_defeated(Story.DARK_KING):
-				f._story_queue.append([0.4, "ガルド", Story.GARDE_LATE, false])
+				f._story_queue.append([0.4, "@garde_late", {}])
 	elif reward != "":
 		f.run.inventory.add(reward, 1)
 		f.apply_stats()

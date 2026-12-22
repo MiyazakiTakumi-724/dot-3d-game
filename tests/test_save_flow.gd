@@ -38,16 +38,19 @@ func test_new_game_writes_a_save_and_starts_in_town():
 	f.show_title()
 	f.start_new_game(2)
 	assert_false(f.in_title)
-	assert_true(f.player.visible)
-	assert_true(f.hud.visible)
 	assert_eq(f.area.id, Continent.START_AREA)
 	assert_true(SaveGame.exists(2))
 	assert_eq(f.save_slot, 2)
-	assert_true(f.dialogue.is_open(), "はじまりの言葉")
+	assert_eq(f.cutscene.scene_id, "prologue", "はじまりの場面")
+	f.cutscene.skip_all()
+	assert_eq(f.run.inventory.count(Hook.ID), 1, "場面をとばしても、セナの鉤縄は もらえる")
+	assert_true(f.player.visible)
+	assert_true(f.hud.visible)
+	assert_true(f.player.controllable)
 
 func test_continue_restores_the_adventure_at_the_last_bonfire():
 	f.start_new_game(1)
-	f.dialogue.close()
+	f.cutscene.skip_all()
 	f.run.inventory.money = 777
 	f.run.stats.add_exp(100)
 	f.run.set_checkpoint("rocks", Vector2i(3, 3))
@@ -75,7 +78,7 @@ func test_new_game_over_an_old_save_starts_fresh():
 
 func test_resting_at_a_bonfire_saves():
 	f.start_new_game(3)
-	f.dialogue.close()
+	f.cutscene.skip_all()
 	SaveGame.erase(3)
 	var cp: Vector2i = f._campfire_cell
 	f.run.set_checkpoint("rocks", Vector2i(1, 1))  # 町のたき火から離れた所にしておく
