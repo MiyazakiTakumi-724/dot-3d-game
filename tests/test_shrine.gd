@@ -21,7 +21,7 @@ func _next(m: HeightMap, bridges: Array, s: Array, drop: int) -> Array:
 	for d in DIRS:
 		var n: Vector2i = c + d
 		for i in bridges.size():
-			if bridges[i].cells.has(n) and bridges[i].height == h:
+			if bridges[i].cells.has(n) and bridges[i].height == h and _open_cell(m, n):
 				out.append([n, i])
 		if _open_cell(m, n):
 			var dh := m.get_height(n) - h
@@ -165,6 +165,46 @@ func test_bridge_shows_only_from_its_side_and_drops_the_hero() -> void:
 	for i in 12:
 		FieldShrine.step(f, 0.1)
 	assert_eq(f.player.mover.height, 0, "橋が消えると下の床へ落ちる")
+
+## 主人公を本当に歩かせる（data だけの確かめでは、島の外にかかった橋を見のがした。2026-12-24）。
+func _walk(f, d: Vector2, px: int) -> void:
+	for i in px:
+		f.player.mover.move(d, 0.016)
+		FieldShrine.step(f, 0.016)
+
+func test_every_bridge_can_be_walked_both_ways() -> void:
+	var f = _field()
+	f.set_process(false)
+	for i in Shrine.ROOMS.size():
+		f.enter_area(Shrine.room_id(i), _start(i))
+		for e in f._shrine_bridges:
+			var b: PhantomBridge = e["bridge"]
+			var name := "%s %s" % [f.area.id, b.start]
+			for off in [0.0, 0.4, -0.4]:
+				f.camera.angle = b.view_angle() + off
+				for way in [[b.start, b.goal, 1], [b.goal, b.start, -1]]:
+					f.player.mover.place(way[0])
+					FieldShrine.step(f, 0.016)
+					assert_true(b.solid, name)
+					_walk(f, Vector2(b.dir) * way[2], (b.cells.size() + 1) * HeightMap.CELL_PX)
+					assert_eq(f.player.mover.cell(), way[1], "%s を渡れる（ずれ %.1f）" % [name, off])
+					assert_eq(f.player.mover.height, b.height, name)
+			f.camera.angle = b.view_angle() + PI
+			f.player.mover.place(b.start)
+			FieldShrine.step(f, 1.0)
+			assert_false(b.solid, "%s：反対から見ると、ない" % name)
+
+func test_visible_bridge_does_not_block_the_floor_below() -> void:
+	var f = _field()
+	f.set_process(false)
+	f.enter_area(Shrine.room_id(0), Shrine.START_CELL)
+	var b: PhantomBridge = f._shrine_bridges[0]["bridge"]
+	f.camera.angle = b.view_angle()
+	f.player.mover.place(Vector2i(7, 7))
+	FieldShrine.step(f, 0.016)
+	_walk(f, Vector2.UP, 3 * HeightMap.CELL_PX)
+	assert_eq(f.player.mover.cell(), Vector2i(7, 4), "下にいるときは、橋の下をくぐれる")
+	assert_eq(f.player.mover.height, 0)
 
 func test_guard_bars_open_when_all_enemies_are_down() -> void:
 	var f = _field()

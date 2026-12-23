@@ -461,7 +461,7 @@ static func step_phantom(f, delta: float) -> void:
 	if f.phantom == null:
 		return
 	var mv: PlayerMover = f.player.mover
-	var changed: bool = f.phantom.update(f.map, f.camera.angle, mv.cell(), delta)
+	var changed: bool = f.phantom.update(f.map, f.camera.angle, mv.cell(), delta, mv.height)
 	var a: float = show_slabs(f._phantom_slabs, f.phantom, f.camera.angle)
 	if is_instance_valid(f._phantom_rune):
 		f._phantom_rune.modulate = Color(1, 1, 1, 0.85 + 0.15 * a)
@@ -491,7 +491,7 @@ static func show_slabs(slabs: Array, b: PhantomBridge, angle: float) -> float:
 static func drop_from_bridge(f, b: PhantomBridge) -> void:
 	var mv: PlayerMover = f.player.mover
 	var c: Vector2i = mv.cell()
-	if b.has(c):
+	if b.has(c) and mv.height > f.map.get_height(c):
 		var drop_h := maxi(0, f.map.get_height(c))
 		var levels := maxi(0, mv.height - drop_h)
 		mv.height = drop_h

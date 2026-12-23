@@ -64,7 +64,7 @@ static func step(f, delta: float) -> void:
 		return
 	for e in f._shrine_bridges:
 		var b: PhantomBridge = e["bridge"]
-		var changed := b.update(f.map, f.camera.angle, f.player.mover.cell(), delta)
+		var changed := b.update(f.map, f.camera.angle, f.player.mover.cell(), delta, f.player.mover.height)
 		FieldStory.show_slabs(e["slabs"], b, f.camera.angle)
 		if changed:
 			if b.solid:
