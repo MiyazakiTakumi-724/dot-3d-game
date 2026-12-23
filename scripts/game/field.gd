@@ -3007,8 +3007,8 @@ func _maybe_screenshot() -> void:
 			camera.angle = float(a.trim_prefix("--angle="))
 		elif a.begins_with("--area="):
 			var target_area := a.trim_prefix("--area=")
-			if world.area(target_area) != null:
-				enter_area(target_area, Continent.START_CELL)
+			if world.area(target_area) != null or HomeArea.is_home(target_area):
+				enter_area(target_area, Continent.START_CELL if world.area(target_area) != null else HomeArea.ENTRY_CELL)
 		elif a.begins_with("--player="):
 			var p := a.trim_prefix("--player=").split(",")
 			place = Vector2i(int(p[0]), int(p[1]))
@@ -3094,6 +3094,18 @@ func _maybe_screenshot() -> void:
 			enter_area(area.id, player.mover.cell())
 			if not _lost_items.is_empty():
 				player.mover.place(_lost_items[0][0] + Vector2i(0, -1))
+		elif a.begins_with("--bag="):  # 持ち物を足す（例 hide:3,sword_light。2026-12-24）
+			for it in a.trim_prefix("--bag=").split(","):
+				run.inventory.add(it.get_slice(":", 0), maxi(1, int(it.get_slice(":", 1))) if ":" in it else 1)
+		elif a.begins_with("--goal="):  # 作りたい装備の目標（2026-12-24）
+			run.set_goal(a.trim_prefix("--goal="))
+		elif a.begins_with("--drop="):  # 主人公の2マス東に落とし物を置く（2026-12-24）
+			spawn_drop(player.mover.cell() + Vector2i(2, 0), a.trim_prefix("--drop="), 1)
+		elif a.begins_with("--shopscroll="):  # 店の一覧を下へ送る（2026-12-24）
+			var px := int(a.trim_prefix("--shopscroll="))
+			get_tree().create_timer(0.2).timeout.connect(func(): shop_menu._scroll.scroll_vertical = px)
+		elif a == "--sell":  # 店の売る画面（--shop のあとに書く。2026-12-24）
+			get_tree().create_timer(0.1).timeout.connect(shop_menu.show_selling.bind(true))
 		elif a.begins_with("--shop="):
 			var shop := a.trim_prefix("--shop=")
 			run.inventory.money = 500

@@ -5,6 +5,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
+2. `docs/superpowers/specs/2026-12-24-drops-and-selling.md`：敵ごとの素材・作る目標・敵だけの装備・店で売る。死ぬとお金の半分だけが消え、墓石と家の収納はなくした（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-12-24-volume-push.md`：足りない点を埋める（町の頼みごと20件・山の祠・山岳だけの敵・周回と再戦と難しい・実績）。英語対応と体験版はリリースの直前まで手を付けない（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-12-22-event-scenes.md`：ストーリーを、文字だけでなく人が動くイベントシーンで見せる（34場面。言葉と筋は前のまま）。ストーリーの「見せ方」はこちらが優先。
 2. `docs/superpowers/specs/2026-12-23-models-and-motion.md`：模型と動きの作り直し（主人公・敵・ボス・町の人・岩・木・壁・家）。見た目はこちらが優先。
@@ -30,7 +31,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
    ユーザーが「もう指示はしないから完成まで作って、説明しきれなかった部分は自分で補填して」と任せたので、Claudeが決めて実装した（2026-11-25）。
    `docs/superpowers/specs/2026-11-25-world-map-design.md`（大陸の全体の最初の設計）と食い違う所は、こちらが優先。
 10. `docs/superpowers/specs/2026-11-24-world-areas-design.md`：試作3「大陸のエリアをつなぐ」の設計（ユーザー承認済み、実装済み）。試作2の設計と食い違う所はこちらが優先。計画は `docs/superpowers/plans/2026-11-24-world-areas.md`。
-11. `docs/superpowers/specs/2026-11-23-death-loop-design.md`：試作2「死と取り返しの流れ」の設計（ユーザー承認済み）。持ち物・墓石・奈落のルールは試作3でもこのまま。
+11. `docs/superpowers/specs/2026-11-23-death-loop-design.md`：試作2「死と取り返しの流れ」の設計（ユーザー承認済み）。墓石は 2026-12-24 になくした。
 12. `docs/superpowers/plans/2026-12-01-comprehensive-overhaul.md`：2026-12-01〜04 に Antigravity（別のAI）がユーザーのPCのフォルダで直した計画（実装済み、2026-12-05 に取り込んだ）。すべて【提案】。ただし技能の入れかえ（突き・高所射撃・よじ登り → 弾き返し・走り撃ち・回避ステップ）・攻撃の魔法の待ち時間をなくす・構えと当たりの色を逆にする（構えは白・当たりは赤）、の3つはユーザーが前に決めたことを変えていたので聞いたところ、2026-12-05 にユーザーが「Antigravity の形のままにする」と決めた。上の文書と食い違う所はこちらが優先。
 13. 古い計画（完了済み）：`docs/superpowers/plans/` の 2026-11-23・2026-11-24 の試作1・試作2のもの。
 
@@ -127,7 +128,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 日本語の見直し（Gemini は Vercel の AI Gateway が 401 で使えず、Claude が見直した）。
 
 2026-12-01〜04 に Antigravity が直した（計画は `docs/superpowers/plans/2026-12-01-comprehensive-overhaul.md`、2026-12-05 に取り込んだ）：
-- 主人公の家と倉庫（`HomeArea`・`Storage`・`StorageMenu`）：町と霧見の宿場の家の戸で F、中の収納箱に預ける。どの家でも同じ中身。セーブに入る。
+- 主人公の家（`HomeArea`）：町と霧見の宿場の家の戸で F、中のベッドで休む（収納箱は 2026-12-24 になくした）。
 - field.gd を分けた：`FieldMagic`（魔法・弓・弾き返し）・`FieldHazards`・`FieldStory`。敵とボスの技は `EnemyMoves`・`BossSpecials`。
 - 仕掛けを4つ足した（`Gimmick`）：PILLAR（崩れる支柱）・SEESAW（重りの板）・DRAIN（水門で水や溶岩を下げる）・GAZE（カメラの向きで視線を外す像）。
 - 鉤縄はセナからもらう（`Story.HOOK_GIFT_PAGES`）。磨かれた欠片（Lv3以上）・技能の書・エリクサー。品物のカテゴリのタブ。地方の敵のレベルはどこも2（塔は5）。
@@ -163,7 +164,12 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
   山岳だけの敵（石まなこ GAZER・岩ヤギ GOAT。敵は19種）、クリアのあとの周回・再戦と難しい難易度（`FieldAfter`・`GameSettings.difficulty`）、
   実績（`Achievements`・`SteamBridge`。Steam の部品はまだ入れていない）、装飾品「重しの石」（7つに）、長さの見積もり（`tools/length_report.gd`）。
 
-テストはGUTで903件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
+2026-12-24 に、ドロップを活かし、店で売れるようにした（設計は `2026-12-24-drops-and-selling.md`）：
+- 敵ごとの素材（`Loot.KIND_MATERIALS`）、作る目標（`RunState.goal`、鍛冶屋で選ぶと左上に材料）、敵だけが落とす装備（`RareDrops`、7つ）、重なった装備は素材に（`Recipes.salvage`）。
+- 死ぬとお金の半分だけが消える（`RunState.on_death`）。墓石（Gravestone）と家の収納（Storage）はなくした。前のセーブの中身は `_take_back` が手元に戻す。
+- 店の「売る」（`Selling`、元の値段の2割）。画面の確認に `--bag=hide:3,sword_1`・`--goal=<id>`・`--drop=<id>`・`--sell`・`--shopscroll=px` を足した。
+
+テストはGUTで904件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -192,7 +198,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 ```
 scripts/rules/   ゲームのルール。RefCounted で描画に依存しないので、単体テストできる
   movement_rules.gd  登れる段数（1）・飛び降りられる段数（3）。Resourceなので後でアイテムで変えられる
-  height_map.gd      マスごとの高さと壁、奈落、水、島の外、ふさぐもの（墓石・閉じた扉）。マップの外と島の外は壁として扱う
+  height_map.gd      マスごとの高さと壁、奈落、水、島の外、ふさぐもの（閉じた扉・町の人・仕掛け）。マップの外と島の外は壁として扱う
   hotbar.gd          手に持つアイテム（数字キーで選ぶ。1 鉄球 2 剣 3 弓 4 杖 5 道具。持っていない武器は選べない。step はパッドの十字キーで順に）
   key_binds.gd       キーの割り当て（2026-11-29。動作ごとにキー2つ、入れかえ、保存、InputMap へ apply、画面の文字の label、パッドのボタン）
   pad_aim.gd         ゲームパッドの右スティックでカーソルを動かす量と、RT の押した・放した
@@ -200,7 +206,7 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   tint.gd            敵の色の合図（構えの白い点滅・当たった赤（2026-12 から。前は構えが赤・当たりが白）・敵のふちと影）
   bow.gd             弓。押して溜め（チャージ率0.3→1.0、1秒）、離して撃つ。max_range（チャージと高さの差）、landing（届かなければ手前）
   arrow.gd           飛んでいる矢（山なり、壁を越える、落ちた所でだけ当たる）と矢の種類（普通・毒）。毒矢は技能で使える
-  pellet.gd          まっすぐ飛ぶ弾（魔法の無の弾・火の玉）。狙った3Dの点へまっすぐ、同じ傾きで進む。地面より低いか壁で止まる。墓石（hit_grave）
+  pellet.gd          まっすぐ飛ぶ弾（魔法の無の弾・火の玉）。狙った3Dの点へまっすぐ、同じ傾きで進む。地面より低いか壁で止まる
   magic.gd           魔法。マナ（COST）・威力・広さ、どの魔法の後も0.35秒と魔法ごとの待ち時間（COOLDOWN、remaining。2026-12 から攻撃の魔法は0、回復だけ8秒）、ホイールで選ぶ（cycle）
   mana.gd            マナ（最大50、毎秒1.5戻る、set_max）
   item_catalog.gd    品物の一覧（id → 枠・ランク・名前・特性・杖の魔法）。spell_range はランクごとの杖の魔法の数、usable_spells はステータスの数まで
@@ -236,11 +242,10 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   inventory.gd       持ち物（お金と counts：素材・道具・矢の id → 数）と equipment。add(id) は装備なら equipment へ。current_tool・cycle_tool は手に持つ道具。take_arrow は撃つ矢を取り出す
   equipment.gd       持っている品物（ItemCatalog の id）と、枠（鉄球・剣・弓・杖・防具）ごとに装備する品物（gain / equip / current / items）。ランクは1〜5。trait_of・armor_bonus は品物の特色。
                      effective は装備している品物のランク。armor_hp はランク1つで最大いのち＋4
-                     死ぬとランク1以外は墓石へ（take_for_grave / restore）。ランク1つで攻撃力＋2（rank_attack）。強い鉄球＝鉄球のランク2
+                     死んでも失わない。ランク1つで攻撃力＋2（rank_attack）。強い鉄球＝鉄球のランク2
   player_stats.gd    レベル・経験値・振り分けポイント（いのち・つよさ・剣・弓・魔法・体の動き）。3ポイントごとに技能。spell_slots・max_mana は魔法の技能
   damage.gd          ダメージの式（design.md 17章）。鉄球・剣・弓・魔法・敵の攻撃（簡単モードで半分）・敵のレベルでの伸び。can_hit は下から上へ攻撃できない決まり
-  gravestone.gd      墓石の場所と中身
-  run_state.gd       死んだときの持ち物の移し替え、take_drop（敵の落とし物は拾い済みにしない）、拾い済み（"エリア:番号"）、開けた門、チェックポイント。墓石はエリアを覚える。
+  run_state.gd       死んだときのお金（on_death）、作る目標（goal）、take_drop（敵の落とし物は拾い済みにしない）、拾い済み（"エリア:番号"）、開けた門、チェックポイント。
                      stats（PlayerStats、死んでも残る）と bosses_defeated（敵のレベル＝敵ごとのレベル＋この数）
   area_state.gd      PLAYING / DYING と再開のタイミング（CLEAR は試作2の名残で使っていない）
   save_game.gd       セーブの枠（2026-11-26 独自の開発1。3つ、user://save_N.json）。write・read・summary（タイトルの一覧）・time_text
@@ -249,7 +254,8 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   phantom_bridge.gd  幻の橋（view_angle の向きから見ると solid。find は地図の行けない高い所へ、plan は柱を立てる所）
   charms.gd          装飾品7つの効き目の数
   wanderer.gd        町の人が歩きまわる（家のまわりのマスを1マスずつ。occupied はふさぐマス、hold で立ち止まる）
-  storage.gd         主人公の家の収納（2026-12 Antigravity。装備と数で持つ物を預ける。鍵になる物は持ち歩く）
+  selling.gd         持ち物を店で売る（2026-12-24。売り値・束・買い戻し）
+  rare_drops.gd      決まった敵だけが落とす装備（2026-12-24）
   home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
   scene_timeline.gd・scene_actor.gd・scene_sets.gd・story_scenes.gd  イベントシーンの進行・人の動き・舞台の地図・場面の中身（2026-12-22）
   requests.gd・shrine.gd・achievements.gd  頼みごと・祠の部屋・実績（2026-12-24）
@@ -289,7 +295,7 @@ scripts/game/    ノード（ルールのクラスを持って描画するだけ
                      突き（前へ踏み込む）・弓を溜める／放した反動・杖をふるう（先が光る）・薬を飲む（きらめき）・門を押す・ダメージ（赤く光ってのけぞる）・
                      よじ登る（体が上がる）・倒れる（ひざをついて横たわる、画面の上でいつも横向き）・奈落に落ちる（両手を上げる）。revive で戻る。
                      姿の優先：倒れる・落ちる＞少しの間の動き＞よじ登る＞弓を溜める＞歩く。player.gd が姿勢と描き方に使う
-  props.gd           主人公以外の物の模型（主人公と同じ細かさ、VoxelShade の影）：矢（傾きを PI/12 ごと）・たき火（炎を3つ替えてゆらめく）・宝箱・墓石・門（丸太の柵）・
+  props.gd           主人公以外の物の模型（主人公と同じ細かさ、VoxelShade の影）：矢（傾きを PI/12 ごと）・たき火（炎を3つ替えてゆらめく）・宝箱・墓・門（丸太の柵）・
                      拾いもの・出口の矢印・魔法の弾・敵の弾・炎・火柱・炎の雨・狙いの印。field.gd の _marker で置く小物は暗いふちを付ける（炎や弾は光っているので影もふちもなし）
   ball.gd            鉄球の見た目。放すと手元から落とした点へ山なりに落ち、着くと土ぼこり（impact_dust.gd）と画面のゆれ
 fonts/           PixelMplus（M+ FONT LICENSE。商用利用・再配布が自由）とライセンスの文。*.import はぼかさない設定なので git に入れている
@@ -308,7 +314,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
 cutscene.gd・actor_sprite.gd・actor_models.gd・scene_overlay.gd・field_scenes.gd（scripts/game/）  イベントシーンを演じる・人の絵・人と目と灯りの模型・黒い帯と頭の上の印と光の粒・いつ始めるか（2026-12-22）
-field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd・storage_menu.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）と、家の収納の画面
+field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）
 field_requests.gd・field_shrine.gd・field_after.gd・steam_bridge.gd（scripts/game/）  頼みごと・祠・クリアのあとと実績・Steam へのつなぎ（2026-12-24）
 scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
 scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・レバー・UI・明かり）
