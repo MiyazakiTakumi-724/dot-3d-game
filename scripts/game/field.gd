@@ -1,7 +1,7 @@
 extends Node2D
 ## 試作3：1つの大陸のエリアを歩いて行き来する（メインシーン）。
 ## 今いるエリアの地形・敵・印だけを _area_root の下に作る。矢印の出口から外へ歩くと、画面を暗くして
-## 今のエリアを片付け、となりのエリアを作る。エリアをまたいで残るもの（持ち物・墓石・拾い済み・開けた門・
+## 今のエリアを片付け、となりのエリアを作る。エリアをまたいで残るもの（持ち物・拾い済み・開けた門・
 ## 敵の復活時間）は RunState と EnemyRoster が持つ。死んでもシーンは読み込み直さず、野営地のたき火から再開する。
 ## 操作：矢印/WASD 移動、左クリック 手に持つアイテムを使う（鉄球はカーソルの場所、届くのは1.5マス）、
 ## 1/2 手に持つアイテムを選ぶ、Tab インベントリ、F 門を開ける、右ドラッグ or Q/E カメラ回転。鉄球は上を歩いて拾う。
@@ -10,7 +10,6 @@ const FADE_SECONDS := 0.2  ## 切り替えで暗くする時間（明るくす�
 const TITLE_SECONDS := 2.0  ## エリアに入ったとき名前を出しておく時間
 const BULLET_HIT_RADIUS := 6.0
 const FALL_SINK_PX := 40.0  ## 奈落に落ちる演出で沈む量（0.5秒で）
-const GRAVE_HINT_SECONDS := 6.0
 const MAX_HEIGHT := 8
 const LEVEL_UP_SECONDS := 3.0
 ## 設定（簡単モードなど）。インベントリ画面の「設定」のページで変える
@@ -40,7 +39,6 @@ var _bullets: Array = []  # [Bullet, StackSprite]
 var _pickup_nodes := {}  # 拾いものの番号 → StackSprite
 var _gate_nodes := {}  # 門の id → [StackSprite]
 var _arrows: Array[StackSprite] = []
-var _grave_node: StackSprite
 ## たき火（炎の形を時間で替えて、ゆらめかせる）
 var _bonfire_node: StackSprite
 ## 暗い地方の石の壁や柱の上のかがり火（2026-11-26 の4回目の直し）：[スプライト, マス, 高さのpx]
@@ -67,16 +65,15 @@ var _switch_phase := 0
 var _switch_time := 0.0
 var _switch_to := {}
 var _title_time := 0.0
-var _grave_hint_time := 0.0
-var _grave_before_boss := false
-var _entered_from_area := ""
+## 今死んで消えたお金（やられたときの画面に出す）
+var _lost_money := 0
 ## 始めたときに、どうすればよいかを出しておく残り秒数
 var _start_hint_time := 8.0
 var _boss_bar: Control  ## 下：戦っているボスの名前と体力
 var _boss_fill: ColorRect
 var _boss_label: Label
 var _guard_fill: ColorRect  ## ボスの構え（崩し）
-var _status: Label  ## 左上：体力・持ち物・手に持つアイテム・墓石のあるエリア（文字。画面には出さず、hud が描く）
+var _status: Label  ## 左上：体力・持ち物・手に持つアイテム（文字。画面には出さず、hud が描く）
 var hud: Hud  ## いのちとマナのバー・手に持つ物の箱・杖の魔法の待ち時間
 ## 画面全体の空気：雲の影・地方の暗さと明かり・舞うもの（2026-11-26）
 var atmosphere: Atmosphere
@@ -131,8 +128,6 @@ var _regen_clock := 0.0
 var shop_menu: ShopMenu
 ## たき火から移動する画面（2026-11-26 の4回目の直し）
 var travel_menu: TravelMenu
-## 主人公の家の収納画面（家の収納箱のそばで F）
-var storage_menu: StorageMenu
 ## 主人公の家の明かり [位置, 高さpx, 半径px, 強さ, 輝き]
 var _home_lights: Array = []
 ## バッドエンド後に全体マップの印を知らせる案内フラグ
@@ -266,15 +261,12 @@ func _ready() -> void:
 	shop_menu = ShopMenu.new()
 	shop_menu.setup(run)
 	shop_menu.bought.connect(_on_bought)
+	shop_menu.sold.connect(_on_sold)
 	add_child(shop_menu)
 	travel_menu = TravelMenu.new()
 	travel_menu.setup(run, world)
 	travel_menu.chosen.connect(_on_travel)
 	add_child(travel_menu)
-	storage_menu = StorageMenu.new()
-	storage_menu.setup(run)
-	storage_menu.changed.connect(_on_storage_changed)
-	add_child(storage_menu)
 	dialogue = DialogueBox.new()
 	dialogue.setup()
 	dialogue.finished.connect(_on_dialogue_done)
@@ -364,7 +356,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_gaze_cd.clear()
 	_gaze_beams.clear()
 	_gaze_overlay = null
-	_grave_node = null
 	if _popups != null:
 		for c in _popups.get_children():
 			c.queue_free()
@@ -373,8 +364,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		c.queue_free()
 
 	var is_home := HomeArea.is_home(id)
-	if area != null and area.id != id and not HomeArea.is_home(area.id):
-		_entered_from_area = area.id
 	area = HomeArea.build_area(id) if is_home else world.area(id)
 	if _rematch != "" and FieldAfter.boss_areas(world).get(_rematch, "") != id:
 		_rematch = ""  # 逃げた・やられた：再戦はおわり
@@ -427,7 +416,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 			_home_lights.append([HeightMap.cell_center(lc), map.get_height(lc) * StackSprite.LEVEL_PX + 10.0, 56.0, 0.7, 0.8])
 	elif is_home:
 		_marker(HomeArea.RUG_CELL, Props.home_rug(), 0, false)
-		_marker(HomeArea.STORAGE_CELL, Props.storage_chest(), 1)
 		_marker(HomeArea.BOOKSHELF_CELL, Props.home_bookshelf(), 1)
 		_marker(HomeArea.DESK_CELL, Props.home_desk(), 1)
 		_marker(HomeArea.BED_CELL, Props.home_bed(), 1)
@@ -437,7 +425,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		_marker(HomeArea.EXIT_DOOR_CELL, Props.door_mat(), 0, false)
 		_home_lights.append([HeightMap.cell_center(HomeArea.LAMP_CELL), map.get_height(HomeArea.LAMP_CELL) * StackSprite.LEVEL_PX + 10.0, 96.0, 0.95, 0.85])
 		_home_lights.append([HeightMap.cell_center(HomeArea.DESK_CELL), map.get_height(HomeArea.DESK_CELL) * StackSprite.LEVEL_PX + 11.0, 62.0, 0.72, 0.65])
-		_home_lights.append([HeightMap.cell_center(HomeArea.STORAGE_CELL), map.get_height(HomeArea.STORAGE_CELL) * StackSprite.LEVEL_PX + 6.0, 54.0, 0.55, 0.4])
 	for i in area.pickups.size():
 		var p = area.pickups[i]
 		if not run.is_picked(area.pickup_id(i)):
@@ -449,9 +436,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 			_close_gate(ex)
 		else:
 			_add_arrows(ex)
-	if run.grave != null and run.grave.area_id == id:
-		map.set_blocker(run.grave.cell, HeightMap.Blocker.GRAVE)
-		_grave_node = _marker(run.grave.cell, Props.grave(), 2)
 	_spawn_enemies()
 	_spawn_bosses()
 
@@ -826,7 +810,13 @@ func has_enemy(index: int) -> bool:
 func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: int, w: EnemyWalker) -> void:
 	roster.kill(area_id, index)
 	if area_id == area.id:
-		_drop_loot(w.cell(), Loot.roll_kind(kind, area.region, level, rng, loot_mult()))
+		var drops := Loot.roll_kind(kind, area.region, level, rng, loot_mult())
+		var rare := RareDrops.roll(run, kind, level, rng)
+		if rare != "":
+			drops.append([rare, 1])
+			notice("%sが めずらしい装備を落とした！" % EnemyKind.name_of(kind), 3.0)
+			Sfx.play("skill")
+		_drop_loot(w.cell(), drops)
 	if run.on_enemy_killed(kind, level) > 0:
 		level_up_fx()
 		apply_stats()
@@ -955,7 +945,7 @@ func defense() -> int:
 	return int(run.inventory.equipment.armor_bonus("def") + buffs.value("def"))
 
 ## ステータス（レベル・振り分け・技能）と防具を、体力の最大・足の速さ・段差の決まりに反映する。
-## 最大が増えた分は今の体力も増える。毎フレーム呼んでよい（防具が墓石に入ったときなども、これで合う）。
+## 最大が増えた分は今の体力も増える。毎フレーム呼んでよい（防具を売ったときなども、これで合う）。
 func apply_stats() -> void:
 	var move_skills := run.stats.skills_in(PlayerStats.Stat.MOVE)
 	player.can_dodge = move_skills >= 3
@@ -1316,8 +1306,6 @@ func _process(delta: float) -> void:
 			shop_menu.close()
 		if travel_menu.is_open() and not near_campfire():
 			travel_menu.close()
-		if storage_menu != null and storage_menu.is_open() and not HomeArea.near_storage(area.id, player.mover.cell()):
-			storage_menu.close()
 		if area_state.result == AreaState.Result.PLAYING:
 			_step_hook(delta)
 		if area_state.result == AreaState.Result.PLAYING and not in_title:
@@ -1342,7 +1330,6 @@ func _process(delta: float) -> void:
 	if not FieldScenes.playing(self):  # イベントシーンの間は、場面がカメラを動かす
 		camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, delta)
 	_title_time = maxf(0.0, _title_time - delta)
-	_grave_hint_time = maxf(0.0, _grave_hint_time - delta)
 	_notice_time = maxf(0.0, _notice_time - delta)
 	_start_hint_time = maxf(0.0, _start_hint_time - delta)
 	_arrow_blink += delta
@@ -1425,6 +1412,8 @@ func _play_step() -> void:
 		if RunState.can_reach_pickup(player.mover.pos, player.mover.height, d[0], map.get_height(d[0])):
 			run.take_drop(d[1], d[2])
 			d[3].queue_free()
+			if d[4] != null:
+				d[4].queue_free()
 			_drops.remove_at(i)
 			_on_picked(d[1], d[2])
 	if ball.rules_ball.try_pick_up(player.mover):
@@ -1471,7 +1460,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if area_state.result != AreaState.Result.PLAYING or is_switching():
 		return
 	if KeyBinds.event_is(event, "map") and not (menu != null and menu.is_open()) and not (shop_menu != null and shop_menu.is_open()) \
-			and not (travel_menu != null and travel_menu.is_open()) and not (storage_menu != null and storage_menu.is_open()):
+			and not (travel_menu != null and travel_menu.is_open()):
 		toggle_map()
 		get_viewport().set_input_as_handled()
 		return
@@ -1525,12 +1514,11 @@ static func _keys_of(action: String) -> Array:
 			out.append(KeyBinds.key_name(k))
 	return out if not out.is_empty() else [_k(action)]
 
-## 持ち物・お店・たき火の移動・収納・全体マップのどれかが開いているか。
+## 持ち物・お店・たき火の移動・全体マップのどれかが開いているか。
 func modal_open() -> bool:
 	return (menu != null and menu.is_open()) \
 		or (shop_menu != null and shop_menu.is_open()) \
 		or (travel_menu != null and travel_menu.is_open()) \
-		or (storage_menu != null and storage_menu.is_open()) \
 		or (map_view != null and map_view.visible)
 
 ## 手に持っているアイテムを使う（左クリック）。鉄球ならカーソルの場所（届く所まで）に落とす。
@@ -1555,7 +1543,7 @@ func use_item() -> bool:
 			return use_tool()
 	return false
 
-## 剣を振る（カーソルの方を向いている）。飛び降りてすぐなら落下斬り。墓石も壊せる。
+## 剣を振る（カーソルの方を向いている）。飛び降りてすぐなら落下斬り。
 func swing_sword() -> bool:
 	if run.inventory.equipment.effective(Equipment.Slot.SWORD) == 0 or not sword.try_swing():
 		return false
@@ -1591,11 +1579,6 @@ func swing_sword() -> bool:
 		var b: Boulder = r[0]
 		if b.resting() and Sword.hits(mv.pos, mv.height, mv.facing, b.pos, b.height, false, reach):
 			push_boulder(b, mv.facing)
-	if run.grave != null and run.grave.area_id == area.id:
-		var g := run.grave.cell
-		if Sword.hits(mv.pos, mv.height, mv.facing, HeightMap.cell_center(g), map.get_height(g), false):
-			_remove_grave_marker()
-			run.break_grave()
 	return true
 
 ## 今撃てる矢の数（選んだ種類が使えて残っていればその数、なければ普通の矢の数）。
@@ -1658,7 +1641,7 @@ func _place_shot(a: Arrow, s: StackSprite) -> void:
 func _stick_arrow(a: Arrow) -> void:
 	FieldMagic.stick_arrow(self, a)
 
-## 飛んでいる矢を進め、落ちた所の敵（同じ高さ）に当てる。墓石にも当たる。
+## 飛んでいる矢を進め、落ちた所の敵（同じ高さ）に当てる。
 func _step_shots(delta: float) -> void:
 	FieldMagic.step_shots(self, delta)
 
@@ -1708,11 +1691,6 @@ func spin_slash() -> bool:
 		var b: Boulder = r[0]
 		if b.resting() and Sword.hits_around(mv.pos, mv.height, b.pos, b.height, reach):
 			push_boulder(b, b.pos - mv.pos)
-	if run.grave != null and run.grave.area_id == area.id:
-		var gc := run.grave.cell
-		if Sword.hits_around(mv.pos, mv.height, HeightMap.cell_center(gc), map.get_height(gc), reach):
-			_remove_grave_marker()
-			run.break_grave()
 	return true
 
 ## 今の装備で持ちかえられる物の姿（立ち姿・歩く姿・鉄球を放した姿）を、先に作っておく
@@ -1792,7 +1770,7 @@ func bolts_in_flight() -> int:
 func _place_bolt(p: Pellet, s: StackSprite) -> void:
 	FieldMagic.place_bolt(p, s)
 
-## 魔法の弾を進める。体に当たった敵にダメージ。火の玉は止まった所で弾けて、まわりも焼く。墓石に当たれば壊す。
+## 魔法の弾を進める。体に当たった敵にダメージ。火の玉は止まった所で弾けて、まわりも焼く。
 func _step_bolts(delta: float) -> void:
 	FieldMagic.step_bolts(self, delta)
 
@@ -1858,7 +1836,10 @@ func _step_effects(delta: float) -> void:
 ## 敵の落とし物を置く（このエリアにいる間だけ残る）。
 func spawn_drop(cell: Vector2i, id: String, amount: int) -> void:
 	var s := _marker(cell, Props.pickup(id), 1)
-	_drops.append([cell, id, amount, s])
+	var beam: StackSprite = null
+	if ItemCatalog.exists(id):  # 装備は遠くからでも見つかるように、光の柱を立てる（2026-12-24）
+		beam = _marker(cell, Props.light_beam(ItemIcons.rank_color(id)), 2, false)
+	_drops.append([cell, id, amount, s, beam])
 
 func drops_left() -> int:
 	return _drops.size()
@@ -1891,7 +1872,12 @@ func _on_skill_learned(skill: String) -> void:
 func _on_picked(id: String, amount: int) -> void:
 	player.anim.play_pickup()  # かがんで拾う
 	Sfx.play("coin" if id == ItemCatalog.MONEY else ("item" if ItemCatalog.exists(id) else "pickup"))
-	if ItemCatalog.exists(id):
+	if not run.last_salvage.is_empty():
+		var got: Array[String] = []
+		for m in run.last_salvage:
+			got.append("%s×%d" % [ItemCatalog.name_of(m), run.last_salvage[m]])
+		notice("%sは もう持っているので素材にした\n%s" % [ItemCatalog.name_of(id), "　".join(got)], 3.0)
+	elif ItemCatalog.exists(id):
 		warm_hero_looks()
 		var slot := ItemCatalog.slot(id)
 		var how := {Equipment.Slot.SWORD: "2：持ちかえ　クリック：振る", Equipment.Slot.BOW: "3：持ちかえ　押して溜め、離して撃つ",
@@ -1901,7 +1887,13 @@ func _on_picked(id: String, amount: int) -> void:
 	elif id == ItemCatalog.MONEY:
 		notice("お金 ＋%d" % amount, 1.2)
 	else:
-		notice("%s ×%d" % [ItemCatalog.name_of(id), amount], 1.5)
+		var text := "%s ×%d" % [ItemCatalog.name_of(id), amount]
+		for r in run.goal_rows():
+			if r[0] == id:
+				text += "　目標 %d/%d" % [r[1], r[2]]
+		if run.goal_ready():
+			text += "\n%sの材料がそろった！" % ItemCatalog.name_of(run.goal)
+		notice(text, 1.5)
 
 ## 手に持つ道具（5番、ホイールで替える）を使う。
 func use_tool() -> bool:
@@ -1971,25 +1963,12 @@ func _update_aim() -> void:
 		var hi_ball := hotbar.selected == Hotbar.Item.IRON_BALL and (player.mover.height - aim_marker.base_height) >= 2
 		aim_marker.modulate = Color(1.0, 0.86, 0.32, 1.0) if hi_ball else Color.WHITE
 
-## 死亡処理を始める。墓石を置き（古い墓石は消える）、操作を止める。
-## ボス部屋で死んだときは、ボス部屋の中ではなく前のエリアの入り口前に墓石を立てる。
+## 死亡処理を始める。お金の半分が消える（持ち物と装備は失わない。2026-12-24）。操作を止める。
 func kill_player(fell: bool) -> void:
 	if not area_state.on_player_died(fell):
 		return
 	_cancel_hook()
-	var grave_area := area.id
-	var c := player.mover.last_safe_cell if fell else player.mover.cell()
-	if not area.bosses.is_empty():
-		var spot := world.boss_grave_spot(area.id, Callable(Continent, "load_map"), _entered_from_area)
-		if spot.get("area", "") != "" and spot.get("cell", Vector2i(-1, -1)).x >= 0:
-			grave_area = spot["area"]
-			c = spot["cell"]
-	_grave_before_boss = grave_area != area.id
-	_remove_grave_marker()
-	run.on_death(grave_area, c)
-	if grave_area == area.id:
-		map.set_blocker(c, HeightMap.Blocker.GRAVE)
-		_grave_node = _marker(c, Props.grave(), 2)
+	_lost_money = run.on_death()
 	player.controllable = false
 	if not fell:
 		hitstop.hit(HitStop.PLAYER_DOWN)  # やられた瞬間を止めて、画面を光らせる（#003）
@@ -2008,7 +1987,7 @@ func respawn() -> void:
 	heal_cooldown = 0.0
 	_guts_ready = true
 	enter_area(run.checkpoint_area, run.respawn_cell())
-	_sync_ball_rank()  # ランク2以上の鉄球は墓石に入っているので、ランク1に戻る
+	_sync_ball_rank()
 	if Hotbar.WEAPON_SLOT.has(hotbar.selected) and run.inventory.equipment.effective(Hotbar.WEAPON_SLOT[hotbar.selected]) == 0:
 		hotbar.selected = Hotbar.Item.IRON_BALL
 	apply_stats()
@@ -2024,10 +2003,6 @@ func respawn() -> void:
 	player.modulate.a = 1.0
 	player.controllable = true
 	_title_time = 0.0
-	if run.grave != null:
-		_grave_hint_time = GRAVE_HINT_SECONDS
-	elif not run.storage.items().is_empty():
-		notice("町の自宅の収納箱に 預けたアイテムがある", 4.0)
 
 ## 門で閉じた出口を、このエリアの側から開けられる所（出口の1マス内側）に立っていれば開ける。
 func try_open_door() -> bool:
@@ -2095,10 +2070,7 @@ const PRAISE_LEVELS := 2
 func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 	Sfx.play("ball_land", land_pos, 0.0, 0.04)
 	if area_state.result != AreaState.Result.PLAYING:
-		return  # 死んでいる間に着いた鉄球は何も壊さない（できたばかりの墓石を壊さないように）
-	if run.grave != null and run.grave.area_id == area.id and IronBall.touches_cell(land_pos, run.grave.cell):
-		_remove_grave_marker()  # 墓石のマスを空けてから中身を戻す（break_grave で grave が null になるため）
-		run.break_grave()
+		return  # 死んでいる間に着いた鉄球は何も壊さない
 	for g in _closed_gimmicks():
 		if g.by_ball(land_pos, ball.rules_ball.fall_levels):
 			try_open_gimmick(g)
@@ -2134,13 +2106,6 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 func _ball_attack() -> int:
 	var extra := int(ItemCatalog.trait_value(ball.rules_ball.item, "atk", 0)) + int(buffs.value("atk"))
 	return run.stats.attack(Equipment.rank_attack(ball_rank) + extra)
-
-func _remove_grave_marker() -> void:
-	if run.grave != null and run.grave.area_id == area.id:
-		map.set_blocker(run.grave.cell, HeightMap.Blocker.NONE)
-	if _grave_node != null:
-		_grave_node.queue_free()
-		_grave_node = null
 
 ## マスに小物（Props の模型）を置く。outline なら主人公と同じ暗いふちを付ける。
 func _marker(cell: Vector2i, model: VoxelModel, bias: int, outline := true) -> StackSprite:
@@ -2663,7 +2628,7 @@ func try_use_campfire() -> bool:
 	travel_menu.open(area.id)
 	return true
 
-## 主人公の家の出し入れ・収納・ベッド。
+## 主人公の家の出入りとベッド。
 func try_use_house() -> bool:
 	if area == null or area_state.result != AreaState.Result.PLAYING or is_switching():
 		return false
@@ -2673,10 +2638,6 @@ func try_use_house() -> bool:
 		_start_switch({"area": HomeArea.home_id(area.id), "cell": HomeArea.ENTRY_CELL})
 		return true
 	if HomeArea.is_home(area.id):
-		if HomeArea.near_storage(area.id, c):
-			menu.close()
-			storage_menu.open()
-			return true
 		if HomeArea.near_bed(area.id, c):
 			_guts_ready = true
 			player.set_hp(player.max_hp)
@@ -2691,15 +2652,15 @@ func try_use_house() -> bool:
 			return true
 	return false
 
-func _on_storage_changed() -> void:
-	Sfx.play("ui_click")
+## 店で売った：手に持つ物・いのち・つよさを合わせ直す。
+func _on_sold(_id: String) -> void:
+	Sfx.play("coin")
 	_sync_ball_rank()
 	if Hotbar.WEAPON_SLOT.has(hotbar.selected) and run.inventory.equipment.effective(Hotbar.WEAPON_SLOT[hotbar.selected]) == 0:
 		hotbar.selected = Hotbar.Item.IRON_BALL
 	apply_stats()
 	if menu != null and menu.is_open():
 		menu.refresh()
-	autosave()
 
 func _on_travel(id: String) -> void:
 	if FieldAfter.chosen(self, id):
@@ -2822,8 +2783,6 @@ func status_text() -> String:
 		floori(mana.value), mana.max_value, st.exp_in_level(), st.exp_level_span(), inv.money]
 	for k in buffs.active():
 		text += " %s%d" % [{"atk": "力", "def": "守", "speed": "速"}[k], ceili(buffs.remaining(k))]
-	if run.grave != null:
-		text += "　墓石：%s" % world.area(run.grave.area_id).title
 	return text + "\n" + hotbar_text()
 
 ## 手に持つ物の箱の中身（Hud が描く）：id（アイコン）、name（選んだとき箱の上に出す名前）、count（右下の数）、ok（使えるか）。
@@ -2916,11 +2875,10 @@ func ui_message() -> String:
 		return ""
 	if (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self):
 		return ""
-	if (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open()) \
-			or (storage_menu != null and storage_menu.is_open()):
+	if (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open()):
 		return ""
 	if area_state.result == AreaState.Result.DYING:
-		return "やられた…\nたき火からやり直す"
+		return "やられた…\n" + ("お金を %dG 失った\n" % _lost_money if _lost_money > 0 else "") + "たき火からやり直す"
 	var gate := _gate_here()
 	if gate != null:
 		var door := gate.door_id
@@ -2959,21 +2917,12 @@ func ui_message() -> String:
 		if HomeArea.near_entrance(area.id, hc):
 			return _k("interact") + "：家に入る（主人公の家）"
 		if HomeArea.is_home(area.id):
-			if HomeArea.near_storage(area.id, hc):
-				return _k("interact") + "：収納を開く"
 			if HomeArea.near_bed(area.id, hc):
 				return _k("interact") + "：ベッドで休む"
 			if HomeArea.near_exit(area.id, hc):
 				return _k("interact") + "：外に出る"
 	if travel_menu != null and near_campfire() and not travel_menu.is_open() and travel_menu.rows().size() > 1:
 		return _k("interact") + "：たき火から移動する"
-	if _grave_hint_time > 0.0 and run.grave != null:
-		var grave_area := world.area(run.grave.area_id)
-		var gtitle := grave_area.title if grave_area != null else run.grave.area_id
-		var msg := "ボス部屋の前に墓石がある（%s）\n攻撃して壊すと、持ち物が戻る" % gtitle if _grave_before_boss else "死んだ場所に墓石がある\n攻撃して壊すと、持ち物が戻る"
-		if not run.storage.items().is_empty():
-			msg += "\n（※町の家の収納箱に 預けた道具あり）"
-		return msg
 	if _start_hint_time > 0.0:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
 	return ""
@@ -3454,7 +3403,7 @@ func show_title() -> void:
 	_cancel_hook()
 	if dialogue != null and dialogue.is_open():
 		dialogue.close()
-	for m in [menu, shop_menu, travel_menu, storage_menu]:
+	for m in [menu, shop_menu, travel_menu]:
 		if m != null and m.is_open():
 			m.close()
 	map_view.visible = false
@@ -3499,7 +3448,6 @@ func _reset_session() -> void:
 	_cycle_asked = false
 	_flash_time = 0.0
 	_notice_time = 0.0
-	_grave_hint_time = 0.0
 	_start_hint_time = 0.0
 	_last_stat_hp = -1
 	_last_stat_mana = -1
@@ -3533,7 +3481,7 @@ func start_new_game(slot: int) -> void:
 	_after_load()
 	show_prologue()
 
-## 地図の調整でたき火のマスが変わっていても、古いセーブのたき火・墓石座標を現在の有効な位置へ合わせる。
+## 地図の調整でたき火のマスが変わっていても、古いセーブのたき火の座標を現在の有効な位置へ合わせる。
 func _sync_saved_bonfires() -> void:
 	if world.area(run.checkpoint_area) == null:
 		var town_info: Dictionary = Continent.load_map(world.area(Continent.START_AREA))[1]
@@ -3548,29 +3496,6 @@ func _sync_saved_bonfires() -> void:
 		var info: Dictionary = Continent.load_map(a)[1]
 		if info.has("checkpoint"):
 			run.sync_bonfire_cell(aid, info["checkpoint"])
-	if run.grave != null:
-		var ga := world.area(run.grave.area_id)
-		if ga == null:
-			run.grave = null
-		else:
-			var gm: HeightMap = Continent.load_map(ga)[0]
-			var gc := run.grave.cell
-			if not gm.in_bounds(gc) or gm.is_void(gc) or gm.is_wall(gc) or gm.is_water(gc) or gm.is_pit(gc):
-				var clamped := Vector2i(clampi(gc.x, 0, gm.size.x - 1), clampi(gc.y, 0, gm.size.y - 1))
-				var seen := {clamped: true}
-				var todo: Array[Vector2i] = [clamped]
-				var head := 0
-				while head < todo.size():
-					var cur := todo[head]
-					head += 1
-					if gm.in_bounds(cur) and not gm.is_void(cur) and not gm.is_wall(cur) and not gm.is_water(cur) and not gm.is_pit(cur):
-						run.grave.cell = cur
-						break
-					for d in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT]:
-						var nxt: Vector2i = cur + d
-						if gm.in_bounds(nxt) and not seen.has(nxt):
-							seen[nxt] = true
-							todo.append(nxt)
 
 ## つづきから：枠 slot を読み、最後に休んだたき火から始める。
 func load_game(slot: int) -> bool:
@@ -3583,8 +3508,6 @@ func load_game(slot: int) -> bool:
 	_leave_title()
 	enter_area(run.checkpoint_area, run.respawn_cell())
 	_after_load()
-	if run.grave != null:
-		_grave_hint_time = GRAVE_HINT_SECONDS
 	return true
 
 func _after_load() -> void:

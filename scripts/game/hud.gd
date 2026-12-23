@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## 遊んでいる間の画面の表示（2026-11-25 夜の設計 1章）。
-## 左上：いのちのバー（赤）とマナのバー（青）と数、細い経験値のバー、レベル・お金・薬の残り・墓石のあるエリア。
+## 左上：いのちのバー（赤）とマナのバー（青）と数、細い経験値のバー、レベル・お金・薬の残り・作りたい装備の目標。
 ## 下の真ん中：手に持つ物の5つの箱（アイコンと番号。持っていない武器は暗い）。選んでいる物の名前は箱の上。
 ## 杖を持つと、使える魔法を小さな箱で並べ、待ち時間の間は箱が暗くなって残り秒を出す（マナが足りなければ赤い印）。
 ## 右上：方位（北が画面のどちらか。カメラを回すと一緒に回る。全体マップの上が北）。2026-11-25 夜の2回目の直しで足した。
@@ -159,10 +159,23 @@ func _draw_status() -> void:
 	if not buff_strs.is_empty():
 		_text(Vector2(4, y_extra), "　".join(buff_strs), Color("d8e0f0"))
 		y_extra += 11.0
-	if run.grave != null:
-		var garea: AreaDef = field.world.area(run.grave.area_id)
-		var gtitle: String = garea.title if garea != null else run.grave.area_id
-		_text(Vector2(4, y_extra), "墓石：%s" % gtitle, Color("d8e0f0"))
+	for l in goal_lines():
+		_text(Vector2(4, y_extra), l[0], Color("9ae08a") if l[1] else Color("ffe9a0"))
+		y_extra += 11.0
+
+## 作りたい装備の目標（2026-12-24）：[文字, そろったか] の行。
+func goal_lines() -> Array:
+	var run: RunState = field.run
+	var rows := run.goal_rows()
+	if rows.is_empty():
+		return []
+	var out: Array = [["目標：%s" % ItemCatalog.label(run.goal), run.goal_ready()]]
+	if run.goal_ready():
+		out.append(["　鍛冶屋で作れる！", true])
+		return out
+	for r in rows:
+		out.append(["　%s %d/%d" % [ItemCatalog.name_of(r[0]), r[1], r[2]], r[1] >= r[2]])
+	return out
 
 func _heart(at: Vector2) -> void:
 	for r in [Rect2(1, 1, 2, 2), Rect2(5, 1, 2, 2), Rect2(0, 2, 8, 3), Rect2(1, 5, 6, 1), Rect2(2, 6, 4, 1), Rect2(3, 7, 2, 1)]:

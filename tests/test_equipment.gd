@@ -37,24 +37,6 @@ func test_attack_bonus_by_rank():
 	assert_eq(Equipment.rank_attack(2), Equipment.ATTACK_PER_RANK)
 	assert_eq(Equipment.rank_attack(3), Equipment.ATTACK_PER_RANK * 2)
 
-## 死ぬと最低ランク（ランク1）以外は墓石へ。装備の好みは残り、取り返すと元に戻る
-func test_death_keeps_rank1_and_grave_returns_the_rest():
-	eq.gain("ball_heavy")
-	eq.equip("ball_heavy")
-	eq.gain("sword_1")
-	eq.gain("staff_none_1")
-	eq.gain("staff_fire_3")
-	eq.equip("staff_fire_3")
-	var taken := eq.take_for_grave()
-	assert_eq(taken, ["ball_heavy", "staff_fire_3"])
-	assert_eq(eq.items(Equipment.Slot.BALL), ["ball_1"])
-	assert_eq(eq.effective(Equipment.Slot.BALL), 1)
-	assert_eq(eq.current(Equipment.Slot.STAFF), "staff_none_1")  # 無の杖に戻る
-	assert_eq(eq.items(Equipment.Slot.SWORD), ["sword_1"])
-	eq.restore(taken)
-	assert_eq(eq.effective(Equipment.Slot.BALL), 2)
-	assert_eq(eq.current(Equipment.Slot.STAFF), "staff_fire_3")
-
 func test_same_item_twice_is_kept_once():
 	eq.gain("sword_1")
 	assert_false(eq.gain("sword_1"))

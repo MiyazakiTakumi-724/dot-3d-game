@@ -121,34 +121,6 @@ func test_enemies_skip_entry_cells():
 	for e in f.enemies:
 		assert_eq(e.walker.forbidden, safe)
 
-func test_grave_blocks_only_in_its_area():
-	_walk_out(_exit("town", "hills"))
-	var c := _open_cell()
-	f.player.mover.place(c)
-	f.kill_player(false)
-	_finish_death()
-	assert_eq(f.run.grave.area_id, "hills")
-	assert_false(f.map.is_grave(c))
-	_walk_out(_exit("town", "hills"))
-	assert_true(f.map.is_grave(c))
-	assert_string_contains(f.status_text(), "墓石：丘陵")
-
-func test_ball_on_grave_breaks_it_in_its_area():
-	_walk_out(_exit("town", "hills"))
-	var c := _open_cell()
-	f.run.inventory.money = 40
-	f.player.mover.place(c)
-	f.kill_player(false)
-	_finish_death()
-	_walk_out(_exit("town", "hills"))
-	f.player.mover.place(c + Vector2i(-1, 0))
-	var b: IronBall = f.ball.rules_ball
-	assert_true(b.drop_at(f.player.mover, f.map, HeightMap.cell_center(c)))
-	b.update(1.0, f.player.mover, f.map, f.rules)
-	assert_null(f.run.grave)
-	assert_false(f.map.is_wall(c))
-	assert_eq(f.run.inventory.money, 40)
-
 func test_gate_closed_from_camp_and_opens_from_forest():
 	var camp_gate := _exit("town", "forest", true)
 	f.player.mover.place(_mid(camp_gate, 1))
@@ -193,18 +165,24 @@ func test_ball_hits_enemy_where_aimed():
 	b.update(1.0, f.player.mover, f.map, f.rules)
 	assert_lt(e.walker.hp, hp)
 
-func test_death_places_grave_and_respawns_at_bonfire():
+## 死ぬとお金の半分が消え、持ち物はそのままで、たき火から再開する（2026-12-24）
+func test_death_costs_half_the_money_and_respawns_at_bonfire():
 	f.run.inventory.money = 30
+	f.run.inventory.add("hide", 3)
+	f.run.inventory.equipment.gain("ball_heavy")
+	f.run.inventory.equipment.equip("ball_heavy")
 	_walk_out(_exit("town", "hills"))
 	var c := _open_cell()
 	f.player.mover.place(c)
 	f.kill_player(false)
-	assert_eq(f.run.grave.cell, c)
+	assert_string_contains(f.ui_message(), "お金を 15G 失った")
 	_finish_death()
 	assert_eq(f.area.id, "town")
 	assert_eq(f.player.mover.cell(), f.run.respawn_cell())
 	assert_eq(f.player.hp, f.player.max_hp)
 	assert_eq(f.run.inventory.money, 15)
+	assert_eq(f.run.inventory.count("hide"), 3)
+	assert_eq(f.ball_rank, 2, "装備した鉄球も手元に残る")
 
 func test_checkpoint_heals_in_town():
 	f.player.set_hp(1)
@@ -295,17 +273,6 @@ func test_arrows_on_open_exits_only():
 			n += ex.cells(f.area.size()).size()
 	assert_eq(n, 14)
 	assert_eq(f.arrow_count(), n)
-
-## 死んでいる間に着いた鉄球で、できたばかりの墓石が壊れない（レビューの指摘）
-func test_ball_landing_while_dying_does_not_break_new_grave():
-	f.run.inventory.money = 40
-	f.run.inventory.add("hide", 3)
-	var b: IronBall = f.ball.rules_ball
-	assert_true(b.drop_at(f.player.mover, f.map, f.player.mover.pos + Vector2(6, 0)))
-	f.kill_player(false)
-	b.update(1.0, f.player.mover, f.map, f.rules)
-	assert_not_null(f.run.grave)
-	assert_eq(f.run.inventory.count("hide"), 0)
 
 ## 遊んでいる間に、ほかのエリアのモデルを少しずつ作っておく（初めて入るエリアで待たせない）
 func test_other_areas_models_warm_in_background():
@@ -1648,8 +1615,8 @@ func test_ui_stats_modal_guards_and_new_material_tints():
 	for id in ["mist_moss", "dark_shard", "refined_shard", "power_crystal", "ancient_crystal", "seal_mist", "keepsake", Hook.ID, "skill_book", "elixir"]:
 		assert_gt(Props.pickup(id).voxels().size(), 0, id)
 
-## 回転斬りがつた・転がる岩・墓石に届き、段差の上の墓石は壊さない。
-func test_spin_slash_cuts_vines_pushes_boulders_and_respects_height():
+## 回転斬りがつた・転がる岩に届く。
+func test_spin_slash_cuts_vines_and_pushes_boulders():
 	f.enter_area("hills", Continent.START_CELL)
 	var base := _open_cell()
 	f.player.mover.place(base)
@@ -1662,7 +1629,6 @@ func test_spin_slash_cuts_vines_pushes_boulders_and_respects_height():
 	var vine_c := base + Vector2i(1, 0)
 	f.map.set_height(vine_c, f.map.get_height(base))
 	f.map.set_height(base + Vector2i(0, 1), f.map.get_height(base))
-	f.map.set_height(base + Vector2i(-1, 0), f.map.get_height(base))
 	var gv := Gimmick.new()
 	gv.id = "test_vine"
 	gv.kind = Gimmick.Kind.VINES
@@ -1672,29 +1638,9 @@ func test_spin_slash_cuts_vines_pushes_boulders_and_respects_height():
 	f.map.set_blocker(vine_c, HeightMap.Blocker.VINES)
 
 	var b: Boulder = f.add_boulder(base + Vector2i(0, 1))
-	var g0 := Gravestone.new()
-	g0.area_id = "hills"
-	g0.cell = base + Vector2i(-1, 0)
-	g0.money = 10
-	f.run.grave = g0
-	f.map.set_blocker(g0.cell, HeightMap.Blocker.GRAVE)
 	assert_true(f.spin_slash())
 	assert_true(f.run.is_gimmick_open("test_vine"), "回転斬りでつたが切れる")
 	assert_true(b.rolling(), "回転斬りでそばの岩が転がる")
-	assert_null(f.run.grave, "同じ高さの墓石が壊れる")
-
-	# 高い段の上の墓石には下から届かない
-	f.sword.cooldown = 0.0
-	var hi_c := base + Vector2i(-1, 0)
-	f.map.set_height(hi_c, f.map.get_height(base) + 3)
-	var g1 := Gravestone.new()
-	g1.area_id = "hills"
-	g1.cell = hi_c
-	g1.money = 10
-	f.run.grave = g1
-	f.map.set_blocker(hi_c, HeightMap.Blocker.GRAVE)
-	assert_true(f.spin_slash())
-	assert_not_null(f.run.grave, "高い段の上の墓石は壊れない")
 
 ## 幻の橋の上に置いた鉄球が、橋が消えたとき下の地面へ落ちる。
 func test_iron_ball_drops_when_phantom_bridge_vanishes():

@@ -116,7 +116,7 @@ static func ball_model(id: String) -> VoxelModel:
 const BALL_COLORS := {
 	"ball_heavy": STRONG_BALL, "ball_wide": Color("8a6a3a"), "ball_spike": Color("4f6b3a"), "ball_chain": Color("8f98a6"),
 	"ball_ember": Color("b5482a"), "ball_rock": Color("76695c"), "ball_lava": Color("5a1a14"), "ball_quake": Color("a8843c"),
-	"ball_star": Color("e8dca0"), "ball_meteor": Color("6a4a9a"),
+	"ball_gaze": Color("8a8a80"), "ball_star": Color("e8dca0"), "ball_meteor": Color("6a4a9a"),
 }
 
 static func ball_color(id: String) -> Color:
@@ -125,7 +125,7 @@ static func ball_color(id: String) -> Color:
 ## 杖の先の玉の色（杖の種類で決まる）。
 const ORB_COLORS := {
 	"staff_fire": FIRE_ORB, "staff_lava": Color("d8341e"), "staff_ice": Color("9fe0ff"), "staff_frost": Color("cfefff"),
-	"staff_heal": Color("8fe39a"), "staff_thunder": Color("ffe35a"), "staff_star": Color("fff4c8"), "staff_storm": Color("6fd8d0"),
+	"staff_heal": Color("8fe39a"), "staff_dual": Color("d890e0"), "staff_thunder": Color("ffe35a"), "staff_star": Color("fff4c8"), "staff_storm": Color("6fd8d0"),
 }
 
 static func orb_color(staff_id: String) -> Color:

@@ -33,17 +33,17 @@ const STOCK := {
 }
 
 ## その店で、今その行を買えるか。
-static func can_buy(inv: Inventory, shop_id: String, index: int, storage: Storage = null) -> bool:
+static func can_buy(inv: Inventory, shop_id: String, index: int) -> bool:
 	var row: Array = STOCK[shop_id][index]
 	if inv.money < row[1]:
 		return false
 	if ItemCatalog.is_key(row[0]) and inv.count(row[0]) > 0:
 		return false  # 大事な物（鉤縄）は1つだけ
-	return not (ItemCatalog.exists(row[0]) and (inv.equipment.has(row[0]) or (storage != null and storage.has_gear(row[0]))))
+	return not (ItemCatalog.exists(row[0]) and inv.equipment.has(row[0]))
 
 ## 買う。買えなければ false。
-static func buy(inv: Inventory, shop_id: String, index: int, storage: Storage = null) -> bool:
-	if not can_buy(inv, shop_id, index, storage):
+static func buy(inv: Inventory, shop_id: String, index: int) -> bool:
+	if not can_buy(inv, shop_id, index):
 		return false
 	var row: Array = STOCK[shop_id][index]
 	inv.money -= row[1]

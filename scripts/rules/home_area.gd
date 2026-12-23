@@ -1,8 +1,7 @@
 class_name HomeArea
 extends RefCounted
 ## すべての町（はじまりの町・霧見の宿場）にある「主人公の家」のルールと室内の地図。
-## 外の町の家の戸の前で F を押すと中へ入り、中の収納箱（Storage）に好きなだけアイテムをしまって、
-## どの町の家からでもいつでも取り出せる。
+## 外の町の家の戸の前で F を押すと中へ入り、ベッドで休める（収納箱は 2026-12-24 になくした）。
 
 const WIDTH := 7
 const HEIGHT := 7
@@ -25,7 +24,6 @@ const TOWNS := {
 
 const ENTRY_CELL := Vector2i(3, 5)
 const EXIT_DOOR_CELL := Vector2i(3, 6)
-const STORAGE_CELL := Vector2i(3, 1)
 const BOOKSHELF_CELL := Vector2i(1, 1)
 const DESK_CELL := Vector2i(5, 1)
 const BED_CELL := Vector2i(1, 2)
@@ -33,7 +31,7 @@ const LAMP_CELL := Vector2i(5, 2)
 const PLANT_CELL := Vector2i(1, 4)
 const TABLE_CELL := Vector2i(5, 4)
 const RUG_CELL := Vector2i(3, 3)
-const SOLID_PROPS := [STORAGE_CELL, BOOKSHELF_CELL, DESK_CELL, BED_CELL, LAMP_CELL, PLANT_CELL, TABLE_CELL]
+const SOLID_PROPS := [BOOKSHELF_CELL, DESK_CELL, BED_CELL, LAMP_CELL, PLANT_CELL, TABLE_CELL]
 
 const ROOM_HEIGHTS := [
 	"1111111",
@@ -79,12 +77,6 @@ static func near_entrance(area_id: String, cell: Vector2i) -> bool:
 		return false
 	var step := step_cell(area_id)
 	return absi(cell.x - step.x) <= 1 and cell.y == step.y
-
-## 家の中の収納箱のそばにいるか。
-static func near_storage(area_id: String, cell: Vector2i) -> bool:
-	if not is_home(area_id):
-		return false
-	return absi(cell.x - STORAGE_CELL.x) <= 1 and absi(cell.y - STORAGE_CELL.y) <= 1
 
 ## 家の中のベッドのそばにいるか。
 static func near_bed(area_id: String, cell: Vector2i) -> bool:

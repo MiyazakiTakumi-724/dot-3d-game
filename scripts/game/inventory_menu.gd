@@ -433,12 +433,7 @@ func _refresh_equip() -> void:
 		_rank_box.remove_child(c)
 		c.queue_free()
 	_listed = eq.items(selected_slot)
-	var in_grave: Array = []
-	if run.grave != null:
-		for id in run.grave.equipment:
-			if ItemCatalog.slot(id) == selected_slot:
-				in_grave.append(id)
-	if _listed.is_empty() and in_grave.is_empty():
+	if _listed.is_empty():
 		var l := _label(_rank_box, "まだ持っていない", Vector2.ZERO)
 		l.modulate.a = 0.7
 	for id in _listed:
@@ -464,11 +459,6 @@ func _refresh_equip() -> void:
 		b.icon = ItemIcons.texture(id)
 		b.mouse_entered.connect(func(): tip.hover(item_id, 1, b, func(): return b.global_position, true))
 		b.mouse_exited.connect(func(): tip.unhover(b))
-	for id in in_grave:
-		var l := _label(_rank_box, "× %s：墓石の中" % ItemCatalog.label(id), Vector2.ZERO)
-		l.custom_minimum_size.x = 120.0
-		l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-		l.modulate.a = 0.7
 	if selected_slot == Equipment.Slot.BOW:
 		_add_arrow_choices()
 	var inv := run.inventory

@@ -37,18 +37,16 @@ func test_pit_flag():
 func test_blocker_acts_as_wall_and_clears():
 	var m := HeightMap.new(Vector2i(4, 4))
 	m.set_height(Vector2i(2, 2), 1)
-	m.set_blocker(Vector2i(2, 2), HeightMap.Blocker.GRAVE)
+	m.set_blocker(Vector2i(2, 2), HeightMap.Blocker.CRACK)
 	assert_true(m.is_wall(Vector2i(2, 2)))
-	assert_true(m.is_grave(Vector2i(2, 2)))
 	m.set_blocker(Vector2i(2, 2), HeightMap.Blocker.NONE)
 	assert_false(m.is_wall(Vector2i(2, 2)))
 	assert_eq(m.get_height(Vector2i(2, 2)), 1)
 
-func test_door_is_wall_but_not_grave():
+func test_door_is_wall():
 	var m := HeightMap.new(Vector2i(4, 4))
 	m.set_blocker(Vector2i(0, 0), HeightMap.Blocker.DOOR)
 	assert_true(m.is_wall(Vector2i(0, 0)))
-	assert_false(m.is_grave(Vector2i(0, 0)))
 
 func test_water_flag():
 	var m := HeightMap.new(Vector2i(4, 4))

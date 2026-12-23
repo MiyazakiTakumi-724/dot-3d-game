@@ -9,8 +9,6 @@ var height: int = 0
 var facing: Vector2 = Vector2.DOWN
 ## 奈落に踏み込んだら true。以後 move は何もしない。
 var fell := false
-## 最後に立っていた奈落以外のマス。奈落で死んだときの墓石の場所に使う。
-var last_safe_cell: Vector2i
 ## 直前の move でマップの外へ歩こうとして止まった向き（外向き、1軸だけ）。なければ ZERO。
 ## エリアの端の出口を外へ歩いたかを調べるのに使う。
 var edge_push: Vector2i = Vector2i.ZERO
@@ -34,7 +32,6 @@ func place(c: Vector2i) -> void:
 	pos = HeightMap.cell_center(c)
 	height = map.get_height(c)
 	fell = false
-	last_safe_cell = c
 	last_drop = 0
 	since_drop = INF
 
@@ -73,7 +70,6 @@ func _climb_up(world_delta: Vector2) -> void:
 			if not map.in_bounds(c) or map.is_wall(c) or map.is_water(c) or map.is_pit(c):
 				return
 			height = map.get_height(c)
-			last_safe_cell = c
 			pos = p + dir
 			return
 
@@ -127,7 +123,6 @@ func _try(new_pos: Vector2) -> bool:
 			last_drop = height - new_h
 			since_drop = 0.0
 		height = new_h
-		last_safe_cell = to
 	pos = new_pos
 	return true
 

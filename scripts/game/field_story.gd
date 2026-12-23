@@ -14,8 +14,6 @@ static func open_dialogue(f, name_: String, pages: Array, full := false) -> void
 		f.shop_menu.close()
 	if f.travel_menu != null:
 		f.travel_menu.close()
-	if f.storage_menu != null:
-		f.storage_menu.close()
 	f.bow.cancel()
 	f.dialogue.open(name_, pages, full)
 	f.camera.locked = true
@@ -330,8 +328,6 @@ static func story_avoid(f, info: Dictionary) -> Dictionary:
 		spots.append_array(g.trigger)
 	if info.has("checkpoint"):
 		spots.append(info["checkpoint"])
-	if f.run.grave != null and f.run.grave.area_id == f.area.id:
-		spots.append(f.run.grave.cell)
 	for c in spots:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):

@@ -77,15 +77,15 @@ static func reach_point(from: Vector2, target: Vector2, reach_px := REACH_PX) ->
 	return from + d.normalized() * reach_px
 
 ## 高さ from_height に立って、その点に鉄球を落とせるか。マップの外・奈落・水・壁と、
-## 自分より高い地面には落とせない。墓石は壁と同じく通れないが、鉄球を落として壊せる。
+## 自分より高い地面には落とせない。ひびの入った岩などの仕掛けは通れないが、鉄球を落として壊せる。
 static func can_drop_at(point: Vector2, map: HeightMap, from_height: int) -> bool:
 	var target := HeightMap.world_to_cell(point)
 	if not map.in_bounds(target) or map.is_pit(target) or map.is_water(target):
 		return false
 	if map.get_height(target) > from_height:
 		return false
-	# 墓石と、ひびの入った岩・支柱・石像（仕掛け）の上には落とせる
-	return map.is_grave(target) or map.get_blocker(target) in [HeightMap.Blocker.CRACK, HeightMap.Blocker.PILLAR, HeightMap.Blocker.GAZE] or not map.is_wall(target)
+	# ひびの入った岩・支柱・石像（仕掛け）の上には落とせる
+	return map.get_blocker(target) in [HeightMap.Blocker.CRACK, HeightMap.Blocker.PILLAR, HeightMap.Blocker.GAZE] or not map.is_wall(target)
 
 ## 当たる半径。鉄球の特色「当たる範囲×」（radius）を掛ける（2026-11-25）。
 static func hit_radius(mult := 1.0) -> float:
@@ -94,12 +94,6 @@ static func hit_radius(mult := 1.0) -> float:
 ## 落ちた点（高さ land_h）が、other_pos に立つ高さ other_h のものに当たるか。
 static func hits(land_pos: Vector2, land_h: int, other_pos: Vector2, other_h: int, radius := HIT_RADIUS) -> bool:
 	return land_h == other_h and land_pos.distance_to(other_pos) < radius
-
-## 落ちた点から半径の中に、そのマスの四角がかかるか（墓石を壊すのに使う）。
-static func touches_cell(land_pos: Vector2, c: Vector2i) -> bool:
-	var lo := Vector2(c) * HeightMap.CELL_PX
-	var nearest := land_pos.clamp(lo, lo + Vector2.ONE * HeightMap.CELL_PX)
-	return land_pos.distance_to(nearest) <= HIT_RADIUS
 
 ## target（カーソルの地面の点）に向けて落とす。届かなければ届く一番遠い所。
 func drop_at(player: PlayerMover, map: HeightMap, target: Vector2) -> bool:

@@ -37,7 +37,7 @@ func test_mist_gate_and_keepsake_door() -> void:
 	assert_false(r.can_open_door(Story.KEEP_DOOR))
 	r.inventory.add(Story.KEEPSAKE)
 	assert_true(r.can_open_door(Story.KEEP_DOOR), "村のお守りで闇の砦の門が開く")
-	assert_true(ItemCatalog.is_key(Story.KEEPSAKE), "お守りは死んでも墓石に入らない")
+	assert_true(ItemCatalog.is_key(Story.KEEPSAKE), "お守りは売れない")
 
 func test_every_person_has_words_that_fit() -> void:
 	var f := {}
@@ -408,7 +408,7 @@ func test_town_npcs_mention_hero_house() -> void:
 	var town_sena: Dictionary = Story.people("town")[0]
 	var inn_toma: Dictionary = Story.people(Story.INN_TOWN)[0]
 	assert_string_contains("".join(town_sena["chat"].back()), "青い提灯")
-	assert_string_contains("".join(inn_toma["chat"].back()), "収納箱")
+	assert_string_contains("".join(inn_toma["chat"].back()), "ベッド")
 
 ## ポーズ中に会話ウィンドウへクリックが届いてもページが進まない
 func test_dialogue_ignores_click_while_paused() -> void:

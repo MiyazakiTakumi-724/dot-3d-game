@@ -1,12 +1,12 @@
 class_name HeightMap
 extends RefCounted
-## マスごとの高さ（段）と壁。奈落・水・島の外と、壁のようにふさぐもの（墓石・閉じた扉）も持つ。
+## マスごとの高さ（段）と壁。奈落・水・島の外と、壁のようにふさぐもの（閉じた扉・町の人・仕掛けなど）も持つ。
 
 const CELL_PX := 16
 
 ## 壁のように通れなくするもの。NONE に戻すと元の地形になる。
 ## CRACK・THORNS・VINES は武器で開く仕掛け（Gimmick）。
-enum Blocker { NONE, GRAVE, DOOR, CRACK, THORNS, VINES, BARS, BRITTLE, NPC, BOULDER, PILLAR, GAZE }  ## NPC：町の人・看板・墓、BOULDER：転がる岩、PILLAR：支柱、GAZE：視線の石像
+enum Blocker { NONE, DOOR, CRACK, THORNS, VINES, BARS, BRITTLE, NPC, BOULDER, PILLAR, GAZE }  ## NPC：町の人・看板・墓、BOULDER：転がる岩、PILLAR：支柱、GAZE：視線の石像
 
 var size: Vector2i
 var _heights: PackedInt32Array
@@ -92,6 +92,3 @@ func get_blocker(cell: Vector2i) -> Blocker:
 	if not in_bounds(cell):
 		return Blocker.NONE
 	return _blockers[cell.y * size.x + cell.x] as Blocker
-
-func is_grave(cell: Vector2i) -> bool:
-	return get_blocker(cell) == Blocker.GRAVE

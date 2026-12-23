@@ -30,7 +30,7 @@ func _played() -> RunState:
 	r.open_gimmick("rocks:g0")
 	r.visit("hills")
 	r.set_checkpoint("gr_2", Vector2i(9, 4))
-	r.on_death("gr_3", Vector2i(2, 3))
+	r.on_death()
 	r.play_time = 125.5
 	r.flags["memory_1"] = true
 	r.kills[EnemyKind.Kind.MELEE] = 4
@@ -46,12 +46,8 @@ func test_run_state_round_trip():
 	assert_eq(back.stats.points, r.stats.points)
 	assert_eq(back.stats.points_in(PlayerStats.Stat.SWORD), 1)
 	assert_eq(back.inventory.money, r.inventory.money)
-	assert_eq(back.inventory.count("potion"), 0, "道具は墓石の中")
-	assert_eq(back.grave.counts.get("potion", 0), 3)
-	assert_eq(back.grave.area_id, "gr_3")
-	assert_eq(back.grave.cell, Vector2i(2, 3))
-	assert_eq(back.grave.equipment, ["sword_bronze"])
-	assert_eq(back.inventory.equipment.chosen(Equipment.Slot.SWORD), "sword_bronze", "好みは残る")
+	assert_eq(back.inventory.count("potion"), 3)
+	assert_eq(back.inventory.equipment.current(Equipment.Slot.SWORD), "sword_bronze")
 	assert_eq(back.inventory.arrow_kind, Arrow.Kind.POISON)
 	assert_true(back.is_boss_defeated("草むらの大蛇"))
 	assert_eq(back.bosses_defeated, 1)
@@ -129,18 +125,22 @@ func test_settings_round_trip():
 	assert_true(t.slow_turn)
 	DirAccess.remove_absolute(path)
 
-## 古いセーブや存在しない装備 id が墓石や装備データに入っても落ちずに読み飛ばす
-func test_unknown_gear_in_gravestone_and_equipment_is_ignored():
-	var g := Gravestone.from_dict({
-		"area": "town",
-		"cell": [1, 1],
-		"money": 10,
-		"equipment": ["sword_1", "deleted_legacy_item"],
-		"counts": {"potion": 1},
-	})
-	assert_not_null(g)
-	assert_eq(g.equipment, ["sword_1"])
-	var eq := Equipment.new()
-	eq.restore(["deleted_legacy_item", "sword_1"])
-	assert_true(eq.has("sword_1"))
-	assert_false(eq.has("deleted_legacy_item"))
+## 前の版のセーブ：家の収納と墓石の中身は手元に戻り、次のセーブには残らない（どちらも 2026-12-24 になくした）
+func test_old_storage_and_grave_come_back_to_the_bag():
+	var d := RunState.new("town", Vector2i(1, 1)).to_dict()
+	d["inventory"]["money"] = 20
+	d["inventory"]["counts"] = {"hide": 1}
+	d["inventory"]["equipment"] = {"owned": ["ball_1", "sword_1"], "equipped": {"1": "sword_light"}}
+	d["storage"] = {"gear": ["armor_leather", "deleted_legacy_item"], "counts": {"hide": 4, "potion": 2, "deleted_thing": 9}}
+	d["grave"] = {"area": "town", "cell": [1, 1], "money": 10, "equipment": ["sword_light"], "counts": {"potion": 1}}
+	var r := RunState.new("town", Vector2i(1, 1))
+	r.load_dict(JSON.parse_string(JSON.stringify(d)))
+	assert_eq(r.inventory.money, 30)
+	assert_eq(r.inventory.counts, {"hide": 5, "potion": 3})
+	assert_true(r.inventory.equipment.has("armor_leather"))
+	assert_eq(r.inventory.equipment.current(Equipment.Slot.SWORD), "sword_light", "選んでいた剣に戻る")
+	assert_false(r.inventory.equipment.has("deleted_legacy_item"))
+	var again := r.to_dict()
+	assert_false(again.has("storage") or again.has("grave"))
+	r.load_dict(again)
+	assert_eq(r.inventory.count("hide"), 5, "2回足されない")

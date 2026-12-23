@@ -122,8 +122,6 @@ func test_endgame_save_load_preserves_equipment_mana_skills_and_menus():
 	f.toggle_map()
 	f.shop_menu.open("tool")
 	f.shop_menu.close()
-	f.storage_menu.open()
-	f.storage_menu.close()
 	f.pause_menu.open(100.0)
 	f.pause_menu.close()
 	assert_false(get_tree().paused)

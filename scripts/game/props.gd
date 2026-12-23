@@ -960,23 +960,6 @@ static func eye_lamp() -> VoxelModel:
 		_cache["eye_lamp"] = m
 	return _cache["eye_lamp"]
 
-## 主人公の家の収納箱（木と青の飾り・金の留め具。外の宝箱とひと目で区別できる）。
-static func storage_chest() -> VoxelModel:
-	if not _cache.has("storage_chest"):
-		var m := VoxelModel.new()
-		m.size = Vector3i(24, 20, 20)
-		var trim := Color("3b64b8")
-		for z in 12:
-			VoxelDraw.fill(m, Vector3i(2, 2, z), Vector3i(21, 17, z), WOOD_LIGHT if (z / 3) % 2 == 0 else WOOD_DARK)
-		for z in range(12, 18):
-			var inset := (z - 12) / 2
-			VoxelDraw.fill(m, Vector3i(2, 2 + inset, z), Vector3i(21, 17 - inset, z), WOOD_LIGHT if z % 2 == 0 else WOOD_DARK)
-		for bx in [3, 19]:
-			VoxelDraw.fill(m, Vector3i(bx, 1, 1), Vector3i(bx + 1, 18, 17), trim)
-		VoxelDraw.fill(m, Vector3i(10, 17, 10), Vector3i(13, 18, 14), GOLD)  # 金の錠前
-		_cache["storage_chest"] = VoxelShade.apply(m)
-	return _cache["storage_chest"]
-
 ## 主人公の家のベッド。
 static func home_bed() -> VoxelModel:
 	if not _cache.has("home_bed"):

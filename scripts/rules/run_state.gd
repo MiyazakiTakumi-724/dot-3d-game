@@ -1,10 +1,9 @@
 class_name RunState
 extends RefCounted
 ## 冒険の状態。死んでもステージを読み込み直さないので、死んだときに何が残り何が戻るかをここで決める。
-## 死んでも変わらないもの：拾い済みのもの、開けた扉、レベル・経験値・振り分け（stats）、お金の半分。
+## 死んでも持ち物と装備は失わない。お金だけ、半分がその場で消える（取り返せない。2026-12-24 ユーザーの決めたこと）。
 
 var inventory := Inventory.new()
-var storage := Storage.new()
 var stats := PlayerStats.new()
 ## 1周ごとに上がる敵のレベル（1周目の終わりの草原や山岳の敵と、だいたい同じ強さから始まる）【提案】
 const CYCLE_LEVELS := 7
@@ -17,7 +16,6 @@ var bosses_defeated := 0
 var _bosses := {}
 ## 封印を開けるのに要る、4つの地方のボス
 const REGION_BOSSES := ["岩転がしの巨人", "草むらの大蛇", "満ち引きする溶岩", "廃城の主"]
-var grave: Gravestone = null
 var checkpoint_area: String
 var checkpoint_cell: Vector2i
 ## 拾い済みの id（"エリア:番号"）と、開けた門の id。エリアをまたいで覚える
@@ -54,6 +52,45 @@ var feats := {}
 var cycle := 0
 ## ボスを倒したときの、遊んだ時間（秒。ボスの名前 → 秒。2026-12-24 長さを確かめるため。記録のページに出す）
 var marks := {}
+
+## 鍛冶屋で作りたい装備の id（画面に材料の集まり具合を出す。2026-12-24）。なければ空
+var goal := ""
+## 今拾った装備がもう持っている物だったとき、代わりにもらった素材 {id: 数}
+var last_salvage := {}
+
+## 目標を選ぶ。同じ物をもう一度選ぶと外れる。鍛冶屋で作れない物・持っている物は false。
+func set_goal(id: String) -> bool:
+	if goal == id:
+		goal = ""
+		return true
+	if not ItemCatalog.exists(id) or Recipes.index_of(id) < 0 or owns_gear(id):
+		return false
+	goal = id
+	return true
+
+## 目標の装備を手に入れていたら、目標を外す。
+func check_goal() -> void:
+	if goal != "" and inventory.equipment.has(goal):
+		goal = ""
+
+## 目標の材料 [[id, 持っている数, 要る数], ...]。お金は最後。
+func goal_rows() -> Array:
+	var i := Recipes.index_of(goal)
+	if goal == "" or i < 0:
+		return []
+	var out: Array = []
+	var r: Array = Recipes.LIST[i]
+	for m in r[2]:
+		out.append([m, inventory.count(m), r[2][m]])
+	if r[3] > 0:
+		out.append([ItemCatalog.MONEY, inventory.money, r[3]])
+	return out
+
+func goal_ready() -> bool:
+	return goal != "" and goal_rows().all(func(r): return r[1] >= r[2])
+
+func owns_gear(id: String) -> bool:
+	return inventory.equipment.has(id)
 
 func feat(id: String) -> int:
 	return int(feats.get(id, 0))
@@ -98,34 +135,11 @@ func seals_left(door_id: String) -> int:
 		return 0
 	return maxi(0, SEALS_PER_DOOR - inventory.count(BOSS_DOORS[door_id]))
 
-## 死んだときの持ち物の移し替え。お金は半分（切り捨て）、ほかの持ち物（素材・道具・矢・ランク2以上の装備）はすべて墓石へ。
-## 古い墓石は中身ごと消え、新しい墓石だけが残る。
-func on_death(area_id: String, death_cell: Vector2i) -> Gravestone:
-	var g := Gravestone.new()
-	g.area_id = area_id
-	g.cell = death_cell
-	g.money = inventory.money / 2
-	g.counts = {}
-	var keep := {}
-	for id in inventory.counts:
-		if ItemCatalog.is_key(id):
-			keep[id] = inventory.counts[id]  # 地方の印は墓石に入れない
-		else:
-			g.counts[id] = inventory.counts[id]
-	inventory.counts = keep
-	g.equipment = inventory.equipment.take_for_grave()
-	inventory.money -= g.money
-	grave = g
-	return g
-
-func break_grave() -> void:
-	if grave == null:
-		return
-	inventory.money += grave.money
-	for id in grave.counts:
-		inventory.add(id, grave.counts[id])
-	inventory.equipment.restore(grave.equipment)
-	grave = null
+## 死んだ：お金の半分（切り捨て）が消える。消えた額を返す。
+func on_death() -> int:
+	var lost := inventory.money / 2
+	inventory.money -= lost
+	return lost
 
 ## 敵を倒したときの経験値。上がったレベルの数を返す（落とし物は Loot で決める）。
 func on_enemy_killed(kind: EnemyKind.Kind, level: int) -> int:
@@ -179,7 +193,6 @@ func start_cycle(home_area: String, home_cell: Vector2i) -> void:
 	cleared = false
 	_bosses.clear()
 	bosses_defeated = 0
-	break_grave()  # 取り返していない墓石の中身は、手元に戻す
 	_picked.clear()
 	_open_doors.clear()
 	_open_gimmicks.clear()
@@ -205,8 +218,17 @@ func collect(id: String, item: String, amount: int) -> bool:
 	return true
 
 ## 拾ったものを持ち物に入れる（敵の落とし物は拾い済みとして覚えないので、こちらを直接使う）。
+## もう持っている装備は、素材に変わる（last_salvage。2026-12-24）。
 func take_drop(item: String, amount: int) -> void:
+	last_salvage = {}
+	if ItemCatalog.exists(item) and owns_gear(item):
+		last_salvage = Recipes.salvage(item)
+		for m in last_salvage:
+			inventory.add(m, last_salvage[m])
+		return
 	inventory.add(item, amount)
+	RareDrops.got(self, item)
+	check_goal()
 
 func is_picked(id: String) -> bool:
 	return _picked.has(id)
@@ -295,11 +317,9 @@ func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"inventory": inventory.to_dict(),
-		"storage": storage.to_dict(),
 		"stats": stats.to_dict(),
 		"bosses": _bosses.keys(),
 		"bosses_defeated": bosses_defeated,
-		"grave": grave.to_dict() if grave != null else null,
 		"checkpoint_area": checkpoint_area,
 		"checkpoint_cell": [checkpoint_cell.x, checkpoint_cell.y],
 		"picked": _picked.keys(),
@@ -314,6 +334,7 @@ func to_dict() -> Dictionary:
 		"kills": kill_out,
 		"feats": feats.duplicate(),
 		"cycle": cycle,
+		"goal": goal,
 		"marks": marks.duplicate(),
 	}
 
@@ -324,15 +345,29 @@ static func _keys_set(a) -> Dictionary:
 			out[str(k)] = true
 	return out
 
+## 前の版のセーブにある、家の収納や墓石の中身を手元に戻す（どちらも 2026-12-24 になくした）。
+func _take_back(box) -> void:
+	if not box is Dictionary:
+		return
+	inventory.money += maxi(0, int(box.get("money", 0)))
+	var c = box.get("counts", {})
+	if c is Dictionary:
+		for id in c:
+			inventory.add(str(id), int(c[id]))
+	for key in ["gear", "equipment"]:
+		var list = box.get(key, [])
+		if list is Array:
+			for id in list:
+				inventory.equipment.gain(str(id))
+
 ## ロード：中身だけを入れ替える（画面が持っている stats・inventory の参照はそのまま）。
 func load_dict(d: Dictionary) -> void:
 	inventory.load_dict(d.get("inventory", {}))
-	storage.load_dict(d.get("storage", {}))
+	_take_back(d.get("storage", null))
+	_take_back(d.get("grave", null))
 	stats.load_dict(d.get("stats", {}))
 	_bosses = _keys_set(d.get("bosses", []))
 	bosses_defeated = int(d.get("bosses_defeated", _bosses.size()))
-	var g = d.get("grave", null)
-	grave = Gravestone.from_dict(g) if g is Dictionary else null
 	checkpoint_area = str(d.get("checkpoint_area", checkpoint_area))
 	var cc = d.get("checkpoint_cell", [checkpoint_cell.x, checkpoint_cell.y])
 	if cc is Array and cc.size() >= 2:
@@ -372,6 +407,9 @@ func load_dict(d: Dictionary) -> void:
 		for k in fd:
 			feats[str(k)] = int(fd[k])
 	cycle = maxi(0, int(d.get("cycle", 0)))
+	goal = str(d.get("goal", ""))
+	if Recipes.index_of(goal) < 0:
+		goal = ""
 	marks = {}
 	var md = d.get("marks", {})
 	if md is Dictionary:

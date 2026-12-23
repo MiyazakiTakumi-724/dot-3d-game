@@ -64,15 +64,6 @@ func test_walking_into_pit_falls():
 	assert_true(p.fell)
 	assert_eq(p.cell(), Vector2i(2, 1))
 
-func test_last_safe_cell_skips_pit():
-	map.set_pit(Vector2i(3, 1), true)
-	var p := PlayerMover.new(map, MovementRules.new())
-	p.place(Vector2i(1, 1))
-	for i in 40:
-		p.move(Vector2(2, 0))
-	assert_true(p.fell)
-	assert_eq(p.last_safe_cell, Vector2i(2, 1))
-
 func test_no_move_after_fall():
 	map.set_pit(Vector2i(2, 1), true)
 	var p := PlayerMover.new(map, MovementRules.new())
@@ -90,7 +81,6 @@ func test_place_resets_fall():
 	p.place(Vector2i(5, 5))
 	assert_false(p.fell)
 	assert_eq(p.height, 2)
-	assert_eq(p.last_safe_cell, Vector2i(5, 5))
 	assert_eq(p.pos, HeightMap.cell_center(Vector2i(5, 5)))
 
 func test_cannot_walk_into_water():

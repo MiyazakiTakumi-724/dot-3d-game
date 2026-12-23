@@ -171,7 +171,7 @@ static func _is_wet(map: HeightMap, cell: Vector2i, deco: Dictionary) -> bool:
 	return map.is_water(cell) or deco.get(cell, "") == "bridge"
 
 ## 地形を並べる。deco は parse が返す info["deco"]（木・岩・花・橋などの場所）。
-## 墓石や扉のマスには、その下の地面を置く（墓石・扉の絵はステージ側で上に置く）。
+## 扉や墓のマスには、その下の地面を置く（扉や墓の絵はステージ側で上に置く）。
 ## 作ったモデルはステージをまたいで使い回す（輪切りの画像を作るのが重いため）
 static var _models := {}
 

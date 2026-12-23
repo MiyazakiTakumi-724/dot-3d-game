@@ -4,6 +4,10 @@ extends RefCounted
 ## 装備は src に drop がある品物のうち、地方ごとに決めたランクのもの。割合は【提案】。
 
 const MATERIAL_CHANCE := 0.6
+## 敵ごとに決まった素材（2026-12-24）。落とす割合と、2つ落とす割合。地方の素材（上）は、そのおまけとして SIDE_CHANCE で落ちる【提案】
+const OWN_CHANCE := 0.75
+const OWN_DOUBLE := 0.25
+const SIDE_CHANCE := 0.2
 const TOOL_CHANCE := 0.08
 const GEAR_CHANCE := 0.03
 ## 擬態箱が装備を落とす割合
@@ -18,6 +22,58 @@ const REGION_MATERIALS := {
 	"神秘の塔": ["star_shard", "silver", "old_steel", "snow"],
 	"霧の谷": ["mist_moss", "dark_shard", "bone", "hide"],
 }
+## 敵の種類 → 決まって落とす素材。地方で変わるものは {地方: 素材, "": ほかの地方}。
+const KIND_MATERIALS := {
+	EnemyKind.Kind.WEAK: "herb",
+	EnemyKind.Kind.MELEE: "scrap",
+	EnemyKind.Kind.SHOOTER: "wood",
+	EnemyKind.Kind.SHIELD: {"溶岩": "obsidian", "": "old_steel"},
+	EnemyKind.Kind.SHADOW: {"霧の谷": "dark_shard", "神秘の塔": "star_shard", "": "bone"},
+	EnemyKind.Kind.FLYER: {"山岳": "snow", "": "bone"},
+	EnemyKind.Kind.CHARGER: "hide",
+	EnemyKind.Kind.BOMBER: "fire_stone",
+	EnemyKind.Kind.GHOST: {"霧の谷": "dark_shard", "": "silver"},
+	EnemyKind.Kind.SPEAR: {"山岳": "scrap", "": "old_steel"},
+	EnemyKind.Kind.LOBBER: {"山岳": "iron_ore", "霧の谷": "mist_moss", "": "bone"},
+	EnemyKind.Kind.MAGE: "silver",
+	EnemyKind.Kind.BEETLE: {"溶岩": "obsidian", "": "scale"},
+	EnemyKind.Kind.WASP: {"山岳": "wood", "": "herb"},
+	EnemyKind.Kind.MIMIC: {"溶岩": "fire_stone", "": "silver"},
+	EnemyKind.Kind.WOLF: "hide",
+	EnemyKind.Kind.DARK_KNIGHT: "dark_shard",
+	EnemyKind.Kind.GAZER: "iron_ore",
+	EnemyKind.Kind.GOAT: "hide",
+}
+
+static func kind_material(k: EnemyKind.Kind, region: String) -> String:
+	var m = KIND_MATERIALS.get(k, "")
+	return str(m.get(region, m[""])) if m is Dictionary else str(m)
+
+## その敵が落とす素材の名前（図鑑）。地方で変わるものは地方も書く。
+static func kind_materials_text(k: EnemyKind.Kind) -> String:
+	var m = KIND_MATERIALS.get(k, "")
+	if not m is Dictionary:
+		return ItemCatalog.name_of(m)
+	var parts: Array[String] = []
+	for region in m:
+		var n := ItemCatalog.name_of(m[region])
+		parts.append(n if region == "" else "%s（%s）" % [n, region])
+	parts.reverse()
+	return "・".join(parts)
+
+## 素材 id を決まって落とす敵（例：「山岳の投石兵・石まなこ」）。いなければ空。
+static func dropped_by(id: String) -> String:
+	var parts: Array[String] = []
+	for k in KIND_MATERIALS:
+		var m = KIND_MATERIALS[k]
+		if m is Dictionary:
+			for region in m:
+				if m[region] == id:
+					parts.append(("" if region == "" else region + "の") + EnemyKind.name_of(k))
+		elif m == id:
+			parts.append(EnemyKind.name_of(k))
+	return "・".join(parts)
+
 ## 地方ごとに落ちる装備のランク
 const REGION_GEAR_RANKS := {
 	"はじまりの地": [1],
@@ -51,10 +107,10 @@ static func _roll_gear(region: String, level: int, rng: RandomNumberGenerator) -
 	return list[rng.randi_range(0, list.size() - 1)]
 
 ## 敵1体の落とし物 [[id, 数], ...]。レベル（倒したボスの数）が上がると素材数・薬の種類・装備の質と確率も上がる。
-static func roll(region: String, level: int, rng: RandomNumberGenerator, loot_mult := 1.0) -> Array:
+static func roll(region: String, level: int, rng: RandomNumberGenerator, loot_mult := 1.0, mat_chance := MATERIAL_CHANCE) -> Array:
 	var out: Array = [[ItemCatalog.MONEY, 4 + 3 * level + rng.randi_range(0, 4)]]
 	var mats: Array = REGION_MATERIALS.get(region, REGION_MATERIALS["はじまりの地"])
-	if rng.randf() < minf(1.0, MATERIAL_CHANCE * loot_mult):
+	if rng.randf() < minf(1.0, mat_chance * loot_mult):
 		var mat_amt := 2 if (level >= 7 or (level >= 5 and rng.randf() < 0.5)) else 1
 		out.append([mats[rng.randi_range(0, mats.size() - 1)], mat_amt])
 	for m in LEVEL_MATERIALS:
@@ -70,9 +126,12 @@ static func roll(region: String, level: int, rng: RandomNumberGenerator, loot_mu
 			out.append([gid, 1])
 	return out
 
-## 敵の種類ごとの落とし物。擬態箱はお金が4倍、素材を2つ、装備をよく落とす（balance-pass 4章）【提案】。
+## 敵の種類ごとの落とし物。その敵の素材（KIND_MATERIALS）をよく落とす（2026-12-24）。擬態箱はお金が4倍、素材を2つ、装備をよく落とす（balance-pass 4章）【提案】。
 static func roll_kind(k: EnemyKind.Kind, region: String, level: int, rng: RandomNumberGenerator, loot_mult := 1.0) -> Array:
-	var out := roll(region, level, rng, loot_mult)
+	var out := roll(region, level, rng, loot_mult, SIDE_CHANCE)
+	var own := kind_material(k, region)
+	if own != "" and rng.randf() < minf(1.0, OWN_CHANCE * loot_mult):
+		out.insert(1, [own, 2 if level >= 7 or rng.randf() < OWN_DOUBLE else 1])
 	if k != EnemyKind.Kind.MIMIC:
 		return out
 	out[0][1] *= 4

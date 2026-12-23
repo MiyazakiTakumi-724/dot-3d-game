@@ -140,6 +140,10 @@ static func bestiary_rows(r: RunState) -> Array:
 			line += "　効きにくい：" + "・".join(resist)
 		if EnemyKind.knock_mult(k) <= 0.0:
 			line += "　押せない"
+		line += "\n　落とす：" + Loot.kind_materials_text(k)
+		if RareDrops.OF.has(k):
+			var rare: String = RareDrops.OF[k]
+			line += "　まれに：" + (ItemCatalog.label(rare) if r.owns_gear(rare) else "？？？")
 		out.append([line, false])
 	return out
 

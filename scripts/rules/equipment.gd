@@ -1,8 +1,7 @@
 class_name Equipment
 extends RefCounted
 ## 武器と防具の持ち物と装備。品物（ItemCatalog の id）で持ち、種類（Slot）ごとに1つ装備する。
-## ランク1が最低ランク、5が最高（2026-11-25 に10から5へ）。死ぬとランク1以外は墓石に入る（design.md 10章）。
-## 装備する品物は死んでも好みとして残るので、墓石から取り返すと設定し直さなくても元に戻る。
+## ランク1が最低ランク、5が最高（2026-11-25 に10から5へ）。死んでも失わない（2026-12-24）。
 ## 最初から持っているのは鉄球（ランク1）だけ（2026-11-25）。品物の特色（ItemCatalog の traits）は trait_of・armor_bonus で読む。
 
 enum Slot { BALL, SWORD, BOW, STAFF, ARMOR }
@@ -44,7 +43,7 @@ func gain(id: String) -> bool:
 		_equipped[s] = id
 	return true
 
-## 品物を手放す（収納に入れるとき）。
+## 品物を手放す（売るとき）。
 func remove(id: String) -> bool:
 	if not _owned.has(id):
 		return false
@@ -74,7 +73,7 @@ func equip(id: String) -> bool:
 func chosen(slot: Slot) -> String:
 	return _equipped.get(slot, "")
 
-## 実際に使う品物。選んだものが手元になければ（墓石の中など）、持っている一番低いランクのもの。何もなければ空。
+## 実際に使う品物。選んだものが手元になければ、持っている一番低いランクのもの。何もなければ空。
 func current(slot: Slot) -> String:
 	var c := chosen(slot)
 	if has(c):
@@ -103,27 +102,6 @@ func armor_bonus(key: String) -> float:
 	for slot in ARMOR:
 		total += float(ItemCatalog.trait_value(current(slot), key, 0))
 	return total
-
-## 死んだとき：ランク1以外を取り出して返す（墓石に入れる分。id の配列）。
-func take_for_grave() -> Array:
-	var taken: Array = []
-	for id in _owned.duplicate():
-		if ItemCatalog.rank(id) > MIN_RANK:
-			taken.append(id)
-			_owned.erase(id)
-	return taken
-
-## 墓石から取り返したものを戻す。
-func restore(taken: Array) -> void:
-	for id in taken:
-		var sid := str(id)
-		if not ItemCatalog.exists(sid):
-			continue
-		var s := ItemCatalog.slot(sid)
-		var c := chosen(s)
-		gain(sid)
-		if c != "" and has(c):
-			_equipped[s] = c  # gain で好みが変わらないように
 
 ## セーブ（2026-11-26 独自の開発1）。
 func to_dict() -> Dictionary:

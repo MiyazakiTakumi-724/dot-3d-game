@@ -78,7 +78,7 @@ func test_charms_are_kept_on_death_and_saved():
 	var other := RunState.new("town", Vector2i(5, 6))
 	other.load_dict(d)
 	assert_true(Charms.has(other.inventory, Charms.HAWK), "セーブに残る")
-	assert_true(ItemCatalog.is_key(Charms.HAWK), "大事な物なので、死んでも墓石に入らない")
+	assert_true(ItemCatalog.is_key(Charms.HAWK), "大事な物なので、売れない")
 
 func test_fragments_change_the_dark_king_scene_and_the_ending():
 	for i in Story.FRAGMENTS.size():

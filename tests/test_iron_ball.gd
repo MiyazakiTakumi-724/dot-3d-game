@@ -187,12 +187,6 @@ func test_cannot_drop_into_pit():
 	assert_false(b.drop_at(p, map, _front(p)))
 	assert_eq(b.state, IronBall.State.HELD)
 
-func test_can_drop_onto_grave():
-	map.set_blocker(Vector2i(2, 1), HeightMap.Blocker.GRAVE)
-	var p := _player_at(Vector2i(1, 1), Vector2.RIGHT)
-	var b := IronBall.new()
-	assert_true(b.drop_at(p, map, _front(p)))
-
 func test_cannot_drop_onto_door():
 	map.set_blocker(Vector2i(2, 1), HeightMap.Blocker.DOOR)
 	var p := _player_at(Vector2i(1, 1), Vector2.RIGHT)
@@ -244,11 +238,6 @@ func test_hits_needs_same_height_and_8px():
 	assert_true(IronBall.hits(Vector2.ZERO, 1, Vector2(7, 0), 1))
 	assert_false(IronBall.hits(Vector2.ZERO, 1, Vector2(9, 0), 1))
 	assert_false(IronBall.hits(Vector2.ZERO, 1, Vector2(2, 0), 2))
-
-func test_touches_cell_within_radius():
-	# マス(2,1)は x 32〜48。点 x=26 は8px以内
-	assert_true(IronBall.touches_cell(Vector2(26, 24), Vector2i(2, 1)))
-	assert_false(IronBall.touches_cell(Vector2(20, 24), Vector2i(2, 1)))
 
 ## 拾う範囲は 12px（ユーザーの指示で 6px から広げた 2026-11-24）
 func test_pick_up_within_12px():

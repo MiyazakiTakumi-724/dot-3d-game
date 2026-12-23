@@ -9,7 +9,7 @@ static func playing(f) -> bool:
 
 ## 場面を始める。終わったら（とばしても）done を呼び、操作を戻す。
 static func play(f, id: String, ctx := {}, done := Callable()) -> void:
-	for m in [f.menu, f.shop_menu, f.travel_menu, f.storage_menu]:
+	for m in [f.menu, f.shop_menu, f.travel_menu]:
 		if m != null and m.is_open():
 			m.close()
 	if f.map_view != null and f.map_view.visible:

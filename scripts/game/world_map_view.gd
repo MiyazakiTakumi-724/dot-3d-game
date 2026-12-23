@@ -1,7 +1,7 @@
 class_name WorldMapView
 extends Control
 ## 全体マップ（M キー）。行ったことのあるエリアの長方形を、大陸の上の位置に並べて見せる。
-## 今いるエリアは明るく縁取り、たき火のあるエリアには橙の点、墓石のあるエリアには白い印を付ける。
+## 今いるエリアは明るく縁取り、たき火のあるエリアには橙の点を付ける。
 ## 行ったことのないエリアは描かない（探検の楽しみを残す）。開いている間も世界は動く。
 ## 2026-11-25 夜（2回目の直し）に足したもの：
 ## - 右上に方位（マップの上が北）。画面の右上の方位（Hud）と同じ向き。
@@ -183,9 +183,6 @@ func _draw() -> void:
 		if _fires.has(id):
 			var p := r.position + (Vector2(_fires[id]) + Vector2(0.5, 0.5)) * k
 			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color("ff9a3c"))
-		if run.grave != null and run.grave.area_id == id:
-			var gp := r.position + (Vector2(run.grave.cell) + Vector2(0.5, 0.5)) * k
-			draw_rect(Rect2(gp - Vector2(1.5, 1.5), Vector2(3, 3)), Color("f4f1ff"))
 	var frags := fragment_marks()
 	for id in frags:
 		var r := area_rect(id, lay)

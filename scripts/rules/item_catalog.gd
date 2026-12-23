@@ -3,7 +3,8 @@ extends RefCounted
 ## 品物の一覧（2026-11-25 の設計 `docs/superpowers/specs/2026-11-25-full-game-design.md` 2章）。
 ## 品物は4つに分ける：装備（GEAR）・素材（MATERIALS）・道具（TOOLS）・矢（ARROWS）。どれも id で持つ。
 ## 装備は枠（Equipment.Slot）とランク（1〜5）と特色（traits）を持つ。ランク1は枠ごとに1つで特色なし。
-## src は手に入れ方：shop（お店）・craft（鍛冶屋で作る）・drop（敵の落とし物）・chest（宝箱）。
+## src は手に入れ方：shop（お店）・craft（鍛冶屋で作る）・drop（敵の落とし物）・chest（宝箱）・
+## rare（決まった敵だけがまれに落とす。RareDrops、2026-12-24）。
 ## 宝箱だけの装備はない。ランク5は作るだけ。数値は【提案】。
 ## 2026-11-25 夜：ボスは装備を落とさず、ボスの素材を落とす（ランク4は作る）。
 ## 同じ夜の2回目の直しで、装備のレベル制限をやめた。代わりにランク4は「力の結晶」（Lv6以上の敵だけが落とす）、
@@ -23,6 +24,7 @@ const ITEMS := {
 	"ball_spike": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "とげ鉄球", "traits": {"poison": 1}, "src": ["craft", "drop"]},
 	"ball_chain": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "鎖の鉄球", "traits": {"reach": 1.5}, "src": ["craft", "drop"]},
 	"ball_ember": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "焼け玉", "traits": {"burn": 1}, "src": ["craft"]},
+	"ball_gaze": {"slot": Equipment.Slot.BALL, "rank": 3, "name": "石まなこの鉄球", "traits": {"slow": 1, "atk": 2}, "src": ["rare"]},
 	"ball_rock": {"slot": Equipment.Slot.BALL, "rank": 4, "name": "岩窟の鉄球", "traits": {"radius": 1.5, "atk": 3}, "src": ["craft"]},
 	"ball_lava": {"slot": Equipment.Slot.BALL, "rank": 4, "name": "溶岩の鉄球", "traits": {"burn": 1, "radius": 1.3}, "src": ["craft"]},
 	"ball_quake": {"slot": Equipment.Slot.BALL, "rank": 4, "name": "地鳴りの鉄球", "traits": {"slow": 1, "radius": 1.3}, "src": ["craft"]},
@@ -32,12 +34,14 @@ const ITEMS := {
 	"sword_1": {"slot": Equipment.Slot.SWORD, "rank": 1, "name": "剣", "src": ["shop", "craft", "drop"]},
 	"sword_light": {"slot": Equipment.Slot.SWORD, "rank": 2, "name": "軽い剣", "traits": {"rate": 1.3}, "src": ["shop", "craft", "drop"]},
 	"sword_bronze": {"slot": Equipment.Slot.SWORD, "rank": 2, "name": "青銅の剣", "traits": {"atk": 2}, "src": ["shop", "craft", "chest"]},
+	"sword_sting": {"slot": Equipment.Slot.SWORD, "rank": 2, "name": "蜂針の剣", "traits": {"poison": 1}, "src": ["rare"]},
 	"sword_poison": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "毒の剣", "traits": {"poison": 1}, "src": ["craft", "drop"]},
 	"sword_long": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "長剣", "traits": {"reach": 1.4}, "src": ["craft", "drop"]},
 	"sword_drain": {"slot": Equipment.Slot.SWORD, "rank": 3, "name": "吸いとる剣", "traits": {"drain": 1}, "src": ["craft"]},
 	"sword_giant": {"slot": Equipment.Slot.SWORD, "rank": 4, "name": "巨人の大剣", "traits": {"atk": 3, "reach": 1.3}, "src": ["craft"]},
 	"sword_flame": {"slot": Equipment.Slot.SWORD, "rank": 4, "name": "炎の剣", "traits": {"burn": 1, "atk": 1}, "src": ["craft"]},
 	"sword_frost": {"slot": Equipment.Slot.SWORD, "rank": 4, "name": "霜の剣", "traits": {"slow": 1, "rate": 1.2}, "src": ["craft", "drop"]},
+	"sword_black": {"slot": Equipment.Slot.SWORD, "rank": 4, "name": "黒騎士の剣", "traits": {"atk": 2, "drain": 1}, "src": ["rare"]},
 	"sword_star": {"slot": Equipment.Slot.SWORD, "rank": 5, "name": "星の剣", "traits": {"atk": 5, "rate": 1.2, "reach": 1.3}, "src": ["craft"]},
 	"sword_king": {"slot": Equipment.Slot.SWORD, "rank": 5, "name": "王の剣", "traits": {"drain": 1, "burn": 1, "atk": 3}, "src": ["craft"]},
 	"sword_dusk": {"slot": Equipment.Slot.SWORD, "rank": 5, "name": "宵闇の剣", "traits": {"drain": 1, "slow": 1, "atk": 4}, "src": ["craft"]},
@@ -48,6 +52,7 @@ const ITEMS := {
 	"bow_hunter": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "狩人の弓", "traits": {"loot": 1.5, "atk": 1}, "src": ["craft", "drop"]},
 	"bow_poison": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "毒の弓", "traits": {"poison": 1}, "src": ["craft", "drop"]},
 	"bow_heavy": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "剛弓", "traits": {"atk": 3, "charge": 0.8}, "src": ["craft", "drop"]},
+	"bow_fang": {"slot": Equipment.Slot.BOW, "rank": 3, "name": "狼牙の弓", "traits": {"charge": 1.4, "atk": 1}, "src": ["rare"]},
 	"bow_serpent": {"slot": Equipment.Slot.BOW, "rank": 4, "name": "大蛇の弓", "traits": {"poison": 1, "range": 1.3}, "src": ["craft"]},
 	"bow_twin": {"slot": Equipment.Slot.BOW, "rank": 4, "name": "二連の弓", "traits": {"multi": 2}, "src": ["craft"]},
 	"bow_wind": {"slot": Equipment.Slot.BOW, "rank": 4, "name": "風の弓", "traits": {"charge": 2.0, "range": 1.2}, "src": ["craft", "drop"]},
@@ -60,6 +65,7 @@ const ITEMS := {
 	"staff_fire_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "炎の杖", "spells": [Magic.Spell.FIREBALL, Magic.Spell.FIRE_PILLAR], "src": ["craft"]},
 	"staff_ice_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "氷の杖", "spells": [Magic.Spell.ICE_SHARD], "traits": {"cost": 0.7}, "src": ["craft", "drop"]},
 	"staff_heal_3": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "癒しの杖", "spells": [Magic.Spell.NULL_BOLT, Magic.Spell.HEAL], "src": ["craft"]},
+	"staff_dual": {"slot": Equipment.Slot.STAFF, "rank": 3, "name": "火と氷の杖", "spells": [Magic.Spell.FIREBALL, Magic.Spell.ICE_SHARD], "src": ["rare"]},
 	"staff_lava": {"slot": Equipment.Slot.STAFF, "rank": 4, "name": "溶岩の杖", "spells": [Magic.Spell.FIREBALL, Magic.Spell.FIRE_PILLAR], "traits": {"cost": 0.8, "atk": 2}, "src": ["craft"]},
 	"staff_thunder": {"slot": Equipment.Slot.STAFF, "rank": 4, "name": "雷の杖", "spells": [Magic.Spell.NULL_BOLT, Magic.Spell.THUNDER], "src": ["craft", "drop"]},
 	"staff_frost": {"slot": Equipment.Slot.STAFF, "rank": 4, "name": "霜の大杖", "spells": [Magic.Spell.ICE_SHARD, Magic.Spell.HEAL], "traits": {"mana": 15}, "src": ["craft"]},
@@ -72,6 +78,8 @@ const ITEMS := {
 	"armor_chain": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "鎖かたびら", "traits": {"def": 3}, "src": ["craft", "drop"]},
 	"armor_scout": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "斥候の服", "traits": {"speed": 0.15}, "src": ["craft", "drop"]},
 	"armor_mage": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "魔導の衣", "traits": {"mana": 15}, "src": ["craft"]},
+	"armor_goat": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "岩ヤギの上着", "traits": {"speed": 0.1, "def": 2}, "src": ["rare"]},
+	"armor_shell": {"slot": Equipment.Slot.ARMOR, "rank": 3, "name": "甲虫の鎧", "traits": {"def": 2, "hp": 6}, "src": ["rare"]},
 	"armor_knight": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "騎士の鎧", "traits": {"def": 5}, "src": ["craft"]},
 	"armor_wind": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "疾風の服", "traits": {"speed": 0.25}, "src": ["craft"]},
 	"armor_life": {"slot": Equipment.Slot.ARMOR, "rank": 4, "name": "命の衣", "traits": {"regen": 2}, "src": ["craft", "drop"]},
@@ -88,7 +96,7 @@ const MATERIALS := {
 	"herb": {"name": "薬草", "where": "どこでも・草原"},
 	"iron_ore": {"name": "鉄鉱石", "where": "山岳"},
 	"snow": {"name": "雪の結晶", "where": "山岳"},
-	"scale": {"name": "蛇のうろこ", "where": "草原"},
+	"scale": {"name": "かたいうろこ", "where": "草原"},
 	"old_steel": {"name": "古い鋼", "where": "廃城"},
 	"silver": {"name": "銀のかけら", "where": "廃城"},
 	"obsidian": {"name": "黒曜石", "where": "溶岩"},
@@ -115,7 +123,7 @@ const MATERIALS := {
 	"dark_crest": {"name": "闇の王の紋章", "where": "闇の王"},
 }
 
-## 大事な物（地方の印）。ボスの間の前の門を開ける鍵で、死んでも墓石に入らない
+## 大事な物（地方の印）。ボスの間の前の門を開ける鍵。売れない
 const KEYS := {
 	"seal_mt": {"name": "山岳の印", "info": "3つ集めると、巨人の岩棚への門が開く"},
 	"seal_gr": {"name": "草原の印", "info": "3つ集めると、大蛇の草むらへの門が開く"},
@@ -247,7 +255,7 @@ const ARROW_INFO := {
 ## カーソルを合わせたときに出す説明。空にはならない。
 static func describe(id: String) -> String:
 	if id == MONEY:
-		return "お店での買い物や、鍛冶屋で作るのに使う。死ぬと半分が墓石に残る"
+		return "お店での買い物や、鍛冶屋で作るのに使う。死ぬと半分が消える"
 	if ITEMS.has(id):
 		var lines: Array[String] = []
 		var t := trait_of(id)
@@ -262,7 +270,8 @@ static func describe(id: String) -> String:
 			lines.append(t if t != "" else "特色なし")
 		return "\n".join(lines)
 	if MATERIALS.has(id):
-		return "鍛冶屋で使う素材"
+		var who := Loot.dropped_by(id)
+		return "鍛冶屋で使う素材\n落とす：" + (who if who != "" else str(MATERIALS[id]["where"]).get_slice("（", 0))
 	if TOOLS.has(id):
 		return TOOLS[id]["info"]
 	if ARROWS.has(id):

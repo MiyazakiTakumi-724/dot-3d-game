@@ -61,10 +61,6 @@ static func thunder(f, point: Vector2) -> void:
 		if e.walker.pos.distance_to(point) < Magic.THUNDER_RADIUS + f.body_extra(e) and e.walker.height <= mv.height:
 			hit_enemy(f, e, Magic.Spell.THUNDER, mv.height)
 	var c := HeightMap.world_to_cell(point)
-	if f.run.grave != null and f.run.grave.area_id == f.area.id and c == f.run.grave.cell \
-			and Damage.can_hit(mv.height, f.map.get_height(c)):
-		f._remove_grave_marker()
-		f.run.break_grave()
 	var ground: int = f.map.get_height(c) if f.map.in_bounds(c) else 0
 	f._effect_sprite(Props.pillar(), point, ground, 0.0, 0.25).modulate = Color(1.2, 1.2, 2.0)
 	f.camera.shake(1.5)
@@ -125,9 +121,6 @@ static func step_bolts(f, delta: float) -> void:
 				f._magic_gimmicks(p.pos, 4.0)
 			if playing and spell == Magic.Spell.FIREBALL:
 				explode(f, p.pos, p.z, from_h)
-			if playing and f.run.grave != null and f.run.grave.area_id == f.area.id and p.hit_grave == f.run.grave.cell:
-				f._remove_grave_marker()
-				f.run.break_grave()
 			s.queue_free()
 			f._bolts.remove_at(i)
 			continue
@@ -169,10 +162,6 @@ static func fire_pillar(f, point: Vector2) -> void:
 			if hit_enemy(f, e, Magic.Spell.FIRE_PILLAR, mv.height):
 				e.walker.burn(Magic.BURN_SECONDS)
 	var c := HeightMap.world_to_cell(point)
-	if f.run.grave != null and f.run.grave.area_id == f.area.id and c == f.run.grave.cell \
-			and Damage.can_hit(mv.height, f.map.get_height(c)):
-		f._remove_grave_marker()
-		f.run.break_grave()
 	var ground: int = f.map.get_height(c) if f.map.in_bounds(c) else 0
 	f._effect_sprite(Props.pillar(), point, ground, 0.0, 0.4)
 	Sfx.play("fire", point)
@@ -187,11 +176,6 @@ static func fire_rain(f, point: Vector2) -> void:
 	for e in f.targets():
 		if e.walker.height <= mv.height and e.walker.pos.distance_to(point) < r + f.body_extra(e):
 			hit_enemy(f, e, Magic.Spell.FIRE_RAIN, mv.height)
-	if f.run.grave != null and f.run.grave.area_id == f.area.id:
-		var gc: Vector2i = f.run.grave.cell
-		if HeightMap.cell_center(gc).distance_to(point) < r and Damage.can_hit(mv.height, f.map.get_height(gc)):
-			f._remove_grave_marker()
-			f.run.break_grave()
 	f._effect_sprite(Props.rain_ring(r), point, ground, 0.0, 0.5)
 	Sfx.play("fire", point)
 	for k in 5:
@@ -290,12 +274,6 @@ static func arrow_landed(f, a: Arrow, dmg: int, from := Vector2.ZERO, bow_id := 
 				break
 			if not (e is Enemy and e.faded):
 				break
-	if water_or_pit:
-		return
-	if f.run.grave != null and f.run.grave.area_id == f.area.id and IronBall.touches_cell(a.to, f.run.grave.cell) \
-			and Damage.can_hit(a.from_h, f.map.get_height(f.run.grave.cell)):
-		f._remove_grave_marker()
-		f.run.break_grave()
 
 static func use_tool(f) -> bool:
 	var inv: Inventory = f.run.inventory

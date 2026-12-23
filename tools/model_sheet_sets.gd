@@ -55,7 +55,7 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 						row.append([HeroModel.build(h, "", pose), a, 1.0, Player.OUTLINE_COLOR])
 				out.append(row)
 		"props":
-			var list := ["bonfire", "brazier", "chest", "chest_open", "grave", "gate", "statue", "crack_rock", "thorns", "vines", "target", "seal", "bars", "plate", "lever", "crystal", "brittle_wall", "signboard", "boulder", "eye_rune", "storage_chest", "home_bed", "home_lamp", "house_lantern", "pillar_support", "seesaw", "sluice", "gaze_statue", "home_bookshelf", "home_desk", "home_table", "home_plant", "home_rug", "pillar"]
+			var list := ["bonfire", "brazier", "chest", "chest_open", "grave", "gate", "statue", "crack_rock", "thorns", "vines", "target", "seal", "bars", "plate", "lever", "crystal", "brittle_wall", "signboard", "boulder", "eye_rune", "home_bed", "home_lamp", "house_lantern", "pillar_support", "seesaw", "sluice", "gaze_statue", "home_bookshelf", "home_desk", "home_table", "home_plant", "home_rug", "pillar"]
 			var row: Array = []
 			for n in list:
 				if only == "" or n in only.split(","):

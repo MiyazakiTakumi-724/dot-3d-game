@@ -10,6 +10,8 @@ const LIST := [
 	["potion_m", 1, {"herb": 4}, 5],
 	["potion_l", 1, {"herb": 6, "scale": 1}, 10],
 	["ether", 1, {"herb": 3, "silver": 1}, 5],
+	["swift", 1, {"mist_moss": 2, "herb": 1}, 10],
+	["guard", 1, {"mist_moss": 2, "iron_ore": 1}, 10],
 	["bomb", 1, {"fire_stone": 1, "scrap": 2}, 5],
 	["arrow", 10, {"wood": 1, "scrap": 1}, 0],
 	["arrow_poison", 5, {"wood": 1, "scale": 1}, 0],
@@ -77,12 +79,32 @@ const LIST := [
 	["armor_dragon", 1, {"star_shard": 5, "flame_tail": 1, "obsidian": 8, "ancient_crystal": 3}, 800],
 ]
 
+static func index_of(id: String) -> int:
+	for i in LIST.size():
+		if LIST[i][0] == id:
+			return i
+	return -1
+
+## もう持っている装備をまた拾ったときに代わりにもらう素材 {id: 数}。材料の半分（切り上げ）。ボスの素材は戻らない。
+## 作れない装備（RareDrops など）は、ランクの2倍の鉄くず。
+static func salvage(id: String) -> Dictionary:
+	var out := {}
+	var i := index_of(id)
+	if i >= 0:
+		var mats: Dictionary = LIST[i][2]
+		for m in mats:
+			if not ItemCatalog.MATERIALS[m]["where"] in BossKind.DATA:
+				out[m] = ceili(mats[m] / 2.0)
+	if out.is_empty():
+		out["scrap"] = 2 * maxi(1, ItemCatalog.rank(id))
+	return out
+
 ## 今作れるか（素材とお金が足りて、装備ならまだ持っていない）。
-static func can_make(inv: Inventory, index: int, storage: Storage = null) -> bool:
+static func can_make(inv: Inventory, index: int) -> bool:
 	var r: Array = LIST[index]
 	if inv.money < r[3]:
 		return false
-	if ItemCatalog.exists(r[0]) and (inv.equipment.has(r[0]) or (storage != null and storage.has_gear(r[0]))):
+	if ItemCatalog.exists(r[0]) and inv.equipment.has(r[0]):
 		return false
 	var mats: Dictionary = r[2]
 	for m in mats:
@@ -91,8 +113,8 @@ static func can_make(inv: Inventory, index: int, storage: Storage = null) -> boo
 	return true
 
 ## 作る。作れなければ false。
-static func make(inv: Inventory, index: int, storage: Storage = null) -> bool:
-	if not can_make(inv, index, storage):
+static func make(inv: Inventory, index: int) -> bool:
+	if not can_make(inv, index):
 		return false
 	var r: Array = LIST[index]
 	var mats: Dictionary = r[2]
@@ -118,3 +140,13 @@ static func cost_text(index: int) -> String:
 	if r[3] > 0:
 		parts.append("%dG" % r[3])
 	return " ".join(parts)
+
+## 持っている数も入れた材料の説明（例：「獣の皮 3/5　40G」）。
+static func cost_have_text(index: int, inv: Inventory) -> String:
+	var r: Array = LIST[index]
+	var parts: Array[String] = []
+	for m in r[2]:
+		parts.append("%s %d/%d" % [ItemCatalog.name_of(m), inv.count(m), r[2][m]])
+	if r[3] > 0:
+		parts.append("%dG" % r[3])
+	return "　".join(parts)
