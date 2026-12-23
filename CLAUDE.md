@@ -5,6 +5,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
+2. `docs/superpowers/specs/2026-12-24-dungeons.md`：地方ごとのダンジョン5つ（山の祠・風の祠・古城のからくり蔵・火口の炉・写し身の社）。増やすのはユーザーの決定。
 2. `docs/superpowers/specs/2026-12-24-drops-and-selling.md`：敵ごとの素材・作る目標・敵だけの装備・店で売る。死ぬとお金の半分だけが消え、墓石と家の収納はなくした（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-12-24-volume-push.md`：足りない点を埋める（町の頼みごと20件・山の祠・山岳だけの敵・周回と再戦と難しい・実績）。英語対応と体験版はリリースの直前まで手を付けない（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-12-22-event-scenes.md`：ストーリーを、文字だけでなく人が動くイベントシーンで見せる（34場面。言葉と筋は前のまま）。ストーリーの「見せ方」はこちらが優先。
@@ -169,7 +170,12 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 死ぬとお金の半分だけが消える（`RunState.on_death`）。墓石（Gravestone）と家の収納（Storage）はなくした。前のセーブの中身は `_take_back` が手元に戻す。
 - 店の「売る」（`Selling`、元の値段の2割）。画面の確認に `--bag=hide:3,sword_1`・`--goal=<id>`・`--drop=<id>`・`--sell`・`--shopscroll=px` を足した。
 
-テストはGUTで904件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
+2026-12-24 に、ダンジョンを4つ足して地方ごとに1つにした（設計は `2026-12-24-dungeons.md`）：
+- 風の輪（`ShrineWind`）・向きで上がる石（`ShrineLift`）・満ち引きする溶岩（`ShrineTide`）・写し身（`ShrineTwin`）。部屋は `scripts/rules/shrines/`、一覧は `Shrine.DUNGEONS`、画面は `FieldShrine`。
+- 部屋を足す・変えるときは `./run_tests.sh test_shrine.gd`（`tests/helpers/shrine_solver.gd` が全部の部屋を解き、行きづまりも見つける）。
+- 装飾品は11、実績は29。画面の確認は `--area=shrine_gr_1` のように（gr・cs・lv・mv は1〜4、mt は1〜5）。
+
+テストはGUTで913件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -252,13 +258,14 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   hook.gd            鉤縄（R。ledge で登れるふち、reaches で敵）
   boulder.gd         転がる岩（push・update の合図 drop/crash/fall/sink・damage_to。spots は置く所、細い道はふさがない）
   phantom_bridge.gd  幻の橋（view_angle の向きから見ると solid。find は地図の行けない高い所へ、plan は柱を立てる所）
-  charms.gd          装飾品7つの効き目の数
+  charms.gd          装飾品11の効き目の数
   wanderer.gd        町の人が歩きまわる（家のまわりのマスを1マスずつ。occupied はふさぐマス、hold で立ち止まる）
   selling.gd         持ち物を店で売る（2026-12-24。売り値・束・買い戻し）
   rare_drops.gd      決まった敵だけが落とす装備（2026-12-24）
   home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
   scene_timeline.gd・scene_actor.gd・scene_sets.gd・story_scenes.gd  イベントシーンの進行・人の動き・舞台の地図・場面の中身（2026-12-22）
-  requests.gd・shrine.gd・achievements.gd  頼みごと・祠の部屋・実績（2026-12-24）
+  requests.gd・shrine.gd・achievements.gd  頼みごと・祠の一覧・実績（2026-12-24）
+  shrine_wind.gd・shrine_lift.gd・shrine_tide.gd・shrine_twin.gd・shrines/  祠の仕掛けと、部屋のデータ（2026-12-24）
 scripts/render/  描画まわり
   scene_tone.gdshader  昔の記憶のセピア色（イベントシーン）
   shadow_map.gd      地面に落ちる影（2026-11-26）。エリアの物のてっぺんの高さの絵（1マス8×8）と、地面の柱の材質（shadow.gdshader が日の方へたどる）。日は SUN

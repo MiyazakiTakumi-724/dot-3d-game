@@ -12,7 +12,13 @@ const QUIVER := "charm_quiver"
 const EYE := "charm_eye"
 const STONE := "charm_stone"  ## 2026-12-24。山の祠の奥の宝箱
 
-const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE, STONE]
+## 2026-12-24。ほかの地方の祠の奥の宝箱
+const ANKLET := "charm_anklet"
+const CREST := "charm_crest"
+const EMBER := "charm_ember"
+const MIRROR := "charm_mirror"
+
+const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE, STONE, ANKLET, CREST, EMBER, MIRROR]
 
 ## 羽根のマント：飛び降りられる段数に足す
 const CAPE_DROP := 2
@@ -29,6 +35,15 @@ const EYE_VIEW := 1.6
 ## 重しの石：STONE_LEVELS 段以上から落とした鉄球のダメージの倍率
 const STONE_MULT := 1.25
 const STONE_LEVELS := 2
+## 風の足輪：歩く速さに足す割合
+const ANKLET_SPEED := 0.08
+## 城守の紋章：受けるダメージの倍率
+const CREST_HURT := 0.9
+## 熾火の心臓：いのちが EMBER_HP 以下の割合のとき、与えるダメージの倍率
+const EMBER_MULT := 1.2
+const EMBER_HP := 0.5
+## 写し身の鏡：敵を倒すと戻るマナ
+const MIRROR_MANA := 4.0
 
 static func stone_mult(inv: Inventory, levels: int) -> float:
 	return STONE_MULT if levels >= STONE_LEVELS and has(inv, STONE) else 1.0

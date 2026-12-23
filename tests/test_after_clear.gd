@@ -140,7 +140,7 @@ func test_every_achievement_can_be_met() -> void:
 	var run := _run()
 	_clear(run)
 	run.stats.add_exp(200000)
-	for k in ["ledge_kill", "high_kill", "guard_break", "request", "rematch", "hard_clear", Shrine.FEAT]:
+	for k in ["ledge_kill", "high_kill", "guard_break", "request", "rematch", "hard_clear", "shrine_mt", "shrine_gr", "shrine_cs", "shrine_lv", "shrine_mv"]:
 		run.add_feat(k, 60)
 	run.flags["ending"] = "seal"
 	for i in Story.FRAGMENTS.size():

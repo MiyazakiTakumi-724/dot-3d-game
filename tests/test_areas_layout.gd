@@ -327,7 +327,7 @@ func test_all_gimmick_kinds_are_used():
 	for id in world.ids():
 		for g in world.area(id).gimmicks:
 			kinds[g.kind] = kinds.get(g.kind, 0) + 1
-	assert_eq(kinds.size(), Gimmick.Kind.size() - 1, "見張りの格子は祠だけ（2026-12-24）")
+	assert_eq(kinds.size(), Gimmick.Kind.size() - 2, "見張りの格子と、ふたり同時の板は祠だけ（2026-12-24）")
 	for k in kinds:
 		assert_gte(kinds[k], 2, Gimmick.Kind.keys()[k])
 

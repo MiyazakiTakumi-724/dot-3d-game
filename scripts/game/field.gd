@@ -83,6 +83,8 @@ var _lava_cells: Array[Vector2i] = []
 var _lost_items: Array = []
 ## 祠の幻の橋（FieldShrine）
 var _shrine_bridges: Array = []
+## 祠の部屋の仕掛け（風の輪・上がる石・溶岩・写し身。FieldShrine が入れる）
+var _shrine := {}
 ## クリアのあと（FieldAfter）：再戦中のボスの名前と時間、周回の確かめを出しているか、実績
 var _rematch := ""
 var _rematch_time := 0.0
@@ -369,7 +371,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		_rematch = ""  # 逃げた・やられた：再戦はおわり
 	player.step_sound = STEP_SOUNDS.get(area.theme, "step_grass")
 	if atmosphere != null:
-		atmosphere.set_theme(area.theme)
+		atmosphere.set_theme(Shrine.air(area))
 	if not is_home and not Shrine.is_shrine(id):
 		run.visit(id)
 	var loaded := Continent.load_map(area)
@@ -384,10 +386,10 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		if run.is_gimmick_open(g.id):
 			_apply_open(g)
 	_plan_phantom(info)
-	if area.theme in TRAIL_THEMES and not _deco.has("paths"):
+	if area.theme in TRAIL_THEMES and not Shrine.is_shrine(id) and not _deco.has("paths"):
 		# 出口とたき火をつなぐ土の道（見た目だけ。2026-11-26 の4回目の直し）
 		_deco["paths"] = Trails.cells(map, area.exits, info.get("checkpoint", Vector2i(-1, -1)))
-	if area.theme in ["mist", "tower", "castle"] and not _deco.has("puddles"):
+	if area.theme in ["mist", "tower", "castle"] and not Shrine.is_shrine(id) and not _deco.has("puddles"):
 		_deco["puddles"] = _puddle_cells(map, _deco)
 	_terrain_root = Node2D.new()
 	_area_root.add_child(_terrain_root)
@@ -402,6 +404,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_place_gimmicks()
 	_place_talkers(info)
 	_shrine_bridges.clear()
+	_shrine = {}
 	FieldShrine.place_gate(self)
 	_place_story(info)
 	FieldRequests.place(self, info)
@@ -817,6 +820,8 @@ func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: in
 			notice("%sが めずらしい装備を落とした！" % EnemyKind.name_of(kind), 3.0)
 			Sfx.play("skill")
 		_drop_loot(w.cell(), drops)
+	if Charms.has(run.inventory, Charms.MIRROR):
+		mana.value = minf(float(mana.max_value), mana.value + Charms.MIRROR_MANA)  # 写し身の鏡
 	if run.on_enemy_killed(kind, level) > 0:
 		level_up_fx()
 		apply_stats()
@@ -925,6 +930,8 @@ func _on_melee_hit(e: Enemy) -> void:
 ## 敵の攻撃（攻撃力 enemy_attack）を受ける。無敵の間は受けない。受けたら true。
 func hurt_player(enemy_attack: int) -> bool:
 	var dmg := Damage.enemy_hit(enemy_attack, settings.easy_mode, defense(), settings.difficulty == GameSettings.HARD)
+	if dmg > 1 and Charms.has(run.inventory, Charms.CREST):
+		dmg = maxi(1, roundi(dmg * Charms.CREST_HURT))
 	var guts := false
 	if run.stats.skills_in(PlayerStats.Stat.VITALITY) >= 3 and _guts_ready and player.hp > 0 and not player.is_invulnerable() and dmg >= player.hp:
 		dmg = maxi(1, player.hp - 1) if player.hp > 1 else 0
@@ -966,7 +973,7 @@ func apply_stats() -> void:
 	_last_stat_hp = stat_hp
 	player.max_hp = new_max
 	player.set_hp(mini(next_hp, new_max))
-	player.speed_mult = run.stats.move_speed_mult() * (1.0 + eq.armor_bonus("speed") + buffs.value("speed"))
+	player.speed_mult = run.stats.move_speed_mult() * (1.0 + eq.armor_bonus("speed") + buffs.value("speed") + (Charms.ANKLET_SPEED if Charms.has(inv, Charms.ANKLET) else 0.0))
 	var stat_mana := run.stats.max_mana()
 	var total_mana := stat_mana + int(eq.armor_bonus("mana")) + int(eq.trait_of(Equipment.Slot.STAFF, "mana", 0))
 	if _last_stat_mana >= 0 and stat_mana > _last_stat_mana:
@@ -1117,6 +1124,8 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 				color = Color("ffd54a")
 		elif e.guard.mult(source) < 1.0:
 			_popup_text(e.walker.pos, e.walker.height + 2, "構えている", gray)
+	if rule != "armor" and player.hp <= player.max_hp * Charms.EMBER_HP and Charms.has(run.inventory, Charms.EMBER):
+		dmg = maxi(dmg + 1, roundi(dmg * Charms.EMBER_MULT))  # 熾火の心臓
 	if atk_skills >= 3 and staggered and rule != "armor":
 		dmg = maxi(dmg + 1, roundi(dmg * 1.25))  # 追い打ち
 		if color == Color.WHITE:
@@ -1328,7 +1337,7 @@ func _process(delta: float) -> void:
 	_flash_time = maxf(0.0, _flash_time - delta)
 	_flash.color.a = clampf(_flash_time / 0.5, 0.0, 1.0) * settings.flash_strength()
 	if not FieldScenes.playing(self):  # イベントシーンの間は、場面がカメラを動かす
-		camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, delta)
+		camera.follow(FieldShrine.focus(self), player.mover.height * StackSprite.LEVEL_PX, delta)
 	_title_time = maxf(0.0, _title_time - delta)
 	_notice_time = maxf(0.0, _notice_time - delta)
 	_start_hint_time = maxf(0.0, _start_hint_time - delta)
@@ -1364,8 +1373,9 @@ func _sync_map() -> void:
 		map_view.current_id = tid
 		map_view.player_pos = HeightMap.cell_center(HomeArea.step_cell(tid))
 	elif Shrine.is_shrine(area.id):
-		map_view.current_id = Shrine.GATE_AREA
-		map_view.player_pos = HeightMap.cell_center(Shrine.STEP_CELL)
+		var dungeon := Shrine.dungeon(area.id)
+		map_view.current_id = dungeon["area"]
+		map_view.player_pos = HeightMap.cell_center(Shrine.step_cell(dungeon))
 	else:
 		map_view.current_id = area.id
 		map_view.player_pos = player.mover.pos
@@ -2152,10 +2162,10 @@ func _place_gimmicks() -> void:
 	var has_gaze := false
 	for g in area.gimmicks:
 		var opened := run.is_gimmick_open(g.id)
-		if g.kind in [Gimmick.Kind.TARGET, Gimmick.Kind.PLATE, Gimmick.Kind.LEVER, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN]:
+		if g.kind in [Gimmick.Kind.TARGET, Gimmick.Kind.PLATE, Gimmick.Kind.LEVER, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN, Gimmick.Kind.TWIN]:
 			var ts := []
 			for c in g.trigger:
-				var flat := g.kind == Gimmick.Kind.PLATE
+				var flat := g.kind in [Gimmick.Kind.PLATE, Gimmick.Kind.TWIN]
 				var lit := g.kind == Gimmick.Kind.CRYSTAL and opened
 				ts.append(_marker(c, switch_model(g.kind, opened), 0 if flat else 1, not lit))
 			_target_nodes[g.id] = ts
@@ -2177,7 +2187,7 @@ func _place_gimmicks() -> void:
 						ns.append(_marker(c, Props.bars(), 1))
 			else:
 				var model: VoxelModel = {Gimmick.Kind.CRACK: Props.crack_rock(), Gimmick.Kind.THORNS: Props.thorns(),
-					Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.GUARD: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
+					Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.GUARD: Props.bars(), Gimmick.Kind.TWIN: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
 					Gimmick.Kind.BRITTLE: Props.brittle_wall()}[g.kind]
 				for c in g.cells:
 					ns.append(_marker(c, model, 1))
@@ -2191,7 +2201,7 @@ func _place_gimmicks() -> void:
 ## 仕掛けの、武器を当てる所の模型（的・押し板・レバー・水晶・天秤・水門）。opened なら開けた後の姿。
 static func switch_model(kind: Gimmick.Kind, opened: bool) -> VoxelModel:
 	match kind:
-		Gimmick.Kind.PLATE:
+		Gimmick.Kind.PLATE, Gimmick.Kind.TWIN:
 			return Props.plate(opened)
 		Gimmick.Kind.LEVER:
 			return Props.lever(opened)
@@ -2321,6 +2331,12 @@ func open_gimmick(g: Gimmick) -> void:
 			_sync_occluder_map()
 		Gimmick.Kind.PLATE, Gimmick.Kind.LEVER:
 			notice(("押し板が沈んだ！" if g.kind == Gimmick.Kind.PLATE else "レバーを引いた！") + "\n鉄格子が上がった", 2.0)
+			Sfx.play("switch")
+			Sfx.play("lift", HeightMap.cell_center(g.cells[0]), -4.0)
+			for s in _target_nodes.get(g.id, []):
+				s.set_model(switch_model(g.kind, true))
+		Gimmick.Kind.TWIN:
+			notice("ふたりが そろった！\n鉄格子が上がった", 2.0)
 			Sfx.play("switch")
 			Sfx.play("lift", HeightMap.cell_center(g.cells[0]), -4.0)
 			for s in _target_nodes.get(g.id, []):
@@ -2472,7 +2488,7 @@ func _update_lights() -> void:
 ## 暗い地方の石の壁と柱の上に、ところどころかがり火を置く（マスで決まる。MAX_BRAZIERS まで）。
 func _place_braziers() -> void:
 	_braziers.clear()
-	if not area.theme in BRAZIER_THEMES:
+	if not area.theme in BRAZIER_THEMES or Shrine.is_shrine(area.id):
 		return
 	for y in map.size.y:
 		for x in map.size.x:
@@ -2900,6 +2916,9 @@ func ui_message() -> String:
 		return _k("interact") + "：岩を押す"
 	if on_eye_rune() and not phantom.solid or FieldShrine.on_rune(self):
 		return Story.PHANTOM_HINT.replace("Q/E", "%s/%s" % [_k("cam_left"), _k("cam_right")])
+	var wind := FieldShrine.wind_message(self)
+	if wind != "":
+		return wind
 	if _title_time > 0.0:
 		return area.title if area.region == "はじまりの地" or HomeArea.is_home(area.id) else "%s\n%s" % [area.region, area.title]
 	var talk := _talk_here()

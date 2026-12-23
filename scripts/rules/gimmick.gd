@@ -18,8 +18,9 @@ extends RefCounted
 ## - DRAIN（水門・溶岩栓）：そばで F を押すと、水や溶岩（cells）が引いて歩ける床になる。
 ## - GAZE（視線の石像）：正面から見ている間は赤い視線で阻まれ壊せない。カメラを横へ回して壊すと先へ進める。
 ## - GUARD（見張りの格子、2026-12-24）：エリアの敵をすべて倒すと、鉄格子（cells）が上がる。祠だけにある。
+## - TWIN（ふたりの板、2026-12-24）：主人公と写し身（ShrineTwin）が、trigger の [主人公の板, 写し身の板] に同時に乗ると、鉄格子が上がる。写し身の社だけにある。
 
-enum Kind { CRACK, TARGET, THORNS, VINES, PLATE, LEVER, CRYSTAL, BRITTLE, PILLAR, SEESAW, DRAIN, GAZE, GUARD }
+enum Kind { CRACK, TARGET, THORNS, VINES, PLATE, LEVER, CRYSTAL, BRITTLE, PILLAR, SEESAW, DRAIN, GAZE, GUARD, TWIN }
 
 const FIRE_REACH := 8.0  ## 炎の当たる所から、マスのふちまでこの距離なら燃える（炎の広さに足す）
 const PLATE_REACH := 3.0  ## 鉄球の中心が、押し板のマスのふちからこの距離までなら沈む
@@ -54,7 +55,7 @@ static func blocker(k: Kind) -> HeightMap.Blocker:
 			return HeightMap.Blocker.THORNS
 		Kind.VINES:
 			return HeightMap.Blocker.VINES
-		Kind.PLATE, Kind.LEVER, Kind.GUARD:
+		Kind.PLATE, Kind.LEVER, Kind.GUARD, Kind.TWIN:
 			return HeightMap.Blocker.BARS
 		Kind.BRITTLE:
 			return HeightMap.Blocker.BRITTLE

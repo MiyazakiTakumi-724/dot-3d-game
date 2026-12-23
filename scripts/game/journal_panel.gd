@@ -147,7 +147,9 @@ static func bestiary_rows(r: RunState) -> Array:
 		out.append([line, false])
 	return out
 
-const CHARM_PLACES := {Charms.QUIVER: "町の道具屋にありそうだ", Charms.STONE: "山岳の古い祠の奥にありそうだ"}
+const CHARM_PLACES := {Charms.QUIVER: "町の道具屋にありそうだ", Charms.STONE: "山岳の古い祠の奥にありそうだ",
+	Charms.ANKLET: "草原の古い祠の奥にありそうだ", Charms.CREST: "廃城の からくり蔵の奥にありそうだ",
+	Charms.EMBER: "溶岩の 炉の奥にありそうだ", Charms.MIRROR: "霧の谷の 社の奥にありそうだ"}
 
 ## 装飾品の行。持っていない物は、ありかの手がかりだけ。
 static func charm_rows(r: RunState) -> Array:

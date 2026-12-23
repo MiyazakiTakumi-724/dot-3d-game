@@ -17,6 +17,8 @@ var max_hp: int = MAX_HP
 var speed_mult := 1.0
 ## このフレームに歩いたか（弓を歩きながら溜めると遅い）
 var moving := false
+## このフレームに歩こうとした向き × 速さ（画面の向き、px/秒）。写し身（ShrineTwin）が同じ入力で歩く
+var walk_input := Vector2.ZERO
 ## false の間は動かせない（死亡処理中など）。
 var controllable := true
 ## マウスカーソルの画面上の位置。null でなければ、歩く向きとは別にいつもそちらを向く。
@@ -232,6 +234,7 @@ func _process(delta: float) -> void:
 		crouching = crouch.update(want_crouch, delta)
 		if was_crouching and not crouching and want_crouch:
 			Sfx.play("ui_close", null, -10.0)  # 時間が切れて立った
+	walk_input = Vector2.ZERO
 	if hp > 0 and controllable:
 		if _dodge_t > 0.0:
 			var step_dt := minf(delta, _dodge_t)
@@ -240,7 +243,8 @@ func _process(delta: float) -> void:
 		elif dir != Vector2.ZERO:
 			var bow_mult := 1.0 if (charge < 0.0 or can_run_bow) else Bow.DRAW_MOVE
 			var spd := SPEED * speed_mult * (CROUCH_SPEED if crouching else 1.0) * bow_mult
-			mover.move(camera.screen_dir_to_world(dir.normalized()) * spd * delta, delta)
+			walk_input = dir.normalized() * spd
+			mover.move(camera.screen_dir_to_world(walk_input) * delta, delta)
 		if aim_screen != null:
 			aim_at_screen(aim_screen)
 	else:
@@ -276,6 +280,12 @@ func _update_drop_lift(delta: float) -> void:
 		if _drop_lift <= 0.0:
 			anim.play_land()  # 着いた瞬間に少し縮む
 			Sfx.play("land")
+
+## 向きで上がる石（祠）に乗って動いた。下がるときは、足場といっしょに落ちて見せる（levels 段）。
+func ride_lift(levels: int) -> void:
+	_last_height = mover.height
+	if levels > 0:
+		_drop_lift = levels * LEVEL_PX
 
 func _sync() -> void:
 	world_pos = mover.pos

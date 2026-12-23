@@ -332,10 +332,11 @@ static func story_avoid(f, info: Dictionary) -> Dictionary:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				out[c + Vector2i(dx, dy)] = true
-	if f.area.id == Shrine.GATE_AREA:
+	var dungeon := Shrine.at_area(f.area.id)
+	if not dungeon.is_empty():
 		for dy in range(-1, 3):
 			for dx in range(-1, 2):
-				out[Shrine.GATE_CELL + Vector2i(dx, dy)] = true
+				out[dungeon["gate"] + Vector2i(dx, dy)] = true
 	for b in f.area.bosses:
 		for dy in range(-6, 7):
 			for dx in range(-6, 7):

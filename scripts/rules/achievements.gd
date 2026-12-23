@@ -30,6 +30,10 @@ const LIST := [
 	["FRAG_ALL", "ガルドの記憶", "記憶のかけらを すべて集める"],
 	["CHARM_ALL", "宝さがし", "装飾品を すべて集める"],
 	["SHRINE_MT", "山の祠", "山の祠を抜ける"],
+	["SHRINE_GR", "風まかせ", "風の祠を抜ける"],
+	["SHRINE_CS", "からくり破り", "古城の からくり蔵を抜ける"],
+	["SHRINE_LV", "炉の底から", "火口の炉を抜ける"],
+	["SHRINE_MV", "もうひとりの自分", "写し身の社を抜ける"],
 	["REQUEST_1", "たのまれごと", "頼みごとを 1つかなえる"],
 	["REQUEST_ALL", "町の灯り", "頼みごとを すべてかなえる"],
 	["RANK_5", "鍛冶屋の誇り", "ランク5の装備を 手に入れる"],
@@ -79,8 +83,8 @@ static func met(id: String, run: RunState) -> bool:
 			return Story.fragment_count(run.flags) >= Story.FRAGMENTS.size()
 		"CHARM_ALL":
 			return Charms.owned(run.inventory) >= Charms.ALL.size()
-		"SHRINE_MT":
-			return run.feat(Shrine.FEAT) >= 1
+		"SHRINE_MT", "SHRINE_GR", "SHRINE_CS", "SHRINE_LV", "SHRINE_MV":
+			return run.feat(id.to_lower()) >= 1
 		"REQUEST_1":
 			return run.feat("request") >= 1
 		"REQUEST_ALL":

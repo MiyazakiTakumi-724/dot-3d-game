@@ -361,10 +361,10 @@ func _teardown() -> void:
 	if _on_set:
 		_on_set = false
 		field._area_root.visible = true
-		field.atmosphere.set_theme(field.area.theme)
+		field.atmosphere.set_theme(Shrine.air(field.area))
 		field._sync_occluder_map()
-	elif field.atmosphere.theme != field.area.theme:
-		field.atmosphere.set_theme(field.area.theme)
+	elif field.atmosphere.theme != Shrine.air(field.area):
+		field.atmosphere.set_theme(Shrine.air(field.area))
 
 func _clear_world() -> void:
 	for id in _actors:

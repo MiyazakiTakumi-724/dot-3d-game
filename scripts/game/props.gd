@@ -960,6 +960,94 @@ static func eye_lamp() -> VoxelModel:
 		_cache["eye_lamp"] = m
 	return _cache["eye_lamp"]
 
+## 風の輪（2026-12-24）：床の輪と、飛ぶ向き（+y）の大きな矢じり。
+static func wind_ring() -> VoxelModel:
+	if not _cache.has("wind_ring"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(30, 30, 2)
+		for x in 30:
+			for y in 30:
+				var d := Vector2(x - 14.5, y - 14.5).length()
+				if d <= 14.0 and d >= 11.6:
+					m.set_voxel(Vector3i(x, y, 0), Color("7ee0a0"))
+				var row := y - 7  # 矢じり2つ
+				for k in [0, 7]:
+					var w: int = row - k
+					if w >= 0 and w < 8 and absf(x - 14.5) <= 7.5 - w and absf(x - 14.5) >= 4.0 - w:
+						m.set_voxel(Vector3i(x, y, 1), Color("eaffd8"))
+		_cache["wind_ring"] = m
+	return _cache["wind_ring"]
+
+## 風で着く所の印。
+static func wind_mark() -> VoxelModel:
+	if not _cache.has("wind_mark"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(30, 30, 2)
+		for x in 30:
+			for y in 30:
+				var d := Vector2(x - 14.5, y - 14.5).length()
+				if d <= 13.0 and d >= 10.0 or d <= 4.0:
+					m.set_voxel(Vector3i(x, y, 1), Color("eaffd8"))
+		_cache["wind_mark"] = m
+	return _cache["wind_mark"]
+
+const LIFT_COLORS := [Color("4a86d8"), Color("d85a4a")]
+
+## 向きで上がる石の、床の印（下がっている間）。縦の棒は北と南、横の棒は東と西。
+static func lift_mark(axis: int) -> VoxelModel:
+	var key := "lift_mark/%d" % axis
+	if not _cache.has(key):
+		var m := VoxelModel.new()
+		m.size = Vector3i(32, 32, 1)
+		_lift_top(m, axis, 0)
+		_cache[key] = m
+	return _cache[key]
+
+static func _lift_top(m: VoxelModel, axis: int, z: int) -> void:
+	var c: Color = LIFT_COLORS[axis]
+	for x in 32:
+		for y in 32:
+			var edge := x <= 2 or y <= 2 or x >= 29 or y >= 29
+			var along := (y if axis == 0 else x) - 15.5
+			var across := absf((x if axis == 0 else y) - 15.5)
+			var arrow := absf(along) <= 11.0 and across <= (2.0 if absf(along) < 5.0 else 11.0 - absf(along))
+			m.set_voxel(Vector3i(x, y, z), c.lightened(0.45) if arrow else (c.lightened(0.15) if edge else c.darkened(0.35)))
+
+## 上がった石（levels 段の高さ、k は 1〜4 の伸びぐあい）。輪切りの間はゲームの座標の1px（layer_px = 1）。
+static func lift_block(axis: int, levels: int, k := 4) -> VoxelModel:
+	var key := "lift_block/%d/%d/%d" % [axis, levels, k]
+	if not _cache.has(key):
+		var m := VoxelModel.new()
+		var top := maxi(1, levels * StackSprite.LEVEL_PX * k / 4)
+		m.size = Vector3i(32, 32, top)
+		var c: Color = LIFT_COLORS[axis]
+		for z in top - 1:
+			var band := z % StackSprite.LEVEL_PX
+			for i in 32:
+				for t in 2:
+					for p in [Vector2i(i, t), Vector2i(i, 31 - t), Vector2i(t, i), Vector2i(31 - t, i)]:
+						var shade := 0.42 if band == 0 else (0.3 if p.y >= 30 or p.x <= 1 else 0.5)
+						if band in [3, 4] and p.x in range(10, 22) or band in [3, 4] and p.y in range(10, 22):
+							shade -= 0.22
+						m.set_voxel(Vector3i(p.x, p.y, z), c.darkened(shade))
+		_lift_top(m, axis, top - 1)
+		_cache[key] = m
+	return _cache[key]
+
+## 満ち引きする溶岩の面（マスいっぱい、2枚）。
+static func lava_sheet(v: int) -> VoxelModel:
+	var key := "lava_sheet/%d" % v
+	if not _cache.has(key):
+		_cache[key] = VoxelModel.from_images(Terrain.water_model(1, 1, v, false, false, true).slices().slice(-2))
+	return _cache[key]
+
+## 島のふちの、満ち引きする溶岩。下へ levels 段ぶん、流れ落ちて見える横の面が付く。
+static func lava_edge(v: int, levels: int) -> VoxelModel:
+	var key := "lava_edge/%d/%d" % [v, levels]
+	if not _cache.has(key):
+		_cache[key] = Terrain.water_model(1, levels, v, false, true, true)
+	return _cache[key]
+
 ## 主人公の家のベッド。
 static func home_bed() -> VoxelModel:
 	if not _cache.has("home_bed"):

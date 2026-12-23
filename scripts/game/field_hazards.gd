@@ -354,13 +354,15 @@ static func step_hook(f, delta: float) -> void:
 		return
 	var mv: PlayerMover = f.player.mover
 	f._hook_pull["t"] += delta
-	var k := clampf(f._hook_pull["t"] / Hook.PULL_TIME, 0.0, 1.0)
+	var wind: bool = f._hook_pull.has("wind")  # 風の輪（祠）で飛んでいる
+	var k := clampf(f._hook_pull["t"] / (f._hook_pull["wind"] if wind else Hook.PULL_TIME), 0.0, 1.0)
 	var to_pos := HeightMap.cell_center(f._hook_pull["to"])
 	var h0: int = f._hook_pull["h0"]
 	var h1: int = f.map.get_height(f._hook_pull["to"])
 	mv.pos = (f._hook_pull["from"] as Vector2).lerp(to_pos, k)
-	f.player.lift_px = (h1 - h0) * StackSprite.LEVEL_PX * k + sin(k * PI) * 6.0
-	f.hook_rope.show_rope(mv.pos, (h0 * StackSprite.LEVEL_PX) + f.player.lift_px + 8.0, to_pos, h1 * StackSprite.LEVEL_PX, 0.05)
+	f.player.lift_px = (h1 - h0) * StackSprite.LEVEL_PX * k + sin(k * PI) * (22.0 if wind else 6.0)
+	if not wind:
+		f.hook_rope.show_rope(mv.pos, (h0 * StackSprite.LEVEL_PX) + f.player.lift_px + 8.0, to_pos, h1 * StackSprite.LEVEL_PX, 0.05)
 	if k >= 1.0:
 		mv.place(f._hook_pull["to"])
 		f.player.lift_px = 0.0

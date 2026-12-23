@@ -22,7 +22,7 @@ func _init() -> void:
 	print("本筋で通るエリア %d / %d、言葉 %d 文字" % [main.size(), all.size(), text])
 	var a := _seconds(w, main, 0.6, 0.0) + 8 * BOSS * RETRY + text * 0.6 / READ
 	var b := _seconds(w, all, 1.0, 1.0) + BossKind.DATA.size() * BOSS * RETRY + text / READ
-	var more := Shrine.ROOMS.size() * ROOM + Requests.LIST.size() * REQUEST
+	var more := Shrine.room_ids().size() * ROOM + Requests.LIST.size() * REQUEST
 	print("本筋だけ        %s" % SaveGame.time_text(a))
 	print("寄り道もすべて  %s（足す前の版）" % SaveGame.time_text(b))
 	print("＋祠・頼みごと  %s（今の版）" % SaveGame.time_text(b + more))

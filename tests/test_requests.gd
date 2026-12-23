@@ -92,7 +92,7 @@ func test_progress_survives_the_save() -> void:
 
 func test_shrine_counts_even_if_done_before() -> void:
 	var run := _run()
-	run.add_feat(Shrine.FEAT)
+	run.add_feat("shrine_mt")
 	Requests.accept(run, "sena_shrine")
 	assert_true(Requests.ready(run, Requests.get_request("sena_shrine")))
 
