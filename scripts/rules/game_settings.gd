@@ -4,7 +4,16 @@ extends RefCounted
 ## 簡単モードでは、敵から受けるダメージだけが半分になる（design.md 13章）。
 ## 光を弱める（2026-11-25 の設計 5章）：ブライトの光で画面が白くなるのを、弱く（0.4）できる。
 
-var easy_mode := false
+## 難易度（2026-12-24 に「難しい」を足した。前は easy_mode だけ）。難しい：受けるダメージが1.5倍、敵の体力が1.25倍（FieldAfter.toughen）
+const NORMAL := 0
+const EASY := 1
+const HARD := 2
+var difficulty := NORMAL
+var easy_mode: bool:
+	get:
+		return difficulty == EASY
+	set(v):
+		difficulty = EASY if v else (NORMAL if difficulty == EASY else difficulty)
 var soft_flash := false
 ## 効果音の大きさ（0 なし・1 小・2 中・3 大。2026-11-26）
 var sfx_level := 2
@@ -36,11 +45,14 @@ func flash_strength() -> float:
 # ---------------------------------------------------------------- 保存（2026-11-26 独自の開発1）
 
 func to_dict() -> Dictionary:
-	return {"easy_mode": easy_mode, "soft_flash": soft_flash, "sfx_level": sfx_level, "bgm_level": bgm_level,
+	return {"easy_mode": easy_mode, "difficulty": difficulty, "soft_flash": soft_flash, "sfx_level": sfx_level, "bgm_level": bgm_level,
 		"fullscreen": fullscreen, "shake": shake, "slow_turn": slow_turn, "keys": keys.to_dict()}
 
 func load_dict(d: Dictionary) -> void:
-	easy_mode = bool(d.get("easy_mode", easy_mode))
+	if d.has("difficulty"):
+		difficulty = clampi(int(d["difficulty"]), NORMAL, HARD)
+	else:
+		easy_mode = bool(d.get("easy_mode", easy_mode))  # 前の設定のファイル
 	soft_flash = bool(d.get("soft_flash", soft_flash))
 	sfx_level = clampi(int(d.get("sfx_level", sfx_level)), 0, SFX_NAMES.size() - 1)
 	bgm_level = clampi(int(d.get("bgm_level", bgm_level)), 0, SFX_NAMES.size() - 1)

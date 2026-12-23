@@ -73,6 +73,7 @@ func rows() -> Array:
 		if id == here:
 			name += "（ここ）"
 		out.append([id, "%d　%s" % [i + 1, name]])
+	out.append_array(FieldAfter.menu_rows(run, world))  # クリアのあと：次の周・ボスの再戦（2026-12-24）
 	return out
 
 func choose(i: int) -> void:
@@ -94,7 +95,7 @@ func refresh() -> void:
 		var b := _button(_box, rs[i][1], func(): choose(idx))
 		if rs[i][0] == here:
 			b.modulate = Color(0.6, 0.6, 0.65)
-	if rs.size() <= 1:
+	if run.bonfire_areas().size() <= 1:
 		_label(_box, "ほかのたき火で休むと、\nここから移れるようになる", Vector2.ZERO)
 
 func _input(event: InputEvent) -> void:

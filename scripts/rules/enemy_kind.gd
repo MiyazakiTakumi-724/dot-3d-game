@@ -15,8 +15,10 @@ extends RefCounted
 ## MIMIC 擬態箱：宝箱のふりをしていて、近づくと噛みつく。よい物を落とす。
 ## 2026-11-26（4回目の直し、霧の谷）：WOLF 狼：すばやく、まわりを回ってから跳びかかる。見つけると遠吠えして群れが速くなる。
 ## DARK_KNIGHT 黒騎士：重い鎧。正面からの矢を防ぐ。離れると剣の衝撃波、中くらいの間合いで突進、近いと回転斬り。
+## 2026-12-24（山岳だけの敵。高低差とカメラの回転を使う）：GAZER 石まなこ：画面に顔（目）が見えている間は石になって動かず、攻撃も効かない。
+## カメラを回して背中を見ると動きだし、攻撃が入る。GOAT 岩ヤギ：2段を登り、高い所を取って、跳びおりながら突っこむ。壁にぶつかると目を回す。
 
-enum Kind { WEAK, MELEE, SHOOTER, SHIELD, SHADOW, FLYER, CHARGER, BOMBER, GHOST, SPEAR, LOBBER, MAGE, BEETLE, WASP, MIMIC, WOLF, DARK_KNIGHT }
+enum Kind { WEAK, MELEE, SHOOTER, SHIELD, SHADOW, FLYER, CHARGER, BOMBER, GHOST, SPEAR, LOBBER, MAGE, BEETLE, WASP, MIMIC, WOLF, DARK_KNIGHT, GAZER, GOAT }
 
 ## [名前, 体力, 攻撃力, 経験値, 登れる段, 撃つ, 体当たり, ためて叩く, 速さの倍率, 寄ってくる距離（px、0は寄らない）]
 const DATA := {
@@ -37,6 +39,8 @@ const DATA := {
 	Kind.MIMIC: ["擬態箱", 40, 10, 16, 1, false, false, true, 1.25, 72.0],
 	Kind.WOLF: ["狼", 24, 7, 9, 1, false, true, false, 1.35, 112.0],
 	Kind.DARK_KNIGHT: ["黒騎士", 64, 11, 22, 1, false, false, true, 0.85, 88.0],
+	Kind.GAZER: ["石まなこ", 36, 8, 12, 1, false, true, false, 0.95, 96.0],
+	Kind.GOAT: ["岩ヤギ", 26, 7, 10, 2, false, true, false, 1.1, 96.0],
 }
 ## 亡霊が、しゃがんで歩くプレイヤーに気づく距離（px）
 const GHOST_QUIET_RANGE := 24.0
@@ -54,6 +58,12 @@ const FLIP_SECONDS := 3.0
 ## 亡霊：見えている時間と、すけている時間
 const GHOST_SOLID := 2.5
 const GHOST_FADED := 1.5
+
+## 石まなこの顔が画面に見えているか。face は石まなこの向き、angle はカメラの角度。
+## 画面の下（手前）を向いているほど顔が見える。真横（GAZE_SEEN より横）からは見えない。
+const GAZE_SEEN := 0.25
+static func gazer_seen(face: Vector2, angle: float) -> bool:
+	return face.normalized().rotated(-angle).y > GAZE_SEEN
 
 static func name_of(k: Kind) -> String:
 	return DATA[k][0]
@@ -104,7 +114,7 @@ static func blocks(k: Kind, facing: Vector2, at: Vector2, from: Vector2) -> bool
 	return facing.normalized().dot((from - at).normalized()) > 0.5
 
 ## 攻撃（source：sword・arrow・magic・ball・bomb）がどう当たるか。state は敵の今の様子
-## （flipped 甲虫がひっくり返っている、faded 亡霊がすけている、stunned イノシシが目を回している）。
+## （stone 石まなこが石になっている、flipped 甲虫がひっくり返っている、faded 亡霊がすけている、stunned イノシシが目を回している）。
 ## "" ふつうに入る / "miss" 届かない（浮いている敵に剣・鉄球）/ "pass" すり抜ける / "block" 盾で防ぐ /
 ## "armor" かたい（1だけ入る）/ "weak" 弱っている（×2）
 static func hit_rule(k: Kind, source: String, facing: Vector2, at: Vector2, from: Vector2, state := {}) -> String:
@@ -112,6 +122,8 @@ static func hit_rule(k: Kind, source: String, facing: Vector2, at: Vector2, from
 		return "miss"
 	if k == Kind.GHOST and state.get("faded", false):
 		return "pass"
+	if k == Kind.GAZER and state.get("stone", false):
+		return "armor"
 	if k == Kind.SHIELD and source in ["sword", "arrow", "magic"] and blocks(k, facing, at, from):
 		return "block"
 	if k == Kind.DARK_KNIGHT and source == "arrow" and from != at and facing.normalized().dot((from - at).normalized()) > 0.5:
@@ -142,6 +154,8 @@ const AFFINITY := {
 	Kind.WASP: {"magic": WEAK_MULT},
 	Kind.MIMIC: {"magic": WEAK_MULT, "bomb": WEAK_MULT, "arrow": RESIST_MULT},
 	Kind.WOLF: {"sword": WEAK_MULT, "arrow": RESIST_MULT},
+	Kind.GAZER: {"ball": WEAK_MULT, "arrow": RESIST_MULT},
+	Kind.GOAT: {"arrow": WEAK_MULT, "ball": RESIST_MULT},
 	Kind.DARK_KNIGHT: {"magic": WEAK_MULT, "ball": WEAK_MULT, "arrow": RESIST_MULT},
 }
 
@@ -159,7 +173,7 @@ static func hearing(k: Kind, crouching: bool) -> float:
 const KNOCK := {
 	Kind.FLYER: 0.0, Kind.WASP: 0.0, Kind.GHOST: 0.0, Kind.BOMBER: 0.0,
 	Kind.DARK_KNIGHT: 0.0, Kind.MIMIC: 0.0,
-	Kind.BEETLE: 0.5, Kind.SHIELD: 0.5,
+	Kind.BEETLE: 0.5, Kind.SHIELD: 0.5, Kind.GAZER: 0.5,
 }
 
 static func knock_mult(k: Kind) -> float:

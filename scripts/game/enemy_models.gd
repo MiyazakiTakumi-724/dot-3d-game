@@ -48,7 +48,7 @@ static func store(key: String, m: VoxelModel) -> void:
 ## 歩くとき、足を1回出すあいだに進む距離（px）。足の速い獣は大きく出す。
 static func stride(k: EnemyKind.Kind) -> float:
 	match k:
-		EnemyKind.Kind.CHARGER, EnemyKind.Kind.WOLF:
+		EnemyKind.Kind.CHARGER, EnemyKind.Kind.WOLF, EnemyKind.Kind.GOAT:
 			return 6.0
 		EnemyKind.Kind.BEETLE, EnemyKind.Kind.WASP:
 			return 2.5
@@ -103,6 +103,10 @@ static func build(k: EnemyKind.Kind, pose: String) -> VoxelGrid:
 			return _mimic(pose)
 		EnemyKind.Kind.WOLF:
 			return _wolf(pose)
+		EnemyKind.Kind.GAZER:
+			return _gazer(pose)
+		EnemyKind.Kind.GOAT:
+			return _goat(pose)
 	return _dark_knight(pose)
 
 ## 歩くコマの番号（0〜3）。歩いていなければ -1。
@@ -717,6 +721,87 @@ static func _boar(pose: String) -> VoxelGrid:
 		for q in 3:  # 怒った目
 			g.dot(hd + Vector3(side * (3.0 + q * 0.9), 5.4 - q * 0.6, 2.6 + q * 0.5), VoxelGrid.glow(Color("ffd24a")))
 			g.dot(hd + Vector3(side * (3.0 + q * 0.9), 5.6 - q * 0.6, 1.8 + q * 0.4), VoxelGrid.glow(Color("c02a1a")))
+	return g
+
+## 石まなこ：積んだ岩の胴に、大きな目が1つ。背中は苔むしてひびが光る（狙う所）。短い岩の腕と足でのしのし歩く。
+static func _gazer(pose: String) -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(44, 44, 44))
+	var stone := Color("8d8a96")
+	var dark := Color("5f5b6b")
+	var k := _step(pose)
+	var cx := 21.5
+	var cy := 20.0
+	var lean := {"wind": -3.0, "hit": 5.0, "hurt": -3.0}.get(pose, 0.0) as float
+	var bob := 1.0 if k in [1, 3] else 0.0
+	for side: int in [-1, 1]:
+		var y := 0.0
+		var up := 0.0
+		if k >= 0:
+			var ph := k if side < 0 else (k + 2) % 4
+			y = [3.0, 0.0, -3.0, 0.0][ph]
+			up = [0.0, 0.0, 0.6, 2.2][ph]
+		g.rock(Vector3(cx + side * 5.6, cy + y, 3.0 + up), Vector3(4.2, 5.0, 3.6), dark, 3 + side)
+	g.rock(Vector3(cx, cy + lean * 0.4, 13.0 + bob), Vector3(11.5, 10.0, 8.5), stone, 11)
+	g.rock(Vector3(cx, cy + lean, 26.0 + bob), Vector3(13.0, 11.0, 10.5), stone, 27)
+	g.rock(Vector3(cx - 4.0, cy + lean - 2.0, 35.0 + bob), Vector3(5.0, 5.0, 3.6), dark, 5)
+	var up_arm := {"wind": 9.0, "hit": 1.0}.get(pose, -3.0) as float
+	var out := {"wind": 1.0, "hit": 11.0}.get(pose, 3.0) as float
+	for side: int in [-1, 1]:
+		var sh := Vector3(cx + side * 12.0, cy + lean * 0.7, 19.0 + bob)
+		var hand := sh + Vector3(side * 2.4, out, up_arm)
+		g.limb(sh, hand, 2.8, 2.6, dark)
+		g.rock(hand, Vector3(3.8, 3.8, 3.6), stone, 9 + side)
+	# 背中：苔と、光るひび
+	g.paint(Vector3(cx + 3.0, cy + lean - 9.0, 31.0 + bob), Vector3(7.0, 5.0, 4.5), Color("6f8f4a"))
+	for i in 5:
+		g.paint(Vector3(cx - 5.0 + i * 2.2, cy + lean - 10.0, 21.0 + bob + (i % 2) * 3.0 + i), Vector3(1.3, 5.0, 1.7), VoxelGrid.glow(Color("ff9a4a")))
+	# 顔：大きな1つ目
+	var z := roundi(26.0 + bob)
+	var half := 2 if pose == "hurt" else 5
+	g.front_rect(roundi(cx) - 7, roundi(cx) + 6, z - half - 1, z + half + 1, dark.darkened(0.4), 24)
+	g.front_rect(roundi(cx) - 6, roundi(cx) + 5, z - half, z + half, VoxelGrid.glow(Color("fff0d0")), 24)
+	g.front_rect(roundi(cx) - 3, roundi(cx) + 2, z - mini(half, 3), z + mini(half, 3), VoxelGrid.glow(Color("d83a4a")), 24)
+	g.front_rect(roundi(cx) - 1, roundi(cx), z - mini(half, 2), z + mini(half, 2), VoxelGrid.glow(Color("2a0c18")), 24)
+	return g
+
+## 岩ヤギ：白い長い毛、うしろへ曲がった太い角、あごひげ。構えると頭を下げて角を向ける。
+static func _goat(pose: String) -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(40, 56, 46))
+	var fur := Color("e4ddd0")
+	var shade := Color("a99c8c")
+	var horn := Color("6a5a4a")
+	var k := _step(pose)
+	var bob := 1.2 if k in [1, 3] else 0.0
+	var cx := 19.5
+	var drop := {"wind": 6.0, "hit": 7.0, "follow": 2.0, "hurt": 1.0}.get(pose, 0.0) as float
+	var hz := 14.5 + bob
+	beast_legs(g, [Vector3(cx - 4.4, 33, hz - 2), Vector3(cx + 4.4, 33, hz - 2), Vector3(cx - 4.4, 17, hz - 2), Vector3(cx + 4.4, 17, hz - 2)], pose, 1.7, shade, Color("332a26"), 4.5)
+	g.ell(Vector3(cx, 18.0, hz + 1.0), Vector3(6.6, 7.6, 6.6), fur)
+	g.ell(Vector3(cx, 25.0, hz + 1.0), Vector3(6.8, 9.6, 6.8), fur)
+	g.ell(Vector3(cx, 32.0, hz + 2.4), Vector3(7.2, 6.8, 7.4), fur)
+	for i in 7:  # 腹の長い毛
+		for side: int in [-1, 1]:
+			var y := 15.0 + i * 3.0
+			g.limb(Vector3(cx + side * 5.0, y, hz - 1.0), Vector3(cx + side * 5.6, y - 0.8, hz - 6.0 - (i % 2)), 1.6, 0.6, fur.darkened(0.06))
+	g.limb(Vector3(cx, 11.5, hz + 4.0), Vector3(cx, 8.6, hz + 7.5), 1.8, 0.8, fur)  # しっぽ
+	var hd := Vector3(cx, 41.0 + (2.0 if pose == "hit" else 0.0), hz + 11.5 - drop)
+	g.limb(Vector3(cx, 34.0, hz + 5.0), hd + Vector3(0, -2.0, -1.5), 4.6, 3.8, fur)
+	g.ell(hd, Vector3(4.4, 5.0, 4.4), fur)
+	g.limb(hd + Vector3(0, 2.5, -0.8), hd + Vector3(0, 7.0, -2.4), 3.2, 2.2, fur.darkened(0.06))
+	g.ell(hd + Vector3(0, 8.8, -2.2), Vector3(1.8, 1.0, 1.4), Color("6b4b48"))
+	g.limb(hd + Vector3(0, 5.5, -4.0), hd + Vector3(0, 5.0, -9.0), 1.7, 0.6, shade)  # あごひげ
+	for side: int in [-1, 1]:
+		var a := hd + Vector3(side * 2.4, 0.5, 3.6)
+		var b := a + Vector3(side * 3.0, -3.5, 3.4)
+		var c := b + Vector3(side * 3.0, -4.4, -1.4)
+		var d := c + Vector3(side * 1.6, 0.6, -4.6)
+		g.limb(a, b, 2.4, 2.1, horn)
+		g.limb(b, c, 2.1, 1.7, horn.lightened(0.08))
+		g.limb(c, d, 1.7, 0.7, horn.lightened(0.16))
+		g.limb(hd + Vector3(side * 3.8, -1.0, 0.8), hd + Vector3(side * 7.6, -2.0, -0.6), 1.3, 0.6, shade)  # 耳
+		for q in 2:
+			g.dot(hd + Vector3(side * 3.6, 3.4 - q, 0.8), VoxelGrid.glow(Color("ffd24a")))
+			g.dot(hd + Vector3(side * 3.7, 3.4 - q, 1.6), VoxelGrid.glow(Color("3a2a1a")))
 	return g
 
 ## 狼：細い足と深い胸、ふさふさの首まわりと尾。走ると体が伸び縮みし、かむと口が開く。

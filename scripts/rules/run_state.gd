@@ -6,6 +6,11 @@ extends RefCounted
 var inventory := Inventory.new()
 var storage := Storage.new()
 var stats := PlayerStats.new()
+## 1周ごとに上がる敵のレベル（1周目の終わりの草原や山岳の敵と、だいたい同じ強さから始まる）【提案】
+const CYCLE_LEVELS := 7
+## 再戦の一番短い時間（flags の "rematch_best:ボスの名前" → 秒）
+const REMATCH_BEST := "rematch_best:"
+
 ## 倒したボスの数。1体ごとに世界中の敵のレベルが1上がる（design.md 8章）
 var bosses_defeated := 0
 ## 倒したボスの名前（倒したボスは戻らない）
@@ -42,6 +47,19 @@ var play_time := 0.0
 var flags := {}
 ## 倒した敵の数（EnemyKind.Kind → 数）。図鑑に出す（2026-11-26 独自の開発1）
 var kills := {}
+## 数えていること（名前 → 回数。頼みごとと実績に使う。2026-12-24）：ledge_kill 崖落とし・high_kill 高所の一撃・
+## guard_break 構えを崩した・request 頼みごと・rematch ボスとの再戦・shrine_<地方> 祠を抜けた など
+var feats := {}
+## 何周目か（0 が1周目。2026-12-24）。周が進むと敵とボスが強くなる
+var cycle := 0
+## ボスを倒したときの、遊んだ時間（秒。ボスの名前 → 秒。2026-12-24 長さを確かめるため。記録のページに出す）
+var marks := {}
+
+func feat(id: String) -> int:
+	return int(feats.get(id, 0))
+
+func add_feat(id: String, n := 1) -> void:
+	feats[id] = feat(id) + n
 
 func _init(cp_area: String, checkpoint: Vector2i) -> void:
 	checkpoint_area = cp_area
@@ -120,6 +138,8 @@ func on_boss_killed(boss_name: String, exp_reward: int) -> int:
 		return 0
 	_bosses[boss_name] = true
 	bosses_defeated += 1
+	if not marks.has(boss_name):
+		marks[boss_name] = play_time
 	if boss_name == "ブライト":
 		cleared = true
 	return stats.add_exp(exp_reward)
@@ -138,7 +158,43 @@ func is_boss_defeated(boss_name: String) -> bool:
 
 ## base_level（その敵のレベル）の敵が、今出てくるときのレベル。
 func enemy_level(base_level: int) -> int:
-	return base_level + bosses_defeated
+	return base_level + bosses_defeated + cycle_levels()
+
+## 周が進んだ分の敵のレベル（1周ごとに CYCLE_LEVELS。2026-12-24）。
+func cycle_levels() -> int:
+	return cycle * CYCLE_LEVELS
+
+## ボスの強さに使う数（倒したボスの数と、周の分）。
+func boss_power() -> int:
+	return bosses_defeated + cycle_levels()
+
+## 次の周を始められるか（本当の終わりを見ている）。
+func can_start_cycle() -> bool:
+	return cleared
+
+## 次の周へ：ボス・宝箱・門・仕掛け・頼みごとが元に戻り、敵が強くなる。レベル・装備・持ち物・記憶のかけら・装飾品は残る。
+## たき火は、はじまりの町（home_area・home_cell）だけになる。
+func start_cycle(home_area: String, home_cell: Vector2i) -> void:
+	cycle += 1
+	cleared = false
+	_bosses.clear()
+	bosses_defeated = 0
+	break_grave()  # 取り返していない墓石の中身は、手元に戻す
+	_picked.clear()
+	_open_doors.clear()
+	_open_gimmicks.clear()
+	_bonfires.clear()
+	_bonfire_order.clear()
+	set_checkpoint(home_area, home_cell)
+	marks.clear()
+	for id in RunState.BOSS_DOORS.values() + [Story.KEEPSAKE]:
+		inventory.take(id, inventory.count(id))
+	for k in flags.keys():
+		if not (String(k).begins_with("frag_") or String(k).begins_with("hint_sign:") or String(k).begins_with(REMATCH_BEST)):
+			flags.erase(k)
+	for k in feats.keys():
+		if String(k).begins_with("shrine_"):
+			feats.erase(k)
 
 ## 拾えるもの（品物の id と数）を拾う。一度拾ったものは死んでも復活しないので、2回目は false。
 func collect(id: String, item: String, amount: int) -> bool:
@@ -256,6 +312,9 @@ func to_dict() -> Dictionary:
 		"play_time": play_time,
 		"flags": flags.duplicate(true),
 		"kills": kill_out,
+		"feats": feats.duplicate(),
+		"cycle": cycle,
+		"marks": marks.duplicate(),
 	}
 
 static func _keys_set(a) -> Dictionary:
@@ -307,3 +366,14 @@ func load_dict(d: Dictionary) -> void:
 	var kd: Dictionary = d.get("kills", {})
 	for k in kd:
 		kills[int(k)] = int(kd[k])
+	feats = {}
+	var fd = d.get("feats", {})
+	if fd is Dictionary:
+		for k in fd:
+			feats[str(k)] = int(fd[k])
+	cycle = maxi(0, int(d.get("cycle", 0)))
+	marks = {}
+	var md = d.get("marks", {})
+	if md is Dictionary:
+		for k in md:
+			marks[str(k)] = float(md[k])

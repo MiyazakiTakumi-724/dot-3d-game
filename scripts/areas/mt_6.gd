@@ -69,10 +69,10 @@ const EXITS := [
 ## [マス, 向き, 種類, レベル（倒したボスの数は足す前）]
 const ENEMIES := [
 	[Vector2i(3, 20), Vector2.UP, EnemyKind.Kind.MELEE, 2],
-	[Vector2i(22, 3), Vector2.RIGHT, EnemyKind.Kind.CHARGER, 2],
+	[Vector2i(22, 3), Vector2.RIGHT, EnemyKind.Kind.GOAT, 2],
 	[Vector2i(28, 22), Vector2.LEFT, EnemyKind.Kind.LOBBER, 2],
 	[Vector2i(5, 3), Vector2.DOWN, EnemyKind.Kind.FLYER, 2],
-	[Vector2i(14, 14), Vector2.LEFT, EnemyKind.Kind.SPEAR, 2],
+	[Vector2i(14, 14), Vector2.LEFT, EnemyKind.Kind.GAZER, 2],
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]
 const PICKUPS := [

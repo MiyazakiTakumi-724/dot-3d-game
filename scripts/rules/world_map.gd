@@ -4,15 +4,21 @@ extends RefCounted
 ## 出口は、相手のエリアの、大陸の上で同じ場所の出口とつながる。後で全体マップを描くときは、エリアの長方形を並べるだけでよい。
 
 var _areas := {}
+## 大陸に出さないエリア（祠。2026-12-24）。area() では引けるが、ids()（全体マップ・全エリアの確かめ）には入らない
+var _hidden := {}
 
 func add(a: AreaDef) -> void:
 	_areas[a.id] = a
+
+func add_hidden(a: AreaDef) -> void:
+	add(a)
+	_hidden[a.id] = true
 
 func area(id: String) -> AreaDef:
 	return _areas.get(id)
 
 func ids() -> Array:
-	return _areas.keys()
+	return _areas.keys().filter(func(id): return not _hidden.has(id))
 
 ## cell が出口のマスで、push（外へ歩こうとした向き）がその出口の外向きなら、その出口。なければ null。
 func exit_through(area_id: String, cell: Vector2i, push: Vector2i) -> ExitDef:

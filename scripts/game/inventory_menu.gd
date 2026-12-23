@@ -302,7 +302,7 @@ func set_soft_flash(v: bool) -> void:
 	settings_panel.set_value("soft_flash", v)
 
 func set_easy(v: bool) -> void:
-	settings_panel.set_value("easy_mode", v)
+	settings_panel.set_value("difficulty", GameSettings.EASY if v else GameSettings.NORMAL)
 
 func _page_root() -> Control:
 	var c := Control.new()

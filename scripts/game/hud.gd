@@ -40,7 +40,39 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(320, 180)
 
+## 右上の小さな知らせ（実績。2026-12-24）。[見出し, 説明] を1つずつ出す。
+const TOAST_SECONDS := 4.0
+var _toasts: Array = []
+var _toast_t := 0.0
+
+func toast(title: String, text: String) -> void:
+	_toasts.append([title, text])
+	if _toasts.size() == 1:
+		_toast_t = TOAST_SECONDS
+
+func _step_toast(delta: float) -> void:
+	if _toasts.is_empty():
+		return
+	_toast_t -= delta
+	if _toast_t <= 0.0:
+		_toasts.pop_front()
+		_toast_t = TOAST_SECONDS
+
+func _draw_toast() -> void:
+	if _toasts.is_empty():
+		return
+	var t: Array = _toasts[0]
+	var w := maxf(_font().get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, _font().get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 22.0
+	var out := clampf((TOAST_SECONDS - _toast_t) / 0.25, 0.0, 1.0) * clampf(_toast_t / 0.25, 0.0, 1.0)
+	var at := Vector2(roundf(320.0 - (w + 4.0) * out), 40)
+	draw_rect(Rect2(at, Vector2(w, 27)), Color(0.07, 0.06, 0.09, 0.94))
+	draw_rect(Rect2(at, Vector2(2, 27)), Color("ffd54a"))
+	_text(at + Vector2(6, 11), "★", Color("ffd54a"))
+	_text(at + Vector2(18, 11), t[0], Color("ffe9a0"))
+	_text(at + Vector2(18, 23), t[1], Color(1, 1, 1, 0.8))
+
 func _process(_delta: float) -> void:
+	_step_toast(_delta / maxf(Engine.time_scale, 0.01))
 	_deny_t = maxf(0.0, _deny_t - _delta / maxf(Engine.time_scale, 0.01))
 	queue_redraw()
 
@@ -81,6 +113,7 @@ func _draw() -> void:
 	_draw_crouch()
 	_draw_hotbar()
 	Compass.draw_on(self, COMPASS_POS, north_dir(), COMPASS_RADIUS)
+	_draw_toast()
 
 ## しゃがみ／回避ステップの残り時間と再使用ゲージを、足もとに細いバーで出す。
 func _draw_crouch() -> void:

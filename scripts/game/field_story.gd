@@ -34,6 +34,12 @@ static func on_dialogue_done(f) -> void:
 			after_bad_end(f)
 		"give_hook":
 			give_hook(f)
+	if FieldRequests.after(f, then):
+		return
+	release(f)
+
+## 話し終わって、世界とプレイヤーを動かす。
+static func release(f) -> void:
 	freeze_actors(f, false)
 	if not f.is_switching() and not f.in_title and f._hook_pull.is_empty() and f.area_state.result == AreaState.Result.PLAYING:
 		f.player.controllable = true
@@ -47,6 +53,14 @@ static func give_hook(f) -> void:
 
 ## 最後の選択（2026-11-27）：目を壊す・瞳で眠らせる。選んだ終わりの言葉を出す。
 static func on_dialogue_chose(f, i: int) -> void:
+	if f._cycle_asked:
+		FieldAfter.cycle_chosen(f, i)
+		release(f)
+		return
+	if f._offered != "":
+		FieldRequests.chose(f, i)
+		release(f)
+		return
 	var id: String = Story.CHOICE_IDS[clampi(i, 0, Story.CHOICE_IDS.size() - 1)]
 	f.run.flags[Story.ENDING_FLAG] = id
 	f.autosave()
@@ -114,6 +128,9 @@ static func try_talk(f) -> bool:
 		return false
 	var need_hook: bool = id.begins_with("sena") and f.run.inventory.count(Hook.ID) == 0
 	var key := Story.talk_key(who, fl)
+	# 新しいストーリーの話が先。聞いたあとなら、頼みごと（2026-12-24）
+	if not need_hook and (heard != null and String(heard) == key or not Requests.errand_to(f.run, id).is_empty()) and FieldRequests.talk(f, p):
+		return true
 	if need_hook:
 		if heard != null and String(heard) == key:
 			pages = Story.HOOK_GIFT_PAGES.duplicate()
@@ -126,17 +143,22 @@ static func try_talk(f) -> bool:
 			f.run.flags[Story.heard_flag(id)] = key
 		else:
 			f.run.flags[Story.chat_flag(id)] = n + 1
-	if p.has("walker"):
-		(p["walker"] as Wanderer).hold(Wanderer.TALK_PAUSE)  # 話したあとは少し立ち止まる
-	if p["node"] != null and is_instance_valid(p["node"]) and not Story.is_object(who["look"]):
-		var d: Vector2 = f.player.mover.pos - p["node"].world_pos
-		p["node"].turn = d.angle() - PI / 2  # こちらを向く
-		p["node"].queue_redraw()
-	f._talker = p["node"] if not Story.is_object(who["look"]) else null
+	face_hero(f, p)
 	open_dialogue(f, who["name"], pages)
 	if need_hook:
 		f._after_dialogue = "give_hook"
 	return true
+
+## 話しかけた人が立ち止まって、こちらを向く。
+static func face_hero(f, p: Dictionary) -> void:
+	var who: Dictionary = p["person"]
+	if p.has("walker"):
+		(p["walker"] as Wanderer).hold(Wanderer.TALK_PAUSE)  # 話したあとは少し立ち止まる
+	if p["node"] != null and is_instance_valid(p["node"]) and not Story.is_object(who["look"]):
+		var d: Vector2 = f.player.mover.pos - p["node"].world_pos
+		p["node"].turn = d.angle() - PI / 2
+		p["node"].queue_redraw()
+	f._talker = p["node"] if not Story.is_object(who["look"]) else null
 
 ## 人・看板・墓の模型。
 static func person_model(look: String) -> VoxelModel:
@@ -149,6 +171,9 @@ static func person_model(look: String) -> VoxelModel:
 
 ## エリアの人・看板・墓を置く（Story.PEOPLE と、仕掛けのヒントの看板）。
 static func place_story(f, info: Dictionary) -> void:
+	if Shrine.is_shrine(f.area.id):
+		FieldShrine.place(f)
+		return
 	var fl := Story.flags(f.run)
 	var people: Array = Story.people(f.area.id).filter(func(p): return Story.present(p, fl))
 	var kinds := {}
@@ -311,6 +336,10 @@ static func story_avoid(f, info: Dictionary) -> Dictionary:
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				out[c + Vector2i(dx, dy)] = true
+	if f.area.id == Shrine.GATE_AREA:
+		for dy in range(-1, 3):
+			for dx in range(-1, 2):
+				out[Shrine.GATE_CELL + Vector2i(dx, dy)] = true
 	for b in f.area.bosses:
 		for dy in range(-6, 7):
 			for dx in range(-6, 7):
@@ -433,11 +462,7 @@ static func step_phantom(f, delta: float) -> void:
 		return
 	var mv: PlayerMover = f.player.mover
 	var changed: bool = f.phantom.update(f.map, f.camera.angle, mv.cell(), delta)
-	var a: float = f.phantom.alpha(f.camera.angle)
-	for s in f._phantom_slabs:
-		if is_instance_valid(s):
-			s.force_hidden = a <= 0.01
-			s.modulate = Color(1, 1, 1, a * (0.9 if f.phantom.solid else 0.6))
+	var a: float = show_slabs(f._phantom_slabs, f.phantom, f.camera.angle)
 	if is_instance_valid(f._phantom_rune):
 		f._phantom_rune.modulate = Color(1, 1, 1, 0.85 + 0.15 * a)
 	if is_instance_valid(f._phantom_goal_rune):
@@ -451,8 +476,22 @@ static func step_phantom(f, delta: float) -> void:
 	if f.phantom.solid:
 		Sfx.play("seal", HeightMap.cell_center(f.phantom.start), -6.0)
 		return
+	drop_from_bridge(f, f.phantom)
+
+## 橋の板を、カメラの向きに合わせた濃さで見せる（祠の橋でも使う）。濃さを返す。
+static func show_slabs(slabs: Array, b: PhantomBridge, angle: float) -> float:
+	var a := b.alpha(angle)
+	for s in slabs:
+		if is_instance_valid(s):
+			s.force_hidden = a <= 0.01
+			s.modulate = Color(1, 1, 1, a * (0.9 if b.solid else 0.6))
+	return a
+
+## 橋が消えた：上にいた主人公・鉄球・敵を、下の地面へ落とす（祠の橋でも使う）。
+static func drop_from_bridge(f, b: PhantomBridge) -> void:
+	var mv: PlayerMover = f.player.mover
 	var c: Vector2i = mv.cell()
-	if f.phantom.has(c):
+	if b.has(c):
 		var drop_h := maxi(0, f.map.get_height(c))
 		var levels := maxi(0, mv.height - drop_h)
 		mv.height = drop_h
@@ -462,12 +501,12 @@ static func step_phantom(f, delta: float) -> void:
 		Sfx.play("fall", mv.pos, -4.0)
 	if f.ball != null and f.ball.rules_ball != null and f.ball.rules_ball.state != IronBall.State.HELD:
 		var bc: Vector2i = f.ball.rules_ball.cell()
-		if f.phantom.has(bc):
+		if b.has(bc):
 			f.ball.rules_ball.height = f.map.get_height(bc)
 			if f.ball.rules_ball.state == IronBall.State.ON_GROUND:
 				Sfx.play("ball_land", f.ball.rules_ball.pos, -4.0, 0.04)
 	for e in f.targets():
-		if is_instance_valid(e) and f.phantom.has(e.walker.cell()) and not e.walker.flying:
+		if is_instance_valid(e) and b.has(e.walker.cell()) and not e.walker.flying:
 			e.walker.height = f.map.get_height(e.walker.cell())
 
 static func phantom_chest_here(f) -> bool:
@@ -490,6 +529,9 @@ static func open_phantom_chest(f) -> bool:
 	Sfx.play("chest")
 	f.player.anim.play_pickup()
 	var reward := Story.phantom_reward(f.area.id)
+	# 2周目からは、もう持っている物の代わりにお金（2026-12-24）
+	if reward.begins_with("frag") and Story.next_fragment(f.run.flags) == 0 or Charms.is_charm(reward) and Charms.has(f.run.inventory, reward):
+		reward = ""
 	if reward.begins_with("frag"):
 		var n := Story.next_fragment(f.run.flags)
 		if n > 0:

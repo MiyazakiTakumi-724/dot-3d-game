@@ -65,6 +65,8 @@ static func build() -> WorldMap:
 	var w := WorldMap.new()
 	for s in AREA_SCRIPTS:
 		w.add(area_from(s))
+	for a in Shrine.build_areas():
+		w.add_hidden(a)
 	return w
 
 static func area_from(s) -> AreaDef:

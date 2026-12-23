@@ -355,3 +355,52 @@ func test_shooter_keeps_its_high_ground_until_approached() -> void:
 		if e.walker.height == 1:
 			break
 	assert_eq(e.walker.height, 1, "近づかれたら、段を下りてでも離れる")
+
+# ---------------------------------------------------------------- 山岳だけの敵（2026-12-24）
+
+func test_gazer_is_stone_while_its_face_shows() -> void:
+	assert_true(EnemyKind.gazer_seen(Vector2.DOWN, 0.0), "手前を向いていれば顔が見える")
+	assert_false(EnemyKind.gazer_seen(Vector2.UP, 0.0))
+	assert_true(EnemyKind.gazer_seen(Vector2.UP, PI), "カメラを半回転すると見える")
+	assert_false(EnemyKind.gazer_seen(Vector2.RIGHT, 0.0), "真横は見えない")
+	var e := _setup(EnemyKind.Kind.GAZER, 60.0)  # 左（主人公）を向いている
+	f.camera.angle = PI / 2.0  # 左が画面の手前になる向き
+	assert_true(EnemyKind.gazer_seen(e.face, f.camera.angle))
+	var at: Vector2 = e.walker.pos
+	_run(e, 1.0)
+	assert_true(e.stone)
+	assert_eq(e.walker.pos, at, "見られている間は動かない")
+	assert_false(e.touch_hurts())
+	var hp: int = e.walker.hp
+	f.damage_target(e, 20, f.player.mover.pos, "", Color.WHITE, "sword")
+	assert_gte(e.walker.hp, hp - 1, "石には効かない")
+	f.camera.angle = -PI / 2.0
+	_run(e, 1.0)
+	assert_false(e.stone)
+	assert_lt(e.walker.pos.distance_to(f.player.mover.pos), at.distance_to(f.player.mover.pos) - 6.0, "背中を見ると近づいてくる")
+	hp = e.walker.hp
+	f.damage_target(e, 5, f.player.mover.pos, "", Color.WHITE, "sword")
+	assert_lt(e.walker.hp, hp - 3)
+
+func test_goat_rams_and_is_dazed_by_a_wall() -> void:
+	var e := _setup(EnemyKind.Kind.GOAT, 60.0)
+	assert_true(_used(e, "ram", 6.0, 60.0))
+	for y in 11:
+		f.map.set_height(Vector2i(6, y), 5)  # 主人公との間に崖が立つ
+	e._end_act()
+	e.walker.pos = HeightMap.cell_center(Vector2i(8, 5))
+	e._start_act("ram", 0.05, 0.6, 3.6, Vector2.LEFT, 14.0, 6.0)
+	_run(e, 0.9)
+	assert_gt(e.stunned, 0.0, "崖にぶつかると目を回す")
+
+func test_goat_takes_the_high_ground() -> void:
+	var e := _setup(EnemyKind.Kind.GOAT, 90.0)
+	for x in range(7, 11):
+		for y in range(3, 8):
+			f.map.set_height(Vector2i(x, y), 3)  # 主人公より2段高い台（ヤギだけが2段を登れる）
+	e._skill_cd = 99.0
+	var best := 0
+	for i in 160:
+		_run(e, 0.05)
+		best = maxi(best, e.walker.height)
+	assert_eq(best, 3)

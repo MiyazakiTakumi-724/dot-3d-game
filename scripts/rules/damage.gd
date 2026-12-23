@@ -46,9 +46,12 @@ static func bow(attack: int, rate: float, mult: float, points: int, lower_levels
 static func magic(attack: int, power: float, points: int) -> int:
 	return _floor(attack * MAGIC_RATE * power * (1.0 + points * POINT_RATE))
 
-## 敵の攻撃が主人公に与えるダメージ。簡単モードでは半分。守り（defense）の数だけ減る（最低1）。
-static func enemy_hit(enemy_attack: int, easy := false, defense := 0) -> int:
-	return maxi(1, _floor(enemy_attack * (0.5 if easy else 1.0)) - defense)
+## 難易度「難しい」で敵から受けるダメージの倍率（2026-12-24）
+const HARD_HIT := 1.5
+
+## 敵の攻撃が主人公に与えるダメージ。簡単モードでは半分、難しいでは1.5倍。守り（defense）の数だけ減る（最低1）。
+static func enemy_hit(enemy_attack: int, easy := false, defense := 0, hard := false) -> int:
+	return maxi(1, _floor(enemy_attack * (0.5 if easy else (HARD_HIT if hard else 1.0))) - defense)
 
 ## 敵の体力・攻撃力：レベルが1上がるごとに25%増え、Lv4以降はさらに15%ずつ伸び幅が増す（後半の手応えを保つ）。
 const ENEMY_GROWTH := 0.25

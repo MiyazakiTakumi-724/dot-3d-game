@@ -278,6 +278,8 @@ func test_every_villager_has_small_talk() -> void:
 func test_field_remembers_what_was_heard() -> void:
 	var f = _field()
 	var hana: Dictionary = {}
+	Requests.accept(f.run, "hana_yarn")  # 頼みごとを終えて、もう頼みがないとき
+	f.run.flags["req:hana_yarn"] = "done"
 	for p in f._people:
 		if p["person"]["id"] == "hana":
 			hana = p

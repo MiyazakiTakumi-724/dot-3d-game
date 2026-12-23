@@ -10,8 +10,9 @@ const HAWK := "charm_hawk"
 const RING := "charm_ring"
 const QUIVER := "charm_quiver"
 const EYE := "charm_eye"
+const STONE := "charm_stone"  ## 2026-12-24。山の祠の奥の宝箱
 
-const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE]
+const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE, STONE]
 
 ## 羽根のマント：飛び降りられる段数に足す
 const CAPE_DROP := 2
@@ -25,6 +26,12 @@ const RING_REGEN := 1.5
 const QUIVER_SAVE := 0.25
 ## 瞳の首飾り：幻の橋が見える向きのはばの倍率
 const EYE_VIEW := 1.6
+## 重しの石：STONE_LEVELS 段以上から落とした鉄球のダメージの倍率
+const STONE_MULT := 1.25
+const STONE_LEVELS := 2
+
+static func stone_mult(inv: Inventory, levels: int) -> float:
+	return STONE_MULT if levels >= STONE_LEVELS and has(inv, STONE) else 1.0
 
 static func has(inv: Inventory, id: String) -> bool:
 	return inv != null and inv.count(id) > 0

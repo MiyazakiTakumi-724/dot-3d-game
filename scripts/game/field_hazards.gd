@@ -329,11 +329,13 @@ static func use_hook(f, screen = null) -> bool:
 	var raw_c := Hook.ledge(f.map, mv.pos, mv.height, target_pos)
 	var c := Hook.ledge(f.map, mv.pos, mv.height, target_pos, combined_blocked)
 	var reach_2d := Hook.open_region(f.map, mv.cell(), gimmick_blocked)
-	var region_ok := c.x >= 0 and reach_2d.has(c)
+	var region_ok := c.x >= 0 and reach_2d.has(c) and not Shrine.is_shrine(f.area.id)
 	if not region_ok:
 		var msg := "かからない"
 		if raw_c.x >= 0:
-			if phantom_cells.has(raw_c):
+			if Shrine.is_shrine(f.area.id):
+				msg = "祠の石には かからない"
+			elif phantom_cells.has(raw_c):
 				msg = "記憶の場所へは飛べない"
 			else:
 				msg = "川や仕掛けは越えられない"

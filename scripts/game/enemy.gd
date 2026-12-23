@@ -118,6 +118,13 @@ var _phase_t := 0.0
 ## 射手の撃った回数（3回に1回は3発）
 var _volleys := 0
 var _burst_left := 0
+## 石まなこが石になっているか（顔が画面に見えている間。2026-12-24）
+var stone := false
+## 石まなこが向き直る速さ（ラジアン／秒）
+const GAZER_TURN := 2.4
+## 岩ヤギが取りたい間合い（px）
+const GOAT_NEAR := 24.0
+const GOAT_FAR := 96.0
 ## 盾持ちの向き（盾の向き）
 var face := Vector2.DOWN
 ## 擬態箱が目を覚ましたか
@@ -168,8 +175,11 @@ var _atk_t := 0.0
 var _atk_len := 0.0
 var _atk_dir := Vector2.DOWN
 
+## 歩く向きと別に、体の向き（face）を持つ種類
+const FACING_KINDS := [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT, EnemyKind.Kind.GAZER]
+
 func _facing_vec() -> Vector2:
-	return face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
+	return face if kind in FACING_KINDS else walker.dir
 
 func _play_atk(kind_name: String, seconds: float, dir := Vector2.ZERO) -> void:
 	_atk_kind = kind_name
@@ -255,7 +265,7 @@ func blocks(from: Vector2) -> bool:
 ## 攻撃がどう当たるか（EnemyKind.hit_rule）。
 func hit_rule(source: String, from: Vector2) -> String:
 	return EnemyKind.hit_rule(kind, source, face, walker.pos, from,
-		{"flipped": flipped > 0.0, "faded": faded, "stunned": stunned > 0.0})
+		{"flipped": flipped > 0.0, "faded": faded, "stunned": stunned > 0.0, "stone": stone})
 
 ## 目を回し（スタン）させて、進行中の技や歩きを止める。
 func stun(seconds: float) -> void:
@@ -299,7 +309,7 @@ func _wake_mimic() -> void:
 
 ## 体当たりでダメージを与えるか（field が触れたときに使う）。
 func touch_hurts() -> bool:
-	if not EnemyKind.contact(kind) or faded or flipped > 0.0 or stunned > 0.0:
+	if not EnemyKind.contact(kind) or faded or stone or flipped > 0.0 or stunned > 0.0:
 		return false
 	return true
 
@@ -342,6 +352,12 @@ func _process(delta: float) -> void:
 		super._process(delta)
 		return
 	var alive_target := target.hp > 0
+	if kind == EnemyKind.Kind.GAZER:
+		var now := camera != null and EnemyKind.gazer_seen(face, camera.angle)
+		if now != stone:
+			stone = now
+			_end_act()
+			Sfx.play("block" if now else "enemy_windup", walker.pos, -10.0)
 	if kind == EnemyKind.Kind.GHOST:
 		aware.notice = minf(EnemyKind.hearing(kind, target.crouching), Awareness.SCREEN_CAP)
 	# 気づく前は寄らず、技も使わない。気づいたら少し遠くまで追い、見失うと戻る（2026-11-30）
@@ -362,6 +378,8 @@ func _process(delta: float) -> void:
 		_was_faded = faded
 	if _act != "" and stunned <= 0.0:
 		_step_act(delta, alive_target)
+	elif stone:
+		walker.tick_slow(delta)  # 石まなこ：見られている間は動かない
 	elif stunned <= 0.0 and flipped <= 0.0 and awake and alive_target and _fuse < 0.0 and _blink <= 0.0 and _think(delta):
 		pass  # 技を始めた
 	elif stunned <= 0.0:
@@ -393,7 +411,7 @@ func _process(delta: float) -> void:
 			_retreat = 0.5  # 叩いたら少し下がる（当て逃げ）
 	if can_shoot and alive_target and _act == "" and stunned <= 0.0 and flipped <= 0.0:
 		_update_shooter(delta)
-	if stunned > 0.0 or kind == EnemyKind.Kind.MAGE or not awake:
+	if (stunned > 0.0 and not stone) or kind == EnemyKind.Kind.MAGE or not awake:
 		walker.tick_slow(delta)  # 動かない・気絶中も遅さ時間は減らす
 	_tint()
 	_bob += delta
@@ -476,6 +494,18 @@ func _update_kind(delta: float, alive_target: bool) -> void:
 			face = Vector2.from_angle(rotate_toward(face.angle(), _to_target().angle(), KNIGHT_TURN * delta))
 			if not melee.is_winding_up():
 				_walk(delta, alive_target)
+		EnemyKind.Kind.GAZER:
+			if alive_target:
+				face = Vector2.from_angle(rotate_toward(face.angle(), _to_target().angle(), GAZER_TURN * delta))
+				_walk(delta, alive_target)
+			# 気づく前は、向きを変えずに立っている
+		EnemyKind.Kind.GOAT:
+			# 高い所を取ってから突っこむ。もう高い所にいるか、登る所がなければ寄る
+			if alive_target and walker.height <= target.mover.height \
+					and walker.seek_high_ground(target.mover.pos, target.mover.height + 1, GOAT_NEAR, GOAT_FAR):
+				walker.step(delta)
+			else:
+				_walk(delta, alive_target)
 		EnemyKind.Kind.SHIELD:
 			var behind := face.dot(_to_target().normalized()) < -0.3
 			face = Vector2.from_angle(rotate_toward(face.angle(), _to_target().angle(), SHIELD_TURN * (1.8 if behind else 1.0) * delta))
@@ -539,6 +569,8 @@ func _tint() -> void:
 			self_modulate = Color(0.85, 1.25, 1.35) if int(_bob * 8.0) % 2 == 0 else Color(1, 1, 1)
 		else:
 			self_modulate = Color.WHITE
+	if stone and _hurt_flash <= 0.0:
+		self_modulate = Color(0.62, 0.64, 0.7)
 	if kind == EnemyKind.Kind.GHOST:
 		self_modulate.a = 0.25 if faded else 0.75
 
@@ -885,7 +917,7 @@ func _start_act(name_: String, wind: float, time: float, speed: float, dir: Vect
 	_act_hit = false
 	_act_lift = lift
 	walker.dir = _act_dir
-	if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT]:
+	if kind in FACING_KINDS:
 		face = _act_dir
 	if wind >= 0.25:
 		Sfx.play("enemy_windup", walker.pos, -5.0)
@@ -934,7 +966,7 @@ func _think(delta: float) -> bool:
 
 ## 模型を描く向き（倒したときの姿 DefeatFx にも使う）。
 func face_turn() -> float:
-	var dir := face if kind in [EnemyKind.Kind.SHIELD, EnemyKind.Kind.SPEAR, EnemyKind.Kind.DARK_KNIGHT] else walker.dir
+	var dir := face if kind in FACING_KINDS else walker.dir
 	return dir.angle() - PI / 2
 
 ## 今の姿（EnemyModels の pose）。痛い ＞ 攻撃（当てる→余韻）＞ 構え ＞ 歩く・羽ばたく ＞ 立つ。
@@ -948,6 +980,8 @@ var _hurt_pose_t := 0.0
 var _follow_t := 0.0
 
 func pose_name() -> String:
+	if stone:
+		return "follow"  # 目を見開いたまま固まる
 	if stunned > 0.0 or flipped > 0.0 or walker.knocking():
 		return "hurt"
 	if _atk_t > 0.0 and _atk_len > 0.0 and _atk_kind in POSED_ATTACKS:

@@ -1,13 +1,15 @@
 class_name JournalPanel
 extends Control
 ## 記録のページ（2026-11-26 独自の開発1）【提案】。インベントリ画面の「記録」。テラリアの図鑑やコアキーパーの記録のように、
-## 見つけたもの・倒したものを読み返せる。3つの欄：記憶のかけら（12。番号を押すと言葉）・魔物の図鑑（倒した数と弱点）・装飾品。
+## 見つけたもの・倒したものを読み返せる。欄：記憶のかけら（12。番号を押すと言葉）・魔物の図鑑（倒した数と弱点）・装飾品・
+## 頼みごと（2026-12-24、Requests）・実績（2026-12-24、Achievements とボスを倒した時間）。
 
-enum Tab { FRAGMENTS, BESTIARY, CHARMS }
+enum Tab { FRAGMENTS, BESTIARY, CHARMS, REQUESTS, FEATS }
 
 const SIZE := Vector2(304, 144)
 
 var run: RunState
+var achievements := Achievements.new()  ## field.gd が同じものを渡す
 var tab: Tab = Tab.FRAGMENTS
 var selected_fragment := 0
 var _tab_buttons := {}
@@ -25,6 +27,8 @@ func setup(r: RunState) -> void:
 	_tab_buttons[Tab.FRAGMENTS] = _button(self, "記憶のかけら", Vector2(6, 0), func(): show_tab(Tab.FRAGMENTS))
 	_tab_buttons[Tab.BESTIARY] = _button(self, "魔物の図鑑", Vector2(80, 0), func(): show_tab(Tab.BESTIARY))
 	_tab_buttons[Tab.CHARMS] = _button(self, "装飾品", Vector2(144, 0), func(): show_tab(Tab.CHARMS))
+	_tab_buttons[Tab.REQUESTS] = _button(self, "頼みごと", Vector2(188, 0), func(): show_tab(Tab.REQUESTS))
+	_tab_buttons[Tab.FEATS] = _button(self, "実績", Vector2(242, 0), func(): show_tab(Tab.FEATS))
 	# 記憶のかけら：左に番号（2列×6）、右に言葉
 	_frag_root = Control.new()
 	_frag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,6 +79,10 @@ func refresh() -> void:
 			_fill(bestiary_rows(run))
 		Tab.CHARMS:
 			_fill(charm_rows(run))
+		Tab.REQUESTS:
+			_fill(Requests.journal_rows(run))
+		Tab.FEATS:
+			_fill(achievements.journal_rows(run))
 
 func _refresh_fragments() -> void:
 	if selected_fragment > 0 and not run.flags.get(Story.fragment_flag(selected_fragment), false):
@@ -135,6 +143,8 @@ static func bestiary_rows(r: RunState) -> Array:
 		out.append([line, false])
 	return out
 
+const CHARM_PLACES := {Charms.QUIVER: "町の道具屋にありそうだ", Charms.STONE: "山岳の古い祠の奥にありそうだ"}
+
 ## 装飾品の行。持っていない物は、ありかの手がかりだけ。
 static func charm_rows(r: RunState) -> Array:
 	var out: Array = [["装飾品　%d / %d　（持っているだけで効く）" % [Charms.owned(r.inventory), Charms.ALL.size()], false]]
@@ -142,7 +152,7 @@ static func charm_rows(r: RunState) -> Array:
 		if Charms.has(r.inventory, id):
 			out.append(["%s：%s" % [ItemCatalog.name_of(id), ItemCatalog.KEYS[id]["info"].trim_prefix("装飾品。")], false])
 		else:
-			out.append(["？？？　" + ("町の道具屋にありそうだ" if id == Charms.QUIVER else "幻の橋の向こうにありそうだ"), true])
+			out.append(["？？？　" + CHARM_PLACES.get(id, "幻の橋の向こうにありそうだ"), true])
 	return out
 
 func _label(parent: Node, text: String, pos: Vector2) -> Label:

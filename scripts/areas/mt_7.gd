@@ -65,7 +65,7 @@ const ENEMIES := [
 	[Vector2i(11, 7), Vector2.RIGHT, EnemyKind.Kind.SPEAR, 2],
 	[Vector2i(20, 17), Vector2.RIGHT, EnemyKind.Kind.WASP, 2],
 	[Vector2i(20, 4), Vector2.UP, EnemyKind.Kind.MELEE, 2],
-	[Vector2i(7, 13), Vector2.DOWN, EnemyKind.Kind.CHARGER, 2],
+	[Vector2i(7, 13), Vector2.DOWN, EnemyKind.Kind.GOAT, 2],
 ]
 ## [マス, 品物の id（ItemCatalog、お金は money）, 数]
 const PICKUPS := [

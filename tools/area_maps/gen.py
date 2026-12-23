@@ -2614,6 +2614,20 @@ def seat_enemies(g, hub):
                 break
             g.enemies[i] = e
 
+# 山岳だけの敵（2026-12-24）。ほかのエリアの地図が変わらないように、作り終わってから種類だけを入れかえる。
+# 石まなこ（GAZER）はカメラを回して背中を見ると動く。岩ヤギ（GOAT）は高い所を取って突っこむ。
+REGION_SWAPS = {
+    'mt_3': {'SPEAR': 'GAZER'},
+    'mt_4': {'MELEE': 'GAZER', 'CHARGER': 'GOAT'},
+    'mt_6': {'SPEAR': 'GAZER', 'CHARGER': 'GOAT'},
+    'mt_7': {'CHARGER': 'GOAT'},
+    'mt_8': {'SPEAR': 'GAZER'},
+}
+
+def swap_region_enemies(g):
+    swaps = REGION_SWAPS.get(g.name, {})
+    g.enemies = [(*e[:3], swaps.get(e[3], e[3]), *e[4:]) for e in g.enemies]
+
 def dist2(a, b):
     return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
 
@@ -2641,6 +2655,7 @@ def main():
     place_lessons(gs)
     for k, g in gs.items():
         seat_enemies(g, hubs[k])
+        swap_region_enemies(g)
     for g in gs.values():
         write_gd(g)
         if '--preview' in sys.argv:

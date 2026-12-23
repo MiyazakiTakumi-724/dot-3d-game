@@ -56,6 +56,10 @@ static func after_act(e, was: String, bumped: bool) -> void:
 			if bumped:
 				e.flipped = 1.6  # 壁にぶつかってひっくり返る
 				Sfx.play("land", e.walker.pos)
+		"ram":
+			if bumped:
+				e.stunned = 1.6  # 岩ヤギが壁や崖にぶつかって目を回す
+				Sfx.play("land", e.walker.pos)
 		"lunge", "combo":
 			if e.kind == EnemyKind.Kind.MELEE and randf() < 0.5:
 				e._retreat = 0.35
@@ -204,6 +208,17 @@ static func think(e, delta: float) -> bool:
 			if e._skill_cd <= 0.0 and same and d > 22.0 and d < 64.0 and e._retreat <= 0.0:
 				e._skill_cd = randf_range(1.6, 2.4)
 				e._start_act("leap", 0.3, 0.32, 3.8, e._lead(0.4) - e.walker.pos, 13.0, 7.0)
+				return true
+		EnemyKind.Kind.GAZER:
+			if e._skill_cd <= 0.0 and same and d < 22.0:
+				e._skill_cd = 2.2
+				e._start_act("shove", 0.45, 0.2, 2.6, to, 15.0)  # 体ごと倒れこむ
+				return true
+		EnemyKind.Kind.GOAT:
+			var dh: int = e.walker.height - e.target.mover.height
+			if e._skill_cd <= 0.0 and dh >= 0 and dh <= 2 and d > 20.0 and d < 84.0:
+				e._skill_cd = 2.8
+				e._start_act("ram", 0.55, 0.5, 3.6, e._lead(0.35) - e.walker.pos, 14.0, 6.0 + dh * 4.0)
 				return true
 		EnemyKind.Kind.DARK_KNIGHT:
 			if e._skill_cd <= 0.0 and same and d < 18.0:

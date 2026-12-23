@@ -259,8 +259,8 @@ static func gate() -> VoxelModel:
 ## 落ちている物（拾いもの・敵の落とし物）。品物の id で決める：装備は宝箱、お金は金貨、素材は色つきの小箱、
 ## 道具は色つきのびん（爆弾は黒い玉、帰りの羽は羽根）、矢は束、ボスの素材は光る玉。
 static func pickup(id: String) -> VoxelModel:
-	if ItemCatalog.exists(id):
-		return chest()
+	if ItemCatalog.exists(id) or Charms.is_charm(id) or id in ["skill_book", "elixir"]:
+		return chest()  # F で開ける物（field.gd の is_chest）
 	var key := "pickup|%s" % id
 	if not _cache.has(key):
 		var m := VoxelModel.new()
@@ -905,6 +905,61 @@ static func eye_rune() -> VoxelModel:
 		_cache["eye_rune"] = m
 	return _cache["eye_rune"]
 
+## 祠の門（2026-12-24）：太い石の柱2本とまぐさ石、奥は暗く、上に瞳の印。+y が正面。
+static func shrine_gate() -> VoxelModel:
+	if not _cache.has("shrine_gate"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(40, 28, 52)
+		var stone := Color("8f8c9c")
+		VoxelDraw.fill(m, Vector3i(1, 2, 0), Vector3i(38, 25, 3), stone.darkened(0.12))
+		VoxelDraw.fill(m, Vector3i(9, 5, 4), Vector3i(30, 10, 35), Color("17141f"))  # 奥の暗がり
+		for x in [2, 29]:
+			VoxelDraw.fill(m, Vector3i(x, 5, 4), Vector3i(x + 8, 20, 35), stone)
+			VoxelDraw.fill(m, Vector3i(x - 1, 4, 32), Vector3i(x + 9, 21, 35), stone.lightened(0.1))
+		VoxelDraw.fill(m, Vector3i(0, 4, 36), Vector3i(39, 21, 44), stone.lightened(0.04))
+		VoxelDraw.fill(m, Vector3i(6, 6, 45), Vector3i(33, 19, 48), stone.darkened(0.06))
+		for p: Vector3i in m.voxels().keys():
+			if VoxelDraw.hash3(p.x / 2, p.y / 2, p.z / 2, 9) == 0 and p.z > 28 and p.z < 47:
+				m.set_voxel(p, Color("6f8f5a"))  # 苔
+		for x in range(12, 28):
+			for z in range(37, 44):
+				var dx := (x - 19.5) / 7.5
+				var dz := (z - 40.0) / 3.2
+				if absf(dz) <= 1.0 - dx * dx:
+					m.set_voxel(Vector3i(x, 21, z), Color("fff0a0") if Vector2(x - 19.5, z - 40.0).length() < 2.0 else Color("8ad0ff"))
+		_cache["shrine_gate"] = VoxelShade.apply(m)
+	return _cache["shrine_gate"]
+
+## 祠の石碑（2026-12-24）：文字が青く光る石の板。+y が正面。
+static func stone_tablet() -> VoxelModel:
+	if not _cache.has("stone_tablet"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 16, 32)
+		var stone := Color("9a96a8")
+		VoxelDraw.fill(m, Vector3i(1, 2, 0), Vector3i(22, 13, 3), stone.darkened(0.15))
+		for z in range(4, 30):
+			var cut := maxi(0, z - 25)
+			VoxelDraw.fill(m, Vector3i(3 + cut, 5, z), Vector3i(20 - cut, 10, z), stone)
+		for row in 5:
+			for x in range(6, 18):
+				if VoxelDraw.hash3(x / 2, row, 3, 4) != 0:
+					m.set_voxel(Vector3i(x, 10, 9 + row * 3), Color("8ad0ff"))
+		_cache["stone_tablet"] = VoxelShade.apply(m)
+	return _cache["stone_tablet"]
+
+## 祠の明かり（2026-12-24）：石の台の上に、青く光る玉。
+static func eye_lamp() -> VoxelModel:
+	if not _cache.has("eye_lamp"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(16, 16, 32)
+		VoxelDraw.fill(m, Vector3i(2, 2, 0), Vector3i(13, 13, 2), Color("6d6a7a"))
+		VoxelDraw.cylinder(m, Vector2(7.5, 7.5), 3.2, 3, 16, Color("8f8c9c"))
+		VoxelDraw.fill(m, Vector3i(3, 3, 17), Vector3i(12, 12, 18), Color("a5a2b2"))
+		VoxelDraw.ellipsoid(m, Vector3(7.5, 7.5, 23), Vector3(4.2, 4.2, 4.6), Color("bff0ff"))
+		m = VoxelShade.apply(m)
+		_cache["eye_lamp"] = m
+	return _cache["eye_lamp"]
+
 ## 主人公の家の収納箱（木と青の飾り・金の留め具。外の宝箱とひと目で区別できる）。
 static func storage_chest() -> VoxelModel:
 	if not _cache.has("storage_chest"):
@@ -1035,6 +1090,18 @@ static func gaze_statue(watching := true) -> VoxelModel:
 		VoxelDraw.fill(m, Vector3i(10, 17, 20), Vector3i(11, 18, 23), pupil)
 		_cache[key] = VoxelShade.apply(m)
 	return _cache[key]
+
+## 頼みごとの落とし物：ひもでしばった小さな包み（2026-12-24）。
+static func lost_item() -> VoxelModel:
+	if not _cache.has("lost_item"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(14, 14, 12)
+		VoxelDraw.ellipsoid(m, Vector3(6.5, 6.5, 3.6), Vector3(5.4, 5.0, 4.0), Color("d9b98a"))
+		VoxelDraw.fill(m, Vector3i(6, 1, 0), Vector3i(7, 12, 8), Color("b8433a"))
+		VoxelDraw.fill(m, Vector3i(1, 6, 0), Vector3i(12, 7, 8), Color("b8433a"))
+		VoxelDraw.fill(m, Vector3i(5, 5, 8), Vector3i(8, 8, 9), Color("d9584a"))
+		_cache["lost_item"] = VoxelShade.apply(m)
+	return _cache["lost_item"]
 
 ## 主人公の家の本棚（木の棚に色とりどりの本）。
 static func home_bookshelf() -> VoxelModel:

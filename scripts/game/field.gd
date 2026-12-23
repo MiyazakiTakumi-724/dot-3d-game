@@ -82,6 +82,18 @@ var hud: Hud  ## いのちとマナのバー・手に持つ物の箱・杖の魔
 var atmosphere: Atmosphere
 ## 今のエリアの溶岩のマス（明かりにする）
 var _lava_cells: Array[Vector2i] = []
+## 頼みごと（2026-12-24、FieldRequests）：落とし物 [マス, 頼みごと, 絵]・引き受けるか聞いている id・知らせを確かめる時計
+var _lost_items: Array = []
+## 祠の幻の橋（FieldShrine）
+var _shrine_bridges: Array = []
+## クリアのあと（FieldAfter）：再戦中のボスの名前と時間、周回の確かめを出しているか、実績
+var _rematch := ""
+var _rematch_time := 0.0
+var _cycle_asked := false
+var achievements := Achievements.new()
+var _achieve_clock := 0.0
+var _offered := ""
+var _request_clock := 0.0
 var _message: Label  ## 真ん中：エリアの名前・門のヒント・やられた
 var _popups: Control  ## ダメージの数字を置く所（エリアを切り替えると片付ける）
 ## 真ん中に少しの間だけ出す知らせ（レベルアップ・武器を手に入れたなど）
@@ -178,6 +190,7 @@ func _ready() -> void:
 	visible = true  # シーン編集で親ノードが非表示になってもゲーム世界を必ず描く
 	world = Continent.build()
 	if _real_run():
+		achievements.load_file()
 		settings.load_file()  # 保存した設定（2026-11-26 独自の開発1）。テストと画面の確認では読まない
 		InventoryMenu.apply_window(settings.fullscreen)
 	settings.keys.apply()  # キーの割り当てを InputMap へ（2026-11-29）
@@ -248,6 +261,7 @@ func _ready() -> void:
 	menu.stats_changed.connect(apply_stats)
 	menu.skill_learned.connect(_on_skill_learned)
 	menu.settings_changed.connect(_on_settings_changed)
+	menu.journal.achievements = achievements
 	add_child(menu)
 	shop_menu = ShopMenu.new()
 	shop_menu.setup(run)
@@ -298,7 +312,7 @@ func _ready() -> void:
 
 ## エリアを作り直す。今のエリアの地形・敵・弾・印を片付け、id のエリアを cell から始める。
 ## 地面の見た目ごとの足音（2026-11-26）
-const STEP_SOUNDS := {"grass": "step_grass", "mountain": "step_gravel", "lava": "step_gravel", "castle": "step_stone", "tower": "step_stone", "town": "step_stone", "home": "step_stone", "mist": "step_grass"}
+const STEP_SOUNDS := {"shrine": "step_stone", "grass": "step_grass", "mountain": "step_gravel", "lava": "step_gravel", "castle": "step_stone", "tower": "step_stone", "town": "step_stone", "home": "step_stone", "mist": "step_grass"}
 
 ## 土の道を描く地方（町と塔は石畳）
 const TRAIL_THEMES := ["grass", "mountain", "lava", "castle", "mist"]
@@ -362,10 +376,12 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	if area != null and area.id != id and not HomeArea.is_home(area.id):
 		_entered_from_area = area.id
 	area = HomeArea.build_area(id) if is_home else world.area(id)
+	if _rematch != "" and FieldAfter.boss_areas(world).get(_rematch, "") != id:
+		_rematch = ""  # 逃げた・やられた：再戦はおわり
 	player.step_sound = STEP_SOUNDS.get(area.theme, "step_grass")
 	if atmosphere != null:
 		atmosphere.set_theme(area.theme)
-	if not is_home:
+	if not is_home and not Shrine.is_shrine(id):
 		run.visit(id)
 	var loaded := Continent.load_map(area)
 	map = loaded[0]
@@ -396,7 +412,10 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_place_braziers()
 	_place_gimmicks()
 	_place_talkers(info)
+	_shrine_bridges.clear()
+	FieldShrine.place_gate(self)
 	_place_story(info)
+	FieldRequests.place(self, info)
 	_place_boulders(info)
 	_place_phantom()
 	if HomeArea.TOWNS.has(id):
@@ -533,6 +552,7 @@ func _spawn_enemies() -> void:
 		e.melee_hit.connect(_on_melee_hit.bind(e))
 		e.exploded.connect(_on_enemy_exploded.bind(e))
 		e.lobbed.connect(_on_enemy_lobbed.bind(e))
+		FieldAfter.toughen(self, e.walker)
 		_wire_enemy(e)
 		e.walker.died.connect(_on_enemy_died.bind(area.id, i, e.kind, lv, e.walker))
 		_area_root.add_child(e)
@@ -545,10 +565,11 @@ func _spawn_bosses() -> void:
 	var twins: Array[Boss] = []
 	for d in area.bosses:
 		var g := BossKind.group(d[1])
-		if run.is_boss_defeated(g):
+		if not FieldAfter.should_spawn(self, g):
 			continue
 		var b := Boss.new()
-		b.setup(self, d[1], d[0], map, camera, run.bosses_defeated)
+		b.setup(self, d[1], d[0], map, camera, FieldAfter.boss_power(self))
+		FieldAfter.toughen(self, b.walker)
 		b.walker.forbidden = area.entry_safe_cells()
 		b.walker.died.connect(_on_boss_part_died.bind(b))
 		_area_root.add_child(b)
@@ -582,6 +603,11 @@ func _on_boss_part_died(b: Boss) -> void:
 		if is_instance_valid(o) and o != b and o.group == g and o.walker.alive:
 			return
 	var cell := b.walker.cell()
+	if _rematch == g:
+		FieldAfter.rematch_won(self, g, cell)
+		return
+	if g == Story.BRIGHT and settings.difficulty == GameSettings.HARD and Story.true_route(Story.flags(run)):
+		run.add_feat("hard_clear")
 	_drop_loot(cell, BossKind.drops(g))
 	var seal_before := run.can_open_door(RunState.SEAL_DOOR)
 	var levels := run.on_boss_killed(g, BossKind.exp_reward(g))
@@ -644,6 +670,8 @@ func _on_enemy_noticed(e: Enemy) -> void:
 ## 倒した敵の最後の姿（DefeatFx）。敵そのものは、このあと消える（Enemy._on_died の queue_free）。
 ## 高い所から鉄球で倒した・崖から落として倒したときは、大きく飛ばしてほめる（#095）。
 func _on_enemy_defeated(e: Enemy) -> void:
+	if is_instance_valid(e) and e.walker.fell_into_pit:
+		run.add_feat("ledge_kill")
 	if not is_instance_valid(e) or e.camera == null or is_switching() or e.walker.fell_into_pit:
 		return  # 奈落に落ちた敵は、そのまま見えなくなる
 	if e.in_knock and e.walker.last_fall_levels > 0:
@@ -653,6 +681,7 @@ func _on_enemy_defeated(e: Enemy) -> void:
 	fx.setup_from(e, e.walker.pos - player.mover.pos, e.face_turn(), big)
 	_area_root.add_child(fx)
 	if big:
+		run.add_feat("ledge_kill" if e.in_knock else "high_kill")
 		_popup_text(e.walker.pos, e.walker.height + 4, _praise[e], Color("ffd54a"))
 		Sfx.play("level_up", e.walker.pos, -8.0)
 	_praise.erase(e)
@@ -905,7 +934,7 @@ func _on_melee_hit(e: Enemy) -> void:
 
 ## 敵の攻撃（攻撃力 enemy_attack）を受ける。無敵の間は受けない。受けたら true。
 func hurt_player(enemy_attack: int) -> bool:
-	var dmg := Damage.enemy_hit(enemy_attack, settings.easy_mode, defense())
+	var dmg := Damage.enemy_hit(enemy_attack, settings.easy_mode, defense(), settings.difficulty == GameSettings.HARD)
 	var guts := false
 	if run.stats.skills_in(PlayerStats.Stat.VITALITY) >= 3 and _guts_ready and player.hp > 0 and not player.is_invulnerable() and dmg >= player.hp:
 		dmg = maxi(1, player.hp - 1) if player.hp > 1 else 0
@@ -1088,6 +1117,7 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 			_popup_text(e.walker.pos, e.walker.height + 2, "高所の一撃！", Color("ffd54a"))
 		if not before_broken and e.guard.broken():
 			_popup_text(e.walker.pos, e.walker.height + 3, "崩した！", Color("ffd54a"))
+			run.add_feat("guard_break")
 			Sfx.play("weak", e.walker.pos)
 			camera.shake(2.0)
 		elif weak_hit:
@@ -1269,6 +1299,7 @@ func _process(delta: float) -> void:
 		_step_rollers(delta)
 		_step_boulders(delta)
 		_step_phantom(delta)
+		FieldShrine.step(self, delta)
 		_step_gaze(delta)
 		_step_people(delta)
 		_step_pits(delta)
@@ -1295,6 +1326,8 @@ func _process(delta: float) -> void:
 			else:
 				_play_step()
 				_hold_to_swing()
+				FieldRequests.step(self, delta)
+				FieldAfter.step(self, delta)
 		if area_state.is_falling():
 			player.lift_px = maxf(-FALL_SINK_PX, player.lift_px - FALL_SINK_PX / AreaState.FALL_SECONDS * delta)
 		elif area_state.result == AreaState.Result.DYING and player.mover.fell:
@@ -1343,6 +1376,9 @@ func _sync_map() -> void:
 		var tid := HomeArea.town_of(area.id)
 		map_view.current_id = tid
 		map_view.player_pos = HeightMap.cell_center(HomeArea.step_cell(tid))
+	elif Shrine.is_shrine(area.id):
+		map_view.current_id = Shrine.GATE_AREA
+		map_view.player_pos = HeightMap.cell_center(Shrine.STEP_CELL)
 	else:
 		map_view.current_id = area.id
 		map_view.player_pos = player.mover.pos
@@ -1398,6 +1434,9 @@ func _play_step() -> void:
 	if HomeArea.is_home(area.id) and c == HomeArea.EXIT_DOOR_CELL and player.mover.edge_push == Vector2i.DOWN:
 		var tid := HomeArea.town_of(area.id)
 		_start_switch({"area": tid, "cell": HomeArea.step_cell(tid)})
+		return
+	if Shrine.leaves(area.id, c, player.mover.edge_push):
+		FieldShrine.leave(self)
 		return
 	var ex := world.exit_through(area.id, c, player.mover.edge_push)
 	if ex != null and (ex.door_id == "" or run.is_door_open(ex.door_id)):
@@ -1460,7 +1499,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		# キーの割り当て（KeyBinds。設定の「操作とキー」で変える。2026-11-29）
 		if KeyBinds.event_is(event, "interact"):
-			if not try_open_shop() and not try_use_house() and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
+			if not try_open_shop() and not try_use_house() and not FieldShrine.try_use(self) and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
 					and not try_push_boulder():
 				try_open_door()
 		elif KeyBinds.event_is(event, "inventory"):
@@ -2065,6 +2104,7 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 			try_open_gimmick(g)
 	var id := ball.rules_ball.item
 	var damage := Damage.iron_ball(current_attack() if hotbar.selected == Hotbar.Item.IRON_BALL else _ball_attack(), ball.rules_ball.fall_levels, run.stats.level)
+	damage = roundi(damage * Charms.stone_mult(run.inventory, ball.rules_ball.fall_levels))
 	var radius := IronBall.hit_radius(float(ItemCatalog.trait_value(id, "radius", 1.0)))
 	var hi_ball := ball.rules_ball.fall_levels >= PRAISE_LEVELS
 	var direct_hits := {}
@@ -2172,7 +2212,7 @@ func _place_gimmicks() -> void:
 						ns.append(_marker(c, Props.bars(), 1))
 			else:
 				var model: VoxelModel = {Gimmick.Kind.CRACK: Props.crack_rock(), Gimmick.Kind.THORNS: Props.thorns(),
-					Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
+					Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.GUARD: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
 					Gimmick.Kind.BRITTLE: Props.brittle_wall()}[g.kind]
 				for c in g.cells:
 					ns.append(_marker(c, model, 1))
@@ -2320,6 +2360,9 @@ func open_gimmick(g: Gimmick) -> void:
 			Sfx.play("lift", HeightMap.cell_center(g.cells[0]), -4.0)
 			for s in _target_nodes.get(g.id, []):
 				s.set_model(switch_model(g.kind, true))
+		Gimmick.Kind.GUARD:
+			notice("敵をすべて倒した！\n鉄格子が上がった", 2.0)
+			Sfx.play("lift", HeightMap.cell_center(g.cells[0]), -4.0)
 		Gimmick.Kind.CRYSTAL:
 			notice("水晶が光った！\n足場がせり上がった", 2.0)
 			Sfx.play("seal")
@@ -2561,7 +2604,7 @@ func _talk_here() -> String:
 const CHEST_REACH := 24.0
 
 static func is_chest(id: String) -> bool:
-	return ItemCatalog.exists(id) or id in ["skill_book", "elixir"]
+	return ItemCatalog.exists(id) or Charms.is_charm(id) or id in ["skill_book", "elixir"]
 
 ## そばにある、まだ開けていない宝箱の番号（なければ -1）。
 func chest_here() -> int:
@@ -2659,6 +2702,8 @@ func _on_storage_changed() -> void:
 	autosave()
 
 func _on_travel(id: String) -> void:
+	if FieldAfter.chosen(self, id):
+		return
 	if not run.travel_to(id):
 		return
 	Sfx.play("teleport")
@@ -2895,7 +2940,7 @@ func ui_message() -> String:
 		return _k("interact") + "：レバーを引く"
 	if boulder_here() != null:
 		return _k("interact") + "：岩を押す"
-	if on_eye_rune() and not phantom.solid:
+	if on_eye_rune() and not phantom.solid or FieldShrine.on_rune(self):
 		return Story.PHANTOM_HINT.replace("Q/E", "%s/%s" % [_k("cam_left"), _k("cam_right")])
 	if _title_time > 0.0:
 		return area.title if area.region == "はじまりの地" or HomeArea.is_home(area.id) else "%s\n%s" % [area.region, area.title]
@@ -2906,6 +2951,9 @@ func ui_message() -> String:
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
 		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]]
+	var at_shrine := FieldShrine.message(self)
+	if at_shrine != "":
+		return at_shrine
 	if area != null:
 		var hc := player.mover.cell()
 		if HomeArea.near_entrance(area.id, hc):
@@ -2917,7 +2965,7 @@ func ui_message() -> String:
 				return _k("interact") + "：ベッドで休む"
 			if HomeArea.near_exit(area.id, hc):
 				return _k("interact") + "：外に出る"
-	if travel_menu != null and near_campfire() and not travel_menu.is_open() and run.bonfire_areas().size() > 1:
+	if travel_menu != null and near_campfire() and not travel_menu.is_open() and travel_menu.rows().size() > 1:
 		return _k("interact") + "：たき火から移動する"
 	if _grave_hint_time > 0.0 and run.grave != null:
 		var grave_area := world.area(run.grave.area_id)
@@ -2930,7 +2978,7 @@ func ui_message() -> String:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
 	return ""
 
-## 確認用：エリアの敵を消し、すべての種類（17種類）の敵をプレイヤーのまわりに並べて止める（`--zoo`）。
+## 確認用：エリアの敵を消し、すべての種類の敵をプレイヤーのまわりに並べて止める（`--zoo`）。
 func _show_zoo() -> void:
 	for e in enemies:
 		e.queue_free()
@@ -3042,6 +3090,17 @@ func _maybe_screenshot() -> void:
 					menu.journal.show_tab(JournalPanel.Tab.BESTIARY)
 				elif a == "--inventory=journal_charms":
 					menu.journal.show_tab(JournalPanel.Tab.CHARMS)
+				elif a == "--inventory=journal_requests":  # 頼みごと（2026-12-24）
+					Requests.accept(run, "hana_yarn")
+					Requests.accept(run, "granny_herb")
+					run.inventory.add("herb", 5)
+					run.flags["req:mayor_slime"] = "done"
+					menu.journal.show_tab(JournalPanel.Tab.REQUESTS)
+				elif a == "--inventory=journal_feats":
+					run.add_feat("ledge_kill")
+					run.marks["岩転がしの巨人"] = 3100.0
+					achievements.check(run)
+					menu.journal.show_tab(JournalPanel.Tab.FEATS)
 			elif a == "--inventory=controls" or a == "--inventory=pad":
 				menu.page = InventoryMenu.Page.SETTINGS
 				get_tree().create_timer(0.1).timeout.connect(menu.show_controls.bind(true))
@@ -3069,6 +3128,23 @@ func _maybe_screenshot() -> void:
 			run.inventory.add_arrows(Arrow.Kind.NORMAL, 20)
 			run.inventory.add("potion", 3)
 			apply_stats()
+		elif a == "--cleared":  # クリアのあと（たき火の画面に 次の周と再戦が出る。2026-12-24）
+			for g in BossKind.DATA:
+				run.on_boss_killed(g, 0)
+		elif a == "--travel":  # たき火から移動する画面
+			get_tree().create_timer(0.05).timeout.connect(travel_menu.open.bind(area.id))
+		elif a == "--cycle":  # 次の周の確かめ
+			get_tree().create_timer(0.05).timeout.connect(_on_travel.bind(FieldAfter.CYCLE))
+		elif a == "--toast":  # 実績の知らせ
+			hud.toast("実績　足元に ご用心", "崖から落として 敵を倒す")
+			hud._toast_t = 3.0
+		elif a == "--offer":  # 頼みごとの選ぶ画面
+			get_tree().create_timer(0.05).timeout.connect(FieldRequests.after.bind(self, "req_offer:hana_yarn"))
+		elif a.begins_with("--accept="):  # 頼みごとを引き受けて、エリアを作り直す（落とし物を見る）
+			Requests.accept(run, a.trim_prefix("--accept="))
+			enter_area(area.id, player.mover.cell())
+			if not _lost_items.is_empty():
+				player.mover.place(_lost_items[0][0] + Vector2i(0, -1))
 		elif a.begins_with("--shop="):
 			var shop := a.trim_prefix("--shop=")
 			run.inventory.money = 500
@@ -3418,6 +3494,9 @@ func _reset_session() -> void:
 	hitstop.remaining = 0.0
 	magic._spell_cd.clear()
 	_after_dialogue = ""
+	_offered = ""
+	_rematch = ""
+	_cycle_asked = false
 	_flash_time = 0.0
 	_notice_time = 0.0
 	_grave_hint_time = 0.0

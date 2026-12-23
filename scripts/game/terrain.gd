@@ -12,7 +12,7 @@ extends RefCounted
 ## M ＝商人、K ＝ボスの像、Q ＝弓の的、X ＝ひびの入った岩、Y ＝茨、V ＝つた（商人から下はステージ側が小物を置く。
 ## X・Y・V は Gimmick が通れなくする）。2026-11-26：E ＝鉄格子、N ＝もろい壁、U ＝押し板（歩ける）、J ＝レバー、Z ＝魔法の水晶。
 ## 2026-11-26（4回目の直し、霧の谷）：k ＝枯れ木（通れない）。
-## 地面の色は、deco["theme"]（エリアの地方：grass・mountain・lava・castle・tower・town・mist）と高さで決まる。
+## 地面の色は、deco["theme"]（エリアの地方：grass・mountain・lava・castle・tower・town・mist・shrine（祠。塔と同じ石））と高さで決まる。
 ##
 ## 描き方：各マスを「柱」として描く。柱の上は地面の面、下は隣の一番低い床まで（column_bottom）。
 ## 隣が低くないマスは上の面だけになるので、描く枚数が少なくて済む。島のふちの柱は0より下へ伸びて、
@@ -367,7 +367,7 @@ static func _cell_keys(map: HeightMap, cell: Vector2i, deco: Dictionary) -> Arra
 static func surface(theme: String, h: int, kind: String = "") -> String:
 	if theme == "home":
 		return "wood"
-	if kind == "paving" or theme == "tower":
+	if kind == "paving" or theme in ["tower", "shrine"]:
 		return "stone"
 	match theme:
 		"mountain":

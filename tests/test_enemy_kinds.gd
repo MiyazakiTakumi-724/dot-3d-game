@@ -48,6 +48,8 @@ func test_most_enemies_climb_one_step():
 			continue
 		if k == EnemyKind.Kind.CHARGER:
 			assert_eq(EnemyKind.climb(k), 0)
+		elif k == EnemyKind.Kind.GOAT:
+			assert_eq(EnemyKind.climb(k), 2, "岩ヤギは2段を登る（2026-12-24）")
 		else:
 			assert_eq(EnemyKind.climb(k), 1, EnemyKind.name_of(k))
 
