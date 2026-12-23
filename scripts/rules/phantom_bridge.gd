@@ -72,10 +72,16 @@ func alpha(angle: float) -> float:
 func has(c: Vector2i) -> bool:
 	return cells.has(c)
 
-## カメラの向きと、主人公の立つマスで、橋をかける・外す。変わったら true。
-func update(m: HeightMap, angle: float, standing: Vector2i, delta: float) -> bool:
-	var want := shows(angle)
-	if not want and solid and cells.has(standing):
+## 主人公が橋の高さ（1段下から）にいるか。下の地面にいる間は橋をかけない
+## （1マスに高さは1つなので、かけると橋の下が見えない壁になる。2026-12-24）。
+func level_with(hero_height: int) -> bool:
+	return hero_height >= height - 1
+
+## カメラの向きと、主人公の立つマスと高さで、橋をかける・外す。変わったら true。
+func update(m: HeightMap, angle: float, standing: Vector2i, delta: float, hero_height := 99) -> bool:
+	var up := level_with(hero_height)
+	var want := shows(angle) and up
+	if not want and up and solid and cells.has(standing):
 		_grace += delta
 		if _grace < GRACE:
 			want = true  # 乗っている間は、少しだけ待つ

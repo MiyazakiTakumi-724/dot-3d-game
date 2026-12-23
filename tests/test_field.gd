@@ -1647,6 +1647,7 @@ func test_iron_ball_drops_when_phantom_bridge_vanishes():
 	f.enter_area("hills", Continent.START_CELL)
 	if f.phantom == null or f.phantom.cells.is_empty():
 		return
+	f.player.mover.place(f.phantom.start)
 	f.camera.angle = f.phantom.view_angle()
 	f._step_phantom(0.0)
 	assert_true(f.phantom.solid)

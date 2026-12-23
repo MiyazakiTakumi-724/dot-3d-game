@@ -23,6 +23,7 @@ func test_no_bridge_in_town():
 func test_bridge_appears_only_from_its_angle():
 	_enter("hills")
 	var b: PhantomBridge = f.phantom
+	f.player.mover.place(b.start)
 	f.camera.angle = b.view_angle() + PI
 	f._step_phantom(0.1)
 	assert_false(b.solid)
@@ -37,6 +38,7 @@ func test_bridge_appears_only_from_its_angle():
 func test_turning_away_on_the_bridge_drops_the_hero():
 	_enter("hills")
 	var b: PhantomBridge = f.phantom
+	f.player.mover.place(b.start)
 	f.camera.angle = b.view_angle()
 	f._step_phantom(0.1)
 	f.player.mover.place(b.cells[0])
