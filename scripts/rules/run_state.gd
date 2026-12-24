@@ -217,6 +217,8 @@ func collect(id: String, item: String, amount: int) -> bool:
 	take_drop(item, amount)
 	return true
 
+const SPARE_CHARM := "skill_book"  ## もう持っている装飾品の代わりにもらえるもの
+
 ## 拾ったものを持ち物に入れる（敵の落とし物は拾い済みとして覚えないので、こちらを直接使う）。
 ## もう持っている装備は、素材に変わる（last_salvage。2026-12-24）。
 func take_drop(item: String, amount: int) -> void:
@@ -225,6 +227,10 @@ func take_drop(item: String, amount: int) -> void:
 		last_salvage = Recipes.salvage(item)
 		for m in last_salvage:
 			inventory.add(m, last_salvage[m])
+		return
+	if Charms.is_charm(item) and Charms.has(inventory, item):
+		last_salvage = {SPARE_CHARM: 1}  # 2周目のダンジョンなど。同じ装飾品は1つあれば足りる
+		inventory.add(SPARE_CHARM, 1)
 		return
 	inventory.add(item, amount)
 	RareDrops.got(self, item)
@@ -363,6 +369,11 @@ func _take_back(box) -> void:
 ## ロード：中身だけを入れ替える（画面が持っている stats・inventory の参照はそのまま）。
 func load_dict(d: Dictionary) -> void:
 	inventory.load_dict(d.get("inventory", {}))
+	for id in Charms.ALL:  # 前の版では、2周目に同じ装飾品が重なった（2026-12-24）
+		var spare := inventory.count(id) - 1
+		if spare > 0:
+			inventory.take(id, spare)
+			inventory.add(SPARE_CHARM, spare)
 	_take_back(d.get("storage", null))
 	_take_back(d.get("grave", null))
 	stats.load_dict(d.get("stats", {}))

@@ -365,6 +365,7 @@ static func step_hook(f, delta: float) -> void:
 		f.hook_rope.show_rope(mv.pos, (h0 * StackSprite.LEVEL_PX) + f.player.lift_px + 8.0, to_pos, h1 * StackSprite.LEVEL_PX, 0.05)
 	if k >= 1.0:
 		mv.place(f._hook_pull["to"])
+		mv.fell = f.map.is_pit(mv.cell())  # 飛んでいる間に、ボスの開けた奈落が着く所に開いた
 		f.player.lift_px = 0.0
 		f._hook_pull = {}
 		if f.area_state.result == AreaState.Result.PLAYING and not f.is_switching() and (f.dialogue == null or not f.dialogue.is_open()):

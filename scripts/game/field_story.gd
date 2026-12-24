@@ -526,9 +526,11 @@ static func open_phantom_chest(f) -> bool:
 	Sfx.play("chest")
 	f.player.anim.play_pickup()
 	var reward := Story.phantom_reward(f.area.id)
-	# 2周目からは、もう持っている物の代わりにお金（2026-12-24）
-	if reward.begins_with("frag") and Story.next_fragment(f.run.flags) == 0 or Charms.is_charm(reward) and Charms.has(f.run.inventory, reward):
+	# 2周目からは、もう持っている物の代わりに、かけらはお金・装飾品は技能の書（2026-12-24）
+	if reward.begins_with("frag") and Story.next_fragment(f.run.flags) == 0:
 		reward = ""
+	elif Charms.is_charm(reward) and Charms.has(f.run.inventory, reward):
+		reward = RunState.SPARE_CHARM
 	if reward.begins_with("frag"):
 		var n := Story.next_fragment(f.run.flags)
 		if n > 0:

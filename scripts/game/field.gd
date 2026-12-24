@@ -181,7 +181,8 @@ var _warm_queue: Array[String] = []
 var _pose_queue: Array = []  # [名前, 組む関数, しまう関数]。先に作っておく敵とボスの姿（後ろから取る）
 var _pose_task := -1
 var _pose_out: Array = []
-const WARM_BUDGET_MS := 10.0  ## 1フレームでモデル作りに使う時間
+var _terrain_task := -1  ## となりのエリアの地形の模型を作っている別のスレッド（-1 はなし）
+var _terrain_out: Array = []
 
 func _ready() -> void:
 	visible = true  # シーン編集で親ノードが非表示になってもゲーム世界を必ず描く
@@ -385,6 +386,10 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	for g in area.gimmicks:
 		if run.is_gimmick_open(g.id):
 			_apply_open(g)
+	if player.mover != null:
+		# 部屋の仕掛けは主人公の場所を見て作るので、先に置く（前のエリアのマスのままだった。2026-12-24）
+		player.mover.map = map
+		player.mover.place(cell)
 	_plan_phantom(info)
 	if area.theme in TRAIL_THEMES and not Shrine.is_shrine(id) and not _deco.has("paths"):
 		# 出口とたき火をつなぐ土の道（見た目だけ。2026-11-26 の4回目の直し）
@@ -517,13 +522,40 @@ func _finish_pose_task() -> void:
 		m.atlas()
 	_pose_out = []
 
+## 地形の模型も1つずつ、別のスレッドで作る（1つ50〜100ミリ秒かかる物があり、歩いている間に何度も止まっていた。2026-12-24）。
+func _warm_terrain() -> void:
+	if _terrain_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_terrain_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_terrain_task)
+		_terrain_task = -1
+		var m: VoxelModel = _terrain_out[1]
+		m.atlas()
+		m.textures()
+		Terrain.store(_terrain_out[0], m)
+		_terrain_out = []
+	while not _warm_queue.is_empty():
+		var key: String = _warm_queue.pop_back()
+		if not Terrain.is_cached(key):
+			_terrain_out = [key, null]
+			_terrain_task = WorkerThreadPool.add_task(_build_terrain.bind(_terrain_out))
+			return
+
+static func _build_terrain(out: Array) -> void:
+	var m := Terrain.make(out[0])
+	m.non_empty()
+	out[1] = m
+
 func _exit_tree() -> void:
 	if _pose_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_pose_task)
 		_pose_task = -1
+	if _terrain_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_terrain_task)
+		_terrain_task = -1
 
 func warm_left() -> int:
-	return _warm_queue.size()
+	return _warm_queue.size() + (1 if _terrain_task >= 0 else 0)
 
 func _spawn_enemies() -> void:
 	var safe := area.entry_safe_cells()
@@ -1274,8 +1306,8 @@ func _process(delta: float) -> void:
 	player.set_look(held_look(), run.inventory.equipment.current(Equipment.Slot.ARMOR))
 	if _pose_task >= 0 or not _pose_queue.is_empty() and not is_switching():
 		_warm_pose()
-	if not _warm_queue.is_empty() and not is_switching():
-		Terrain.warm(_warm_queue, WARM_BUDGET_MS)
+	if _terrain_task >= 0 or not _warm_queue.is_empty() and not is_switching():
+		_warm_terrain()
 	elif not is_switching():
 		Sfx.warm_step(2.0)  # 効果音を少しずつ作っておく
 	Sfx.listener = player.mover.pos
@@ -1886,7 +1918,7 @@ func _on_picked(id: String, amount: int) -> void:
 		var got: Array[String] = []
 		for m in run.last_salvage:
 			got.append("%s×%d" % [ItemCatalog.name_of(m), run.last_salvage[m]])
-		notice("%sは もう持っているので素材にした\n%s" % [ItemCatalog.name_of(id), "　".join(got)], 3.0)
+		notice(("%sは もう持っているので、代わりに\n%s" if Charms.is_charm(id) else "%sは もう持っているので素材にした\n%s") % [ItemCatalog.name_of(id), "　".join(got)], 3.0)
 	elif ItemCatalog.exists(id):
 		warm_hero_looks()
 		var slot := ItemCatalog.slot(id)

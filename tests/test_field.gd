@@ -280,6 +280,7 @@ func test_other_areas_models_warm_in_background():
 		if f.warm_left() == 0:
 			break
 		f._process(0.016)
+		OS.delay_msec(4)  # 別のスレッドで作っている（2026-12-24）
 	assert_eq(f.warm_left(), 0)
 	for id in ["rocks", "hills", "forest"]:
 		var loaded = Continent.load_map(f.world.area(id))

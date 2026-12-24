@@ -14,6 +14,7 @@ const TOUCH_RADIUS := 9.0
 ## 体当たりの範囲（大きい敵・ボスは広い。2026-11-26）
 var touch_radius := TOUCH_RADIUS
 const CHASE_RANGE := 48.0  ## これより近いと寄ってくる（3マス）
+const MAX_STEP := 6.0  ## 1度に確かめて進む長さ（px）
 const CHASE_STOP := 10.0  ## これより近づいたら止まる（重ならないように）
 
 var map: HeightMap
@@ -96,12 +97,14 @@ func update_knock(delta: float) -> bool:
 		return false
 	var t := minf(delta, _knock_left)
 	_knock_left -= t
-	var v := _knock_vel * t
-	for axis in [Vector2(v.x, 0.0), Vector2(0.0, v.y)]:
-		if axis == Vector2.ZERO or not _knock_axis(axis):
-			continue
-		if not alive:
-			return true
+	var n := maxi(1, ceili(_knock_vel.length() * t / MAX_STEP))
+	var v := _knock_vel * t / n
+	for i in n:
+		for axis in [Vector2(v.x, 0.0), Vector2(0.0, v.y)]:
+			if axis == Vector2.ZERO or not _knock_axis(axis):
+				continue
+			if not alive:
+				return true
 	if _knock_left > 0.0:
 		return false
 	_knock_left = 0.0
@@ -242,12 +245,16 @@ func _try(d: Vector2, delta: float) -> bool:
 	return moved
 
 func _try_axis(v: Vector2, delta: float) -> bool:
-	var ahead := HeightMap.world_to_cell(pos + v.sign() * (HeightMap.CELL_PX * 0.5 + 0.1))
-	if ahead != cell() and not can_enter(ahead):
-		return false
-	pos += v * SPEED * speed_mult * (SLOW_MULT if _slow_left > 0.0 else 1.0) * delta
-	if not flying or not (map.is_wall(cell()) or map.is_pit(cell())):
-		height = maxi(0, map.get_height(cell()))
+	var left := v * SPEED * speed_mult * (SLOW_MULT if _slow_left > 0.0 else 1.0) * delta
+	# 1コマが長いとき（重いPC）に、突進が壁へめり込まないよう、短く分けて進む（2026-12-24）
+	var n := maxi(1, ceili(left.length() / MAX_STEP))
+	for i in n:
+		var ahead := HeightMap.world_to_cell(pos + v.sign() * (HeightMap.CELL_PX * 0.5 + 0.1))
+		if ahead != cell() and not can_enter(ahead):
+			return i > 0
+		pos += left / n
+		if not flying or not (map.is_wall(cell()) or map.is_pit(cell())):
+			height = maxi(0, map.get_height(cell()))
 	return true
 
 func tick_slow(delta: float) -> void:

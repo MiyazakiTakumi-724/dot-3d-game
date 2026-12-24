@@ -10,10 +10,6 @@ const LIGHT_DIR := Vector3(-0.3, 0.45, 1.0)
 const SHADOW := Color("2b1d47")
 const LIGHT := Color("fff3d6")
 
-static var _offsets := PackedInt32Array()
-static var _dirs: Array[Vector3] = []
-static var _offsets_for := Vector2i(-1, -1)
-
 ## 影をつけた写しを返す（元はそのまま）。
 static func apply(src: VoxelModel, light_dir := LIGHT_DIR) -> VoxelModel:
 	# まわりに1つずつ余白をつけた、うまっているかどうかの表（端で調べる範囲の外に出ないように）
@@ -26,7 +22,15 @@ static func apply(src: VoxelModel, light_dir := LIGHT_DIR) -> VoxelModel:
 	for p: Vector3i in vox:
 		if vox[p].a > 0.0:
 			occ[((p.z + 1) * sy + p.y + 1) * sx + p.x + 1] = 1
-	_prepare_offsets(sx, sy)
+	# まわり26方向。使い回すと、別のスレッドで大きさの違う模型を作っているときにまざるので、毎回作る（2026-12-24）
+	var offsets := PackedInt32Array()
+	var dirs := PackedVector3Array()
+	for dz in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if dx != 0 or dy != 0 or dz != 0:
+					offsets.append((dz * sy + dy) * sx + dx)
+					dirs.append(Vector3(dx, dy, dz))
 	var light := light_dir.normalized()
 	var m := VoxelModel.new()
 	m.size = src.size
@@ -38,8 +42,8 @@ static func apply(src: VoxelModel, light_dir := LIGHT_DIR) -> VoxelModel:
 		var i := ((p.z + 1) * sy + p.y + 1) * sx + p.x + 1
 		var n := Vector3.ZERO
 		for k in 26:
-			if occ[i + _offsets[k]] == 0:
-				n += _dirs[k]
+			if occ[i + offsets[k]] == 0:
+				n += dirs[k]
 		out_vox[p] = band(c, n, light)
 	return m
 
@@ -55,17 +59,3 @@ static func band(c: Color, n: Vector3, light: Vector3) -> Color:
 	elif k > -0.15:
 		return c.lerp(SHADOW, 0.2)
 	return c.lerp(SHADOW, 0.38)
-
-static func _prepare_offsets(sx: int, sy: int) -> void:
-	if _offsets_for == Vector2i(sx, sy):
-		return
-	_offsets_for = Vector2i(sx, sy)
-	_offsets = PackedInt32Array()
-	_dirs = []
-	for dz in [-1, 0, 1]:
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
-				if dx == 0 and dy == 0 and dz == 0:
-					continue
-				_offsets.append((dz * sy + dy) * sx + dx)
-				_dirs.append(Vector3(dx, dy, dz))

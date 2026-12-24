@@ -392,14 +392,15 @@ static func surface_at(map: HeightMap, deco: Dictionary, cell: Vector2i) -> Stri
 	if map.is_wall(cell) and map.get_blocker(cell) == HeightMap.Blocker.NONE and kind == "":
 		return ""
 	var surf := surface(deco.get("theme", "grass"), map.get_height(cell), kind)
-	if kind in ["", "npc"] and surf != "stone" and _paved_around(deco, cell):
-		surf = "stone"  # 石畳の広場の中のたき火・商人の下も石畳
+	if kind in ["", "npc", "column"] and surf != "stone" and _paved_around(deco, cell):
+		surf = "stone"  # 石畳の広場の中のたき火・商人・柱の下も石畳
 	return surf
 
+## 4つの向きのうち3つ以上で、2マス以内に石畳があるか（地図を広げると、たき火などの1マスが2×2になることがある）。
 static func _paved_around(deco: Dictionary, cell: Vector2i) -> bool:
 	var n := 0
 	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-		if deco.get(cell + d, "") == "paving":
+		if deco.get(cell + d, "") == "paving" or deco.get(cell + d * 2, "") == "paving":
 			n += 1
 	return n >= 3
 
@@ -441,8 +442,16 @@ static func model_keys(map: HeightMap, deco: Dictionary) -> Array[String]:
 static func is_cached(key: String) -> bool:
 	return _models.has(key)
 
-## keys のモデルを、budget_ms ミリ秒まで前もって作っておく。作り終えた名前は keys から取り除く。
-## エリアに初めて入るときに待たせないよう、遊んでいる間に少しずつ呼ぶ。
+## 名前の模型を1つ作る（置き場には入れない。別のスレッドから呼べる）。
+static func make(key: String) -> VoxelModel:
+	return _make(key)
+
+## 別のスレッドで作った模型を置き場に入れる。もうあれば何もしない。
+static func store(key: String, m: VoxelModel) -> void:
+	if not _models.has(key):
+		_models[key] = m
+
+## keys のモデルを、budget_ms ミリ秒まで前もって作っておく。作り終えた名前は keys から取り除く（続けて作るとき用）。
 static func warm(keys: Array[String], budget_ms: float) -> void:
 	var start := Time.get_ticks_usec()
 	while not keys.is_empty() and (Time.get_ticks_usec() - start) < budget_ms * 1000.0:
@@ -631,12 +640,16 @@ static func _ring(lo: int, hi: int) -> Array:
 	return out
 
 static var _rings := {}
+static var _rings_lock := Mutex.new()  ## 地形の模型は別のスレッドでも作る
 
 static func _ring_cached(lo: int, hi: int) -> Array:
 	var k := lo * 1000 + hi
+	_rings_lock.lock()
 	if not _rings.has(k):
 		_rings[k] = _ring(lo, hi)
-	return _rings[k]
+	var out: Array = _rings[k]
+	_rings_lock.unlock()
+	return out
 
 ## 側面の色に向きの影を付ける。
 static func _side(c: Color, face: int) -> Color:

@@ -35,6 +35,8 @@ func place(c: Vector2i) -> void:
 	last_drop = 0
 	since_drop = INF
 
+const MAX_STEP := 6.0  ## 1度に確かめて進む長さ（px）
+
 ## world_delta だけ動く。delta（秒）はよじ登りで押し続けた時間を数えるのに使う。
 func move(world_delta: Vector2, delta := 0.0) -> void:
 	edge_push = Vector2i.ZERO
@@ -43,10 +45,16 @@ func move(world_delta: Vector2, delta := 0.0) -> void:
 		_climb_time = 0.0
 		return
 	facing = world_delta.normalized()
-	if not _try(pos + world_delta):
-		# 斜めに壁へ当たったときは、動ける方の軸だけ動かして壁沿いに滑らせる
-		if not _try(pos + Vector2(world_delta.x, 0)):
-			_try(pos + Vector2(0, world_delta.y))
+	# 1コマが長いとき（重いPC・読み込みの直後）に、1マスの壁や奈落を飛び越えないよう、短く分けて動かす（2026-12-24）
+	var n := maxi(1, ceili(world_delta.length() / MAX_STEP))
+	var d := world_delta / n
+	for i in n:
+		if fell:
+			break
+		if not _try(pos + d):
+			# 斜めに壁へ当たったときは、動ける方の軸だけ動かして壁沿いに滑らせる
+			if not _try(pos + Vector2(d.x, 0)):
+				_try(pos + Vector2(0, d.y))
 	if _climb_pushed:
 		_climb_time += delta
 		if _climb_time >= climb_seconds:
