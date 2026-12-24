@@ -1064,7 +1064,7 @@ func _anim_pose(face_angle: float) -> Array:
 ## 立ち姿の一番上の輪切りの番号（体力のバーなどを出す高さ。姿が変わっても動かさない）。
 func top_layers() -> int:
 	var ne := EnemyModels.model(kind, awake).non_empty()
-	return ne[-1] + 1 if not ne.is_empty() else _layers.size()
+	return ne[-1] + 1 if not ne.is_empty() else _count
 
 func _draw_attack_fx(n: int) -> void:
 	if _atk_t <= 0.0 or _atk_len <= 0.0:

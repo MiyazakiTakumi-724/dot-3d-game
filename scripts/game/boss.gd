@@ -1526,7 +1526,7 @@ func _draw_attack_fx() -> void:
 	var a_fade := 1.0 - p * 0.55
 	var adir := _atk_dir.rotated(-camera.angle)
 	var a := adir.angle()
-	var mid_y := -clampf(_layers.size() * layer_step() * 0.45, 5.0, 12.0)
+	var mid_y := -clampf(_count * layer_step() * 0.45, 5.0, 12.0)
 	match _atk_kind:
 		"slam":
 			draw_arc(Vector2(0, 0), 10.0 + p * 18.0, 0.0, TAU, 20, Color(1.0, 0.72, 0.35, (1.0 - p) * 0.75), 2.5)

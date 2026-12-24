@@ -531,7 +531,6 @@ func _warm_terrain() -> void:
 		_terrain_task = -1
 		var m: VoxelModel = _terrain_out[1]
 		m.atlas()
-		m.textures()
 		Terrain.store(_terrain_out[0], m)
 		_terrain_out = []
 	while not _warm_queue.is_empty():

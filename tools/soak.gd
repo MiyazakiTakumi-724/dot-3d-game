@@ -53,6 +53,9 @@ func _run() -> void:
 	for i in total:
 		if i % every == 0:
 			_jump()
+		if i % 4000 == 3999:
+			print("数 f%d 節%d 迷子%d 物%d 記憶%dMB" % [i, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+				Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 		_act()
 		var made := _made()
 		var t := Time.get_ticks_usec()
@@ -107,7 +110,7 @@ func _jump() -> void:
 	for id in ["bomb", "potion", "arrow", "poison_arrow", "ether", "hide", "bone", Hook.ID]:
 		if r.inventory.count(id) < 5:
 			r.inventory.add(id, 5 if id != Hook.ID else 1)
-	r.inventory.add(Charms.ALL[rng.randi() % Charms.ALL.size()], 1)
+	r.take_drop(Charms.ALL[rng.randi() % Charms.ALL.size()], 1)
 	r.inventory.money += rng.randi_range(0, 300)
 	if rng.randf() < 0.25:
 		var g: String = BossKind.DATA.keys()[rng.randi() % BossKind.DATA.size()]
@@ -264,7 +267,10 @@ func _act() -> void:
 		_key(KEY_ESCAPE)
 	if f.in_title:
 		_count("題")
-		f.load_game(1) if SaveGame.exists(1) else f.start_new_game(1)
+		if SaveGame.exists(1):
+			f.load_game(1)
+		else:
+			f.start_new_game(1)
 	elif rng.randf() < 0.0004 and not f.is_switching() and f.area_state.result == AreaState.Result.PLAYING:
 		_count("読込")
 		var before := JSON.stringify(f.run.to_dict())
@@ -286,7 +292,7 @@ func _check() -> void:
 		_bad("NaN", "主人公")
 	if f._hook_pull.is_empty() and not f.is_switching() and not mv.fell and not FieldScenes.playing(f):
 		if not f.map.in_bounds(c) or f.map.is_wall(c) or f.map.is_water(c):
-			_bad("主人公が壁の中", "%s 広さ%s 直前%s 今%s" % [c, f.map.size, history, f.area_state.result])
+			_bad("主人公が壁の中", "%s 広さ%s ふさぐ物%d 人%s 直前%s" % [c, f.map.size, f.map.get_blocker(c), f._people.map(func(q): return [q["person"]["id"], q["cell"]]), history])
 		elif f.map.get_height(c) != mv.height:
 			_bad("主人公の高さ", "%s 体%d 床%d" % [c, mv.height, f.map.get_height(c)])
 	if p.hp < 0 or p.hp > p.max_hp:

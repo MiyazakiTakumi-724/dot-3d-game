@@ -291,7 +291,7 @@ static func traits(id: String) -> Dictionary:
 	return ITEMS[id].get("traits", {}) if ITEMS.has(id) else {}
 
 ## 特色の値（なければ dflt）。
-static func trait_value(id: String, key: String, dflt = 0):
+static func trait_value(id: String, key: String, dflt: Variant = 0):
 	return traits(id).get(key, dflt)
 
 ## 特色の説明（なければ空）。

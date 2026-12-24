@@ -18,7 +18,6 @@ var sort_by_cell := false
 ## 手前のマスの地面が上にかぶらないようにするため。
 var sort_map: HeightMap
 var sort_radius := 5.0
-var _layers: Array[ImageTexture] = []
 var _model: VoxelModel
 var _non_empty := PackedInt32Array()
 var _sort_band := 0
@@ -149,18 +148,15 @@ func model() -> VoxelModel:
 
 var _atlas: Texture2D
 var _slice := Vector2i.ZERO
-var _count := 0
+var _count := 0  ## 輪切りの枚数
 ## 切り取って詰めた絵（VoxelGrid の模型）の、輪切りごとの場所とずれ
 var _rects: Array[Rect2] = []
 var _offs: Array[Vector2] = []
-var _src_layers: Array[ImageTexture] = []
 
 func set_model(m: VoxelModel) -> void:
 	if m == _model:
 		return
 	_model = m
-	_layers = m.textures()
-	_src_layers = _layers
 	_non_empty = m.non_empty()
 	var a: Dictionary = m.atlas()
 	_atlas = a.get("tex")
@@ -224,7 +220,7 @@ func _on_screen() -> bool:
 	var m := maxf(VISIBLE_MARGIN, Vector2(_slice).length() * 0.5 * voxel_scale + 4.0)
 	var top_m := maxf(m, lift_px + shadow_radius + 4.0)
 	return position.x > -m and position.x < 320.0 + m \
-		and position.y + top_m > 0.0 and position.y - _layers.size() * layer_step() - m < 180.0
+		and position.y + top_m > 0.0 and position.y - _count * layer_step() - m < 180.0
 
 ## 足元の影。横長の楕円（ドット絵らしく、少ない色の半透明の黒）。
 ## 2026-11-26：日の向き（ShadowMap.SUN）の逆へのびる、青みのある長い影も重ねる（地面の木や崖の影と同じ向き）。
@@ -250,11 +246,11 @@ func _draw() -> void:
 	if shade_on:
 		# 地面の柱：上の面までの輪切り → 上の面の模様と影 → ふちの線 → 上の面の上に立つもの（花）→ 草の葉
 		_bleed_active = bleed_sides != 0
-		_draw_layers(turn - camera.angle, 0, mini(shade_layer + 1, _layers.size()))
+		_draw_layers(turn - camera.angle, 0, mini(shade_layer + 1, _count))
 		_draw_shade()
 		_bleed_active = false
 		_draw_rim()
-		_draw_layers(turn - camera.angle, shade_layer + 1, _layers.size())
+		_draw_layers(turn - camera.angle, shade_layer + 1, _count)
 		_draw_tufts()
 	else:
 		_draw_stack(turn - camera.angle)
@@ -272,15 +268,12 @@ func _bleed_rect(base: Rect2, margin: float) -> Rect2:
 
 func _draw_slice(i: int, mod := Color.WHITE) -> void:
 	var margin := TERRAIN_BLEED_PX / maxf(voxel_scale, 0.01)
-	if not _rects.is_empty() and _layers.size() == _count:
+	if not _rects.is_empty():
 		draw_texture_rect_region(_atlas, Rect2(_offs[i] - Vector2(_slice) * 0.5, _rects[i].size), _rects[i], mod)
-	elif _atlas != null and _layers.size() == _count and _count > 0 and _layers[0] == _src_layers[0]:
+	elif _atlas != null:
 		var src := Rect2(0, i * (_slice.y + 1), _slice.x, _slice.y)
 		var dst := _bleed_rect(Rect2(-Vector2(_slice) * 0.5, Vector2(_slice)), margin)
 		draw_texture_rect_region(_atlas, dst, src, mod)
-	else:
-		var t := _layers[i]
-		draw_texture_rect(t, _bleed_rect(Rect2(-t.get_size() * 0.5, t.get_size()), margin), false, mod)
 
 ## from 枚目から to 枚目の手前までの輪切りを描く（ふちなし、詰めない）。
 func _draw_layers(rot: float, from: int, to: int) -> void:
@@ -304,12 +297,8 @@ func _draw_tufts() -> void:
 func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, flip_z := false) -> void:
 	var s := Vector2.ONE * voxel_scale
 	var indices: PackedInt32Array = _non_empty
-	if _model == null:
-		indices = PackedInt32Array()
-		for k in _layers.size():
-			indices.append(k)
 	var draw_indices: PackedInt32Array = indices
-	var n := _count if _count > 0 else _layers.size()
+	var n := _count
 	if flip_z:
 		draw_indices = PackedInt32Array()
 		for k in range(indices.size() - 1, -1, -1):

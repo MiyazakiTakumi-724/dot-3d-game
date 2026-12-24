@@ -245,7 +245,6 @@ func item_lines() -> Array[String]:
 	return out
 
 func _refresh_items() -> void:
-	var inv := run.inventory
 	for c in _cat_buttons:
 		var cat: ItemCatalog.Category = c
 		var b: Button = _cat_buttons[cat]

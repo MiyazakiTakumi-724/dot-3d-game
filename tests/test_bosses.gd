@@ -510,9 +510,9 @@ func test_strike_mark_fills_then_shockwave():
 	var at: Vector2 = f.player.mover.pos + Vector2(30, 0)
 	f.boss_strike(at, 1.0, 10.0, 1, Props.light_beam())
 	var mark: StackSprite = f._strikes[0][6]
-	assert_same(mark._layers, Props.warn_mark(10.0, 0).textures())
+	assert_same(mark.model(), Props.warn_mark(10.0, 0))
 	f._step_strikes(0.6)
-	assert_false(mark._layers == Props.warn_mark(10.0, 0).textures())
+	assert_not_same(mark.model(), Props.warn_mark(10.0, 0))
 	f._step_strikes(0.5)
 	assert_eq(f.strikes_count(), 0)
 	assert_true(mark.is_queued_for_deletion())

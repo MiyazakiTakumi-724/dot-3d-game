@@ -174,12 +174,12 @@ func _draw() -> void:
 		draw_string(f, r.get_center() + Vector2(-3, 4), "？", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UNKNOWN_COLOR)
 	for id in run.visited_ids():
 		_ensure_shape(id)
-		var a := world.area(id)
+		var here := world.area(id)
 		var r := area_rect(id, lay)
 		if _shapes.has(id):
 			draw_texture_rect(_shapes[id], r, false)
 		else:
-			draw_rect(r, COLORS.get(a.theme, Color.GRAY))
+			draw_rect(r, COLORS.get(here.theme, Color.GRAY))
 		if _fires.has(id):
 			var p := r.position + (Vector2(_fires[id]) + Vector2(0.5, 0.5)) * k
 			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), Color("ff9a3c"))

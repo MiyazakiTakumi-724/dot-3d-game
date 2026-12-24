@@ -340,7 +340,6 @@ static func _cell_keys(map: HeightMap, cell: Vector2i, deco: Dictionary) -> Arra
 	var h := map.get_height(cell)
 	var v := variant(cell, 3)
 	var bottom := column_bottom(map, cell, deco)
-	var theme: String = deco.get("theme", "grass")
 	if map.is_wall(cell) and map.get_blocker(cell) == HeightMap.Blocker.NONE and kind == "":
 		out.append("wall")
 	elif kind == "lava":
@@ -456,7 +455,6 @@ static func warm(keys: Array[String], budget_ms: float) -> void:
 	var start := Time.get_ticks_usec()
 	while not keys.is_empty() and (Time.get_ticks_usec() - start) < budget_ms * 1000.0:
 		var m := _cached(keys.pop_back())
-		m.textures()
 		m.atlas()
 		m.non_empty()
 
@@ -786,7 +784,7 @@ static func _wood_top(img: Image, base: Color, v: int) -> void:
 ## 水の柱。上の面は水面（地面より WATER_DROP_PX 低い）、側面は滝（縦の筋）。
 ## foam：上の段から滝が落ちてくる所なので、水面に白い泡を出す。
 ## falls_off：島のふちから落ちる滝なので、下の方ほど薄くする。
-static func water_model(h: int, depth: int, v: int, foam: bool = false, falls_off: bool = false, lava: bool = false) -> VoxelModel:
+static func water_model(_h: int, depth: int, v: int, foam: bool = false, falls_off: bool = false, lava: bool = false) -> VoxelModel:
 	var layers := depth * StackSprite.LEVEL_PX - WATER_DROP_PX + 1
 	var images: Array[Image] = []
 	var surface_c := LAVA_COLOR if lava else WATER_COLOR

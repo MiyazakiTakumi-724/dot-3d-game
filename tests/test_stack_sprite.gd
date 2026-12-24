@@ -226,9 +226,9 @@ func test_flash_clears_material_and_set_model_is_idempotent():
 	m.size = Vector3i(4, 4, 4)
 	m.set_voxel(Vector3i(1, 1, 1), Color.RED)
 	s.set_model(m)
-	var layers := s._layers
+	var tex := s._atlas
 	s.set_model(m)
-	assert_same(s._layers, layers)
+	assert_same(s._atlas, tex)
 	s.white_flash = 0.8
 	assert_not_null(s.material)
 	s.white_flash = 0.0

@@ -93,7 +93,7 @@ func armor_hp() -> int:
 	return total
 
 ## その枠で実際に使う品物の特色の値（なければ dflt）。
-func trait_of(slot: Slot, key: String, dflt = 0):
+func trait_of(slot: Slot, key: String, dflt: Variant = 0):
 	return ItemCatalog.trait_value(current(slot), key, dflt)
 
 ## 防具の特色の値（守り・足・マナ・いのちの回復）。

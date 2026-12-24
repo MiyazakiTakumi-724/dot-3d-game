@@ -612,7 +612,7 @@ func test_arrow_drawn_as_arrow_and_sticks():
 	assert_true(f.release_bow())
 	var a: Arrow = f._shots[0][0]
 	var s: StackSprite = f._shots[0][1]
-	assert_same(s._layers, Props.arrow_model(Arrow.Kind.NORMAL, atan(a.slope())).textures())
+	assert_same(s.model(), Props.arrow_model(Arrow.Kind.NORMAL, atan(a.slope())))
 	assert_almost_eq(s.turn, a.direction().angle() - PI / 2, 0.001)
 	var before: int = f._effects.size()
 	for i in 40:
@@ -873,7 +873,7 @@ func test_hero_look_follows_held_item():
 	assert_false(f.ball.force_hidden)
 	# 放した直後は、両手を前に出した姿。鉄球は手元から落ちていく
 	assert_eq(f.player.anim.pose(), "release")
-	assert_same(f.player._layers, HeroModel.build("", "", "release").textures())
+	assert_same(f.player.model(), HeroModel.build("", "", "release"))
 	f.player.anim.update(HeroAnim.RELEASE_TIME, 0.0)
 	eq.gain("staff_none_1")
 	assert_true(f.hotbar.select_slot(4, eq))
@@ -884,7 +884,7 @@ func test_hero_look_follows_held_item():
 	assert_true(f.hotbar.select_slot(2, eq))
 	f._process(0.016)
 	assert_eq([f.player.held_look, f.player.armor_look], ["sword_1", "armor_1"])
-	assert_same(f.player._layers, HeroModel.build("sword_1", "armor_1").textures())
+	assert_same(f.player.model(), HeroModel.build("sword_1", "armor_1"))
 
 ## 放した鉄球は、主人公の手元（体の前、足元より上）から落とした点へ落ちていき、着くと土ぼこりが立つ
 func test_dropped_ball_falls_from_hands_to_target():
@@ -909,10 +909,10 @@ func test_dropped_ball_falls_from_hands_to_target():
 func test_walking_switches_step_poses():
 	f.player.anim.update(0.016, 1.0)
 	f.player._apply_model()
-	assert_same(f.player._layers, HeroModel.build(f.player.held_look, f.player.armor_look, "step_l").textures())
+	assert_same(f.player.model(), HeroModel.build(f.player.held_look, f.player.armor_look, "step_l"))
 	f.player.anim.update(0.016, 0.0)
 	f.player._apply_model()
-	assert_same(f.player._layers, HeroModel.build(f.player.held_look, f.player.armor_look).textures())
+	assert_same(f.player.model(), HeroModel.build(f.player.held_look, f.player.armor_look))
 
 ## 本当の画面は640×360で、ゲームの座標（320×180）を2倍にして描く。主人公はボクセル1つを本当の画面の1pxで、ふちを付けて描く
 func test_pixel_scale_and_fine_hero():
@@ -943,13 +943,13 @@ func test_actions_set_hero_poses():
 	assert_true(f.cast_spell(Vector2(200, 90)))
 	assert_eq(f.player.anim.pose(), "cast")
 	f.player.set_look(f.held_look(), "")
-	assert_same(f.player._layers, HeroModel.build(f.held_look(), "", "cast").textures())
+	assert_same(f.player.model(), HeroModel.build(f.held_look(), "", "cast"))
 	assert_true(f.hurt_player(1))
 	assert_gt(f.player.anim.hurt_flash(), 0.0)
 	f.kill_player(false)
 	f.player.anim.update(HeroAnim.KNEEL_TIME, 0.0)
 	f.player._apply_model()
-	assert_same(f.player._layers, HeroModel.build("", f.player.armor_look, "down").textures())
+	assert_same(f.player.model(), HeroModel.build("", f.player.armor_look, "down"))
 	f.respawn()
 	assert_eq(f.player.anim.pose(), "")
 

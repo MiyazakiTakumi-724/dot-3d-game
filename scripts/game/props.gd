@@ -1121,7 +1121,7 @@ static func seesaw(on := false) -> VoxelModel:
 		VoxelDraw.fill(m, Vector3i(6, 8, 0), Vector3i(17, 15, 10), STONE)
 		var l_z := 16 if not on else 9
 		var r_z := 9 if not on else 16
-		VoxelDraw.rod(m, Vector3(4, 11.5, l_z), Vector3(19, 11.5, r_z), WOOD_DARK, 1.5)
+		VoxelDraw.rod(m, Vector3(4, 11.5, l_z), Vector3(19, 11.5, r_z), WOOD_DARK, 2)
 		VoxelDraw.fill(m, Vector3i(2, 9, l_z - 1), Vector3i(6, 14, l_z + 2), GOLD if on else Color("9a9080"))
 		VoxelDraw.fill(m, Vector3i(17, 9, r_z - 1), Vector3i(21, 14, r_z + 2), Color("70e8ff") if on else Color("9a9080"))
 		_cache[key] = VoxelShade.apply(m)

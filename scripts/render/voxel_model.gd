@@ -35,6 +35,21 @@ static func from_sheet(s: Vector3i, data: PackedByteArray, used: PackedByteArray
 	return m
 
 var _sheet := PackedByteArray()
+## 描く絵（atlas）を作ったあとは、元のデータを縮めてしまっておく（ボスは1つ3MBあり、全部で400MBになっていた。2026-12-24）。
+## 1点の色などを聞かれたときだけ、元に戻す。
+var _zip := PackedByteArray()
+var _zip_size := 0
+var _in_atlas := false  ## 輪切りの画像を捨てて、atlas だけ持っている（地形）
+
+func _unzip() -> void:
+	if not _zip.is_empty():
+		_sheet = _zip.decompress(_zip_size, FileAccess.COMPRESSION_ZSTD)
+		_zip = PackedByteArray()
+	elif _in_atlas:
+		_in_atlas = false
+		var whole: Image = (_atlas["tex"] as Texture2D).get_image()
+		for z in size.z:
+			_images.append(whole.get_region(Rect2i(0, z * (size.y + 1), size.x, size.y)))
 
 func set_voxel(p: Vector3i, c: Color) -> void:
 	if p.x >= 0 and p.y >= 0 and p.z >= 0 and p.x < size.x and p.y < size.y and p.z < size.z:
@@ -58,6 +73,7 @@ func remove_voxel(p: Vector3i) -> void:
 
 ## 置いてあるボクセルの数。
 func count() -> int:
+	_unzip()
 	if _sheet.is_empty():
 		return _voxels.size()
 	var n := 0
@@ -95,6 +111,7 @@ func move_box(from: Vector3i, to: Vector3i, offset: Vector3i) -> void:
 
 ## そのボクセルの色。何もなければ透明。
 func get_voxel(p: Vector3i) -> Color:
+	_unzip()
 	if not _sheet.is_empty():
 		if p.x < 0 or p.y < 0 or p.z < 0 or p.x >= size.x or p.y >= size.y or p.z >= size.z:
 			return Color(0, 0, 0, 0)
@@ -128,6 +145,7 @@ func non_empty() -> PackedInt32Array:
 ## 輪切りの画像をテクスチャにしたもの。同じモデルを使うスプライト同士で共有する（作り直しは形が変わったときだけ）。
 ## VoxelGrid で作った模型は、いつも1枚の絵（atlas）で描くので、輪切りごとのテクスチャは作らない（中身は null で、数だけ合わせる）。
 func textures() -> Array[ImageTexture]:
+	_unzip()
 	if _textures.is_empty() and not _sheet.is_empty():
 		_textures.resize(size.z)
 	if _textures.is_empty():
@@ -140,6 +158,9 @@ func atlas() -> Dictionary:
 	if _atlas.is_empty() and not _sheet.is_empty():
 		var whole := Image.create_from_data(size.x, size.z * (size.y + 1), false, Image.FORMAT_RGBA8, _sheet)
 		_atlas = _pack(whole)
+		_zip_size = _sheet.size()
+		_zip = _sheet.compress(FileAccess.COMPRESSION_ZSTD)
+		_sheet = PackedByteArray()
 	elif _atlas.is_empty() and size.x > 0 and size.y > 0 and size.z > 0:
 		var imgs := slices()
 		var h := imgs.size() * (size.y + 1) - 1
@@ -147,6 +168,10 @@ func atlas() -> Dictionary:
 		for i in imgs.size():
 			sheet.blit_rect(imgs[i], Rect2i(Vector2i.ZERO, Vector2i(size.x, size.y)), Vector2i(0, i * (size.y + 1)))
 		_atlas = {"tex": ImageTexture.create_from_image(sheet), "slice": Vector2i(size.x, size.y), "count": imgs.size()}
+		if not _images.is_empty():
+			non_empty()
+			_images = []
+			_in_atlas = true
 	return _atlas
 
 ## 輪切りごとに、色のある所だけを切り取って1枚の絵につめる（ボスのように大きい模型で、何もない所まで描かないように。2026-12-23）。
@@ -184,6 +209,7 @@ func _pack(whole: Image) -> Dictionary:
 	return {"tex": ImageTexture.create_from_image(sheet), "slice": Vector2i(size.x, size.y), "count": n, "rects": rects, "offs": offs}
 
 func slices() -> Array[Image]:
+	_unzip()
 	if not _images.is_empty():
 		return _images
 	if not _sheet.is_empty():

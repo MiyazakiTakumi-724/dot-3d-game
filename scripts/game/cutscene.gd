@@ -384,8 +384,11 @@ func _return_person(id: String) -> void:
 	var n: StackSprite = e["node"]
 	var a := actor(id)
 	var c := HeightMap.world_to_cell(a.pos)
-	if a.hidden or a.alpha <= 0.01 or c == HeightMap.world_to_cell(actor("hero").pos):
+	var hero_cell := HeightMap.world_to_cell(actor("hero").pos)
+	if a.hidden or a.alpha <= 0.01 or c == hero_cell:
 		c = e["cell"]  # 歩き去った人は、元の所に戻す（いなくなるかどうかは Story.present が決める）
+	if c == hero_cell:
+		c = FieldScenes.beside(field, hero_cell)  # 元の所には主人公が立っている：となりへ
 	e["cell"] = c
 	n.world_pos = HeightMap.cell_center(c)
 	n.base_height = field.map.get_height(c)
@@ -613,7 +616,6 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			if step[2] is String and _actors.has(step[2]):  # 人のそばまで（1マス手前で止まる）
 				to = _beside(a.pos, to)
 			a.go(SceneActor.plan(_map, a.pos, to), _arg(step, 3, SceneActor.WALK))
-			var last_face := a.facing
 			return _task(func(_d: float) -> bool: return not a.is_walking(), func():
 				a.arrive(_map)
 				if step[2] is String and _actors.has(step[2]):

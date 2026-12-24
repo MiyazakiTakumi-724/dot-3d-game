@@ -511,8 +511,8 @@ static func _lava(pose: String) -> VoxelGrid:
 		var a := i * 2.4
 		var lv := i % 3
 		var rr: float = [28.0, 22.0, 17.0][lv]
-		var z: float = [9.0, 24.0, 37.0][lv] * tall
-		var at := Vector3(cx + cos(a) * rr * 0.92, cy + fwd * [0.3, 0.6, 0.9][lv] + sin(a) * rr * 0.88, z)
+		var rise: float = [9.0, 24.0, 37.0][lv] * tall
+		var at := Vector3(cx + cos(a) * rr * 0.92, cy + fwd * [0.3, 0.6, 0.9][lv] + sin(a) * rr * 0.88, rise)
 		if sin(a) > 0.55 and lv > 0:
 			continue  # 顔と胸はあける
 		g.rock(at, Vector3(7.5, 6.5, 6.0), crust, i)

@@ -124,3 +124,17 @@ func test_old_saves_with_two_of_a_charm_are_tidied() -> void:
 	back.load_dict(JSON.parse_string(JSON.stringify(r.to_dict())))
 	assert_eq(back.inventory.count(Charms.STONE), 1)
 	assert_eq(back.inventory.count("skill_book"), 1)
+
+# ---------------------------------------------------------------- 場面のあと
+
+## 場面が終わったとき、話していた人が主人公と同じマスに立つことがあり、主人公が動けなくなった。
+func test_nobody_stands_on_the_hero_after_a_scene() -> void:
+	f.enter_area("town", Vector2i(16, 12))
+	var p: Dictionary = FieldScenes.person(f, "sena")
+	assert_false(p.is_empty())
+	f.player.mover.place(p["cell"])
+	f.cutscene.play("test", {"steps": [["wait", 0.1]], "people": ["sena"]})
+	for i in 100:
+		f.cutscene.step(0.05)
+	assert_false(f.map.is_wall(f.player.mover.cell()), "主人公のマスはふさがっていない")
+	assert_true(f.map.is_wall(p["cell"]), "人は、となりに立っている")

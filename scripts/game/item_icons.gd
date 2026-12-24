@@ -317,8 +317,8 @@ static func _shape(img: Image, kind: String, a: Color, b: Color) -> void:
 		"flask", "flask_big":
 			var big := kind == "flask_big"
 			_rect(img, 7, 2, 8, 5, Color("c8b898"))
-			_disc(img, 8, 10 if not big else 9.5, 4.5 if not big else 5.5, Color(0.85, 0.9, 1.0, 1.0))
-			_disc(img, 8, 11 if not big else 10.5, 3.5 if not big else 4.5, a)
+			_disc(img, 8, 10.0 if not big else 9.5, 4.5 if not big else 5.5, Color(0.85, 0.9, 1.0, 1.0))
+			_disc(img, 8, 11.0 if not big else 10.5, 3.5 if not big else 4.5, a)
 			_px(img, 6, 9, b)
 		"book":
 			_rect(img, 3, 2, 12, 13, a)

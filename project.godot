@@ -16,6 +16,15 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="LanternEye"
 config/features=PackedStringArray("4.7")
 
+[debug]
+
+gdscript/warnings/integer_division=0
+gdscript/warnings/shadowed_global_identifier=0
+gdscript/warnings/shadowed_variable=0
+gdscript/warnings/shadowed_variable_base_class=0
+gdscript/warnings/unused_private_class_variable=0
+gdscript/warnings/unused_signal=0
+
 [display]
 
 window/size/viewport_width=640
