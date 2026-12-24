@@ -32,15 +32,19 @@ const SPACING := 40
 static func is_shrine(area_id: String) -> bool:
 	return area_id.begins_with(PREFIX)
 
-## 画面の空気（Atmosphere の名前）。祠でなければ、エリアの地方のまま。
+## 画面の空気（Atmosphere の名前）。決まっていなければ、エリアの地方のまま。
 static func air(a: AreaDef) -> String:
-	return dungeon(a.id).get("air", a.theme)
+	return a.air if a.air != "" else a.theme
 
 static func by_key(key: String) -> Dictionary:
 	for d in DUNGEONS:
 		if d["key"] == key:
 			return d
 	return {}
+
+## 大陸の地図に出ない部屋か（祠と、試練の階段の階）。
+static func is_room(area_id: String) -> bool:
+	return is_shrine(area_id) or Trial.is_trial(area_id)
 
 ## 部屋（shrine_mt_1）の祠。祠でなければ空。
 static func dungeon(area_id: String) -> Dictionary:
@@ -133,6 +137,7 @@ static func build_areas() -> Array[AreaDef]:
 			a.title = "%s　%s" % [d["name"], r["title"]]
 			a.region = d["region"]
 			a.theme = d["theme"]
+			a.air = d["air"]
 			a.open_flat = true
 			a.heights = r["heights"]
 			a.objects = r.get("objects", [])

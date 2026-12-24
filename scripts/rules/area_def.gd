@@ -9,6 +9,7 @@ var id: String = ""
 var title: String = ""  ## 画面に出す名前
 var region: String = ""  ## 地方の名前（はじまりの地・山岳・草原・廃城・溶岩・神秘の塔）
 var theme: String = "grass"  ## 地面の見た目（Terrain.surface）
+var air: String = ""  ## 画面の空気（Atmosphere の名前。空なら theme のまま）
 var open_flat := false  ## 広場（たき火・町・ボスの間）。広い平地があってよい
 var origin: Vector2i = Vector2i.ZERO
 var heights: Array = []

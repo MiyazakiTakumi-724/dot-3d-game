@@ -107,15 +107,14 @@ static func try_use(f) -> bool:
 		var d := Shrine.at_area(f.area.id)
 		f.menu.close()
 		Sfx.play("seal")
+		FieldStars.start_dungeon(f, d)
 		f._start_switch({"area": Shrine.room_id(d["key"], 0), "cell": Shrine.start_cell(d)})
 		return true
 	if fly(f):
 		return true
 	if Shrine.near_goal(f.area.id, c):
 		var d := Shrine.dungeon(f.area.id)
-		if f.run.feat(Shrine.feat(d)) == 0:
-			f.run.add_feat(Shrine.feat(d))
-			f.notice("%sを抜けた！" % d["name"], 3.0)
+		FieldStars.finish_dungeon(f, d)
 		Sfx.play("teleport")
 		leave(f)
 		return true
@@ -330,6 +329,7 @@ static func _burn_hero(f) -> void:
 	var dmg := maxi(1, ceili(f.player.max_hp * LAVA_HURT))
 	var mv: PlayerMover = f.player.mover
 	if f.player.take_hit(dmg):
+		FieldStars.on_hurt(f)
 		f._popup(mv.pos, mv.height, dmg, Color("ff6b6b"))
 	Sfx.play("fire")
 	f.camera.shake(2.0)

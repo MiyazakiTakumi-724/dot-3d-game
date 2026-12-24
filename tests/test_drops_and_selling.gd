@@ -53,7 +53,7 @@ func test_crafting_gear_to_sell_is_never_a_profit():
 func test_sell_one_all_and_buy_back():
 	var inv := run.inventory
 	inv.add("hide", 5)
-	assert_eq(Selling.sell(inv, "hide"), {"id": "hide", "n": 1, "money": 2})
+	assert_eq(Selling.sell(inv, "hide"), {"id": "hide", "n": 1, "money": 2, "plus": 0})
 	var r := Selling.sell(inv, "hide", true)
 	assert_eq([r["n"], inv.count("hide"), inv.money], [4, 0, 10])
 	assert_true(Selling.buy_back(inv, r))
@@ -111,6 +111,8 @@ func test_material_tip_names_the_enemies():
 
 func test_every_plain_material_is_used_in_a_recipe():
 	for m in ItemCatalog.MATERIALS:
+		if m == Trial.STONE:
+			continue  # 灯り石は、作るのではなく鍛えるのに使う（Forge）
 		assert_true(Recipes.LIST.any(func(r): return r[2].has(m)), m)
 
 # ---- 目標

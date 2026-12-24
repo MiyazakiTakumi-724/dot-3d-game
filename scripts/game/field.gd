@@ -22,6 +22,17 @@ var rules := MovementRules.new()
 var run: RunState
 var roster := EnemyRoster.new()
 var area_state := AreaState.new()
+## 試練の階段（2026-12-24、FieldTrial）：挑戦の中身（していなければ null）・今の階・先に作った階（番号 → TrialFloor）・
+## 選ぶ画面で聞いていること・最後の敵を倒してからの待ち・落ちたときに戻るマス・次の階への光・最後にもらったごほうび
+var trial: Trial
+var trial_floor: TrialFloor
+var trial_reward: Array = []
+var _trial_next := {}
+var _trial_ask := ""
+var _trial_wait := 0.0
+var _trial_hint := false
+var _trial_safe := Vector2i.ZERO
+var _trial_beam: StackSprite
 var hotbar := Hotbar.new()
 var menu: InventoryMenu
 var camera: StackCamera
@@ -88,6 +99,10 @@ var _shrine := {}
 ## クリアのあと（FieldAfter）：再戦中のボスの名前と時間、周回の確かめを出しているか、実績
 var _rematch := ""
 var _rematch_time := 0.0
+var _rematch_safe := true  ## 再戦で、まだ傷を受けていないか（2026-12-24 ★の挑戦）
+## ぬしの連戦（していなければ null）と、いどんでいるダンジョン {key, time, safe}（2026-12-24）
+var _rush: BossRush
+var _dungeon_run := {}
 var _cycle_asked := false
 var achievements := Achievements.new()
 var _achieve_clock := 0.0
@@ -260,11 +275,17 @@ func _ready() -> void:
 	menu.skill_learned.connect(_on_skill_learned)
 	menu.settings_changed.connect(_on_settings_changed)
 	menu.journal.achievements = achievements
+	menu.journal.world = world
+	menu.journal.look_changed.connect(func(): FieldStars.apply_look(self))
 	add_child(menu)
 	shop_menu = ShopMenu.new()
 	shop_menu.setup(run)
 	shop_menu.bought.connect(_on_bought)
 	shop_menu.sold.connect(_on_sold)
+	shop_menu.forged.connect(func(_id):
+		Sfx.play("craft")
+		Sfx.play("skill", null, -6.0)
+		apply_stats())
 	add_child(shop_menu)
 	travel_menu = TravelMenu.new()
 	travel_menu.setup(run, world)
@@ -326,6 +347,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 			if e.shot.is_connected(_on_enemy_shot):
 				e.shot.disconnect(_on_enemy_shot)
 			e.set_process(false)
+	FieldTrial.on_enter(self, id)
 	enemies.clear()
 	_guts_ready = true
 	_enemy_index.clear()
@@ -368,12 +390,12 @@ func enter_area(id: String, cell: Vector2i) -> void:
 
 	var is_home := HomeArea.is_home(id)
 	area = HomeArea.build_area(id) if is_home else world.area(id)
-	if _rematch != "" and FieldAfter.boss_areas(world).get(_rematch, "") != id:
-		_rematch = ""  # 逃げた・やられた：再戦はおわり
+	FieldAfter.on_enter(self, id)
+	FieldStars.on_enter(self, id)
 	player.step_sound = STEP_SOUNDS.get(area.theme, "step_grass")
 	if atmosphere != null:
 		atmosphere.set_theme(Shrine.air(area))
-	if not is_home and not Shrine.is_shrine(id):
+	if not is_home and not Shrine.is_room(id):
 		run.visit(id)
 	var loaded := Continent.load_map(area)
 	map = loaded[0]
@@ -391,10 +413,10 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		player.mover.map = map
 		player.mover.place(cell)
 	_plan_phantom(info)
-	if area.theme in TRAIL_THEMES and not Shrine.is_shrine(id) and not _deco.has("paths"):
+	if area.theme in TRAIL_THEMES and not Shrine.is_room(id) and not _deco.has("paths"):
 		# 出口とたき火をつなぐ土の道（見た目だけ。2026-11-26 の4回目の直し）
 		_deco["paths"] = Trails.cells(map, area.exits, info.get("checkpoint", Vector2i(-1, -1)))
-	if area.theme in ["mist", "tower", "castle"] and not Shrine.is_shrine(id) and not _deco.has("puddles"):
+	if area.theme in ["mist", "tower", "castle"] and not Shrine.is_room(id) and not _deco.has("puddles"):
 		_deco["puddles"] = _puddle_cells(map, _deco)
 	_terrain_root = Node2D.new()
 	_area_root.add_child(_terrain_root)
@@ -411,6 +433,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_shrine_bridges.clear()
 	_shrine = {}
 	FieldShrine.place_gate(self)
+	FieldTrial.place_gate(self)
 	_place_story(info)
 	FieldRequests.place(self, info)
 	_place_boulders(info)
@@ -446,6 +469,8 @@ func enter_area(id: String, cell: Vector2i) -> void:
 			_add_arrows(ex)
 	_spawn_enemies()
 	_spawn_bosses()
+	FieldTrial.ready_enemies(self)
+	FieldElite.roll(self)
 
 	if player.mover != null:
 		player.mover.map = map
@@ -468,6 +493,9 @@ func _queue_warm() -> void:
 	for ex in exits:
 		if not near.has(ex.target):
 			near.append(ex.target)
+	for n in _trial_next:
+		if Trial.area_id(n) != area.id:
+			near.append(Trial.area_id(n))
 	var seen := {}
 	_warm_queue.clear()
 	_pose_queue.clear()
@@ -559,11 +587,11 @@ func warm_left() -> int:
 func _spawn_enemies() -> void:
 	var safe := area.entry_safe_cells()
 	for i in area.enemies.size():
-		if not roster.present(area.id, i):
+		if trial == null and not roster.present(area.id, i):
 			continue
 		var d = area.enemies[i]
 		var e := Enemy.new()
-		var lv := run.enemy_level(d[3] if d.size() > 3 else 1)
+		var lv: int = d[3] if trial != null else run.enemy_level(d[3] if d.size() > 3 else 1)
 		e.setup(map, d[0], d[1], player, camera, d[2], Enemy.SHOOT_INTERVAL, lv)
 		e.walker.forbidden = safe
 		e.shot.connect(_on_enemy_shot)
@@ -621,6 +649,9 @@ func _on_boss_part_died(b: Boss) -> void:
 		if is_instance_valid(o) and o != b and o.group == g and o.walker.alive:
 			return
 	var cell := b.walker.cell()
+	if trial != null:
+		FieldTrial.boss_down(self, g, cell)
+		return
 	if _rematch == g:
 		FieldAfter.rematch_won(self, g, cell)
 		return
@@ -655,7 +686,8 @@ func spawn_minion(kind: EnemyKind.Kind, at: Vector2) -> Enemy:
 	if not map.in_bounds(c) or map.is_wall(c) or map.is_pit(c) or map.is_water(c):
 		return null
 	var e := Enemy.new()
-	e.setup(map, c, Vector2.DOWN, player, camera, kind, Enemy.SHOOT_INTERVAL, run.enemy_level(Loot.region_level(area.region)))
+	var lv := Trial.level(trial.floor_no) if trial != null else run.enemy_level(Loot.region_level(area.region))
+	e.setup(map, c, Vector2.DOWN, player, camera, kind, Enemy.SHOOT_INTERVAL, lv)
 	e.minion = true
 	e.walker.forbidden = area.entry_safe_cells()
 	e.shot.connect(_on_enemy_shot)
@@ -842,9 +874,14 @@ func has_enemy(index: int) -> bool:
 	return false
 
 func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: int, w: EnemyWalker) -> void:
-	roster.kill(area_id, index)
+	if trial == null:
+		roster.kill(area_id, index)
 	if area_id == area.id:
-		var drops := Loot.roll_kind(kind, area.region, level, rng, loot_mult())
+		# 試練の階段の落とし物は、今の世界の進み具合より先の素材にならないようにする
+		var drops := Loot.roll_kind(kind, area.region, mini(level, run.enemy_level(3)) if trial != null else level, rng, loot_mult())
+		for e in enemies:
+			if is_instance_valid(e) and e.walker == w and e.elite != "":
+				drops.append_array(FieldElite.defeated(self, e, area.region, level))
 		var rare := RareDrops.roll(run, kind, level, rng)
 		if rare != "":
 			drops.append([rare, 1])
@@ -853,9 +890,13 @@ func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: in
 		_drop_loot(w.cell(), drops)
 	if Charms.has(run.inventory, Charms.MIRROR):
 		mana.value = minf(float(mana.max_value), mana.value + Charms.MIRROR_MANA)  # 写し身の鏡
+	if Charms.has(run.inventory, Charms.CUP):
+		FieldTrial.heal(self, Charms.CUP_HEAL)  # 灯り守の杯
+	FieldTrial.on_kill(self)
 	if run.on_enemy_killed(kind, level) > 0:
 		level_up_fx()
 		apply_stats()
+	FieldStars.on_kill(self, kind)
 
 ## レベルが上がった：光の輪と言葉と音（#095）。振っていないポイントの数も出す。
 func level_up_fx() -> void:
@@ -969,6 +1010,7 @@ func hurt_player(enemy_attack: int) -> bool:
 		guts = true
 	if not player.take_hit(dmg):
 		return false
+	FieldStars.on_hurt(self)
 	if guts:
 		_guts_ready = false
 		_popup_text(player.mover.pos, player.mover.height + 1, "食いしばり！", Color("7aff9a"))
@@ -980,7 +1022,7 @@ func hurt_player(enemy_attack: int) -> bool:
 
 ## 守り：防具の特色と守りの薬。
 func defense() -> int:
-	return int(run.inventory.equipment.armor_bonus("def") + buffs.value("def"))
+	return int(run.inventory.equipment.armor_bonus("def") + buffs.value("def")) + (trial.def() if trial != null else 0)
 
 ## ステータス（レベル・振り分け・技能）と防具を、体力の最大・足の速さ・段差の決まりに反映する。
 ## 最大が増えた分は今の体力も増える。毎フレーム呼んでよい（防具を売ったときなども、これで合う）。
@@ -998,13 +1040,15 @@ func apply_stats() -> void:
 	var eq := run.inventory.equipment
 	var stat_hp := run.stats.max_hp(0)
 	var new_max := run.stats.max_hp(eq.armor_hp())
+	if trial != null:
+		new_max = roundi(new_max * trial.hp_mult())
 	var next_hp := player.hp
 	if _last_stat_hp >= 0 and stat_hp > _last_stat_hp and next_hp > 0:
 		next_hp += stat_hp - _last_stat_hp
 	_last_stat_hp = stat_hp
 	player.max_hp = new_max
 	player.set_hp(mini(next_hp, new_max))
-	player.speed_mult = run.stats.move_speed_mult() * (1.0 + eq.armor_bonus("speed") + buffs.value("speed") + (Charms.ANKLET_SPEED if Charms.has(inv, Charms.ANKLET) else 0.0))
+	player.speed_mult = run.stats.move_speed_mult() * (1.0 + eq.armor_bonus("speed") + buffs.value("speed") + (Charms.ANKLET_SPEED if Charms.has(inv, Charms.ANKLET) else 0.0) + (trial.speed() if trial != null else 0.0))
 	var stat_mana := run.stats.max_mana()
 	var total_mana := stat_mana + int(eq.armor_bonus("mana")) + int(eq.trait_of(Equipment.Slot.STAFF, "mana", 0))
 	if _last_stat_mana >= 0 and stat_mana > _last_stat_mana:
@@ -1015,15 +1059,9 @@ func apply_stats() -> void:
 ## 手に持っている武器を足した攻撃力。
 ## ランクのほかに、品物の特色「つよさ＋」と力の薬も足す。
 func current_attack() -> int:
-	var rank := 0
 	var id := held_item()
-	match hotbar.selected:
-		Hotbar.Item.IRON_BALL:
-			rank = ball_rank
-		Hotbar.Item.SWORD, Hotbar.Item.BOW, Hotbar.Item.STAFF:
-			rank = run.inventory.equipment.effective(Hotbar.WEAPON_SLOT[hotbar.selected])
-	var extra := int(ItemCatalog.trait_value(id, "atk", 0)) + int(buffs.value("atk"))
-	return run.stats.attack(Equipment.rank_attack(rank) + extra)
+	var extra := int(ItemCatalog.trait_value(id, "atk", 0)) + int(buffs.value("atk")) + (trial.atk() if trial != null else 0)
+	return run.stats.attack(run.inventory.equipment.attack_of(id) + extra)
 
 ## 手に持っている武器の品物の id（鉄球は落としている間も、落とした鉄球）。
 func held_item() -> String:
@@ -1136,6 +1174,8 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 		elif aff < 1.0:
 			dmg = maxi(1, roundi(dmg * aff))
 			_popup_text(e.walker.pos, e.walker.height + 2, "効きにくい", gray)
+		if rule != "armor":
+			dmg = FieldStars.damage(self, e.kind, dmg)  # たくさん倒した魔物ほど、少し強く当たる（2026-12-24）
 	elif e is Boss:
 		var before_broken: bool = e.guard.broken()
 		var weak_hit: bool = not before_broken and e.guard.weak_source == source
@@ -1155,6 +1195,8 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 				color = Color("ffd54a")
 		elif e.guard.mult(source) < 1.0:
 			_popup_text(e.walker.pos, e.walker.height + 2, "構えている", gray)
+	if trial != null and rule != "armor":
+		dmg = maxi(1, roundi(dmg * trial.damage_mult(source, maxi(player.mover.height - e.walker.height, 1 if high_drop else 0))))
 	if rule != "armor" and player.hp <= player.max_hp * Charms.EMBER_HP and Charms.has(run.inventory, Charms.EMBER):
 		dmg = maxi(dmg + 1, roundi(dmg * Charms.EMBER_MULT))  # 熾火の心臓
 	if atk_skills >= 3 and staggered and rule != "armor":
@@ -1213,6 +1255,10 @@ func _knock(e, from: Vector2, dist: float) -> void:
 	dist *= EnemyKind.knock_mult(e.kind)
 	if Charms.has(run.inventory, Charms.GLOVES):
 		dist *= Charms.GLOVES_MULT
+	if trial != null:
+		dist *= trial.push_mult()
+	if e.elite != "":
+		dist *= Elite.DATA[e.elite][4]
 	if dist <= 0.0:
 		return
 	var d: Vector2 = e.walker.pos - from
@@ -1224,6 +1270,10 @@ func _knock(e, from: Vector2, dist: float) -> void:
 func _on_enemy_knocked(levels: int, dmg: int, e: Enemy) -> void:
 	if not is_instance_valid(e):
 		return
+	if trial != null and dmg > 0 and e.walker.alive and trial.push_mult() > 1.0:
+		var more := roundi(dmg * (trial.push_mult() - 1.0))
+		e.walker.take_damage(more)
+		dmg += more
 	if levels >= 1 and e.walker.alive and not e.walker.fell_into_pit:
 		e.expose = maxf(e.expose, Enemy.EXPOSE_SECONDS)
 	if e.walker.fell_into_pit:
@@ -1296,7 +1346,7 @@ func _process(delta: float) -> void:
 			heal_cooldown = maxf(0.0, heal_cooldown - delta)
 			buffs.update(delta)
 			if area_state.result == AreaState.Result.PLAYING:
-				mana.update(delta * (Charms.RING_REGEN if Charms.has(run.inventory, Charms.RING) else 1.0) * run.stats.mana_regen_mult())
+				mana.update(delta * (Charms.RING_REGEN if Charms.has(run.inventory, Charms.RING) else 1.0) * run.stats.mana_regen_mult() * (trial.mana_mult() if trial != null else 1.0))
 				_regen(delta)
 	player.mover.tick(delta)
 	if bow.charging and (hotbar.selected != Hotbar.Item.BOW or modal_open() or area_state.result != AreaState.Result.PLAYING):
@@ -1330,6 +1380,9 @@ func _process(delta: float) -> void:
 		_step_boulders(delta)
 		_step_phantom(delta)
 		FieldShrine.step(self, delta)
+		FieldTrial.step(self, delta)
+		FieldStars.step(self, delta)
+		FieldElite.step(self, delta)
 		_step_gaze(delta)
 		_step_people(delta)
 		_step_pits(delta)
@@ -1349,6 +1402,7 @@ func _process(delta: float) -> void:
 		if area_state.result == AreaState.Result.PLAYING:
 			_step_hook(delta)
 		if area_state.result == AreaState.Result.PLAYING and not in_title:
+			FieldTrial.rescue(self)
 			if player.hp <= 0 or player.mover.fell:
 				kill_player(player.mover.fell)
 			else:
@@ -1403,6 +1457,9 @@ func _sync_map() -> void:
 		var tid := HomeArea.town_of(area.id)
 		map_view.current_id = tid
 		map_view.player_pos = HeightMap.cell_center(HomeArea.step_cell(tid))
+	elif Trial.is_trial(area.id):
+		map_view.current_id = Trial.GATE_AREA
+		map_view.player_pos = HeightMap.cell_center(Trial.step_cell())
 	elif Shrine.is_shrine(area.id):
 		var dungeon := Shrine.dungeon(area.id)
 		map_view.current_id = dungeon["area"]
@@ -1529,7 +1586,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		# キーの割り当て（KeyBinds。設定の「操作とキー」で変える。2026-11-29）
 		if KeyBinds.event_is(event, "interact"):
-			if not try_open_shop() and not try_use_house() and not FieldShrine.try_use(self) and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
+			if not try_open_shop() and not try_use_house() and not FieldShrine.try_use(self) and not FieldTrial.try_use(self) and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
 					and not try_push_boulder():
 				try_open_door()
 		elif KeyBinds.event_is(event, "inventory"):
@@ -2006,10 +2063,10 @@ func _update_aim() -> void:
 
 ## 死亡処理を始める。お金の半分が消える（持ち物と装備は失わない。2026-12-24）。操作を止める。
 func kill_player(fell: bool) -> void:
-	if not area_state.on_player_died(fell):
+	if FieldTrial.revive(self) or not area_state.on_player_died(fell):
 		return
 	_cancel_hook()
-	_lost_money = run.on_death()
+	_lost_money = 0 if trial != null else run.on_death()  # 試練の階段では、お金は減らない
 	player.controllable = false
 	if not fell:
 		hitstop.hit(HitStop.PLAYER_DOWN)  # やられた瞬間を止めて、画面を光らせる（#003）
@@ -2027,7 +2084,11 @@ func respawn() -> void:
 	buffs.clear()
 	heal_cooldown = 0.0
 	_guts_ready = true
-	enter_area(run.checkpoint_area, run.respawn_cell())
+	var back := FieldTrial.back(self)
+	if back.is_empty():
+		enter_area(run.checkpoint_area, run.respawn_cell())
+	else:
+		enter_area(back["area"], back["cell"])
 	_sync_ball_rank()
 	if Hotbar.WEAPON_SLOT.has(hotbar.selected) and run.inventory.equipment.effective(Hotbar.WEAPON_SLOT[hotbar.selected]) == 0:
 		hotbar.selected = Hotbar.Item.IRON_BALL
@@ -2146,7 +2207,7 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 
 func _ball_attack() -> int:
 	var extra := int(ItemCatalog.trait_value(ball.rules_ball.item, "atk", 0)) + int(buffs.value("atk"))
-	return run.stats.attack(Equipment.rank_attack(ball_rank) + extra)
+	return run.stats.attack(run.inventory.equipment.attack_of(ball.rules_ball.item) + extra)
 
 ## マスに小物（Props の模型）を置く。outline なら主人公と同じ暗いふちを付ける。
 func _marker(cell: Vector2i, model: VoxelModel, bias: int, outline := true) -> StackSprite:
@@ -2519,7 +2580,7 @@ func _update_lights() -> void:
 ## 暗い地方の石の壁と柱の上に、ところどころかがり火を置く（マスで決まる。MAX_BRAZIERS まで）。
 func _place_braziers() -> void:
 	_braziers.clear()
-	if not area.theme in BRAZIER_THEMES or Shrine.is_shrine(area.id):
+	if not area.theme in BRAZIER_THEMES or Shrine.is_room(area.id):
 		return
 	for y in map.size.y:
 		for x in map.size.x:
@@ -2851,12 +2912,12 @@ func hotbar_slot(item: Hotbar.Item) -> Dictionary:
 		Hotbar.Item.IRON_BALL:
 			var bid := ball.rules_ball.item
 			var held := ball.rules_ball.state == IronBall.State.HELD
-			return {"id": bid, "name": ItemCatalog.label(bid) + ("" if held else "（拾いに行く）"), "ok": held}
+			return {"id": bid, "name": eq.label(bid) + ("" if held else "（拾いに行く）"), "ok": held}
 	var slot: Equipment.Slot = Hotbar.WEAPON_SLOT[item]
 	if eq.effective(slot) == 0:
 		return {}
 	var id := eq.current(slot)
-	var out := {"id": id, "name": ItemCatalog.label(id)}
+	var out := {"id": id, "name": eq.label(id)}
 	if item == Hotbar.Item.BOW:
 		out["count"] = _usable_arrows()
 		out["ok"] = _usable_arrows() > 0
@@ -2924,6 +2985,8 @@ func ui_message() -> String:
 		return ""
 	if (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open()):
 		return ""
+	if area_state.result == AreaState.Result.DYING and trial != null:
+		return FieldTrial.death_text(self)
 	if area_state.result == AreaState.Result.DYING:
 		return "やられた…\n" + ("お金を %dG 失った\n" % _lost_money if _lost_money > 0 else "") + "たき火からやり直す"
 	var gate := _gate_here()
@@ -2959,7 +3022,7 @@ func ui_message() -> String:
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
 		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]]
-	var at_shrine := FieldShrine.message(self)
+	var at_shrine := FieldShrine.message(self) + FieldTrial.message(self)
 	if at_shrine != "":
 		return at_shrine
 	if area != null:
@@ -3100,6 +3163,10 @@ func _maybe_screenshot() -> void:
 					run.marks["岩転がしの巨人"] = 3100.0
 					achievements.check(run)
 					menu.journal.show_tab(JournalPanel.Tab.FEATS)
+				elif a == "--inventory=journal_regions":  # 踏破と★の挑戦（2026-12-24）
+					menu.journal.show_tab(JournalPanel.Tab.REGIONS)
+				elif a == "--inventory=journal_stars":
+					menu.journal.show_tab(JournalPanel.Tab.STARS)
 			elif a == "--inventory=controls" or a == "--inventory=pad":
 				menu.page = InventoryMenu.Page.SETTINGS
 				get_tree().create_timer(0.1).timeout.connect(menu.show_controls.bind(true))
@@ -3156,6 +3223,11 @@ func _maybe_screenshot() -> void:
 			get_tree().create_timer(0.2).timeout.connect(func(): shop_menu._scroll.scroll_vertical = px)
 		elif a == "--sell":  # 店の売る画面（--shop のあとに書く。2026-12-24）
 			get_tree().create_timer(0.1).timeout.connect(shop_menu.show_selling.bind(true))
+		elif a == "--forge":  # 鍛冶屋の「鍛える」（--shop=smith のあとに書く。2026-12-24）
+			run.inventory.add(Trial.STONE, 12)
+			get_tree().create_timer(0.1).timeout.connect(shop_menu.show_forging)
+		elif a.begins_with("--trial="):  # 試練の階段のその階（2026-12-24）
+			get_tree().create_timer(0.1).timeout.connect(FieldTrial.show_floor.bind(self, int(a.trim_prefix("--trial="))))
 		elif a.begins_with("--shop="):
 			var shop := a.trim_prefix("--shop=")
 			run.inventory.money = 500
@@ -3507,6 +3579,8 @@ func _reset_session() -> void:
 	_after_dialogue = ""
 	_offered = ""
 	_rematch = ""
+	_rush = null
+	_dungeon_run = {}
 	_cycle_asked = false
 	_flash_time = 0.0
 	_notice_time = 0.0
@@ -3578,6 +3652,7 @@ func _after_load() -> void:
 	player.set_hp(player.max_hp)
 	mana.value = mana.max_value
 	player.controllable = true
+	FieldStars.apply_look(self)
 	warm_hero_looks()
 	menu.refresh()
 

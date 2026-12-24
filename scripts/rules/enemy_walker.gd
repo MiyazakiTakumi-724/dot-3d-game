@@ -40,6 +40,7 @@ var chase_range := CHASE_RANGE
 ## 飛ぶ敵（コウモリ）：水・奈落・段差・壁の上も進む（マップの外へは出ない）
 var flying := false
 var _slow_left := 0.0
+var haste := 1.0  ## いつも掛かる速さの倍率（二つ名の魔物・試練の階段の掟。speed_mult は技で変わる）
 ## 遅くなっている間の速さの倍率
 const SLOW_MULT := 0.5
 ## 毒・やけどの1秒ごとのダメージ（2026-11-25 夜に1から上げた。敵の体力を上げたので）
@@ -245,7 +246,7 @@ func _try(d: Vector2, delta: float) -> bool:
 	return moved
 
 func _try_axis(v: Vector2, delta: float) -> bool:
-	var left := v * SPEED * speed_mult * (SLOW_MULT if _slow_left > 0.0 else 1.0) * delta
+	var left := v * SPEED * speed_mult * haste * (SLOW_MULT if _slow_left > 0.0 else 1.0) * delta
 	# 1コマが長いとき（重いPC）に、突進が壁へめり込まないよう、短く分けて進む（2026-12-24）
 	var n := maxi(1, ceili(left.length() / MAX_STEP))
 	for i in n:

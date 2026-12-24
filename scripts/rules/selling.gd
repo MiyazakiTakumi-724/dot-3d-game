@@ -59,6 +59,7 @@ static func sell(inv: Inventory, id: String, all := false) -> Dictionary:
 	if not can_sell(inv, id):
 		return {}
 	var lots := 1
+	var plus := inv.equipment.plus(id)
 	if ItemCatalog.exists(id):
 		inv.equipment.remove(id)
 	else:
@@ -67,7 +68,7 @@ static func sell(inv: Inventory, id: String, all := false) -> Dictionary:
 		inv.take(id, lots * lot(id))
 	var got := price(id) * lots
 	inv.money += got
-	return {"id": id, "n": lots * lot(id), "money": got}
+	return {"id": id, "n": lots * lot(id), "money": got, "plus": plus}
 
 ## 売った物を、同じ値段で買い戻す。お金が足りない・もう持っている装備なら false。
 static func buy_back(inv: Inventory, sold: Dictionary) -> bool:
@@ -76,6 +77,7 @@ static func buy_back(inv: Inventory, sold: Dictionary) -> bool:
 	if not inv.add(sold["id"], sold["n"]):
 		return false
 	inv.money -= sold["money"]
+	inv.equipment.set_plus(sold["id"], int(sold.get("plus", 0)))  # 鍛えた数も戻る
 	return true
 
 ## 売る画面に並べる物（売り値のある物だけ。装備・道具・矢・素材の順）。

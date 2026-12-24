@@ -85,7 +85,7 @@ func is_choosing() -> bool:
 	return _open and not options.is_empty()
 
 ## 黒い画面の真ん中に問いと選びものを出す（W/S・上下で選び、F・Enter・クリックで決める。Esc では閉じない）。
-func open_choice(prompt: String, opts: Array, over := false) -> void:
+func open_choice(prompt: String, opts: Array, over := false, dim := 0.45) -> void:
 	options = opts.duplicate()
 	selected = 0
 	pages = [prompt]
@@ -93,7 +93,7 @@ func open_choice(prompt: String, opts: Array, over := false) -> void:
 	full = true
 	_open = true
 	_guard = 0.3
-	_bg.color.a = 0.45 if over else 1.0  # over：イベントシーンの絵の上に出す
+	_bg.color.a = dim if over else 1.0  # over：イベントシーンの絵の上に出す
 	_set_visible(true)
 	_center.text = prompt
 	_center.position = Vector2(10, 40)

@@ -204,6 +204,8 @@ func test_town_people_walk_around() -> void:
 			held[p["cell"]] = true
 	if HomeArea.TOWNS.has(f.area.id):
 		held[HomeArea.lantern_cell(f.area.id)] = true
+	if f.area.id == Trial.GATE_AREA:
+		held[Trial.GATE] = true  # 試練の階段の門（2026-12-24）
 	for y in f.map.size.y:
 		for x in f.map.size.x:
 			var c := Vector2i(x, y)

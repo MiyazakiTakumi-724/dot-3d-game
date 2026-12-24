@@ -395,13 +395,15 @@ static func surface_at(map: HeightMap, deco: Dictionary, cell: Vector2i) -> Stri
 		surf = "stone"  # 石畳の広場の中のたき火・商人・柱の下も石畳
 	return surf
 
-## 4つの向きのうち3つ以上で、2マス以内に石畳があるか（地図を広げると、たき火などの1マスが2×2になることがある）。
+## 石畳の広場の中か。4つの向きのうち3つ以上で、2マス以内に石畳があるか（地図を広げると、たき火などの1マスが2×2になることがある）。
 static func _paved_around(deco: Dictionary, cell: Vector2i) -> bool:
 	var n := 0
 	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 		if deco.get(cell + d, "") == "paving" or deco.get(cell + d * 2, "") == "paving":
 			n += 1
-	return n >= 3
+	# 左右か上下をすぐ となりの石畳にはさまれたマスも（広場のふちに立つ商人の足元。2026-12-24）
+	var between := func(d: Vector2i) -> bool: return deco.get(cell + d, "") == "paving" and deco.get(cell - d, "") == "paving"
+	return n >= 3 or between.call(Vector2i.RIGHT) or between.call(Vector2i.DOWN)
 
 ## 家のマスの形。"東西のふち/北のふちまでのマス/南のふちまでのマス"（屋根は東西に棟が通る切妻）。
 static func _house_shape(deco: Dictionary, cell: Vector2i) -> String:

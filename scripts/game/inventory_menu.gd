@@ -82,6 +82,7 @@ func setup(r: RunState, s: GameSettings = null) -> void:
 	_journal_root.add_child(journal)
 	tip = ItemTip.new()
 	tip.stats = run.stats
+	tip.equipment = run.inventory.equipment
 	add_child(tip)
 	_panel.hide()
 
@@ -425,7 +426,7 @@ func _refresh_equip() -> void:
 	_portrait.set_model(HeroModel.build(look[0], look[1]))
 	for slot in _slot_buttons:
 		var b: Button = _slot_buttons[slot]
-		b.text = weapon_label(slot, eq.current(slot))
+		b.text = weapon_label(slot, eq.current(slot)) + ("＋%d" % eq.plus(eq.current(slot)) if eq.plus(eq.current(slot)) > 0 else "")
 		b.modulate = Color(1.0, 0.9, 0.5) if slot == selected_slot else Color.WHITE
 	_detail_title.text = Equipment.NAMES[selected_slot]
 	for c in _rank_box.get_children():
@@ -438,9 +439,9 @@ func _refresh_equip() -> void:
 	for id in _listed:
 		var mark := "●" if id == eq.current(selected_slot) else "○"
 		var rank := ItemCatalog.rank(id)
-		var text := "%s %s ランク%d\n　つよさ＋%d" % [mark, ItemCatalog.name_of(id), rank, Equipment.rank_attack(rank)]
-		if Equipment.ARMOR.has(selected_slot):
-			text = "%s %s ランク%d\n　いのち＋%d" % [mark, ItemCatalog.name_of(id), rank, rank * Equipment.HP_PER_ARMOR_RANK + int(ItemCatalog.trait_value(id, "hp", 0))]
+		var plus := eq.plus(id)
+		var head := eq.label(id) if plus > 0 else "%s ランク%d" % [ItemCatalog.name_of(id), rank]  # 鍛えた物は短く（1行に収める）
+		var text := "%s %s\n　%s" % [mark, head, Forge.power_text(id, plus)]
 		var t := ItemCatalog.trait_of(id)
 		if selected_slot == Equipment.Slot.STAFF:
 			var cost_mult := float(ItemCatalog.trait_value(id, "cost", 1.0))

@@ -59,7 +59,7 @@ func test_every_style_builds():
 		HeroModel.style = st
 		var m := HeroModel.build("ball_1", "")
 		assert_eq(m.size, HeroModel.SIZE, st)
-		looks.append(hash(m._sheet))
+		looks.append(m.shape_hash())
 	HeroModel.style = keep
 	for i in looks.size():
 		for j in range(i + 1, looks.size()):
@@ -112,7 +112,7 @@ func test_ground_ball_matches_held_ball():
 
 ## 防具を着ると、胸に鎧の色が出る
 func test_armor_shows_on_body():
-	assert_ne(hash(HeroModel.build("", "")._sheet), hash(HeroModel.build("", "armor_1")._sheet))
+	assert_ne(HeroModel.build("", "").shape_hash(), HeroModel.build("", "armor_1").shape_hash())
 
 ## 同じ姿は作り直さずに使い回す（輪切りの画像を共有する）
 func test_same_look_is_cached():
@@ -127,7 +127,7 @@ func test_item_poses_differ_from_stand():
 		for pose in cases[held] + ["hurt", "dodge"]:
 			var m := HeroModel.build(held, "", pose)
 			assert_eq(m.size, HeroModel.SIZE, pose)
-			assert_ne(hash(m._sheet), hash(HeroModel.build(held, "")._sheet), pose)
+			assert_ne(m.shape_hash(), HeroModel.build(held, "").shape_hash(), pose)
 
 ## 剣を振ると、刃が前へ伸びてから反対側へ抜ける。杖をふるうと玉が前の上へ
 func test_pose_details():

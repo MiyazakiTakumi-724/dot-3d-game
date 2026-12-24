@@ -45,7 +45,11 @@ func update(delta: float, dist: float) -> bool:
 
 ## 攻撃された。
 func hurt() -> void:
-	_hurt = HURT_ALERT
+	_hurt = maxf(_hurt, HURT_ALERT)
+
+## はじめから、ずっと気づいている（試練の階段の「狩りの掟」）。
+func hunt() -> void:
+	_hurt = INF
 
 ## 主人公へ寄っていく距離（気づいていなければ0）。
 func chase_range() -> float:

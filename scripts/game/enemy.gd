@@ -136,6 +136,11 @@ var _blink := 0.0
 var _home := Vector2.ZERO
 var _orbit := 1.0
 ## 技（2026-11-26）：ためて（_act_wind）から、向き _act_dir へ _act_t 秒走る（跳ぶ）。_act_r 以内に触れると当たる
+## 二つ名（Elite.DATA の id。ふつうの敵は空。2026-12-24）と、光の時計・戻りかけの いのち
+var elite := ""
+var elite_t := 0.0
+var elite_heal := 0.0
+var _since_hit := 0.0
 ## 突き飛ばされて落ちている最中か（その間に倒れたら崖落とし）
 var in_knock := false
 var field  ## field.gd（落ちてくる矢を調べる incoming_arrow）。テストではないこともある
@@ -279,6 +284,7 @@ func stun(seconds: float) -> void:
 
 ## 攻撃が当たったあと（甲虫は鉄球でひっくり返る。擬態箱は目を覚ます）。
 func on_hit(source: String) -> void:
+	_since_hit = 0.0
 	aware.hurt()  # 撃たれたら、どこからでも気づいて寄ってくる
 	if kind == EnemyKind.Kind.BEETLE and source in ["ball", "bomb", "boulder"]:
 		flipped = EnemyKind.FLIP_SECONDS
@@ -316,7 +322,12 @@ func touch_hurts() -> bool:
 func _to_target() -> Vector2:
 	return target.mover.pos - walker.pos
 
+## 攻撃を受けてからの秒。
+func since_hit() -> float:
+	return _since_hit
+
 func _process(delta: float) -> void:
+	_since_hit += delta
 	_hit_flash = maxf(0.0, _hit_flash - delta)
 	_hurt_flash = maxf(0.0, _hurt_flash - delta)
 	_hurt_pose_t = maxf(0.0, _hurt_pose_t - delta)

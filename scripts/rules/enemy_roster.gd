@@ -26,5 +26,11 @@ func present(area_id: String, index: int) -> bool:
 		return true
 	return false
 
+## そのエリアの敵を、すぐ全部戻す（ダンジョンにもう一度いどむとき。2026-12-24）。
+func revive(area_id: String) -> void:
+	for k in _killed_at.keys():
+		if String(k).begins_with(area_id + ":"):
+			_killed_at.erase(k)
+
 static func _key(area_id: String, index: int) -> String:
 	return "%s:%d" % [area_id, index]

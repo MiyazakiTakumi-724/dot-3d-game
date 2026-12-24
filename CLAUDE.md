@@ -5,6 +5,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
+2. `docs/superpowers/specs/2026-12-24-replay-and-debug.md`：全体のデバッグと、やりこみ要素（試練の階段・二つ名の魔物・鍛え直し・★の挑戦・地方の踏破率・ぬしの連戦）。増やすのはユーザーの決定、中身は【提案】。
 2. `docs/superpowers/specs/2026-12-24-dungeons.md`：地方ごとのダンジョン5つ（山の祠・風の祠・古城のからくり蔵・火口の炉・写し身の社）。増やすのはユーザーの決定。
 2. `docs/superpowers/specs/2026-12-24-drops-and-selling.md`：敵ごとの素材・作る目標・敵だけの装備・店で売る。死ぬとお金の半分だけが消え、墓石と家の収納はなくした（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-12-24-volume-push.md`：足りない点を埋める（町の頼みごと20件・山の祠・山岳だけの敵・周回と再戦と難しい・実績）。英語対応と体験版はリリースの直前まで手を付けない（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
@@ -175,7 +176,15 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 部屋を足す・変えるときは `./run_tests.sh test_shrine.gd`（`tests/helpers/shrine_solver.gd` が全部の部屋を解き、行きづまりも見つける）。
 - 装飾品は11、実績は29。画面の確認は `--area=shrine_gr_1` のように（gr・cs・lv・mv は1〜4、mt は1〜5）。
 
-テストはGUTで913件、すべて通る（全部で3分ほど。`-gtest=` で分けて4つ並べると1分ほど）。
+2026-12-24 に、全体のデバッグと やりこみ要素を入れた（設計は `2026-12-24-replay-and-debug.md`）：
+- デバッグの道具 `tools/soak.gd`（でたらめに操作して壊れる所を探す。`--bosses`・`--trial`・`--area=`）。新しい画面や仕掛けを足したら、これも走らせる。
+- 試練の階段（`Trial`・`TrialFloor`・`FieldTrial`。町の石の階段から。部屋の id は `trial_<階>` で、`Shrine.is_room()` が祠と試練の両方を見る）・
+  二つ名の魔物（`Elite`・`FieldElite`）・鍛え直し（`Forge`、`Equipment.plus`・`attack_of`・`label`）・★の挑戦（`Stars`・`FieldStars`、装いは `RunState.look`）・
+  地方の踏破率（`Completion`）・ぬしの連戦（`BossRush`・`FieldAfter`）。記録のページは7つの欄。装飾品は13、実績は40、新しい素材は灯り石（`ember_stone`）。
+- 記録は `RunState.feats` に入れる（次の周でも残る。`shrine_` で始まる名前だけは周で消える）。
+- 絵の元データは、画面の絵にしたあと圧縮して持つ（`VoxelModel._zip`）。形を比べるときは `shape_hash()` を使う（`_sheet` は空になっている）。
+
+テストはGUTで973件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -196,8 +205,9 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 
 - `run_tests.sh` は、`godot` コマンドにPATHが通っている前提。Windowsでは Godot の実行ファイルに置き換えるか、エディタのGUTパネルから実行する。
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
+- 壊れる所を探す：`godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000`（出力の `NG ` と `SCRIPT ERROR` を見る。使い方はファイルの先頭）。
 - 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`garde`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
-`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_feats`）で記録のページ、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
+`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
 
@@ -265,6 +275,7 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
   scene_timeline.gd・scene_actor.gd・scene_sets.gd・story_scenes.gd  イベントシーンの進行・人の動き・舞台の地図・場面の中身（2026-12-22）
   requests.gd・shrine.gd・achievements.gd  頼みごと・祠の一覧・実績（2026-12-24）
+  trial.gd・trial_floor.gd・elite.gd・forge.gd・stars.gd・completion.gd・boss_rush.gd  やりこみ要素のルール（2026-12-24）
   shrine_wind.gd・shrine_lift.gd・shrine_tide.gd・shrine_twin.gd・shrines/  祠の仕掛けと、部屋のデータ（2026-12-24）
 scripts/render/  描画まわり
   scene_tone.gdshader  昔の記憶のセピア色（イベントシーン）
@@ -322,6 +333,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
 cutscene.gd・actor_sprite.gd・actor_models.gd・scene_overlay.gd・field_scenes.gd（scripts/game/）  イベントシーンを演じる・人の絵・人と目と灯りの模型・黒い帯と頭の上の印と光の粒・いつ始めるか（2026-12-22）
 field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）
+field_trial.gd・field_elite.gd・field_stars.gd（scripts/game/）  試練の階段・二つ名の魔物・★の挑戦と踏破のごほうびと装い（2026-12-24）
 field_requests.gd・field_shrine.gd・field_after.gd・steam_bridge.gd（scripts/game/）  頼みごと・祠・クリアのあとと実績・Steam へのつなぎ（2026-12-24）
 scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
 scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・レバー・UI・明かり）

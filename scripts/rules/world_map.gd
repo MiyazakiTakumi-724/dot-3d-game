@@ -14,6 +14,10 @@ func add_hidden(a: AreaDef) -> void:
 	add(a)
 	_hidden[a.id] = true
 
+func remove(id: String) -> void:
+	_areas.erase(id)
+	_hidden.erase(id)
+
 func area(id: String) -> AreaDef:
 	return _areas.get(id)
 

@@ -55,6 +55,10 @@ static func on_dialogue_chose(f, i: int) -> void:
 		FieldAfter.cycle_chosen(f, i)
 		release(f)
 		return
+	if f._trial_ask != "":
+		FieldTrial.chosen(f, i)
+		release(f)
+		return
 	if f._offered != "":
 		FieldRequests.chose(f, i)
 		release(f)
@@ -171,6 +175,9 @@ static func person_model(look: String) -> VoxelModel:
 static func place_story(f, info: Dictionary) -> void:
 	if Shrine.is_shrine(f.area.id):
 		FieldShrine.place(f)
+		return
+	if Trial.is_trial(f.area.id):
+		FieldTrial.place(f)
 		return
 	var fl := Story.flags(f.run)
 	var people: Array = Story.people(f.area.id).filter(func(p): return Story.present(p, fl))
@@ -337,6 +344,10 @@ static func story_avoid(f, info: Dictionary) -> Dictionary:
 		for dy in range(-1, 3):
 			for dx in range(-1, 2):
 				out[dungeon["gate"] + Vector2i(dx, dy)] = true
+	if f.area.id == Trial.GATE_AREA:
+		for dy in range(-1, 3):
+			for dx in range(-1, 2):
+				out[Trial.GATE + Vector2i(dx, dy)] = true
 	for b in f.area.bosses:
 		for dy in range(-6, 7):
 			for dx in range(-6, 7):

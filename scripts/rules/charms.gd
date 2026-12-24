@@ -18,7 +18,11 @@ const CREST := "charm_crest"
 const EMBER := "charm_ember"
 const MIRROR := "charm_mirror"
 
-const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE, STONE, ANKLET, CREST, EMBER, MIRROR]
+## 2026-12-24。試練の階段の 20階と30階のごほうび
+const CUP := "charm_cup"
+const BELL := "charm_bell"
+
+const ALL := [CAPE, GLOVES, HAWK, RING, QUIVER, EYE, STONE, ANKLET, CREST, EMBER, MIRROR, CUP, BELL]
 
 ## 羽根のマント：飛び降りられる段数に足す
 const CAPE_DROP := 2
@@ -44,6 +48,10 @@ const EMBER_MULT := 1.2
 const EMBER_HP := 0.5
 ## 写し身の鏡：敵を倒すと戻るマナ
 const MIRROR_MANA := 4.0
+## 灯り守の杯：敵を倒すと戻る いのち
+const CUP_HEAL := 1
+## 階段守りの鈴：二つ名の魔物に会いやすくなる割合の倍率
+const BELL_ELITE := 2.0
 
 static func stone_mult(inv: Inventory, levels: int) -> float:
 	return STONE_MULT if levels >= STONE_LEVELS and has(inv, STONE) else 1.0

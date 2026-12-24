@@ -14,6 +14,8 @@ var _body: Label
 var item_id := ""
 ## 装備のレベルの制限を見るのに使う（なければ制限を出さない）
 var stats: PlayerStats
+## 鍛えた数を出すのに使う（なければ出さない。2026-12-24）
+var equipment: Equipment
 ## スクロールしている間（と止まってから少しの間）は説明を出さない（2026-11-26 の3回目の直し）。
 ## 止まってからカーソルを動かすと、そのとき重なっている品物の説明がまた出る。
 const QUIET_SECONDS := 0.35
@@ -40,7 +42,8 @@ func _init() -> void:
 
 ## 箱に出す文：[1行目, 本文]。
 func texts(id: String, count := 0) -> Array:
-	var head := ItemCatalog.label(id)
+	var plus := equipment.plus(id) if equipment != null else 0
+	var head := ItemCatalog.label(id) + ("＋%d" % plus if plus > 0 else "")
 	if ItemCatalog.exists(id):
 		head += "　ランク%d" % ItemCatalog.rank(id)
 		head += "　%s" % Equipment.NAMES[ItemCatalog.slot(id)]
@@ -48,11 +51,7 @@ func texts(id: String, count := 0) -> Array:
 		head += " ×%d" % count
 	var body := ItemCatalog.describe(id)
 	if ItemCatalog.exists(id):
-		var r := ItemCatalog.rank(id)
-		var base := "つよさ＋%d" % Equipment.rank_attack(r)
-		if ItemCatalog.slot(id) == Equipment.Slot.ARMOR:
-			base = "いのち＋%d" % (r * Equipment.HP_PER_ARMOR_RANK + int(ItemCatalog.trait_value(id, "hp", 0)))
-		body = base + "\n" + body
+		body = Forge.power_text(id, plus) + "\n" + body
 	return [head, body]
 
 ## 品物の説明を、画面の点 at のそばに出す（画面からはみ出さないようにずらす）。left なら at の左に出す。

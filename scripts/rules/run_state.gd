@@ -53,6 +53,8 @@ var cycle := 0
 ## ボスを倒したときの、遊んだ時間（秒。ボスの名前 → 秒。2026-12-24 長さを確かめるため。記録のページに出す）
 var marks := {}
 
+## 主人公の装い（HeroModel.STYLES の id。★の挑戦の ごほうび、2026-12-24）
+var look := Stars.DEFAULT_LOOK
 ## 鍛冶屋で作りたい装備の id（画面に材料の集まり具合を出す。2026-12-24）。なければ空
 var goal := ""
 ## 今拾った装備がもう持っている物だったとき、代わりにもらった素材 {id: 数}
@@ -270,6 +272,10 @@ func seal_bosses_left() -> int:
 func open_gimmick(id: String) -> void:
 	_open_gimmicks[id] = true
 
+## 仕掛けを元に戻す（ダンジョンにもう一度いどむとき。2026-12-24）。
+func close_gimmick(id: String) -> void:
+	_open_gimmicks.erase(id)
+
 func is_gimmick_open(id: String) -> bool:
 	return _open_gimmicks.has(id)
 
@@ -341,6 +347,7 @@ func to_dict() -> Dictionary:
 		"feats": feats.duplicate(),
 		"cycle": cycle,
 		"goal": goal,
+		"look": look,
 		"marks": marks.duplicate(),
 	}
 
@@ -419,6 +426,9 @@ func load_dict(d: Dictionary) -> void:
 			feats[str(k)] = int(fd[k])
 	cycle = maxi(0, int(d.get("cycle", 0)))
 	goal = str(d.get("goal", ""))
+	look = str(d.get("look", ""))
+	if not look in Stars.looks(self):
+		look = Stars.DEFAULT_LOOK
 	if Recipes.index_of(goal) < 0:
 		goal = ""
 	marks = {}

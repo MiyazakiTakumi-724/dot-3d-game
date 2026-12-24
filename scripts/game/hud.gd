@@ -110,10 +110,23 @@ func _draw() -> void:
 	if field == null or field.player == null:
 		return
 	_draw_status()
+	_draw_elites()
 	_draw_crouch()
 	_draw_hotbar()
 	Compass.draw_on(self, COMPASS_POS, north_dir(), COMPASS_RADIUS)
 	_draw_toast()
+
+## 二つ名の魔物の頭の上に、名前といのちのバーを出す（気づかれているか、そばにいるとき。2026-12-24）。
+func _draw_elites() -> void:
+	for e in field.enemies:
+		if not is_instance_valid(e) or e.elite == "" or not e.walker.alive:
+			continue
+		if not e.aware.alert and e.walker.pos.distance_to(field.player.mover.pos) > 72.0:
+			continue
+		var at: Vector2 = field.camera.world_to_screen(e.walker.pos, e.walker.height * StackSprite.LEVEL_PX + 30.0)
+		var c := Elite.color(e.elite)
+		_bar((at + Vector2(-14, 0)).round(), 28.0, 2.0, float(e.walker.hp) / maxf(1.0, e.walker.max_hp), c)
+		_text((at + Vector2(-50, -2)).round(), Elite.label(e.elite, e.kind), c.lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 100)
 
 ## しゃがみ／回避ステップの残り時間と再使用ゲージを、足もとに細いバーで出す。
 func _draw_crouch() -> void:
@@ -159,6 +172,11 @@ func _draw_status() -> void:
 	if not buff_strs.is_empty():
 		_text(Vector2(4, y_extra), "　".join(buff_strs), Color("d8e0f0"))
 		y_extra += 11.0
+	for l in FieldTrial.hud_lines(field) + FieldStars.hud_lines(field):
+		_text(Vector2(4, y_extra), l[0], l[1])
+		y_extra += 11.0
+	if field.trial != null:
+		return
 	for l in goal_lines():
 		_text(Vector2(4, y_extra), l[0], Color("9ae08a") if l[1] else Color("ffe9a0"))
 		y_extra += 11.0

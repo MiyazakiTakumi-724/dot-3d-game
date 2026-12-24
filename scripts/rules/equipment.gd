@@ -23,8 +23,13 @@ const ATTACK_PER_RANK := 4
 ## 防具のランク1つにつき足される最大いのち【調整】
 const HP_PER_ARMOR_RANK := 5
 
+## 鍛え直し（Forge、2026-12-24）の ＋1 につき足される つよさと、防具の いのち【提案】
+const ATTACK_PER_PLUS := 1
+const HP_PER_PLUS := 2
+
 var _owned: Array[String] = []
 var _equipped := {}  # Slot → id（好み）
+var _plus := {}  # id → 鍛えた数
 
 func _init() -> void:
 	gain("ball_1")
@@ -48,10 +53,29 @@ func remove(id: String) -> bool:
 	if not _owned.has(id):
 		return false
 	_owned.erase(id)
+	_plus.erase(id)
 	return true
 
 func has(id: String) -> bool:
 	return _owned.has(id)
+
+## 鍛えた数（0〜Forge.MAX）。
+func plus(id: String) -> int:
+	return int(_plus.get(id, 0))
+
+func set_plus(id: String, n: int) -> void:
+	if n > 0:
+		_plus[id] = mini(n, Forge.MAX)
+	else:
+		_plus.erase(id)
+
+## 品物を手に持ったときに足される つよさ（ランクの分と、鍛えた分）。
+func attack_of(id: String) -> int:
+	return rank_attack(ItemCatalog.rank(id)) + plus(id) * ATTACK_PER_PLUS if id != "" else 0
+
+## 画面に出す名前（例：「鋼の剣★3＋2」）。
+func label(id: String) -> String:
+	return ItemCatalog.label(id) + ("＋%d" % plus(id) if plus(id) > 0 else "")
 
 ## その種類の持っている品物（ランクの低い順）。
 func items(slot: Slot) -> Array:
@@ -89,7 +113,7 @@ func effective(slot: Slot) -> int:
 func armor_hp() -> int:
 	var total := 0
 	for slot in ARMOR:
-		total += effective(slot) * HP_PER_ARMOR_RANK + int(ItemCatalog.trait_value(current(slot), "hp", 0))
+		total += effective(slot) * HP_PER_ARMOR_RANK + int(ItemCatalog.trait_value(current(slot), "hp", 0)) + plus(current(slot)) * HP_PER_PLUS
 	return total
 
 ## その枠で実際に使う品物の特色の値（なければ dflt）。
@@ -108,12 +132,13 @@ func to_dict() -> Dictionary:
 	var eq := {}
 	for s in _equipped:
 		eq[str(int(s))] = _equipped[s]
-	return {"owned": _owned.duplicate(), "equipped": eq}
+	return {"owned": _owned.duplicate(), "equipped": eq, "plus": _plus.duplicate()}
 
 ## ロード：中身だけを入れ替える。知らない品物（版が変わって消えたもの）は捨てる。
 func load_dict(d: Dictionary) -> void:
 	_owned.clear()
 	_equipped = {}
+	_plus = {}
 	for id in d.get("owned", []):
 		if ItemCatalog.exists(str(id)) and not _owned.has(str(id)):
 			_owned.append(str(id))
@@ -121,5 +146,10 @@ func load_dict(d: Dictionary) -> void:
 	for k in eq:
 		if ItemCatalog.exists(str(eq[k])):
 			_equipped[int(k)] = str(eq[k])
+	var pl = d.get("plus", {})
+	if pl is Dictionary:
+		for id in pl:
+			if _owned.has(str(id)):
+				set_plus(str(id), int(pl[id]))
 	if _owned.is_empty():
 		gain("ball_1")

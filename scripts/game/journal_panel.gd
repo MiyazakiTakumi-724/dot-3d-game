@@ -2,13 +2,19 @@ class_name JournalPanel
 extends Control
 ## 記録のページ（2026-11-26 独自の開発1）【提案】。インベントリ画面の「記録」。テラリアの図鑑やコアキーパーの記録のように、
 ## 見つけたもの・倒したものを読み返せる。欄：記憶のかけら（12。番号を押すと言葉）・魔物の図鑑（倒した数と弱点）・装飾品・
-## 頼みごと（2026-12-24、Requests）・実績（2026-12-24、Achievements とボスを倒した時間）。
+## 頼みごと（2026-12-24、Requests）・踏破（Completion）・挑戦（Stars。装いの着がえも）・実績（Achievements とボスを倒した時間）。
 
-enum Tab { FRAGMENTS, BESTIARY, CHARMS, REQUESTS, FEATS }
+signal look_changed
+
+enum Tab { FRAGMENTS, BESTIARY, CHARMS, REQUESTS, REGIONS, STARS, FEATS }
+
+const TAB_NAMES := {Tab.FRAGMENTS: "かけら", Tab.BESTIARY: "図鑑", Tab.CHARMS: "装飾品", Tab.REQUESTS: "頼みごと",
+	Tab.REGIONS: "踏破", Tab.STARS: "★の挑戦", Tab.FEATS: "実績"}
 
 const SIZE := Vector2(304, 144)
 
 var run: RunState
+var world: WorldMap  ## 踏破のページに使う（field.gd が渡す）
 var achievements := Achievements.new()  ## field.gd が同じものを渡す
 var tab: Tab = Tab.FRAGMENTS
 var selected_fragment := 0
@@ -19,16 +25,18 @@ var _frag_head: Label
 var _frag_text: Label
 var _list_root: Control
 var _list_box: VBoxContainer
+var _look_button: Button
+var _scroll: ScrollContainer
 
 func setup(r: RunState) -> void:
 	run = r
 	size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tab_buttons[Tab.FRAGMENTS] = _button(self, "記憶のかけら", Vector2(6, 0), func(): show_tab(Tab.FRAGMENTS))
-	_tab_buttons[Tab.BESTIARY] = _button(self, "魔物の図鑑", Vector2(80, 0), func(): show_tab(Tab.BESTIARY))
-	_tab_buttons[Tab.CHARMS] = _button(self, "装飾品", Vector2(144, 0), func(): show_tab(Tab.CHARMS))
-	_tab_buttons[Tab.REQUESTS] = _button(self, "頼みごと", Vector2(188, 0), func(): show_tab(Tab.REQUESTS))
-	_tab_buttons[Tab.FEATS] = _button(self, "実績", Vector2(242, 0), func(): show_tab(Tab.FEATS))
+	var x := 6.0
+	for t in TAB_NAMES:
+		var tt: Tab = t
+		_tab_buttons[t] = _button(self, TAB_NAMES[t], Vector2(x, 0), func(): show_tab(tt))
+		x += TAB_NAMES[t].length() * 10.0 + 8.0
 	# 記憶のかけら：左に番号（2列×6）、右に言葉
 	_frag_root = Control.new()
 	_frag_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -47,6 +55,7 @@ func setup(r: RunState) -> void:
 	_list_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_list_root)
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.position = Vector2(6, 18)
 	scroll.size = Vector2(292, 124)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -54,6 +63,14 @@ func setup(r: RunState) -> void:
 	_list_box = VBoxContainer.new()
 	_list_box.add_theme_constant_override("separation", 1)
 	scroll.add_child(_list_box)
+	_look_button = _button(_list_root, "", Vector2(6, 18), change_look)
+	refresh()
+
+## 次の装いに着がえる（★の挑戦の ごほうび）。
+func change_look() -> void:
+	Stars.change_look(run)
+	Sfx.play("ui_click")
+	look_changed.emit()
 	refresh()
 
 func show_tab(t: Tab) -> void:
@@ -72,6 +89,11 @@ func refresh() -> void:
 		_tab_buttons[t].modulate = Color(1.0, 0.92, 0.6) if t == tab else Color(1, 1, 1, 0.6)
 	_frag_root.visible = tab == Tab.FRAGMENTS
 	_list_root.visible = tab != Tab.FRAGMENTS
+	_look_button.visible = tab == Tab.STARS and Stars.looks(run).size() > 1
+	_look_button.text = "装いを かえる：%s" % HeroModel.STYLES[run.look]["title"]
+	var top := 36.0 if _look_button.visible else 18.0
+	_scroll.position.y = top
+	_scroll.size.y = SIZE.y - 2.0 - top
 	match tab:
 		Tab.FRAGMENTS:
 			_refresh_fragments()
@@ -81,6 +103,10 @@ func refresh() -> void:
 			_fill(charm_rows(run))
 		Tab.REQUESTS:
 			_fill(Requests.journal_rows(run))
+		Tab.REGIONS:
+			_fill(Completion.journal_rows(run, world) if world != null else [])
+		Tab.STARS:
+			_fill(Stars.journal_rows(run))
 		Tab.FEATS:
 			_fill(achievements.journal_rows(run))
 
@@ -133,7 +159,10 @@ static func bestiary_rows(r: RunState) -> Array:
 		for src in EnemyKind.AFFINITY.get(k, {}):
 			var m: float = EnemyKind.AFFINITY[k][src]
 			(weak if m > 1.0 else resist).append(BossGuard.SOURCE_NAMES.get(src, src))
-		var line := "%s　×%d" % [EnemyKind.DATA[k][0], n]
+		var stars := Stars.kind_stars(r, k)
+		var line := "%s　×%d　%s" % [EnemyKind.DATA[k][0], n, "★".repeat(stars) + "☆".repeat(3 - stars)]
+		if stars < 3:
+			line += "（あと%d体）" % Stars.kind_left(r, k)
 		if not weak.is_empty():
 			line += "　弱点：" + "・".join(weak)
 		if not resist.is_empty():
@@ -149,7 +178,8 @@ static func bestiary_rows(r: RunState) -> Array:
 
 const CHARM_PLACES := {Charms.QUIVER: "町の道具屋にありそうだ", Charms.STONE: "山岳の古い祠の奥にありそうだ",
 	Charms.ANKLET: "草原の古い祠の奥にありそうだ", Charms.CREST: "廃城の からくり蔵の奥にありそうだ",
-	Charms.EMBER: "溶岩の 炉の奥にありそうだ", Charms.MIRROR: "霧の谷の 社の奥にありそうだ"}
+	Charms.EMBER: "溶岩の 炉の奥にありそうだ", Charms.MIRROR: "霧の谷の 社の奥にありそうだ",
+	Charms.CUP: "試練の階段の 20階を はじめてこえると", Charms.BELL: "試練の階段の 30階を はじめてこえると"}
 
 ## 装飾品の行。持っていない物は、ありかの手がかりだけ。
 static func charm_rows(r: RunState) -> Array:

@@ -350,7 +350,7 @@ func test_new_charms() -> void:
 	f.run.inventory.add(Charms.ANKLET)
 	f.apply_stats()
 	assert_almost_eq(f.player.speed_mult, speed + Charms.ANKLET_SPEED, 0.001)
-	assert_eq(Charms.ALL.size(), 11)
+	assert_eq(Charms.ALL.size(), 13, "試練の階段の2つを足した（2026-12-24）")
 	for d in Shrine.DUNGEONS:
 		assert_true(Charms.is_charm(d["charm"]))
 		assert_true(JournalPanel.CHARM_PLACES.has(d["charm"]))

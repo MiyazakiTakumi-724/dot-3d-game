@@ -40,6 +40,17 @@ const LIST := [
 	["BEASTS", "魔物博士", "すべての種類の魔物を 倒す"],
 	["BONFIRE_10", "灯をつなぐ", "10か所の たき火で休む"],
 	["REMATCH_5", "ぬしと もう一度", "再戦で ぬしを 5回倒す"],
+	["TRIAL_10", "十の灯り", "試練の階段の 10階をこえる"],
+	["TRIAL_30", "階段の頂", "試練の階段の 30階をこえる"],
+	["ELITE_10", "二つ名狩り", "二つ名の魔物を 10体倒す"],
+	["FORGE_5", "鍛えに鍛えて", "装備を ＋5まで鍛える"],
+	["REGION_1", "すみずみまで", "どこかの地方の 踏破率を100%にする"],
+	["REGION_ALL", "大陸の灯り守", "すべての地方の 踏破率を100%にする"],
+	["DUNGEON_STAR", "からくりの達人", "ダンジョンを1つ、時間内と無傷の 両方で抜ける"],
+	["BOSS_SAFE", "指一本 ふれさせず", "再戦で ぬしに無傷で勝つ"],
+	["RUSH", "ぬしの連戦", "すべての ぬしに 続けて勝つ"],
+	["STAR_50", "五十の星", "★を50 ためる"],
+	["STAR_100", "百の星", "★を100 ためる"],
 	["CYCLE_2", "ふたたび 灯りを", "次の周を はじめる"],
 	["HARD_CLEAR", "きびしい夜を こえて", "難易度「難しい」で ブライトを倒す"],
 ]
@@ -97,6 +108,28 @@ static func met(id: String, run: RunState) -> bool:
 			return run.bonfire_areas().size() >= BONFIRE_GOAL
 		"REMATCH_5":
 			return run.feat("rematch") >= REMATCH_GOAL
+		"TRIAL_10":
+			return run.feat(Trial.BEST) >= 10
+		"TRIAL_30":
+			return run.feat(Trial.BEST) >= 30
+		"ELITE_10":
+			return run.feat("elite_kill") >= 10
+		"FORGE_5":
+			return run.feat("forge_max") >= 1
+		"REGION_1":
+			return Completion.done_count(run) >= 1
+		"REGION_ALL":
+			return Completion.done_count(run) >= Completion.REGIONS.size()
+		"DUNGEON_STAR":
+			return Shrine.DUNGEONS.any(func(d): return Stars.count(Stars.dungeon(run, d["key"])) == 3)
+		"BOSS_SAFE":
+			return BossKind.DATA.keys().any(func(g): return run.feat(Stars.boss_safe(g)) > 0)
+		"RUSH":
+			return run.feat(BossRush.BEST_TIME) > 0
+		"STAR_50":
+			return Stars.total(run) >= 50
+		"STAR_100":
+			return Stars.total(run) >= 100
 		"CYCLE_2":
 			return run.cycle >= 1
 		"HARD_CLEAR":

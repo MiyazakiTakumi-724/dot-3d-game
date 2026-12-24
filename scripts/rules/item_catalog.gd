@@ -108,6 +108,7 @@ const MATERIALS := {
 	"refined_shard": {"name": "魔石", "where": "Lv3以上の敵（ランク3の材料）"},
 	"power_crystal": {"name": "力の結晶", "where": "Lv4以上の敵（ランク4の材料）"},
 	"ancient_crystal": {"name": "いにしえの結晶", "where": "Lv6以上の敵（ランク5の材料）"},
+	"ember_stone": {"name": "灯り石", "where": "試練の階段・二つ名の魔物（装備を鍛える材料）"},
 	# ボスの素材
 	"giant_core": {"name": "巨人の核", "where": "岩転がしの巨人"},
 	"serpent_fang": {"name": "大蛇の牙", "where": "草むらの大蛇"},
@@ -142,6 +143,8 @@ const KEYS := {
 	"charm_crest": {"name": "城守の紋章", "info": "装飾品。受けるダメージが 1割減る"},
 	"charm_ember": {"name": "熾火の心臓", "info": "装飾品。いのちが半分以下の間、与えるダメージが 1.2倍"},
 	"charm_mirror": {"name": "写し身の鏡", "info": "装飾品。敵を倒すと、マナが 4戻る"},
+	"charm_cup": {"name": "灯り守の杯", "info": "装飾品。敵を倒すと、いのちが 1戻る"},
+	"charm_bell": {"name": "階段守りの鈴", "info": "装飾品。二つ名の魔物に 2倍 会いやすくなる"},
 	"charm_eye": {"name": "瞳の首飾り", "info": "装飾品。幻の橋が、より広い向きから見える"},
 }
 

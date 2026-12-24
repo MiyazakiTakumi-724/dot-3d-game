@@ -930,6 +930,32 @@ static func shrine_gate() -> VoxelModel:
 		_cache["shrine_gate"] = VoxelShade.apply(m)
 	return _cache["shrine_gate"]
 
+## 試練の階段の門（2026-12-24）：奥の光へ上っていく石の階段と、火をともした2本の柱。+y が正面。
+static func trial_gate() -> VoxelModel:
+	if not _cache.has("trial_gate"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(40, 30, 58)
+		var stone := Color("a59a88")
+		VoxelDraw.fill(m, Vector3i(1, 1, 0), Vector3i(38, 28, 2), stone.darkened(0.2))
+		for i in 6:  # 階段（手前が低い）
+			VoxelDraw.fill(m, Vector3i(9, 5, 3 + i * 3), Vector3i(30, 25 - i * 3, 5 + i * 3), stone.lightened(0.03 * i))
+			VoxelDraw.fill(m, Vector3i(9, 23 - i * 3, 5 + i * 3), Vector3i(30, 25 - i * 3, 5 + i * 3), stone.lightened(0.18 + 0.03 * i))
+		VoxelDraw.fill(m, Vector3i(10, 3, 21), Vector3i(29, 4, 44), Color("ffe6a0"))  # 奥の光
+		VoxelDraw.fill(m, Vector3i(14, 5, 21), Vector3i(25, 5, 40), Color("fff8dc"))
+		for x in [2, 31]:
+			VoxelDraw.fill(m, Vector3i(x, 3, 3), Vector3i(x + 6, 12, 44), stone.darkened(0.05))
+			VoxelDraw.fill(m, Vector3i(x - 1, 2, 40), Vector3i(x + 7, 13, 44), stone.lightened(0.12))
+			VoxelDraw.fill(m, Vector3i(x + 1, 5, 45), Vector3i(x + 5, 10, 46), Color("5a4a3a"))
+			VoxelDraw.fill(m, Vector3i(x + 1, 6, 47), Vector3i(x + 5, 9, 49), Color("ff8a2a"))
+			VoxelDraw.fill(m, Vector3i(x + 2, 7, 50), Vector3i(x + 4, 8, 53), Color("ffd84a"))
+		VoxelDraw.fill(m, Vector3i(1, 3, 45), Vector3i(38, 11, 45), stone.darkened(0.1))
+		VoxelDraw.fill(m, Vector3i(9, 3, 45), Vector3i(30, 11, 50), stone.lightened(0.05))
+		for k in 3:  # 横木に、上を指す印
+			for x in range(16 + k * 2, 24 - k * 2):
+				m.set_voxel(Vector3i(x, 12, 46 + k), Color("ffd84a"))
+		_cache["trial_gate"] = VoxelShade.apply(m)
+	return _cache["trial_gate"]
+
 ## 祠の石碑（2026-12-24）：文字が青く光る石の板。+y が正面。
 static func stone_tablet() -> VoxelModel:
 	if not _cache.has("stone_tablet"):

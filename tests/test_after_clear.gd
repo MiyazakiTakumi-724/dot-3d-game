@@ -77,7 +77,7 @@ func test_menu_shows_the_next_cycle_only_after_clear() -> void:
 	assert_eq(FieldAfter.menu_rows(f.run, f.world), [])
 	_clear(f.run)
 	var rows := FieldAfter.menu_rows(f.run, f.world)
-	assert_eq(rows.size(), 1 + BossKind.DATA.size(), "次の周と、12体の再戦")
+	assert_eq(rows.size(), 2 + BossKind.DATA.size(), "次の周・ぬしの連戦・12体の再戦")
 
 func test_start_the_next_cycle_from_the_menu() -> void:
 	var f = _field()
@@ -150,13 +150,25 @@ func test_every_achievement_can_be_met() -> void:
 	for r in Requests.LIST:
 		run.flags["req:" + str(r["id"])] = "done"
 	for k in EnemyKind.DATA:
-		run.kills[k] = 1
+		run.kills[k] = 60
 	for id in Continent.build().ids().slice(0, 12):
 		run.set_checkpoint(id, Vector2i.ONE)
 	run.inventory.add("ball_5")
 	for id in Recipes.LIST.map(func(r): return r[0]) if "LIST" in Recipes else []:
 		run.inventory.add(id)
 	run.cycle = 1
+	# やりこみ要素（2026-12-24）
+	run.feats[Trial.BEST] = 30
+	for k in ["elite_kill", "forge_max", BossRush.BEST_TIME]:
+		run.add_feat(k, 10)
+	for r in Completion.REGIONS:
+		run.add_feat(Completion.done_key(r))
+	for d in Shrine.DUNGEONS:
+		run.feats[Stars.dungeon_best(d["key"])] = 60
+		run.feats[Stars.dungeon_safe(d["key"])] = 1
+	for g in BossKind.DATA:
+		run.flags[RunState.REMATCH_BEST + str(g)] = 30.0
+		run.feats[Stars.boss_safe(g)] = 1
 	var ids := {}
 	for x in Achievements.LIST:
 		assert_false(ids.has(x[0]))

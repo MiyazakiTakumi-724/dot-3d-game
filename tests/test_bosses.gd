@@ -692,7 +692,7 @@ func test_every_boss_has_its_own_attack_poses():
 		var v := "open" if g == "宝箱の王" else ""
 		var seen := {}
 		for pose in ["", "wind", "hit", "follow", "hurt"]:
-			seen[hash(BossModels.model(g, v, pose)._sheet)] = true
+			seen[BossModels.model(g, v, pose).shape_hash()] = true
 		assert_eq(seen.size(), 5, g)
 
 func test_boss_shows_windup_then_hit_then_follow():

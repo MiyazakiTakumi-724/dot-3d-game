@@ -1760,8 +1760,9 @@ func test_ui_improvements():
 	f.menu.close()
 	assert_false(f.menu._backdrop.visible)
 
-	# 2. WorldMapView 凡例に墓が含まれる
-	assert_string_contains(WorldMapView.LEGEND_BASE, "白：墓")
+	# 2. WorldMapView 凡例（墓は 2026-12-24 になくした）
+	assert_string_contains(WorldMapView.LEGEND_BASE, "橙：火")
+	assert_false("墓" in WorldMapView.LEGEND_BASE)
 
 	# 3. DialogueBox：full の 2段階 Esc と選択肢の座標判定
 	f.dialogue.open("案内", ["1ページ目", "2ページ目"], true)

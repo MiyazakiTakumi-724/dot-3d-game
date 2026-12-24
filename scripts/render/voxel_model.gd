@@ -51,6 +51,11 @@ func _unzip() -> void:
 		for z in size.z:
 			_images.append(whole.get_region(Rect2i(0, z * (size.y + 1), size.x, size.y)))
 
+## 形のしるし（同じ形なら同じ数。テストと、見た目が変わったかの確かめに使う）。
+func shape_hash() -> int:
+	_unzip()
+	return hash(_sheet)
+
 func set_voxel(p: Vector3i, c: Color) -> void:
 	if p.x >= 0 and p.y >= 0 and p.z >= 0 and p.x < size.x and p.y < size.y and p.z < size.z:
 		_voxels[p] = c

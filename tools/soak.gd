@@ -1,6 +1,6 @@
 extends SceneTree
 ## でたらめに操作して、壊れる所を探す（2026-12-24）。テスト（GUT）は決まった動きだけを確かめるので、その外を見る。
-##   godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000 [--area=mt_3] [--every=900]
+##   godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000 [--area=mt_3] [--trial] [--every=900]
 ## every フレームごとに別のエリアへ移り、進み具合（ボス・レベル・装備・難易度）も変える。歩く・攻撃・道具・メニュー・店・会話・
 ## 場面・死ぬ・セーブと読み込みを混ぜる。おかしな状態は「NG 種類 エリア 中身」と出す（同じ種類は10回まで）。
 ## スクリプトのエラーはふつうに出力されるので、いっしょに grep する：grep -E "SCRIPT ERROR|NG "
@@ -19,6 +19,7 @@ var mouse := Vector2(320, 180)
 var slow := []
 var seen_nodes := 0
 var counts := {}
+var only_trial := false  ## --trial：試練の階段だけを続ける
 var immortal := false  ## このエリアの間は、いのちを減らしきらない（長く戦わせる）
 var history := []  ## 直前にした大きなこと（おかしくなったときの手がかり）
 
@@ -48,6 +49,7 @@ func _run() -> void:
 	where = [only] if only != "" else Array(f.world.ids()) + Shrine.room_ids() + HomeArea.TOWNS.keys().map(func(t): return HomeArea.home_id(t))
 	if "--bosses" in OS.get_cmdline_user_args():
 		where = where.filter(func(id): return not HomeArea.is_home(id) and not f.world.area(id).bosses.is_empty())
+	only_trial = "--trial" in OS.get_cmdline_user_args()
 	var every := int(_arg("every", "900"))
 	var total := int(_arg("frames", "20000"))
 	for i in total:
@@ -100,6 +102,15 @@ func _jump() -> void:
 	if f.in_title or f.is_switching() or f.area_state.result != AreaState.Result.PLAYING:
 		return
 	var r: RunState = f.run
+	if f.trial != null:  # 試練の階段の途中：魔物をすべて倒して、次の階へ
+		_count("試練の階")
+		for e in f.targets():
+			f.damage_target(e, 99999, f.player.mover.pos, "", Color.WHITE, "magic")
+		if f.trial.cleared and f.trial.picks == 0:
+			f.player.mover.place(f.trial_floor.goal)
+			_key(KeyBinds.current.key_at("interact", 0))
+		if rng.randf() < 0.9:
+			return
 	if rng.randf() < 0.5:
 		r.stats.add_exp(rng.randi_range(20, 400))
 	while r.stats.points > 0 and rng.randf() < 0.9:
@@ -117,6 +128,18 @@ func _jump() -> void:
 		if g != Story.BRIGHT:
 			r.on_boss_killed(g, 10)
 	f.settings.difficulty = rng.randi() % 3
+	# やりこみ要素（2026-12-24）：試練の階段・ぬしの連戦
+	if rng.randf() < (0.9 if only_trial else 0.06):
+		r.feats[Trial.BEST] = maxi(r.feat(Trial.BEST), rng.randi() % 60)
+		FieldTrial.begin(f, 1 + rng.randi() % 55, rng.randi())
+		_count("試練")
+		return
+	if rng.randf() < 0.03:
+		for g in BossKind.DATA:
+			r.on_boss_killed(g, 0)
+		if FieldAfter.start_rush(f):
+			_count("連戦")
+			return
 	var id: String = where[rng.randi() % where.size()]
 	var cells := []
 	var a: AreaDef = HomeArea.build_area(id) if HomeArea.is_home(id) else f.world.area(id)
@@ -126,6 +149,8 @@ func _jump() -> void:
 			var c := Vector2i(x, y)
 			if not m.is_wall(c) and not m.is_water(c) and not m.is_pit(c) and not m.is_void(c) and m.get_blocker(c) == HeightMap.Blocker.NONE:
 				cells.append(c)
+	if Shrine.is_shrine(id):
+		cells = cells.filter(func(c): return c.y >= 3)  # 閉じた格子（北のふち）の向こうには置かない
 	for back in maxi(0, Shrine.index_of(id)):  # 祠の前の部屋は、仕掛けを動かして通ってきたことにする
 		for g in f.world.area(Shrine.room_id(Shrine.dungeon(id)["key"], back)).gimmicks:
 			r.open_gimmick(g.id)
@@ -153,8 +178,9 @@ func _visit() -> void:
 		spots.append_array(g.cells)
 	if f._campfire_cell.x >= 0:
 		spots.append(f._campfire_cell)
-	for ex in f.area.exits:
-		spots.append_array(ex.cells(f.map.size))
+	if not Shrine.is_shrine(f.area.id) or f._closed_gimmicks().is_empty():  # 閉じた格子の向こうの出口には立たない
+		for ex in f.area.exits:
+			spots.append_array(ex.cells(f.map.size))
 	for b in f.bosses:
 		if is_instance_valid(b) and b.walker.alive:
 			spots.append(b.walker.cell())
@@ -249,7 +275,11 @@ func _act() -> void:
 			_key(KEY_ESCAPE)  # 止める画面は、長くいると「おわる」を押してしまう
 		if f.shop_menu.is_open() and rng.randf() < 0.1:
 			_count("店")
-			f.shop_menu.show_selling(rng.randf() < 0.5)
+			f.run.inventory.add(Trial.STONE, 3)
+			if rng.randf() < 0.3:
+				f.shop_menu.show_forging()
+			else:
+				f.shop_menu.show_selling(rng.randf() < 0.5)
 			if f.shop_menu.selling:
 				f.shop_menu.choose_sell(rng.randi() % 8, rng.randf() < 0.3)
 			else:
@@ -260,6 +290,13 @@ func _act() -> void:
 			if not list.is_empty():
 				var it = list[rng.randi() % list.size()]
 				f.menu.activate_item(it if it is String else str(it[0]))
+		if f.menu.is_open() and rng.randf() < 0.05:
+			f.menu.show_page(InventoryMenu.Page.JOURNAL)
+			f.menu.journal.show_tab(rng.randi() % JournalPanel.Tab.size())
+			f.menu.journal.change_look()
+		if f.dialogue.is_choosing() and rng.randf() < 0.05:
+			_count("選ぶ")
+			f.dialogue.choose(rng.randi() % 3)
 		if f.travel_menu.is_open() and rng.randf() < 0.05:
 			_count("移動")
 			f.travel_menu.choose(rng.randi() % maxi(1, f.travel_menu.rows().size()))

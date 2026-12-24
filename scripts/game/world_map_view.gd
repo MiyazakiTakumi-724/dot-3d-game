@@ -21,7 +21,7 @@ const GATE_CLOSED_COLOR := Color("e0402a")
 const GATE_OPEN_COLOR := Color("7ae07a")
 const UNKNOWN_COLOR := Color(0.75, 0.8, 0.95, 0.45)
 const FRAGMENT_COLOR := Color("6ee7f7")
-const LEGEND_BASE := "黄：道　赤：閉門　緑：開門　橙：火　白：墓"
+const LEGEND_BASE := "黄：道　赤：閉門　緑：開門　橙：火"
 
 var world: WorldMap
 var run: RunState
@@ -202,6 +202,8 @@ func _draw() -> void:
 	var a := world.area(current_id)
 	if a != null and _title != null:
 		_title.text = "%s：閉じる　いま：%s・%s" % [KeyBinds.label("map"), a.region, a.title]
+		if Completion.REGIONS.has(a.region):  # 2026-12-24
+			_title.text += "　踏破 %d%%" % Completion.percent(run, world, a.region)
 
 ## バッドエンド後の記憶のかけらの印（脈打つ水色のひし形）。
 func _draw_fragment_mark(center: Vector2) -> void:

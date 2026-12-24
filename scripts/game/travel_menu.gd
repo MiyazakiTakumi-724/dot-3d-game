@@ -5,8 +5,8 @@ extends CanvasLayer
 
 signal chosen(area_id: String)
 
-const PANEL_POS := Vector2(70, 22)
-const PANEL_SIZE := Vector2(180, 136)
+const PANEL_POS := Vector2(63, 22)
+const PANEL_SIZE := Vector2(194, 136)
 const ROW_W := PANEL_SIZE.x - 20.0
 
 var run: RunState
