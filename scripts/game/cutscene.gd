@@ -10,7 +10,7 @@ extends Node
 ## F・Space・Enter・クリックで次の言葉、Esc を2回で場面をとばす。とばしても、最後の形と done の中身は同じになる。
 ##
 ## 命令（steps。名前の終わりに & で待たない）：
-## stage {set, air, actors, cam, angle, tone, bgm}／walk 人 先 [速さ]／face 人 先／say 人 言葉 [表情]（表情は Portrait。smile・sad・surprise・anger・closed）／emote 人 印 [秒]／hop 人 [回]／
+## stage {set, air, actors, cam, angle, tone, bgm}／walk 人 先 [速さ]／face 人 先／say 人 言葉／emote 人 印 [秒]／hop 人 [回]／
 ## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／mount 人 乗る相手／place 人 先／
 ## throw 元 先 [boulder か pebble] [秒]（物を投げる）／
 ## zoom 倍率 [秒]（寄り。止めるのは 1 か 2 にすると、ドットがそろう。2026-12-26）／
@@ -549,7 +549,7 @@ func begin(step: Array) -> Dictionary:
 	if op == "stage":
 		return _op_stage(step[1])
 	if op == "say":
-		return _op_say(step[1], step[2], _arg(step, 3, ""))
+		return _op_say(step[1], step[2])
 	if op == "call":
 		step[1].call()
 		return {}
@@ -787,11 +787,11 @@ func _tone(k: float) -> void:
 	_tone_mat.set_shader_parameter("vignette", k)
 	_tone_rect.visible = k > 0.01
 
-func _op_say(who: String, text: String, expr := "") -> Dictionary:
+func _op_say(who: String, text: String) -> Dictionary:
 	if _skipping:
 		return {}
 	var name_: String = _names.get(who, StoryScenes.NAMES.get(who, who))
-	box.show_line(name_, text, face_of(who), expr)
+	box.show_line(name_, text)
 	box.set_hint(KeyBinds.label("interact") + "：次へ　Esc：とばす")
 	_say_ready = false
 	if _actors.has(who):
@@ -810,12 +810,6 @@ func _op_say(who: String, text: String, expr := "") -> Dictionary:
 		if _say_ready:
 			box.hide_line()
 		return _say_ready, func(): box.hide_line())
-
-## 話す人の顔（Portrait）に使う見た目。舞台にいればその人の今の姿、いなければ決まった見た目。
-func face_of(who: String) -> String:
-	if _actors.has(who):
-		return _actors[who].actor.look
-	return StoryScenes.FACES.get(who, "")
 
 # ---------------------------------------------------------------- 寄り・自分で回す・自分で歩く・投げる（2026-12-26）
 

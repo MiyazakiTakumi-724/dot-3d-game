@@ -1,5 +1,5 @@
 extends GutTest
-## ストーリーの作りこみ（2026-12-26）：自分で回す・自分で歩く場面、カメラの寄り、顔の絵、山岳の話。
+## ストーリーの作りこみ（2026-12-26）：自分で回す・自分で歩く場面、カメラの寄り、4つの地方の話。
 
 var f
 
@@ -66,18 +66,6 @@ func test_skipping_in_the_middle_puts_everything_back():
 		f.cutscene.skip_all()
 		_clean(step[0])
 		assert_eq(f.get_viewport().canvas_transform, Transform2D.IDENTITY)
-
-func test_every_person_who_talks_has_a_face():
-	for id in Story.PEOPLE:
-		for p in Story.PEOPLE[id]:
-			var look: String = p.get("look", "")
-			if look == "" or Story.is_object(look):
-				continue
-			assert_true(Portrait.has(look), look + " の顔がある")
-	for id in StoryScenes.FACES:
-		assert_true(Portrait.has(StoryScenes.FACES[id]), id)
-	for expr in ["smile", "sad", "surprise", "anger", "closed"]:
-		assert_ne(Portrait.image("lina", expr).get_data(), Portrait.image("lina").get_data(), expr + " は別の絵")
 
 func test_mountain_scenes_play_and_can_be_skipped():
 	for row in [["mt_tale", "mt_2", 6], ["mt_truth", "mt_2", 6], ["giant_after", "mt_5", 2]]:

@@ -202,7 +202,7 @@ static func break_ledge(f, i: int) -> void:
 		var dmg: int = b.fall_with_ledge(at, low)
 		f._popup(at, low, dmg, Color("ffd54a"))
 		f._popup_text(at, low + 5, "崖落とし！", Color("ffd54a"))
-		f.notice("%sが足場ごと落ちた！\n上から攻めよう" % b.group, 2.5)
+		f.notice("%sが足場ごと落ちた！\n上から攻めよう" % BossKind.given(b.group), 2.5)
 	var mv: PlayerMover = f.player.mover
 	if cells.has(mv.cell()):
 		mv.height = low

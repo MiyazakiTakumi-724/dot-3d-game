@@ -12,7 +12,6 @@ signal page_shown
 
 const PANEL_POS := Vector2(8, 116)
 const PANEL_SIZE := Vector2(304, 58)
-const FACE_POS := Vector2(12, 116 - Portrait.SIZE - 1)
 
 var pages: Array = []
 var index := 0
@@ -24,12 +23,6 @@ var _panel: ColorRect
 var _name: Label
 var _text: Label
 var _hint: Label
-## 話す人の顔（Portrait。2026-12-26）
-var _face: TextureRect
-var _face_frame: ColorRect
-var _look := ""
-var _expr := ""
-var _face_t := 0.0
 var _center: Label
 var _open := false
 ## 開いた直後の同じ押下で、すぐ次へ進まないように
@@ -69,17 +62,6 @@ func setup() -> void:
 	_panel.size = PANEL_SIZE
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_panel)
-	_face_frame = ColorRect.new()
-	_face_frame.color = Color("8a7650")
-	_face_frame.position = FACE_POS - Vector2.ONE
-	_face_frame.size = Vector2.ONE * (Portrait.SIZE + 2)
-	_face_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_face_frame)
-	_face = TextureRect.new()
-	_face.position = FACE_POS
-	_face.size = Vector2.ONE * Portrait.SIZE
-	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_face)
 	_name = UiText.label()
 	_name.position = PANEL_POS + Vector2(6, 2)
 	_name.add_theme_color_override("font_color", Color("f0d080"))
@@ -154,12 +136,10 @@ func choose(i: int) -> void:
 	chose.emit(pick)
 
 ## 言葉を出す。full なら黒い画面の真ん中に。
-func open(name_: String, pages_: Array, full_screen := false, look := "", expr := "") -> void:
+func open(name_: String, pages_: Array, full_screen := false) -> void:
 	if pages_.is_empty():
 		return
 	speaker = name_
-	_look = look
-	_expr = expr
 	pages = pages_.duplicate()
 	index = 0
 	full = full_screen
@@ -190,10 +170,8 @@ func close() -> void:
 	finished.emit()
 
 ## イベントシーン（Cutscene）の言葉を1つ出す。閉じるまで finished は出さず、キーも Cutscene が受ける（2026-12-22）。
-func show_line(name_: String, text: String, look := "", expr := "") -> void:
+func show_line(name_: String, text: String) -> void:
 	speaker = name_
-	_look = look
-	_expr = expr
 	pages = [text]
 	index = 0
 	full = false
@@ -249,24 +227,9 @@ func _set_visible(v: bool) -> void:
 	for c in [_frame, _panel, _name, _text]:
 		c.visible = v and not full
 	_hint.visible = v
-	var face := v and not full and _look != "" and Portrait.has(_look)
-	_face.visible = face
-	_face_frame.visible = face
-	if face:
-		_step_face(0.0)
-
-## 顔を動かす：文字が出ている間は口を ぱくぱくさせ、ときどき まばたきする。
-func _step_face(delta: float) -> void:
-	if not _face.visible:
-		return
-	_face_t += delta
-	var talk := is_revealing() and int(_face_t / 0.11) % 2 == 0
-	var blink := fmod(_face_t, 3.1) > 2.98
-	_face.texture = Portrait.texture(_look, _expr, talk, blink)
 
 func _process(delta: float) -> void:
 	_guard = maxf(0.0, _guard - delta)
-	_step_face(delta)
 	if is_processing_input():  # Cutscene の箱は、Cutscene が進める
 		reveal(delta * REVEAL_SPEED)
 

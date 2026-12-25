@@ -666,13 +666,13 @@ func _on_boss_part_died(b: Boss) -> void:
 		if Story.true_route(fl):
 			notice("ブライトを倒した！", 4.0)
 	elif not seal_before and run.can_open_door(RunState.SEAL_DOOR):
-		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % g, 6.0)
+		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g), 6.0)
 	elif g in RunState.REGION_BOSSES and run.mist_bosses_left() == 0 and RunState.REGION_BOSSES.size() - run.seal_bosses_left() == Story.MIST_BOSSES:
-		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % g, 6.0)
+		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g), 6.0)
 	elif levels > 0:
-		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [g, run.stats.level, _k("inventory")], 5.0)
+		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g), run.stats.level, _k("inventory")], 5.0)
 	else:
-		notice("%sを倒した！" % g, 4.0)
+		notice("%sを倒した！" % BossKind.title(g), 4.0)
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
 	_last_boss_cell = cell
 	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
@@ -2871,7 +2871,7 @@ func _update_ui() -> void:
 	_message.text = ui_message()
 	_boss_bar.visible = b != null and not FieldScenes.playing(self)
 	if b != null:
-		_boss_label.text = b.group + ("（怒り）" if b.phase == 2 else "") + ("　崩れた！" if b.guard.broken() else "")
+		_boss_label.text = BossKind.bar_text(b.group, b.phase == 2, b.guard.broken(), b.group == Story.DARK_KING and Story.fragment_count(run.flags) >= 8)
 		_guard_fill.size.x = 148.0 * (b.guard.stagger / BossGuard.STAGGER if b.guard.broken() else b.guard.ratio())
 		_guard_fill.color = Color("ffd54a") if b.guard.broken() else Color("c8c0a0")
 		var twin_hp := 0

@@ -189,7 +189,7 @@ static func journal_rows(run: RunState) -> Array:
 		var known := run.is_boss_defeated(g) or run.cycle > 0
 		var m := boss(run, g)
 		var best := boss_best(run, g)
-		out.append(["　%s　%s" % [text(m), "%s　%s以内%s" % [g, _time(boss_time(g)), "　最短 %s" % _time(best) if best > 0 else ""] if known else "？？？"], not m[0]])
+		out.append(["　%s　%s" % [text(m), "%s　%s以内%s" % [BossKind.title(g, true), _time(boss_time(g)), "　最短 %s" % _time(best) if best > 0 else ""] if known else "？？？"], not m[0]])
 	var rb := run.feat(BossRush.BEST_TIME)
 	var rush_line := "　%s　%s以内" % [text(rush(run)), _time(BossRush.GOAL_TIME)]
 	if rb > 0:

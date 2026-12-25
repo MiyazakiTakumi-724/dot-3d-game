@@ -37,6 +37,40 @@ static func flies(boss_name: String) -> bool:
 static func group(statue_name: String) -> String:
 	return "双子" if statue_name.begins_with("双子") else statue_name
 
+## ボスの名前（2026-12-26、ユーザーの「ボスそれぞれにも名前を付けて、ブライト、ガルドのような形」。名前は【提案】）。
+## データ・セーブの中では、前からの呼び名（DATA のキー）のまま使い、画面に出すときだけ title・given を使う。
+## 闇の王の名前（ガルド）は、記憶のかけらで正体が分かるまで出さない。
+const NAMES := {
+	"岩転がしの巨人": "ムート",
+	"草むらの大蛇": "シルヴァ",
+	"満ち引きする溶岩": "イグナ",
+	"廃城の主": "ローラン",
+	"岩窟のぬし": "ドルガン",
+	"溶岩洞のぬし": "ヴァルガ",
+	"女王蜂": "メリッサ",
+	"宝箱の王": "ミダス",
+	"双子": "ルクスとノクス",
+	"らせん塔の番人": "クロノ",
+	"闇の王": "ガルド",
+}
+
+## 名前だけ（「ムート」）。短く呼ぶ所に使う。
+static func given(boss_name: String, garde_known := false) -> String:
+	var g := group(boss_name)
+	return g if g == "闇の王" and not garde_known else String(NAMES.get(g, g))
+
+## 呼び名と名前（「岩転がしの巨人 ムート」）。
+static func title(boss_name: String, garde_known := false) -> String:
+	var g := group(boss_name)
+	var n := given(g, garde_known)
+	return g if n == g else g + " " + n
+
+## 体力のバーの上に出す文字。怒り・崩れたときは、幅に収まるように名前だけにする。
+static func bar_text(boss_name: String, angry: bool, broken: bool, garde_known := false) -> String:
+	if not angry and not broken:
+		return title(boss_name, garde_known)
+	return given(boss_name, garde_known) + ("（怒り）" if angry else "") + ("　崩れた！" if broken else "")
+
 static func hp(boss_name: String, bosses_defeated := 0) -> int:
 	return int(DATA[group(boss_name)][0] * (1.0 + 0.1 * bosses_defeated))
 

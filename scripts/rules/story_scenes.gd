@@ -19,9 +19,6 @@ const PALE := Color("d8ecff")
 const NAMES := {"garde": "ガルド", "lina": "母 リナ", "dan": "父 ダン", "sena": "狩人のセナ", "king": "黒いよろいの王",
 	"eye": "ブライトの声", "voice": "ガルドの記憶", "boss_voice": "闇の王", "bright": "ブライト", "far": "？？？",
 	"kid1": "友だちの ミナ", "mt_kid": "小屋の 子", "crowd": "ふもとの 人たち", "trav_mt": "山の旅人"}
-## 舞台にいない人が話すときの顔（Portrait の見た目。2026-12-26）
-const FACES := {"garde": "garde", "voice": "garde", "lina": "lina", "dan": "dan", "sena": "hunter", "sena_fort": "hunter", "sena_tower": "hunter",
-	"king": "king", "boss_voice": "king", "eye": "eye", "bright": "bright", "trav_mt": "traveler", "crowd": "smith"}
 
 ## はじまりの村の言葉（2026-12-26）【提案】
 const OPENING := [
@@ -42,33 +39,6 @@ const SONG := [
 	"♪ ねむれ ねむれ 塔の目よ\n　 うらも おもても ゆめのなか",
 	"♪ ねむれ ねむれ 灯りの子\n　 うらも おもても 見ておいで",
 ]
-
-## 前からある場面の表情（2026-12-26）。人が話す say に、出てくる順に当てる。
-const MOODS := {
-	"wake": ["surprise", "sad", "smile", ""],
-	"sena_fort": ["", "sad", "sad", "sad", "anger", "sad", "smile"],
-	"sena_tower": ["surprise", "sad", "sad", "closed", "sad", "smile"],
-	"garde": ["smile", "sad", ""],
-	"garde_late": ["smile", "sad", ""],
-	"king_intro": ["sad"],
-	"bad_end": ["closed", "anger", "sad"],
-	"true_prelude": ["sad", "smile"],
-	"end_break": ["smile", "smile"],
-	"end_sleep": ["sad", "smile"],
-	"frag:1": ["smile"], "frag:3": ["sad"], "frag:5": ["", "sad"], "frag:6": ["surprise", "sad"], "frag:7": ["sad", "sad"], "frag:8": ["sad", "closed"],
-	"frag:9": ["sad", "sad"], "frag:10": ["smile", "surprise", "smile"], "frag:11": ["sad", "sad"], "frag:12": ["sad", "smile"],
-	"voice:3": ["smile", "smile", "sad"], "voice:4": ["sad", "surprise", "sad"], "voice:5": ["closed", "sad", "sad", "anger"],
-}
-
-static func _set_moods(id: String, steps: Array) -> void:
-	var moods: Array = MOODS.get(id, [])
-	var i := 0
-	for st: Array in steps:
-		if not String(st[0]).begins_with("say") or st[1] == "":
-			continue
-		if st.size() == 3 and i < moods.size():
-			st.append(moods[i])
-		i += 1
 
 ## 闇の王の間に はじめて入ったとき
 const KING_INTRO := "……灯りの においが する……。"
@@ -135,7 +105,6 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"true_prelude": out = {"steps": _true_prelude(), "hold": true}
 			"end_break": out = {"steps": _end_break()}
 			"end_sleep": out = {"steps": _end_sleep()}
-	_set_moods(id, out["steps"])
 	if ctx.has("points"):
 		out["points"] = ctx["points"]
 	return out
@@ -161,30 +130,30 @@ static func _prologue() -> Array:
 			"man": ["smith", Vector2(11.6, 11.4), S],
 		}, {"bgm": "lullaby", "cam": Vector2(5.4, 7.0), "zoom": 2.0}),
 		["title&", "灯りの村", 3.0], ["walk&", "kid2", Vector2(8.4, 11), 40.0], ["emote", "hero", "note"], ["zoom&", 1.0, 2.6], ["cam", Vector2(7.4, 7.6), 2.2],
-		["emote&", "lina", "note"], ["face", "lina", "hero"], ["say", "lina", OPENING[0], "smile"],
+		["emote&", "lina", "note"], ["face", "lina", "hero"], ["say", "lina", OPENING[0]],
 		["go", "lina", walk_keys, {"range": 20.0, "sec": 25.0}],
 		# 灯りをともす
 		["walk", "hero", Vector2(10.7, 8.4), 46.0], ["face", "lina", "lantern"], ["face", "hero", "lantern"], ["cam&", Vector2(9.5, 8.6), 0.8], ["zoom", 2.0, 0.9],
 		["say", "lina", OPENING[1]], ["pose", "hero", "reach"], ["wait", 0.5], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["grains", "lantern", GOLD, 40], ["light", "lantern", 70],
-		["wait", 0.5], ["pose", "hero", ""], ["emote&", "lina", "note", 3.0], ["say", "lina", SONG[0], "closed"], ["emote", "hero", "heart"],
+		["wait", 0.5], ["pose", "hero", ""], ["emote&", "lina", "note", 3.0], ["say", "lina", SONG[0]], ["emote", "hero", "heart"],
 		["zoom&", 1.0, 1.0],
 		# かくれんぼ：向きを変えて見つける
-		["follow", "hero"], ["walk", "kid1", "hero", 80.0], ["hop", "kid1", 2], ["say", "kid1", OPENING[2], "smile"],
+		["follow", "hero"], ["walk", "kid1", "hero", 80.0], ["hop", "kid1", 2], ["say", "kid1", OPENING[2]],
 		["walk&", "kid1", Vector2(5.4, 8), 84.0], ["face", "hero", S], ["emote", "hero", "dots", 1.0], ["fade", 0.0, 0.5], ["say", "", OPENING[3]],
 		["sync"], ["hide", "kid1"], ["spawn", "kid1", "child", Vector2(4.5, 1.7), S], ["walk", "hero", Vector2(6.8, 6.6), 200.0], ["face", "hero", W],
 		["cam", Vector2(6.0, 4.2), 0.01], ["turn_to", 0.0, 0.01], ["fade", 1.0, 0.5], ["emote", "hero", "?"],
 		["look", PI * 0.86, turn_keys, {"tol": 0.9, "sec": 12.0, "light": "hero"}],
-		["face", "kid1", N], ["emote", "kid1", "!"], ["light", "hero", 0], ["zoom&", 2.0, 0.7], ["cam", Vector2(4.8, 2.4), 0.7], ["say", "kid1", OPENING[4], "surprise"],
+		["face", "kid1", N], ["emote", "kid1", "!"], ["light", "hero", 0], ["zoom&", 2.0, 0.7], ["cam", Vector2(4.8, 2.4), 0.7], ["say", "kid1", OPENING[4]],
 		["hop", "kid1", 2], ["zoom&", 1.0, 0.8], ["turn_to&", 0.12, 1.6], ["cam", Vector2(9.0, 7.4), 1.4], ["walk&", "kid1", Vector2(8, 10.4), 60.0],
 		# 父の肩車：高い所から見る
-		["emote&", "dan", "!"], ["face", "dan", "hero"], ["say", "dan", OPENING[5], "smile"],
+		["emote&", "dan", "!"], ["face", "dan", "hero"], ["say", "dan", OPENING[5]],
 		["go", "dan", walk_keys, {"range": 20.0, "sec": 25.0}],
 		["face", "dan", "hero"], ["face", "hero", "dan"], ["emote", "hero", "light"], ["say", "dan", OPENING[6]],
 		["pose", "dan", "raise"], ["hop", "hero"], ["mount", "hero", "dan"], ["float", "hero", 14.0, 0.5], ["zoom&", 2.0, 0.9], ["face", "hero", S], ["face", "dan", S], ["emote&", "hero", "heart", 1.6],
-		["wait", 0.5], ["zoom&", 1.0, 2.0], ["turn&", 1.0, 5.0], ["say", "dan", OPENING[7], "smile"], ["sync"],
+		["wait", 0.5], ["zoom&", 1.0, 2.0], ["turn&", 1.0, 5.0], ["say", "dan", OPENING[7]], ["sync"],
 		# 塔の目がひらく
 		["bgm", ""], ["air", "night"], ["sfx", "howl", -10.0], ["emote", "dan", "dots", 1.0], ["shake", 1.5], ["sfx", "growl"],
-		["float", "hero", 0.0, 0.3], ["pose", "dan", ""], ["face", "dan", S], ["turn_to&", 0.12, 1.2], ["say", "dan", OPENING[8], "surprise"],
+		["float", "hero", 0.0, 0.3], ["pose", "dan", ""], ["face", "dan", S], ["turn_to&", 0.12, 1.2], ["say", "dan", OPENING[8]],
 		["walk&", "lina", Vector2(5, 7), 80.0], ["walk&", "hero", Vector2(6.3, 7), 90.0], ["follow", "hero"],
 		# 南から魔物の群れ
 		["bgm", "last"], ["sfx", "howl"], ["shake", 2.0], ["air", "burn"],
@@ -197,7 +166,7 @@ static func _prologue() -> Array:
 		["walk&", "kid1", Vector2(1.5, 7), 70.0], ["walk&", "kid2", Vector2(1, 8), 70.0], ["walk&", "granny", Vector2(17, 7), 40.0], ["walk&", "man", Vector2(16, 8), 66.0],
 		["wait", 1.2],
 		# 父が立ちはだかる
-		["walk", "dan", Vector2(8.6, 9.9), 90.0], ["face", "dan", S], ["pose", "dan", "raise"], ["emote&", "dan", "anger"], ["say", "dan", OPENING[9], "anger"],
+		["walk", "dan", Vector2(8.6, 9.9), 90.0], ["face", "dan", S], ["pose", "dan", "raise"], ["emote&", "dan", "anger"], ["say", "dan", OPENING[9]],
 		["walk", "king", Vector2(10.0, 10.6), 30.0], ["face", "king", "dan"], ["zoom&", 2.0, 0.4], ["wait", 0.5],
 		["sfx", "enemy_swing"], ["flash", 0.25], ["shake", 3.0], ["fx", "ring", "dan"], ["pose", "dan", "down"], ["wait", 0.7], ["zoom&", 1.0, 0.6],
 		["spawn", "f3", "fire", Vector2(3, 6)], ["spawn", "f4", "fire", Vector2(15.5, 6)], ["spawn", "f5", "fire", Vector2(4.4, 6)], ["sfx", "burn"],
@@ -206,8 +175,8 @@ static func _prologue() -> Array:
 		# 母が、主人公の胸に灯りをともす
 		["bgm", "lullaby_sad"], ["cam&", Vector2(5.8, 7.2), 0.8], ["walk&", "king", Vector2(9.4, 8.9), 12.0], ["walk&", "w1", Vector2(5.4, 9.6), 40.0],
 		["walk", "lina", Vector2(5.4, 7), 50.0], ["face", "lina", "hero"], ["face", "hero", "lina"], ["zoom", 2.0, 0.8],
-		["pose", "lina", "reach"], ["light", "hero", 40], ["sfx", "seal"], ["flow", "lina", "hero", GOLD, 40], ["emote&", "lina", "note", 2.4], ["say", "lina", SONG[1], "closed"],
-		["say", "lina", OPENING[10], "smile"],
+		["pose", "lina", "reach"], ["light", "hero", 40], ["sfx", "seal"], ["flow", "lina", "hero", GOLD, 40], ["emote&", "lina", "note", 2.4], ["say", "lina", SONG[1]],
+		["say", "lina", OPENING[10]],
 		["light", "hero", 90], ["fx", "beam", "hero"], ["flash", 0.5], ["grains", "hero", GOLD, 50, 50.0, 30.0], ["wait", 0.5],
 		["fade", 0.0, 0.8], ["say", "", Story.PROLOGUE[0]],
 		# 霧の谷で、セナが見つける
@@ -215,7 +184,7 @@ static func _prologue() -> Array:
 			"actors": {"hero": ["hero", Vector2(8, 5.5), W, "down"], "sena": ["hunter", Vector2(14, 6), W]}}],
 		["light", "hero", 40], ["walk", "sena", Vector2(11, 6), 30.0], ["emote", "sena", "!"],
 		["walk", "sena", "hero", 74.0], ["pose", "sena", "kneel"], ["emote", "sena", "dots", 1.2],
-		["say", "sena", "……息が ある。\nおい、しっかりしろ！", "surprise"],
+		["say", "sena", "……息が ある。\nおい、しっかりしろ！"],
 		["fade", 0.0, 0.8],
 	]
 
@@ -257,7 +226,7 @@ static func _mt_tale(p: Array) -> Array:
 		["throw", "giant", Vector2(8, 10.8), "boulder", 0.6], ["emote&", "t1", "!"], ["emote&", "t2", "!"], ["wait", 0.6], ["fx", "ring", Vector2(8, 10.8)], ["shake", 3.5], ["sfx", "stomp"],
 		["walk&", "t1", Vector2(2, 13), 90.0], ["walk&", "t2", Vector2(15, 13), 90.0], ["pose", "giant", "raise"], ["wait", 0.5], ["pose", "giant", "sword"],
 		["throw", "giant", Vector2(11, 11.6), "boulder", 0.6], ["wait", 0.6], ["fx", "ring", Vector2(11, 11.6)], ["shake", 3.5], ["sfx", "stomp"],
-		["pose", "giant", ""], ["say", id, p[1], "surprise"], ["turn&", 0.3, 4.0], ["say", id, p[2], "sad"],
+		["pose", "giant", ""], ["say", id, p[1]], ["turn&", 0.3, 4.0], ["say", id, p[2]],
 	]
 
 ## 巨人を倒したあと：くずれた岩棚のうらを、自分で向きを変えて見る（裏）。
@@ -279,9 +248,9 @@ static func _giant_after(p: Array) -> Array:
 		# 昔：毎日パンを持ってきた子
 		["stage", {"set": "giant_back_old", "air": "dusk", "tone": 0.7, "cam": Vector2(6.3, 4.2), "angle": HUT_SIDE, "zoom": 2.0, "bgm": "lullaby", "actors": {
 			"giant": ["giant", Vector2(6.4, 4.3), W, "kneel"], "mt_kid": ["mt_kid", Vector2(3.6, 3.0), S]}}],
-		["wait", 0.4], ["walk", "mt_kid", Vector2(4.6, 3.8), 36.0], ["face", "mt_kid", "giant"], ["spawn", "bread", "bread", Vector2(5.0, 4.6), S], ["emote&", "mt_kid", "note"], ["say", "mt_kid", t[1], "smile"],
+		["wait", 0.4], ["walk", "mt_kid", Vector2(4.6, 3.8), 36.0], ["face", "mt_kid", "giant"], ["spawn", "bread", "bread", Vector2(5.0, 4.6), S], ["emote&", "mt_kid", "note"], ["say", "mt_kid", t[1]],
 		["pose", "giant", "reach"], ["wait", 0.7], ["hide", "bread"], ["pose", "giant", "kneel"], ["emote", "giant", "heart", 1.6],
-		["zoom&", 1.0, 0.8], ["cam&", Vector2(8.6, 4.2), 0.8], ["mount", "mt_kid", "giant"], ["pose", "giant", ""], ["float", "mt_kid", 40.0, 0.9], ["face", "mt_kid", W], ["face", "giant", W], ["say", "mt_kid", t[2], "smile"],
+		["zoom&", 1.0, 0.8], ["cam&", Vector2(8.6, 4.2), 0.8], ["mount", "mt_kid", "giant"], ["pose", "giant", ""], ["float", "mt_kid", 40.0, 0.9], ["face", "mt_kid", W], ["face", "giant", W], ["say", "mt_kid", t[2]],
 		# 大人たちが石を投げる
 		["fade", 0.0, 0.5], ["bgm", "lullaby_sad"], ["hide", "mt_kid"], ["pose", "giant", "kneel"], ["place", "giant", Vector2(5.6, 4.2)], ["face", "giant", W],
 		["spawn", "v1", "smith", Vector2(3.4, 3.2), E], ["spawn", "v2", "elder", Vector2(2.7, 4.0), E], ["spawn", "v3", "merchant3", Vector2(3.4, 5.0), E], ["spawn", "v4", "traveler", Vector2(2.4, 5.2), E],
@@ -305,10 +274,10 @@ static func _giant_after(p: Array) -> Array:
 static func _mt_truth(p: Array) -> Array:
 	var id := "trav_mt"
 	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["say", id, p[0], "surprise"], ["bgm", "lullaby_sad"], ["face", id, S], ["emote", id, "dots", 1.6],
-		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["say", id, p[1], "sad"], ["face", id, "hero"], ["say", id, p[2], "smile"], ["face", id, S], ["say", id, p[3], "sad"],
-		["emote&", "hero", "light", 1.6], ["wait", 0.8], ["face", id, "hero"], ["emote", id, "tear", 1.6], ["say", id, p[4], "closed"],
-		["bgm", "lullaby"], ["zoom&", 1.0, 1.0], ["hop", id], ["say", id, p[5], "smile"],
+		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["say", id, p[0]], ["bgm", "lullaby_sad"], ["face", id, S], ["emote", id, "dots", 1.6],
+		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["say", id, p[1]], ["face", id, "hero"], ["say", id, p[2]], ["face", id, S], ["say", id, p[3]],
+		["emote&", "hero", "light", 1.6], ["wait", 0.8], ["face", id, "hero"], ["emote", id, "tear", 1.6], ["say", id, p[4]],
+		["bgm", "lullaby"], ["zoom&", 1.0, 1.0], ["hop", id], ["say", id, p[5]],
 	]
 
 # ---------------------------------------------------------------- 焼けた村・セナ・ボスの前

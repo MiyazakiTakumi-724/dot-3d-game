@@ -278,7 +278,7 @@ static func describe(id: String) -> String:
 		return "\n".join(lines)
 	if MATERIALS.has(id):
 		var who := Loot.dropped_by(id)
-		return "鍛冶屋で使う素材\n落とす：" + (who if who != "" else str(MATERIALS[id]["where"]).get_slice("（", 0))
+		return "鍛冶屋で使う素材\n落とす：" + (who if who != "" else _where(MATERIALS[id]["where"]))
 	if TOOLS.has(id):
 		return TOOLS[id]["info"]
 	if ARROWS.has(id):
@@ -286,6 +286,10 @@ static func describe(id: String) -> String:
 	if KEYS.has(id):
 		return KEYS[id]["info"]
 	return "？"
+
+## 素材を落とすボス（名前つき）か地方。
+static func _where(w: String) -> String:
+	return BossKind.title(w) if BossKind.DATA.has(w) else w.get_slice("（", 0)
 
 static func sources(id: String) -> Array:
 	return ITEMS[id].get("src", []) if ITEMS.has(id) else []

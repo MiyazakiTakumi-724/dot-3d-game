@@ -33,7 +33,7 @@ static func menu_rows(run: RunState, world: WorldMap) -> Array:
 		out.append([RUSH, "★ ぬしの連戦（%d体）" % rush.list.size()])
 	for g in BossKind.DATA:
 		if run.is_boss_defeated(g) and areas.has(g):
-			out.append([REMATCH + str(g), "再戦：%s" % g])
+			out.append([REMATCH + str(g), "再戦：%s" % BossKind.title(g, true)])
 	return out
 
 ## たき火の画面で選ばれた行が、ここの行なら行う。したら true。
@@ -110,7 +110,7 @@ static func _rush_won(f, g: String, best_text: String) -> void:
 		Sfx.play("level_up")
 		f.notice("%d体の ぬしに 勝ちぬいた！\n%s　%s" % [rush.list.size(), Stars._time(ceili(rush.time)), "　".join(got.map(func(p): return FieldTrial._named(p)))], 6.0)
 	else:
-		f.notice("%sに 勝った！　%s\nつぎは　%s" % [g, best_text, rush.current()], BossRush.WAIT)
+		f.notice("%sに 勝った！　%s\nつぎは　%s" % [BossKind.given(g, true), best_text, BossKind.title(rush.current(), true)], BossRush.WAIT)
 
 static func _step_rush(f, delta: float) -> void:
 	if f._rush == null or f._rush.wait <= 0.0 or f.is_switching() or f.player.hp <= 0:
@@ -147,7 +147,7 @@ static func rematch_won(f, g: String, cell: Vector2i) -> void:
 		return
 	var mat: String = BossKind.drops(g)[0][0]
 	f._drop_loot(cell, [[mat, 1], [ItemCatalog.MONEY, REMATCH_MONEY]])
-	f.notice("%sに もう一度 勝った！　%s\n%s" % [g, Stars.text(Stars.boss(f.run, g)), best_text], 5.0)
+	f.notice("%sに もう一度 勝った！　%s\n%s" % [BossKind.given(g, true), Stars.text(Stars.boss(f.run, g)), best_text], 5.0)
 	f.autosave()
 
 ## 難しいでは、敵とボスの体力が多い（置いたときに決まる）。
