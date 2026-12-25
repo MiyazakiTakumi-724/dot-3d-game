@@ -120,7 +120,7 @@ static func talk(f, p: Dictionary) -> bool:
 
 static func _open(f, p: Dictionary, pages: Array, then: String) -> void:
 	FieldStory.face_hero(f, p)
-	FieldStory.open_dialogue(f, p["person"]["name"], pages)
+	FieldStory.open_dialogue(f, p["person"]["name"], pages, false, p["person"]["look"])
 	f._after_dialogue = then
 
 ## 話し終わった（FieldStory.on_dialogue_done から）。続けて選ぶ画面を出したら true。

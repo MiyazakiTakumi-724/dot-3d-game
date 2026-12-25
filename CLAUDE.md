@@ -5,6 +5,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
+2. `docs/superpowers/specs/2026-12-26-story-deepening.md`：ストーリーの作りこみ（「見る向きを変えると、本当の姿が見える」を柱に、地方ごとのおもてとうらの話・自分で回す場面・顔の絵・子守歌）。方向と順番はユーザーの決定。山岳までできた。ストーリーはこちらが優先。
 2. `docs/superpowers/specs/2026-12-24-replay-and-debug.md`：全体のデバッグと、やりこみ要素（試練の階段・二つ名の魔物・鍛え直し・★の挑戦・地方の踏破率・ぬしの連戦）。増やすのはユーザーの決定、中身は【提案】。
 2. `docs/superpowers/specs/2026-12-24-dungeons.md`：地方ごとのダンジョン5つ（山の祠・風の祠・古城のからくり蔵・火口の炉・写し身の社）。増やすのはユーザーの決定。
 2. `docs/superpowers/specs/2026-12-24-drops-and-selling.md`：敵ごとの素材・作る目標・敵だけの装備・店で売る。死ぬとお金の半分だけが消え、墓石と家の収納はなくした（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
@@ -184,7 +185,11 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 記録は `RunState.feats` に入れる（次の周でも残る。`shrine_` で始まる名前だけは周で消える）。
 - 絵の元データは、画面の絵にしたあと圧縮して持つ（`VoxelModel._zip`）。形を比べるときは `shape_hash()` を使う（`_sheet` は空になっている）。
 
-テストはGUTで973件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
+2026-12-26 に、ストーリーの作りこみを始めた（設計は `2026-12-26-story-deepening.md`。はじまりの村と山岳まで。草原・溶岩・廃城は、ユーザーが遊んでから）：
+- 場面の道具：自分で回す `look`・自分で歩く `go`・寄り `zoom`・`throw`・`mount`・`place`。顔の絵は `Portrait`（`DialogueBox` が出す）、子守歌は `BgmSynth` の lullaby。
+- 人の話は進み具合で変わる（`StoryScenes.meet_scene`、`Story` の `chat_<条件>`）。舞台の高さは16進の1文字（a〜f が10〜15）。
+
+テストはGUTで982件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -332,6 +337,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
 cutscene.gd・actor_sprite.gd・actor_models.gd・scene_overlay.gd・field_scenes.gd（scripts/game/）  イベントシーンを演じる・人の絵・人と目と灯りの模型・黒い帯と頭の上の印と光の粒・いつ始めるか（2026-12-22）
+portrait.gd（scripts/game/）  話す人の顔の絵（44×44、表情6つ、口とまばたき。2026-12-26）
 field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）
 field_trial.gd・field_elite.gd・field_stars.gd（scripts/game/）  試練の階段・二つ名の魔物・★の挑戦と踏破のごほうびと装い（2026-12-24）
 field_requests.gd・field_shrine.gd・field_after.gd・steam_bridge.gd（scripts/game/）  頼みごと・祠・クリアのあとと実績・Steam へのつなぎ（2026-12-24）

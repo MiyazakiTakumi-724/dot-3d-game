@@ -24,6 +24,9 @@ var bars := 0.0  ## 黒い帯の出ぐあい（0〜1）
 var bars_want := 0.0
 ## 感情の印 [ActorSprite, 種類, 経った秒, 出しておく秒]
 var _emotes: Array = []
+## 自分で歩く場面の、行き先の印 [ワールド, 高さpx]（なければ null。2026-12-26）
+var goal = null
+var _t := 0.0
 ## 光の粒 [ワールド, 高さpx, 速さ(ワールド), 上がる速さ, 経った秒, 寿命, 色, 向かう先(ActorSprite か null)]
 var _grains: Array = []
 
@@ -47,6 +50,7 @@ func grains(at: Vector2, h: float, n: int, color: Color, spread: float, rise: fl
 		_grains.append([at + v * 0.1, h + randf_range(0.0, 14.0), v, rise * randf_range(0.5, 1.2), 0.0, life * randf_range(0.7, 1.15), color.lerp(Color.WHITE, randf() * 0.35), to])
 
 func step(delta: float) -> void:
+	_t += delta
 	bars = move_toward(bars, bars_want, delta * 3.0)
 	for e in _emotes.duplicate():
 		e[2] += delta
@@ -71,13 +75,21 @@ func step(delta: float) -> void:
 func _draw() -> void:
 	if camera != null:
 		for g in _grains:
-			var p := camera.world_to_screen(g[0], g[1])
+			var p := camera.to_view(camera.world_to_screen(g[0], g[1]))
 			var k: float = g[4] / g[5]
 			var s := W * (3.0 if k < 0.35 else (2.0 if k < 0.75 else 1.0))
 			draw_rect(Rect2((p / W).round() * W - Vector2.ONE * s * 0.5, Vector2.ONE * s), Color(g[6], 1.0 - k * k))
+	if goal != null and camera != null:
+		var g := camera.to_view(camera.world_to_screen(goal[0], goal[1] + 27.0))
+		g.y -= 2.0 + 2.0 * sin(_t * 5.0)
+		g = (g / W).round() * W
+		for i in 5:  # 下を向いた金色の三角
+			draw_rect(Rect2(g + Vector2(-5.5 + i, i - 1.0), Vector2(11.0 - i * 2.0, 2.5)), Color("2a2230"))
+		for i in 5:
+			draw_rect(Rect2(g + Vector2(-4.5 + i, i - 0.5), Vector2(9.0 - i * 2.0, 1.0)), Color("ffd860"))
 	for e in _emotes:
 		if is_instance_valid(e[0]) and e[0].visible:
-			_draw_emote(e[0].head(), e[1], e[2])
+			_draw_emote(camera.to_view(e[0].head()), e[1], e[2])
 	if bars > 0.0:
 		draw_rect(Rect2(0, 0, 320, BAR * bars), Color.BLACK)
 		draw_rect(Rect2(0, 180.0 - BAR * bars, 320, BAR * bars), Color.BLACK)

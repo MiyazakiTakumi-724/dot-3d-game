@@ -35,9 +35,12 @@ var _hops := 0
 var _hop_t := 0.0
 var _shiver_t := 0.0
 var _step_lift := 0.0
+var _drive_steps := 0
 var _t := 0.0
 ## このフレームに足を着いたか（足音）
 var stepped := false
+## 自分で歩かせている（遊ぶ人がキーで動かす場面。2026-12-26）
+var driven := false
 
 static func center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * HeightMap.CELL_PX
@@ -63,13 +66,34 @@ func place(p: Vector2, map: HeightMap) -> void:
 		height = map.get_height(HeightMap.world_to_cell(p))
 
 func go(path: Array[Vector2], speed := WALK) -> void:
+	driven = false
 	_path = path.duplicate()
 	_speed = speed
 	if pose in ["kneel", "down"]:
 		pose = ""
 
 func is_walking() -> bool:
-	return not _path.is_empty()
+	return driven or not _path.is_empty()
+
+## 遊ぶ人が動かしたあとの場所へ移す（足を出し、段もまたぐ）。次の update の前に毎フレーム呼ぶ。止まったら歩くのをやめる。
+func drive(to: Vector2, map: HeightMap) -> void:
+	var by := to - pos
+	driven = by.length_squared() > 0.0001
+	if not driven:
+		return
+	face(by)
+	_drive_steps = int((_walked + by.length()) / STEP_PX) - int(_walked / STEP_PX)
+	_walked += by.length()
+	pos = to
+	_climb_to(map)
+
+func _climb_to(map: HeightMap) -> void:
+	if map == null:
+		return
+	var h := map.get_height(HeightMap.world_to_cell(pos))
+	if h != height:
+		_step_lift += (height - h) * LEVEL_PX
+		height = h
 
 ## 道の終わりへ一気に移る（とばしたとき）。
 func arrive(map: HeightMap) -> void:
@@ -123,12 +147,11 @@ func update(delta: float, map: HeightMap) -> void:
 			left = 0.0
 		if int(_walked / STEP_PX) != before and int(_walked / STEP_PX) % 2 == 0:
 			stepped = true
-		if map != null:
-			var h := map.get_height(HeightMap.world_to_cell(pos))
-			if h != height:
-				_step_lift += (height - h) * LEVEL_PX
-				height = h
-	if _path.is_empty():
+		_climb_to(map)
+	if _drive_steps > 0:
+		_drive_steps = 0
+		stepped = int(_walked / STEP_PX) % 2 == 0
+	if not is_walking():
 		_walked = 0.0
 	_step_lift = move_toward(_step_lift, 0.0, delta * maxf(70.0, absf(_step_lift) * 9.0))
 	shown_facing = Vector2.from_angle(lerp_angle(shown_facing.angle(), facing.angle(), minf(1.0, TURN_RATE * delta)))

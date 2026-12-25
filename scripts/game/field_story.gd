@@ -5,7 +5,7 @@ extends RefCounted
 const WANDER_RADIUS := 4
 const CHEST_REACH := 20.0
 
-static func open_dialogue(f, name_: String, pages: Array, full := false) -> void:
+static func open_dialogue(f, name_: String, pages: Array, full := false, look := "") -> void:
 	if pages.is_empty() or f.dialogue == null:
 		return
 	if f.menu != null and f.menu.is_open():
@@ -15,7 +15,7 @@ static func open_dialogue(f, name_: String, pages: Array, full := false) -> void
 	if f.travel_menu != null:
 		f.travel_menu.close()
 	f.bow.cancel()
-	f.dialogue.open(name_, pages, full)
+	f.dialogue.open(name_, pages, full, look)
 	f.camera.locked = true
 	f.player.controllable = false
 	freeze_actors(f, true)
@@ -146,7 +146,7 @@ static func try_talk(f) -> bool:
 		else:
 			f.run.flags[Story.chat_flag(id)] = n + 1
 	face_hero(f, p)
-	open_dialogue(f, who["name"], pages)
+	open_dialogue(f, who["name"], pages, false, who["look"])
 	if need_hook:
 		f._after_dialogue = "give_hook"
 	return true

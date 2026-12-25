@@ -219,8 +219,9 @@ func refresh() -> void:
 func _on_screen() -> bool:
 	var m := maxf(VISIBLE_MARGIN, Vector2(_slice).length() * 0.5 * voxel_scale + 4.0)
 	var top_m := maxf(m, lift_px + shadow_radius + 4.0)
-	return position.x > -m and position.x < 320.0 + m \
-		and position.y + top_m > 0.0 and position.y - _count * layer_step() - m < 180.0
+	var out := maxf(0.0, 1.0 / camera.zoom - 1.0) * 0.5  # イベントシーンで引いているときは、画面の外まで描く
+	return position.x > -m - 320.0 * out and position.x < 320.0 + m + 320.0 * out \
+		and position.y + top_m > -180.0 * out and position.y - _count * layer_step() - m < 180.0 + 180.0 * out
 
 ## 足元の影。横長の楕円（ドット絵らしく、少ない色の半透明の黒）。
 ## 2026-11-26：日の向き（ShadowMap.SUN）の逆へのびる、青みのある長い影も重ねる（地面の木や崖の影と同じ向き）。

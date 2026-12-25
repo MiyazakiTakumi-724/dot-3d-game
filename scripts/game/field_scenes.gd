@@ -136,7 +136,7 @@ static func meet(f, p: Dictionary) -> bool:
 		return false
 	f.run.flags[Story.heard_flag(id)] = key
 	var pages := Story.lines(who, fl)
-	play(f, StoryScenes.MEET[id], {"pages": pages}, func(): f.autosave())
+	play(f, StoryScenes.meet_scene(id, key), {"pages": pages}, func(): f.autosave())
 	return true
 
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
@@ -160,6 +160,8 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 		return
 	if group == Story.DARK_KING:
 		f._story_queue.append([2.0, "@" + ("garde" if fl.get("all_frags", false) else "king_fall"), {}])
+	elif group == Story.GIANT:
+		f._story_queue.append([2.0, "@giant_after", {"pages": Story.boss_beat(group)}])
 	elif not Story.boss_beat(group).is_empty():
 		f._story_queue.append([2.0, "@boss_beat", {"pages": Story.boss_beat(group), "dark": group in Story.STORY_BOSSES}])
 	var voice := Story.bright_voice_after(group, f.run)

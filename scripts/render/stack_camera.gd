@@ -33,6 +33,9 @@ var shake_enabled := true
 ## 今カメラを回しているか（Q/E を押している・右ドラッグした直後）。設定「カメラを回す間ゆっくり」に使う
 var turning := false
 var _drag_left := 0.0
+## 寄り（2026-12-26、イベントシーン）。1 がふつう、2 で2倍に寄る。世界の絵（レイヤー0）は Cutscene がビューポートごと大きくし、
+## 上に重ねる絵（明かり・舞うもの・感情の印）は to_view で同じだけずらす。遊んでいる間はいつも 1
+var zoom := 1.0
 ## 右ドラッグを止めても「回している」とみなす時間（本当の秒）
 const DRAG_HOLD := 0.15
 ## 回せないようにする（看板を読む・人と話している間。2026-11-27 ユーザーの指示）。field.gd が毎フレーム決める
@@ -105,6 +108,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func follow(world: Vector2, height_px: float, delta: float) -> void:
 	focus = world
 	focus_height = lerpf(focus_height, height_px, minf(1.0, FOLLOW_HEIGHT_RATE * delta))
+
+## world_to_screen の点が、寄っているとき（zoom）に画面のどこに見えるか。
+func to_view(p: Vector2) -> Vector2:
+	return SCREEN_CENTER + (p - SCREEN_CENTER) * zoom
 
 func world_to_screen(world: Vector2, height_px: float) -> Vector2:
 	var p := (world - focus).rotated(-angle)

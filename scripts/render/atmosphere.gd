@@ -121,13 +121,13 @@ func set_lights(list: Array) -> void:
 			break
 		var wpos: Vector2 = l[0]
 		var hpx: float = float(l[1])
-		var p: Vector2 = camera.world_to_screen(wpos, hpx)
-		var r: float = float(l[2])
+		var p: Vector2 = camera.to_view(camera.world_to_screen(wpos, hpx))
+		var r: float = float(l[2]) * camera.zoom
 		if p.x < -r or p.y < -r or p.x > 320.0 + r or p.y > 180.0 + r:
 			continue
 		var wz: float = float(l[5]) if l.size() > 5 else hpx / float(StackSprite.LEVEL_PX)
 		packed.append(Vector4(p.x, p.y, r * board_scale, l[3]))
-		worlds.append(Vector4(wpos.x / 16.0, wpos.y / 16.0, wz, r / 16.0))
+		worlds.append(Vector4(wpos.x / 16.0, wpos.y / 16.0, wz, float(l[2]) / 16.0))
 		glows.append(float(l[4]) if l.size() > 4 else 1.0)
 	var n := packed.size()
 	while packed.size() < MAX_LIGHTS:
@@ -147,12 +147,12 @@ func _process(delta: float) -> void:
 		return
 	_mat.set_shader_parameter("focus", camera.focus)
 	_mat.set_shader_parameter("focus_height", camera.focus_height)
-	_mat.set_shader_parameter("cam_scale", board_scale)
+	_mat.set_shader_parameter("cam_scale", board_scale * camera.zoom)
 	_mat.set_shader_parameter("angle", camera.angle)
 	_mat.set_shader_parameter("time", _time)
 	_glow_mat.set_shader_parameter("focus", camera.focus)
 	_glow_mat.set_shader_parameter("focus_height", camera.focus_height)
-	_glow_mat.set_shader_parameter("cam_scale", board_scale)
+	_glow_mat.set_shader_parameter("cam_scale", board_scale * camera.zoom)
 	_glow_mat.set_shader_parameter("angle", camera.angle)
 	_glow_mat.set_shader_parameter("time", _time)
 
@@ -211,7 +211,7 @@ class Motes extends Node2D:
 			return
 		var w := 1.0 / StackCamera.PIXEL_SCALE
 		for p in _pts:
-			var s: Vector2 = camera.world_to_screen(p[0], camera.focus_height + p[1])
+			var s: Vector2 = camera.to_view(camera.world_to_screen(p[0], camera.focus_height + p[1]))
 			var c := Color(1, 1, 1, 0.8)
 			var size := w
 			match kind:

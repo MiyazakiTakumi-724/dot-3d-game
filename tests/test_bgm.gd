@@ -46,3 +46,17 @@ func test_volume_setting_is_saved():
 	q.load_file(path)
 	assert_eq(q.bgm_level, 1)
 	DirAccess.remove_absolute(path)
+
+## 母リナの子守歌（2026-12-26）：3つの形が同じ旋律で、小節の長さがちょうど合い、小節の頭は和音の音
+func test_the_lullaby_is_one_song_in_three_shapes() -> void:
+	var tune: Array = BgmSynth.MELODIES["lullaby"]
+	assert_eq(tune.size(), BgmSynth.BARS)
+	for bar: Array in tune:
+		assert_eq(bar.reduce(func(sum, n): return sum + n[0], 0), 8)
+	var first := BgmSynth._melody(BgmSynth.TRACKS["lullaby"], 16)
+	for name in ["lullaby_sad", "lullaby_end"]:
+		assert_eq(BgmSynth._melody(BgmSynth.TRACKS[name], 16), first, name)
+	for n in first:
+		if int(n[0]) % 8 == 0:
+			var chord := BgmSynth._chord_of(BgmSynth.TRACKS["lullaby"], int(n[0]) / 8)
+			assert_has([0, 2, 4], posmod(int(n[2]) - chord, 7), "%d 小節目の頭" % (int(n[0]) / 8))

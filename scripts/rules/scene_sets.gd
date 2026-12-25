@@ -194,6 +194,60 @@ const HALL := [
 	"....ssssss....",
 ]
 
+## 巨人の岩棚のうら（2026-12-26）。南（手前）から見ると高い岩棚しか見えず、向きを変えると、うらの山小屋が見える。
+const GIANT_BACK_H := [
+	"....6666666666....",
+	"..66666666666666..",
+	".6666666666666666.",
+	"666666666666666666",
+	"666666666666666666",
+	"666666666666666666",
+	"8886eeeeeeeeee6888",
+	"aa88eeeeeeeeee88aa",
+	"aaaaeeeeeeeeeeaaaa",
+	"aaaaaaaaaaaaaaaaaa",
+	"aaaaaaaaaaaaaaaaaa",
+	"aaaaaaaaaaaaaaaaaa",
+	".aaaaaaaaaaaaaaaa.",
+	"..aaaaaaaaaaaaaa..",
+	"....aaaaaaaaaa....",
+]
+const GIANT_BACK := [
+	"....P..P..P.PP....",
+	"..P............P..",
+	".P.R...HHH...R..P.",
+	"...R...HHH...R....",
+	"..R...........R...",
+	"..R...........R...",
+	"..................",
+	"..................",
+	"..................",
+	"R................R",
+	"..................",
+	"..................",
+	".P..............P.",
+	"...R..........P...",
+	"..................",
+]
+## 岩を置く前（昔）
+const GIANT_BACK_OLD := [
+	"....P..P..P.PP....",
+	"..P............P..",
+	".P.....HHH......P.",
+	".......HHH........",
+	"..................",
+	"..................",
+	"..................",
+	"..................",
+	"..................",
+	"R................R",
+	"..................",
+	"..................",
+	".P..............P.",
+	"...R..........P...",
+	"..................",
+]
+
 const SETS := {
 	"village": [VILLAGE_H, VILLAGE, "grass"],
 	"ruin": [VILLAGE_H, RUIN, "mist"],
@@ -202,6 +256,8 @@ const SETS := {
 	"plain": [PLAIN_H, PLAIN, "grass"],
 	"mist": [MIST_H, MIST, "mist"],
 	"hall": [HALL_H, HALL, "castle"],
+	"giant_back": [GIANT_BACK_H, GIANT_BACK, "mountain"],
+	"giant_back_old": [GIANT_BACK_H, GIANT_BACK_OLD, "mountain"],
 }
 
 static func has(set_name: String) -> bool:

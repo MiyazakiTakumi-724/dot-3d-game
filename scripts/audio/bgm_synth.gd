@@ -57,6 +57,30 @@ const TRACKS := {
 		"prog_a": [0, 6, 5, 4], "prog_b": [3, 4, 5, 6],
 		"lead": {"wave": PULSE, "duty": 0.125, "vol": 0.085, "oct": 1, "rest": 0.1},
 		"bass": "drive", "pad": 0.025, "arp": 16, "arp_vol": 0.025, "drums": "drive"},
+	# 母リナの子守歌（2026-12-26）：同じ旋律を、オルゴール・悲しい形（短調でゆっくり）・終わりの形で使う
+	"lullaby": {"name": "灯りの子守歌", "bpm": 72, "root": 65, "scale": "major", "seed": 1, "notes": "lullaby",
+		"prog_a": [0, 3, 4, 0], "prog_b": [5, 2, 3, 4],
+		"lead": {"wave": SINE, "duty": 0.5, "vol": 0.24, "oct": 1, "rest": 0.0},
+		"bass": "whole", "pad": 0.028, "arp": 8, "arp_vol": 0.03, "drums": "none"},
+	"lullaby_sad": {"name": "灯りの子守歌（遠い記憶）", "bpm": 58, "root": 62, "scale": "minor", "seed": 1, "notes": "lullaby",
+		"prog_a": [0, 3, 4, 0], "prog_b": [5, 2, 3, 4],
+		"lead": {"wave": TRI, "duty": 0.5, "vol": 0.2, "oct": 0, "rest": 0.0},
+		"bass": "whole", "pad": 0.045, "arp": 0, "arp_vol": 0.0, "drums": "none"},
+	"lullaby_end": {"name": "灯りの子守歌（夜明け）", "bpm": 84, "root": 67, "scale": "major", "seed": 1, "notes": "lullaby",
+		"prog_a": [0, 3, 4, 0], "prog_b": [5, 2, 3, 4],
+		"lead": {"wave": TRI, "duty": 0.5, "vol": 0.19, "oct": 1, "rest": 0.0},
+		"bass": "root5", "pad": 0.04, "arp": 16, "arp_vol": 0.03, "drums": "light"},
+}
+
+## 書いた旋律（2026-12-26。乱数で作らない）。TRACKS の "notes" で名前を指す。小節ごとに [長さ（8分音符の数）, 音階の何番目（-1 は休み）]。
+## 母リナの子守歌：村の人が、塔の目を眠らせるときに歌った歌。A A' B A'' の16小節で、ゆりかごのように 3・1 で ゆれる。
+const MELODIES := {
+	"lullaby": [
+		[[3, 4], [1, 5], [2, 4], [2, 2]], [[3, 5], [1, 4], [4, 5]], [[3, 4], [1, 3], [2, 1], [2, 3]], [[6, 2], [2, -1]],
+		[[3, 4], [1, 5], [2, 4], [2, 2]], [[3, 5], [1, 4], [2, 5], [2, 7]], [[3, 8], [1, 7], [2, 6], [2, 4]], [[6, 7], [2, -1]],
+		[[3, 9], [1, 8], [4, 7]], [[2, 6], [2, 7], [4, 4]], [[2, 5], [2, 7], [2, 9], [2, 7]], [[6, 8], [2, -1]],
+		[[3, 4], [1, 5], [2, 4], [2, 2]], [[3, 5], [1, 4], [4, 5]], [[3, 4], [1, 3], [2, 1], [2, 3]], [[6, 0], [2, -1]],
+	],
 }
 
 static var _noise := PackedFloat32Array()
@@ -154,6 +178,15 @@ static func _freq(midi: int) -> float:
 ## 4小節ずつ A・A'・B・A''。A' と A'' は A の最後の小節だけ変え、A'' は主音で終わる。
 static func _melody(t: Dictionary, bars: int) -> Array:
 	var notes: Array = []
+	if t.has("notes"):
+		var written: Array = MELODIES[t["notes"]]
+		for b in bars:
+			var at := b * 8
+			for n in written[b % written.size()]:
+				if int(n[1]) >= 0:
+					notes.append([at, n[0], n[1]])
+				at += int(n[0])
+		return notes
 	var lead: Dictionary = t["lead"]
 	var rest: float = float(lead["rest"])
 	for phrase in ceili(bars / 4.0):

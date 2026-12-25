@@ -67,9 +67,9 @@ static func parse_layers(heights: Array, objects: Array, map: HeightMap) -> Dict
 			if hc == ".":
 				map.set_void(cell, true)
 				continue
-			if not hc.is_valid_int():
+			if not hc.is_valid_hex_number():
 				push_error("高さの層に知らない記号 '%s' がある：%s" % [hc, cell])
-			map.set_height(cell, int(hc))
+			map.set_height(cell, hc.hex_to_int())  # a〜f は 10〜15（イベントシーンの高い岩棚。2026-12-26）
 			var oc: String = objects[y][x] if y < objects.size() and x < objects[y].length() else "."
 			_put_object(oc, cell, map, info)
 	return info
@@ -358,7 +358,7 @@ static func _cell_keys(map: HeightMap, cell: Vector2i, deco: Dictionary) -> Arra
 	if kind in ["rock", "tree", "pine", "bush", "tallgrass", "stonewall", "column", "well", "deadtree"]:
 		out.append("%s/%d" % [kind, v])
 	elif kind == "house":
-		out.append("house/%s" % _house_shape(deco, cell))
+		out.append("house/%s%s" % [_house_shape(deco, cell), "/hut" if deco.get("theme", "") == "mountain" else ""])  # 山の家は、丸太の山小屋（2026-12-26）
 	return out
 
 ## 地面の上の面の種類。地方（theme）と高さと、石畳の印（paving）で決まる。
@@ -539,7 +539,7 @@ static func _make(key: String) -> VoxelModel:
 		"well":
 			return well_model()
 		"house":
-			return house_model(int(p[1]), int(p[2]), int(p[3]))
+			return house_model(int(p[1]), int(p[2]), int(p[3]), p.size() > 4)
 		"rock":
 			return rock_model(int(p[1]))
 		"tree":
@@ -1184,13 +1184,18 @@ static func well_model() -> VoxelModel:
 ## 家の1マス分。ew は東（2）・西（1）が外のふちか、どちらでもなく窓のマス（4）か（0 は戸のマス）、dn・ds は北・南のふちまでのマス数。
 ## 石の土台と、白い漆喰に木の柱と筋交いの壁。屋根は1枚ずつ色の違う赤い瓦の切妻（棟は東西に通る）で、軒の下は影、
 ## 妻側は三角の壁。南のふちの真ん中のマスに戸、ほかの南北の壁に窓（花の箱つき）、東のふちの棟に煙突。
-static func house_model(ew: int, dn: int, ds: int) -> VoxelModel:
+## hut は山小屋：丸太の壁と、雪ののった板ぶきの屋根。
+static func house_model(ew: int, dn: int, ds: int, hut := false) -> VoxelModel:
 	var wall_top := 18  # 壁の高さ（輪切り）
 	var depth := dn + ds + 1  # 家の南北のマス数
 	var images: Array[Image] = []
 	var plaster := Color("eee3cc")
 	var timber := Color("7a4a2a")
 	var tiles := [Color("b5523a"), Color("a84a36"), Color("bf5c40"), Color("9c4230")]
+	if hut:
+		plaster = Color("8c6a4c")
+		timber = Color("5e4230")
+		tiles = [Color("76695e"), Color("6b5f56"), Color("80736a"), Color("62564e")]
 	# 屋根の高さ：南北のふちから棟へ、1px（ゲームの座標）進むごとに 0.6 上がる
 	var half := depth * 16.0 / 2.0
 	var ridge_z := wall_top + int((half - 0.25) * 0.6)
@@ -1225,6 +1230,8 @@ static func house_model(ew: int, dn: int, ds: int) -> VoxelModel:
 						c = timber.lightened(0.08 * ((z + along) % 2))
 					elif z == wall_top - 3 or z == wall_top - 4 or z >= roof_z - 3:
 						c = plaster.darkened(0.2)  # 軒の影
+					if hut and z % 4 == 0 and z >= 3:
+						c = c.darkened(0.3)  # 丸太のすき間
 					if z < 3:
 						c = _masonry(Color("8d8a86"), along, z + 1, face, 4, 7)
 					if on_s and ew == 0 and xx >= 9 and xx <= 22 and z < 15:  # 戸と、その枠
@@ -1261,11 +1268,13 @@ static func house_model(ew: int, dn: int, ds: int) -> VoxelModel:
 					elif fposmod(from_edge, 2.5) > 1.9:
 						c2 = c2.lerp(VoxelShade.LIGHT, 0.14)
 					if from_edge > half - 1.1:
-						c2 = Color("c97a58") if xx % 6 != 0 else Color("8f4433")  # 棟の瓦
+						c2 = (Color("c97a58") if xx % 6 != 0 else Color("8f4433")) if not hut else Color("e9eef6")  # 棟の瓦
 					elif outside_w or outside_e or from_edge < 0.6:
-						c2 = Color("6e3024")  # 屋根の端
+						c2 = Color("6e3024") if not hut else Color("d3dceb")  # 屋根の端
 					elif not south:
 						c2 = c2.lerp(VoxelShade.SHADOW, 0.12)
+					if hut and _hash3((xx + 16 * ew) / 5, int(from_edge / 3.0), dn, 3) != 0:
+						c2 = Color("eef3fa") if south else Color("cfdaea")  # のこった雪
 					img.set_pixel(xx, yy, c2)
 		images.append(img)
 	return VoxelModel.from_images(images)

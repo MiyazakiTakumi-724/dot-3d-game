@@ -2,12 +2,14 @@ class_name ActorSprite
 extends StackSprite
 ## イベントシーンの人物の絵（2026-12-22）。SceneActor の位置・向き・姿を描く。
 ## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・bright ブライト・eye 目・lantern 灯り・
+## giant 岩転がしの巨人・boulder 大岩・pebble 小石・bread パン・plate 木の皿・cairn 積んだ石（2026-12-26）・
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
 
 const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
 	"slime": EnemyKind.Kind.WEAK, "ghost": EnemyKind.Kind.GHOST}
 ## 浮いていて影だけ落とすもの・向きを変えても回さないもの
-const PROP_LOOKS := ["lantern", "lantern_off", "fire", "grave", "mote_light", "mote_dark"]
+const PROP_LOOKS := ["lantern", "lantern_off", "fire", "grave", "mote_light", "mote_dark", "bread", "plate", "cairn", "pebble", "boulder"]
+const GIANT := "岩転がしの巨人"
 
 var actor: SceneActor
 var armor := ""
@@ -27,7 +29,7 @@ func setup(a: SceneActor, cam: StackCamera, map: HeightMap, armor_id := "") -> v
 	sync(0.0)
 
 static func scale_of(look: String) -> float:
-	if look in ["king", "bright"]:
+	if look in ["king", "bright", "giant", "boulder"]:
 		return BossModels.DRAW_SCALE
 	if ENEMIES.has(look):
 		return EnemyModels.DRAW_SCALE
@@ -44,6 +46,12 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 		return HeroModel.build("", armor_id, p)
 	if look == "king":
 		return BossModels.model("闇の王", "", {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
+	if look == "giant":
+		return BossModels.model(GIANT, "", {"raise": "wind", "sword": "hit", "reach": "cast", "kneel": "hurt"}.get(pose, _walk4(pose)))
+	if look == "boulder":
+		return BossModels.model(GIANT, "boulder", "")
+	if look in ["bread", "plate", "cairn", "pebble"]:
+		return ActorModels.thing(look)
 	if look == "bright":
 		return BossModels.model("ブライト", "", {"raise": "cast", "reach": "hit", "kneel": "hurt"}.get(pose, _walk4(pose)))
 	if ENEMIES.has(look):
@@ -77,8 +85,8 @@ func sync(delta: float) -> void:
 		set_model(m)
 		var ne := m.non_empty()
 		top_px = (ne[-1] if not ne.is_empty() else 30) * voxel_scale
-		outline_color = Color(0, 0, 0, 0) if actor.look in ["fire", "mote_light", "mote_dark"] else (Tint.ENEMY_OUTLINE if ENEMIES.has(actor.look) or actor.look == "king" else Player.OUTLINE_COLOR)
-		shadow_radius = 0.0 if actor.look in ["fire", "lantern", "lantern_off", "grave"] else (14.0 if actor.look == "eye" else (8.0 if voxel_scale > 0.6 else 4.0))
+		outline_color = Color(0, 0, 0, 0) if actor.look in ["fire", "mote_light", "mote_dark"] else (Tint.ENEMY_OUTLINE if ENEMIES.has(actor.look) or actor.look in ["king", "giant"] else Player.OUTLINE_COLOR)
+		shadow_radius = 0.0 if actor.look in ["fire", "lantern", "lantern_off", "grave", "bread", "plate", "cairn"] else (14.0 if actor.look == "eye" else (16.0 if actor.look == "giant" else (8.0 if voxel_scale > 0.6 else 4.0)))
 	world_pos = actor.pos
 	base_height = actor.height
 	lift_px = actor.lift()

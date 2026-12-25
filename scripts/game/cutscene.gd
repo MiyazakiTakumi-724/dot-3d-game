@@ -10,9 +10,13 @@ extends Node
 ## F・Space・Enter・クリックで次の言葉、Esc を2回で場面をとばす。とばしても、最後の形と done の中身は同じになる。
 ##
 ## 命令（steps。名前の終わりに & で待たない）：
-## stage {set, air, actors, cam, angle, tone, bgm}／walk 人 先 [速さ]／face 人 先／say 人 言葉／emote 人 印 [秒]／hop 人 [回]／
-## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／
-## cam 先 [秒]／follow 人／turn 角度 [秒]／shake 強さ／flash 秒／fade 明るさ(0〜1) 秒／tone 濃さ 秒／title 言葉 秒／
+## stage {set, air, actors, cam, angle, tone, bgm}／walk 人 先 [速さ]／face 人 先／say 人 言葉 [表情]（表情は Portrait。smile・sad・surprise・anger・closed）／emote 人 印 [秒]／hop 人 [回]／
+## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／mount 人 乗る相手／place 人 先／
+## throw 元 先 [boulder か pebble] [秒]（物を投げる）／
+## zoom 倍率 [秒]（寄り。止めるのは 1 か 2 にすると、ドットがそろう。2026-12-26）／
+## look 角度 案内 [{tol, sec, light}]（遊ぶ人が自分でカメラを回して、その向きから見る。sec 秒迷ったら、ひとりでに回る）／
+## go 先 案内 [{range, sec}]（遊ぶ人が主人公を歩かせて、そこまで行く。sec 秒たったら、ひとりでに歩く）／
+## cam 先 [秒] [高さの段]／follow 人／turn 角度 [秒]／turn_to 向き [秒]／shake 強さ／flash 秒／fade 明るさ(0〜1) 秒／tone 濃さ 秒／title 言葉 秒／
 ## fx 種類 先（beam 光の柱・dark 闇の柱・ring 輪）／grains 先 色 [数] [広がり] [上がり] [秒]／flow 元 人 色 [数]／light 先 半径（0 で消す）／
 ## sfx 名前／bgm 名前／air 名前／call Callable
 ## 先・場所：Vector2（マス）・人の id・points の名前
@@ -64,6 +68,10 @@ var _home_angle := 0.0
 var _lights := {}
 var _fx: Array = []  # [StackSprite, 残り秒, 全体の秒]
 var _say_ready := false
+## 遊ぶ人にカメラを回させている（field.gd がカメラの鍵を外す。2026-12-26）
+var free_camera := false
+var _zoom := 1.0
+var _hint: Label
 var _esc_armed := false
 var _guard := 0.0
 
@@ -98,6 +106,13 @@ func setup(f: Node) -> void:
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.modulate.a = 0.0
 	low.add_child(_title)
+	_hint = UiText.label()
+	_hint.position = Vector2(10, 150)
+	_hint.size = Vector2(300, 12)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.add_theme_color_override("font_color", Color("ffe9a8"))
+	_hint.visible = false
+	low.add_child(_hint)
 	box = DialogueBox.new()
 	box.setup()
 	box.process_mode = Node.PROCESS_MODE_INHERIT
@@ -242,6 +257,8 @@ func _step_world(real: float) -> void:
 			if is_instance_valid(f[0]):
 				f[0].queue_free()
 			_fx.erase(f)
+		elif f.size() > 3:
+			_step_thrown(f)
 		else:
 			f[0].modulate.a = clampf(f[1] / 0.3, 0.0, 1.0)
 	if _cam_actor != "" and _actors.has(_cam_actor):
@@ -250,7 +267,8 @@ func _step_world(real: float) -> void:
 		_cam = _cam.lerp(a.pos, k)
 		_cam_h = lerpf(_cam_h, a.height * StackSprite.LEVEL_PX, k)
 	camera.focus = _cam
-	_lift = lerpf(_lift, 0.0 if mode == Mode.CLOSING and not _on_set else TEXT_LIFT, minf(1.0, real * 6.0))
+	_lift = lerpf(_lift, 0.0 if mode == Mode.CLOSING and not _on_set else _text_lift(), minf(1.0, real * 6.0))
+	_apply_zoom()
 	camera.focus_height = _cam_h - _lift
 	if not _on_set:  # 止めている敵とボスも、カメラに合わせて描き直す
 		for n in field.overlap_sprites():
@@ -305,6 +323,7 @@ func _step_closing(_real: float) -> void:
 	_cam = _cam.lerp(hero.pos, k)
 	_cam_h = lerpf(_cam_h, hero.height * StackSprite.LEVEL_PX, k)
 	camera.angle = lerp_angle(camera.angle, _home_angle, k)
+	_zoom = lerpf(_zoom, 1.0, k)
 	_fade_rect.color.a = minf(_fade_rect.color.a, 1.0 - k)
 	if _t >= FADE:
 		_timeline.skip()
@@ -335,6 +354,9 @@ func _call_done() -> void:
 
 ## 立てた人と舞台を片付け、主人公・町の人・エリアの見た目を元に戻す。
 func _teardown() -> void:
+	_zoom = 1.0
+	_apply_zoom()
+	_stop_play()
 	if not _on_set and _actors.has("hero"):
 		var p: Player = field.player
 		var h := actor("hero")
@@ -342,8 +364,7 @@ func _teardown() -> void:
 		p.mover.pos = h.pos
 		p.mover.facing = h.facing
 		p.mover.edge_push = Vector2i.ZERO
-		for id in _people:
-			_return_person(id)
+		_return_people()
 	field.player.force_hidden = false
 	field.ball.force_hidden = false
 	camera.angle = _home_angle
@@ -354,7 +375,6 @@ func _teardown() -> void:
 	field.player.refresh()  # 片付けたその1フレームに、主人公が地面に隠れて見えないように
 	field.player.queue_redraw()
 	_clear_world()
-	_people.clear()
 	_lights.clear()
 	_tone(0.0)
 	_title.modulate.a = 0.0
@@ -377,6 +397,11 @@ func _clear_world() -> void:
 	if _set_root != null:
 		_set_root.queue_free()
 		_set_root = null
+
+func _return_people() -> void:
+	for id in _people:
+		_return_person(id)
+	_people.clear()
 
 ## 町の人を、場面で歩いた先に立たせる（そこを新しい家にして、また歩きまわる）。
 func _return_person(id: String) -> void:
@@ -524,11 +549,11 @@ func begin(step: Array) -> Dictionary:
 	if op == "stage":
 		return _op_stage(step[1])
 	if op == "say":
-		return _op_say(step[1], step[2])
+		return _op_say(step[1], step[2], _arg(step, 3, ""))
 	if op == "call":
 		step[1].call()
 		return {}
-	if step.size() > 1 and step[1] is String and op in ["walk", "face", "emote", "hop", "pose", "hide", "show", "vanish", "appear", "morph", "float", "shiver"]:
+	if step.size() > 1 and step[1] is String and op in ["walk", "face", "emote", "hop", "pose", "hide", "show", "vanish", "appear", "morph", "float", "shiver", "mount", "place"]:
 		if not _actors.has(step[1]):
 			push_error("場面 %s に知らない人 %s がいる" % [scene_id, step[1]])
 			return {}
@@ -541,13 +566,24 @@ func begin(step: Array) -> Dictionary:
 			var from := _cam
 			var h0 := _cam_h
 			var to := _spot(step[1])
-			var h1 := float(_level_at(to) * StackSprite.LEVEL_PX)
+			var h1 := float(_arg(step, 3, _level_at(to)) * StackSprite.LEVEL_PX)
 			return _tween(step[2] if step.size() > 2 else 0.7, func(k: float):
 				if mode == Mode.CLOSING:
 					return  # もう元の所へ戻している
 				var e := smoothstep(0.0, 1.0, k)
 				_cam = from.lerp(to, e)
 				_cam_h = lerpf(h0, h1, e))
+		"zoom":
+			var z0 := _zoom
+			return _tween(_arg(step, 2, 0.8), func(k: float):
+				if mode != Mode.CLOSING or _on_set:
+					_zoom = lerpf(z0, step[1], smoothstep(0.0, 1.0, k)))
+		"look":
+			return _op_look(step[1], _arg(step, 2, ""), _arg(step, 3, {}))
+		"go":
+			return _op_go(step[1], _arg(step, 2, ""), _arg(step, 3, {}))
+		"throw":
+			_op_throw(step[1], step[2], _arg(step, 3, "pebble"), _arg(step, 4, 0.55))
 		"follow":
 			_cam_actor = step[1]
 		"turn":
@@ -556,6 +592,12 @@ func begin(step: Array) -> Dictionary:
 			return _tween(step[2] if step.size() > 2 else 1.0, func(k: float):
 				if mode != Mode.CLOSING or _on_set:
 					camera.angle = wrapf(a0 + by * smoothstep(0.0, 1.0, k), -PI, PI))
+		"turn_to":
+			var b0 := camera.angle
+			var diff := angle_difference(b0, step[1])
+			return _tween(_arg(step, 2, 1.0), func(k: float):
+				if mode != Mode.CLOSING or _on_set:
+					camera.angle = wrapf(b0 + diff * smoothstep(0.0, 1.0, k), -PI, PI))
 		"shake":
 			if not _skipping:
 				camera.shake(step[1])
@@ -653,6 +695,10 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			return _tween(_arg(step, 3, 0.8), func(k: float): a.float_px = lerpf(f0, step[2], smoothstep(0.0, 1.0, k)))
 		"shiver":
 			a.shiver(step[2])
+		"mount":  # 肩に乗る（その人と同じ所へ移る。高さは float で）
+			a.place(actor(step[2]).pos, _map)
+		"place":
+			a.place(_spot(step[2]), _map)
 	return {}
 
 ## to の人の1マスとなりで、from から一番近い、歩ける所。
@@ -696,6 +742,10 @@ func _op_stage(o: Dictionary) -> Dictionary:
 			_fade_rect.color.a = 0.0)
 
 func _build_stage(o: Dictionary) -> void:
+	if not _on_set and _actors.has("hero"):  # その場の場面から舞台へ移る（2026-12-26）：立てた町の人は、先に元へ戻す
+		_return_people()
+	_stop_play()
+	_zoom = o.get("zoom", 1.0)
 	_clear_world()
 	_lights.clear()
 	overlay.clear()
@@ -715,8 +765,9 @@ func _build_stage(o: Dictionary) -> void:
 	camera.angle = o.get("angle", 0.0)
 	_cam_actor = ""
 	_cam = SceneActor.center(o.get("cam", Vector2(_map.size) * 0.5))
-	_cam_h = float(_level_at(_cam) * StackSprite.LEVEL_PX)
-	_lift = TEXT_LIFT
+	_cam_h = float(o.get("cam_h", _level_at(_cam)) * StackSprite.LEVEL_PX)
+	_lift = _text_lift()
+	_apply_zoom()
 	camera.focus = _cam
 	camera.focus_height = _cam_h - _lift
 	_tone(o.get("tone", 0.0))
@@ -736,11 +787,11 @@ func _tone(k: float) -> void:
 	_tone_mat.set_shader_parameter("vignette", k)
 	_tone_rect.visible = k > 0.01
 
-func _op_say(who: String, text: String) -> Dictionary:
+func _op_say(who: String, text: String, expr := "") -> Dictionary:
 	if _skipping:
 		return {}
 	var name_: String = _names.get(who, StoryScenes.NAMES.get(who, who))
-	box.show_line(name_, text)
+	box.show_line(name_, text, face_of(who), expr)
 	box.set_hint(KeyBinds.label("interact") + "：次へ　Esc：とばす")
 	_say_ready = false
 	if _actors.has(who):
@@ -759,6 +810,164 @@ func _op_say(who: String, text: String) -> Dictionary:
 		if _say_ready:
 			box.hide_line()
 		return _say_ready, func(): box.hide_line())
+
+## 話す人の顔（Portrait）に使う見た目。舞台にいればその人の今の姿、いなければ決まった見た目。
+func face_of(who: String) -> String:
+	if _actors.has(who):
+		return _actors[who].actor.look
+	return StoryScenes.FACES.get(who, "")
+
+# ---------------------------------------------------------------- 寄り・自分で回す・自分で歩く・投げる（2026-12-26）
+
+## 言葉の箱をよけて絵を上げる量。寄っているときは人が大きく写るので、頭が切れないように少なめに上げる。
+func _text_lift() -> float:
+	return (TEXT_LIFT - 15.0 * clampf(_zoom - 1.0, 0.0, 1.0)) / _zoom
+
+func _apply_zoom() -> void:
+	if is_equal_approx(camera.zoom, _zoom) and _zoom != 1.0:
+		return
+	camera.zoom = _zoom
+	var c := StackCamera.SCREEN_CENTER * StackCamera.PIXEL_SCALE
+	get_viewport().canvas_transform = Transform2D(Vector2(_zoom, 0), Vector2(0, _zoom), c * (1.0 - _zoom))
+
+## 遊ぶ人に渡していた操作を取り上げる。
+func _stop_play() -> void:
+	free_camera = false
+	_hint.visible = false
+	overlay.goal = null
+	if _actors.has("hero"):
+		actor("hero").driven = false
+
+func _show_hint(text: String) -> void:
+	_hint.text = text
+	_hint.visible = text != ""
+
+## いまの向きが to にどれだけ近いか（0〜1）。
+static func nearness(angle: float, to: float) -> float:
+	return 1.0 - absf(angle_difference(angle, to)) / PI
+
+func _op_look(to: float, hint: String, o: Dictionary) -> Dictionary:
+	var finish := func():
+		camera.angle = to
+		if o.has("light") and _lights.has(o["light"]):
+			_lights[o["light"]][2] = LOOK_LIGHT.y
+		_stop_play()
+	if _skipping:
+		return _task(func(_d: float) -> bool: return true, finish)
+	var tol: float = o.get("tol", 0.45)
+	var limit: float = 1.4 if auto else o.get("sec", 10.0)
+	var st := {"t": 0.0, "in": 0.0, "settle": false, "chime": 0}
+	if o.has("light"):
+		var p := _spot(o["light"])
+		_lights[o["light"]] = [p, _level_at(p) * StackSprite.LEVEL_PX + 8.0, LOOK_LIGHT.x]
+	free_camera = true
+	_show_hint(hint)
+	return _task(func(d: float) -> bool:
+		var off := absf(angle_difference(camera.angle, to))
+		var near := nearness(camera.angle, to)
+		if o.has("light"):  # 正しい向きに近いほど、胸の灯りが強くなる
+			_lights[o["light"]][2] = lerpf(LOOK_LIGHT.x, LOOK_LIGHT.y, near * near)
+		var step_ := int(near * 5.0)
+		if step_ > int(st["chime"]) and float(st["t"]) > 0.1:
+			Sfx.play("emote_up", null, -16.0 + step_ * 1.5)
+		st["chime"] = step_
+		if not camera.turning:
+			st["t"] += d
+		if not st["settle"]:
+			st["in"] = float(st["in"]) + d if off <= tol else 0.0
+			if float(st["in"]) >= 0.2 or float(st["t"]) >= limit:
+				st["settle"] = true
+				free_camera = false
+				_show_hint("")
+			return false
+		var step_a := maxf(0.5, minf(1.6, off * 2.6)) * d
+		camera.angle = rotate_toward(camera.angle, to, step_a)
+		if off <= step_a:
+			finish.call()
+		return off <= step_a, finish)
+
+const LOOK_LIGHT := Vector2(30.0, 92.0)
+const GO_SPEED := 58.0
+const BODY := 9.0
+
+func _op_go(target, hint: String, o: Dictionary) -> Dictionary:
+	var hero := actor("hero")
+	var reach: float = o.get("range", 22.0)
+	var finish := func():
+		if hero.pos.distance_to(_spot(target)) > reach:
+			hero.place(_beside(hero.pos, _spot(target)) if target is String and _actors.has(target) else _spot(target), _map)
+		hero.place(hero.pos, _map)  # 着いた所で止まる
+		_stop_play()
+	if _skipping:
+		return _task(func(_d: float) -> bool: return true, finish)
+	var mover := PlayerMover.new(_map, MovementRules.new())
+	mover.pos = hero.pos
+	mover.height = hero.height
+	free_camera = true
+	_cam_actor = "hero"
+	_show_hint(hint)
+	var st := {"t": 0.0, "self": auto}
+	return _task(func(d: float) -> bool:
+		var to := _spot(target)
+		overlay.goal = [to, _level_at(to) * StackSprite.LEVEL_PX + (actor(target).float_px if target is String and _actors.has(target) else 0.0)]
+		if hero.pos.distance_to(to) <= reach:
+			finish.call()
+			return true
+		st["t"] += d
+		if st["self"] or float(st["t"]) >= float(o.get("sec", 25.0)):
+			st["self"] = true
+			if not hero.is_walking() or hero.driven:
+				hero.go(SceneActor.plan(_map, hero.pos, to), GO_SPEED)
+			return false
+		var dir: Vector2 = drive_input.call()
+		mover.pos = hero.pos
+		mover.height = hero.height
+		if dir != Vector2.ZERO:
+			mover.move(camera.screen_dir_to_world(dir) * GO_SPEED * d, d)
+			mover.pos = _clear_of_people(mover.pos, hero)
+		hero.drive(mover.pos, _map)
+		return false, finish)
+
+## 歩く向き（画面の上の向き）。テストではここを差し替える。
+var drive_input := func() -> Vector2: return Input.get_vector("move_left", "move_right", "move_up", "move_down") if InputMap.has_action("move_left") else Vector2.ZERO
+
+## 立っている人に体が重ならないように、まわりへずらす。
+func _clear_of_people(p: Vector2, who: SceneActor) -> Vector2:
+	for id in _actors:
+		var a := actor(id)
+		if a == who or a.hidden or a.alpha < 0.5:
+			continue
+		var d := p - a.pos
+		if d.length() < BODY:
+			var q := a.pos + (d.normalized() if d.length() > 0.1 else Vector2.DOWN) * BODY
+			var c := HeightMap.world_to_cell(q)
+			p = q if _map.in_bounds(c) and not _map.is_wall(c) and not _map.is_water(c) and absi(_map.get_height(c) - who.height) <= 1 else who.pos
+	return p
+
+func _op_throw(from, to, kind: String, sec: float) -> void:
+	if _skipping:
+		return
+	var s := StackSprite.new()
+	s.camera = camera
+	s.draw_bias = 5
+	s.voxel_scale = ActorSprite.scale_of(kind)
+	s.set_model(ActorSprite.model_for(kind, ""))
+	s.outline_color = Player.OUTLINE_COLOR
+	s.world_pos = _spot(from)
+	_world.add_child(s)
+	var a := _spot(from)
+	var b := _spot(to)
+	var up := 22.0 if kind == "boulder" else 8.0
+	var row := [s, sec, sec, a, b, _level_at(a) * 8.0 + up, _level_at(b) * 8.0]
+	_fx.append(row)
+	_step_thrown(row)
+
+func _step_thrown(f: Array) -> void:
+	var s: StackSprite = f[0]
+	var k := 1.0 - float(f[1]) / float(f[2])
+	s.world_pos = (f[3] as Vector2).lerp(f[4], k)
+	s.lift_px = lerpf(f[5], f[6], k) + 26.0 * 4.0 * k * (1.0 - k)
+	s.refresh()
 
 func _op_fx(kind: String, p: Vector2) -> void:
 	if _skipping:

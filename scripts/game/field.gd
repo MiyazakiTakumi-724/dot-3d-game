@@ -216,7 +216,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless" and not _screenshot_mode():
 		bgm = Bgm.new()
 		add_child(bgm)
-		bgm.warm(Bgm.THEME_TRACKS.values() + ["boss", "last"])
+		bgm.warm(["lullaby"] + Bgm.THEME_TRACKS.values() + ["boss", "last", "lullaby_sad", "lullaby_end"])  # 子守歌は、始めてすぐ流れる
 	if DisplayServer.get_name() != "headless" and not _real_run():
 		var mode := DisplayServer.window_get_mode()
 		settings.fullscreen = mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
@@ -1364,7 +1364,7 @@ func _process(delta: float) -> void:
 		_step_story_queue(delta)
 	if not in_title:
 		FieldScenes.step(self)
-	camera.locked = (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self)  # 読んでいる・話している間はカメラを回さない
+	camera.locked = (dialogue != null and dialogue.is_open()) or (FieldScenes.playing(self) and not cutscene.free_camera)  # 読んでいる・話している間はカメラを回さない
 	if is_switching():
 		_update_switch(delta)
 	elif FieldScenes.playing(self) or (dialogue != null and dialogue.is_open()):
@@ -3371,6 +3371,15 @@ func show_prologue() -> void:
 ## 確認用：場面を1つ見せる（--scene=frag:1 など。StoryScenes.all_ids）。
 func _debug_scene(id: String) -> void:
 	var ctx := {"got": 12, "gift": true, "frags": true}
+	if id in ["mt_tale", "mt_truth"]:  # 山小屋の旅人（2026-12-26）
+		if id == "mt_truth":
+			run.on_boss_killed(Story.GIANT, 0)
+		var trav := FieldScenes.person(self, "trav_mt")
+		ctx["pages"] = Story.lines(trav["person"], Story.flags(run))
+		player.mover.place(FieldScenes.beside(self, trav["cell"] + Vector2i(0, 1)))
+	if id == "giant_after":
+		ctx["pages"] = Story.boss_beat(Story.GIANT)
+		player.mover.place(bosses[0].walker.cell() + Vector2i(0, 4))
 	if StoryScenes.MEET.has(id):  # 待っているセナが出る進み具合にして、エリアを作り直す
 		run.inventory.add(Story.KEEPSAKE, 1)
 		for b in RunState.REGION_BOSSES + [Story.DARK_KING] if id == "sena_tower" else []:
@@ -3385,8 +3394,8 @@ func _debug_scene(id: String) -> void:
 		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
 	if id in ["king_intro", "bright_intro"]:  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_fall", "garde", "garde_late", "boss_beat"]:
-		_last_boss_cell = player.mover.cell() + Vector2i(0, -3)
+	if id in ["king_fall", "garde", "garde_late", "boss_beat", "giant_after"]:
+		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id == "giant_after" else -3)
 		for b in bosses:
 			b.queue_free()
 		bosses.clear()

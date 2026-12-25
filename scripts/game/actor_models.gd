@@ -22,6 +22,7 @@ const PEOPLE := {
 	"ancient_red": {"cloth": Color("b0503a"), "trim": Color("e0c080"), "hair": Color("4a2a1a"), "armor": true},
 	"ancient_blue": {"cloth": Color("3f5fa0"), "trim": Color("c0d0f0"), "hair": Color("2f2a3e"), "armor": true},
 	"hunter": {"cloth": Color("5a8a4a"), "trim": Color("d8b060"), "hair": Color("7a3e26"), "cape": Color("35603c"), "tail": true, "bow": true, "pants": Color("6a4a34"), "iris": Color("3f9a5a")},
+	"mt_kid": {"cloth": Color("5a72a0"), "trim": Color("d0b070"), "hair": Color("5a3e2a"), "s": 0.78, "pants": Color("5a4a3a"), "iris": Color("6a4a34")},
 	"elder": {"cloth": Color("7d5a96"), "trim": Color("e0b860"), "hair": Color("ece8e2"), "skirt": true, "beard": true, "long_beard": true, "hold": "cane", "hunch": 1.0},
 	"smith": {"cloth": Color("c9b48c"), "trim": Color("8a5a34"), "hair": Color("5a3524"), "apron": Color("6a4a38"), "hold": "hammer", "belly": 1.05, "pants": Color("4a4458")},
 	"child": {"cloth": Color("e07a4a"), "trim": Color("fff0c0"), "hair": Color("7a4a2a"), "s": 0.76, "tail": true, "skirt": true, "iris": Color("8a5a2a")},
@@ -246,6 +247,29 @@ static func lantern(lit := true) -> VoxelModel:
 			VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 25.5), Vector3(3.6, 3.6, 5.0), Color("ff9a2e"))
 			VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 25.0), Vector3(2.6, 3.9, 3.4), Color("fff0a0"))
 		_cache[key] = m
+	return _cache[key]
+
+## 山小屋の場面の小さな物（2026-12-26）：bread パン・plate 木の皿・cairn 積んだ石・pebble 投げる小石。
+static func thing(kind: String) -> VoxelModel:
+	var key := "thing/" + kind
+	if not _cache.has(key):
+		var g := VoxelGrid.new(Vector3i(24, 24, 24))
+		var rock := Color("93959c")
+		match kind:
+			"bread":
+				g.ell(Vector3(11.5, 11.5, 4), Vector3(6.5, 4.5, 4), Color("d8944a"))
+				for i in 3:
+					g.paint(Vector3(7.5 + i * 4, 11.5, 7.5), Vector3(1.0, 4, 1.4), Color("f6d8a0"))
+			"plate":
+				g.ell(Vector3(11.5, 11.5, 1.6), Vector3(9, 9, 2.2), WOOD.lightened(0.15))
+				g.paint(Vector3(11.5, 11.5, 3.4), Vector3(6.5, 6.5, 1.6), WOOD.darkened(0.2))
+			"cairn":
+				g.rock(Vector3(11.5, 11.5, 3), Vector3(7, 6, 3.6), rock, 3)
+				g.rock(Vector3(11, 12, 8.5), Vector3(5, 4.6, 3), rock.lightened(0.08), 5)
+				g.rock(Vector3(12, 11.5, 13), Vector3(3.2, 3, 2.6), rock.darkened(0.06), 7)
+			_:
+				g.rock(Vector3(5, 5, 5), Vector3(3.6, 3.6, 3.2), rock, 2)
+		_cache[key] = g.model()
 	return _cache[key]
 
 ## 光る小さな玉（灯りのかけら・黒い光のかけら）。
