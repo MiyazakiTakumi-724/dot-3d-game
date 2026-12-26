@@ -114,6 +114,7 @@ static func step_bolts(f, delta: float) -> void:
 				if Damage.can_hit(from_h, e.walker.height) and p.hits_body(e.walker.pos, e.walker.height, f.body_extra(e)):
 					if spell != Magic.Spell.FIREBALL:
 						hit_enemy(f, e, spell, from_h)
+					p.z = minf(p.z, e.walker.height * StackSprite.LEVEL_PX + 6.0)  # 火の玉は、当たった敵の体の高さで弾ける
 					p.alive = false
 					break
 		if not p.alive:
@@ -376,7 +377,7 @@ static func parry_bullets(f, around := false, reach := 1.0) -> int:
 		if not b.alive or b.reflected:
 			continue
 		var rel: float = b.get_z() - mv.height * float(StackSprite.LEVEL_PX)
-		if rel < -4.0 or rel > 12.0:
+		if rel < -4.0 or (rel > 12.0 and b.height <= mv.height):  # 高い所からの弾は、どの高さでも当たるので弾ける
 			continue
 		var in_range := b.pos.distance_to(mv.pos) <= Sword.REACH * reach + 6.0 if around else Sword.hits(mv.pos, mv.height, mv.facing, b.pos, mv.height, false, reach + 6.0 / Sword.REACH)
 		if not in_range:
@@ -405,12 +406,13 @@ static func step_bullets(f, delta: float) -> void:
 	for i in range(f._bullets.size() - 1, -1, -1):
 		var b: Bullet = f._bullets[i][0]
 		var s: StackSprite = f._bullets[i][1]
+		b.guide(f.player.mover.pos, f.player.mover.height)
 		b.step(delta, f.map)
 		if playing and b.alive and b.reflected:
 			var bh: int = roundi((b.get_z() - Bullet.CENTER_PX) / float(StackSprite.LEVEL_PX))
 			var back := b.vel.normalized() * 12.0 if b.vel.length_squared() > 0.01 else Vector2.ZERO
 			for e in tgts:
-				if e.walker.alive and absi(bh - e.walker.height) <= 1 and b.pos.distance_to(e.walker.pos) < 8.0 + f.body_extra(e):
+				if e.walker.alive and (absi(bh - e.walker.height) <= 1 or e.walker.height < b.height) and b.pos.distance_to(e.walker.pos) < 8.0 + f.body_extra(e):
 					b.alive = false
 					var dmg := maxi(b.damage, maxi(1, f.current_attack() / 2))
 					f.damage_target(e, dmg, b.pos - back, "", Color("8ad8ff"), "magic")

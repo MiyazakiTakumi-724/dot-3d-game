@@ -1,8 +1,8 @@
 class_name Bullet
 extends RefCounted
 ## 敵の弾。撃った点から狙った点へまっすぐ飛ぶ（高さ z も一定の傾き slope で変わる）。
-## 壁のマスと、弾より高い地面（崖の側面や、下へ向けて撃った先の地面）に触れると消える。
-## 高い所から撃たれると下まで届き、下から撃つと崖に当たりやすい（高所の有利）。
+## 壁のマスと、撃った所より高い地面（崖の側面）に触れると消える。撃った所と同じか低い地面では止まらず、その上をすべるように進む。
+## 高い所から撃つと、下のどの高さの相手にも当たる（2026-12-26 ユーザーの決定）。下から上へは当たらない（高所の有利）。
 ## aim を使わずに height だけ決めた弾は、その段の体の真ん中の高さを水平に飛ぶ。
 
 const CENTER_PX := 4.0  ## 体の真ん中の高さ（地面から px）
@@ -43,28 +43,38 @@ func step(delta: float, map: HeightMap) -> void:
 	var move := vel * delta
 	var z0 := get_z()
 	var z1 := z0 + slope * move.length()
-	var hit := _first_wall_on_path(pos, pos + move, map, z0, z1)
+	var hit := _first_wall_on_path(pos, pos + move, map, z0, z1, height)
 	if hit >= 0.0:
 		pos += move * hit
 		z = z0 + (z1 - z0) * hit
 		alive = false
 		return
 	pos += move
-	z = z1
+	z = maxf(z1, map.get_height(HeightMap.world_to_cell(pos)) * 8.0 + CENTER_PX) if slope < 0.0 else z1
 
-## target に立っている、段 target_height のものに当たるか。距離が radius 未満で、弾の高さが体の中（足元から BODY_PX まで）のとき。
+## 撃った所より低い target へ近づいている間、体の高さへ下りていくように傾きを合わせる（横の向きは変えない）。
+func guide(target: Vector2, target_h: int) -> void:
+	if reflected or target_h >= height:
+		return
+	var d := target - pos
+	if d.dot(vel) > 0.0:
+		slope = minf(0.0, (target_h * 8.0 + CENTER_PX - get_z()) / maxf(8.0, d.length()))
+
+## target に立っている、段 target_height のものに当たるか。距離が radius 未満のとき。
+## 撃った所と同じ段の相手には、弾の高さが体の中（足元から BODY_PX まで）のときだけ。低い相手には、どの高さでも当たる。
 ## 撃った敵より高い所に立つものには当たらない（下から上へは攻撃できない）。
 func hits(target: Vector2, target_height: int, radius: float) -> bool:
 	var rel := get_z() - target_height * 8.0
-	return alive and Damage.can_hit(height, target_height) and rel >= -1.0 and rel < BODY_PX - 1.0 and pos.distance_to(target) < radius
+	return alive and Damage.can_hit(height, target_height) and pos.distance_to(target) < radius \
+		and (target_height < height or (rel >= -1.0 and rel < BODY_PX - 1.0))
 
 ## from から to までの線が通るマスを順に調べ（グリッドを1マスずつたどる）、
-## 最初に壁か、弾より高い地面へ入る位置を 0〜1 の割合で返す。なければ -1。弾の高さは z0 から z1 へまっすぐ変わる。
-## 点を間引いて調べないので、壁の角をかすめても必ず当たる。下りの弾は、マスの途中で地面に着いた所で止まる。
-static func _first_wall_on_path(from: Vector2, to: Vector2, map: HeightMap, z0: float, z1: float) -> float:
+## 最初に壁か、撃った段 shot_h より高くて弾より高い地面へ入る位置を 0〜1 の割合で返す。なければ -1。弾の高さは z0 から z1 へまっすぐ変わる。
+## 点を間引いて調べないので、壁の角をかすめても必ず当たる。
+static func _first_wall_on_path(from: Vector2, to: Vector2, map: HeightMap, z0: float, z1: float, shot_h: int) -> float:
 	var size := float(HeightMap.CELL_PX)
 	var c := HeightMap.world_to_cell(from)
-	if _blocks(map, c, z0):
+	if _blocks(map, c, z0, shot_h):
 		return 0.0
 	var d := to - from
 	var step_x := 1 if d.x > 0 else -1
@@ -77,12 +87,6 @@ static func _first_wall_on_path(from: Vector2, to: Vector2, map: HeightMap, z0: 
 	var t_max_y := INF if d.y == 0 else (next_y - from.y) / d.y
 	while true:
 		var t := minf(t_max_x, t_max_y)
-		var t_end := minf(t, 1.0)
-		# 今のマスの中で、下りの弾が地面に着くか
-		var ground := map.get_height(c) * 8.0
-		var z_end := z0 + (z1 - z0) * t_end
-		if z_end < ground:
-			return clampf((ground - z0) / (z1 - z0), 0.0, t_end)
 		if t > 1.0:
 			break
 		if t_max_x < t_max_y:
@@ -91,9 +95,9 @@ static func _first_wall_on_path(from: Vector2, to: Vector2, map: HeightMap, z0: 
 		else:
 			c.y += step_y
 			t_max_y += t_delta_y
-		if _blocks(map, c, z0 + (z1 - z0) * t):
+		if _blocks(map, c, z0 + (z1 - z0) * t, shot_h):
 			return t
 	return -1.0
 
-static func _blocks(map: HeightMap, c: Vector2i, z_px: float) -> bool:
-	return map.is_wall(c) or map.get_height(c) * 8.0 > z_px
+static func _blocks(map: HeightMap, c: Vector2i, z_px: float, shot_h: int) -> bool:
+	return map.is_wall(c) or (map.get_height(c) > shot_h and map.get_height(c) * 8.0 > z_px)

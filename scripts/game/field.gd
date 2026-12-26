@@ -367,6 +367,8 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_hot.clear()
 	_rollers.clear()
 	_strikes.clear()
+	_arcs.clear()
+	_sinks.clear()  # 地図は読み込み直すので、沈んだ高台も元に戻る
 	_ledges.clear()
 	_ledge_hinted = false
 	_pits_tmp.clear()  # 地図は読み込み直すので、開いた奈落も元に戻る
@@ -781,6 +783,16 @@ const STRIKE_FALL := 0.3  ## 岩が見えてから落ちるまでの秒数
 const STRIKE_FALL_PX := 90.0  ## 岩が見えはじめる高さ
 func boss_strike(at: Vector2, delay: float, radius: float, dmg: int, model: VoxelModel) -> void:
 	FieldHazards.boss_strike(self, at, delay, radius, dmg, model)
+
+## 山なりに投げる攻撃（落ちる所に印。高い所にも届く。2026-12-26）
+var _arcs: Array = []  # [絵, 投げた所, 投げた高さ(px), 落ちる所, 落ちる高さ(px), 残り秒, 全部の秒]
+func boss_lob(from: Vector2, from_h: int, at: Vector2, delay: float, radius: float, dmg: int, model: VoxelModel) -> void:
+	FieldHazards.boss_lob(self, from, from_h, at, delay, radius, dmg, model)
+
+## 少しの間だけ沈む高台（満ち引きする溶岩。2026-12-26）
+var _sinks: Array = []  # {"cells", "warn"（ひびの残り秒）, "left"（沈んでいる残り秒）, "marks", "dmg"}
+func boss_sink(center: Vector2i, floor_h: int, dmg: int) -> bool:
+	return FieldHazards.boss_sink(self, center, floor_h, dmg)
 
 func strikes_count() -> int:
 	return _strikes.size()
@@ -1381,6 +1393,8 @@ func _process(delta: float) -> void:
 		_step_lobs(delta)
 		if not _fx_frozen:
 			_step_strikes(delta)
+			FieldHazards.step_arcs(self, delta)
+		FieldHazards.step_sinks(self, delta)
 		_step_rollers(delta)
 		_step_boulders(delta)
 		FieldLight.step(self, delta)

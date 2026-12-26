@@ -214,6 +214,8 @@ static func update_cells(map: HeightMap, camera: StackCamera, parent: Node2D, de
 				n.queue_free()
 		cells_map.erase(c)
 		_build_cell(map, camera, parent, deco, shade, c, cells_map)
+		for n in cells_map.get(c, []):
+			n.refresh()  # 遊んでいる途中で作り直すので、次のフレームを待つと一瞬だけ地面が消える
 
 static func _build_cell(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dictionary, shade: ShaderMaterial, cell: Vector2i, cells_map: Dictionary) -> void:
 	var keys := _cell_keys(map, cell, deco)
