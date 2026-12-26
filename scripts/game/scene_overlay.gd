@@ -26,6 +26,7 @@ var bars_want := 0.0
 var _emotes: Array = []
 ## 自分で歩く場面の、行き先の印 [ワールド, 高さpx]（なければ null。2026-12-26）
 var goal = null
+var head_up := 0.0  ## 平らなドット絵の人は少し背が高いので、印をその分上げる（2026-12-26 の見本）
 var _t := 0.0
 ## 光の粒 [ワールド, 高さpx, 速さ(ワールド), 上がる速さ, 経った秒, 寿命, 色, 向かう先(ActorSprite か null)]
 var _grains: Array = []
@@ -89,7 +90,7 @@ func _draw() -> void:
 			draw_rect(Rect2(g + Vector2(-4.5 + i, i - 0.5), Vector2(9.0 - i * 2.0, 1.0)), Color("ffd860"))
 	for e in _emotes:
 		if is_instance_valid(e[0]) and e[0].visible:
-			_draw_emote(camera.to_view(e[0].head()), e[1], e[2])
+			_draw_emote(camera.to_view(e[0].head() - Vector2(0, head_up)), e[1], e[2])
 	if bars > 0.0:
 		draw_rect(Rect2(0, 0, 320, BAR * bars), Color.BLACK)
 		draw_rect(Rect2(0, 180.0 - BAR * bars, 320, BAR * bars), Color.BLACK)

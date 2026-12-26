@@ -88,6 +88,7 @@ static func build(id: String, ctx := {}) -> Dictionary:
 	else:
 		match id:
 			"prologue": out = {"steps": _prologue(), "black": true}
+			"flat_sample": out = {"steps": _flat_sample(), "black": true}
 			"wake": out = {"steps": _wake(ctx.get("pages", []), ctx.get("gift", false)), "people": ["sena"], "black": true}
 			"home": out = {"steps": _home()}
 			"sena_fort": out = {"steps": _sena_fort(ctx["pages"]), "people": ["sena_fort"]}
@@ -186,6 +187,48 @@ static func _prologue() -> Array:
 		["walk", "sena", "hero", 74.0], ["pose", "sena", "kneel"], ["emote", "sena", "dots", 1.2],
 		["say", "sena", "……息が ある。\nおい、しっかりしろ！"],
 		["fade", 0.0, 0.8],
+	]
+
+## 見本（2026-12-26）：灯りを受け継ぐまでは、昔のRPGのような平らなドット絵。受け継ぐと立体に。ブライトの見る世界も平らな絵。--scene=flat_sample だけで見る。
+static func _flat_sample() -> Array:
+	var turn_keys := "%s・%s か 右ドラッグ：見る 向きを 変える" % [KeyBinds.label("cam_left"), KeyBinds.label("cam_right")]
+	return [
+		_village("dusk", {
+			"lantern": ["lantern_off", Vector2(9.5, 8.0)], "hero": ["kid", Vector2(6, 9), E], "lina": ["lina", Vector2(8, 8), E], "kid1": ["child", Vector2(13, 9), W],
+			"dan": ["dan", Vector2(14, 7), S], "granny": ["granny", Vector2(4, 7), S], "man": ["smith", Vector2(11, 11), N],
+		}, {"angle": 0.0, "bgm": "lullaby", "cam": Vector2(9, 7), "flat": {"grade": "dusk"}}),
+		["wait", 0.7], ["face", "lina", "hero"], ["say", "lina", OPENING[0]], ["walk", "hero", Vector2(9, 9), 48.0], ["walk", "hero", Vector2(10, 9), 48.0], ["face", "hero", N], ["face", "lina", E], ["pose", "hero", "raise"], ["wait", 0.4],
+		["flash", 0.12], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["wait", 0.5], ["pose", "hero", ""], ["emote&", "lina", "note", 1.4], ["wait", 0.9],
+		# 家のうらに かくれた子が、見えない
+		["walk", "kid1", Vector2(11, 9), 64.0], ["face", "hero", E], ["hop", "kid1", 2], ["say", "kid1", "かくれんぼ しよ！\nわたしが かくれるね！"],
+		["walk&", "hero", Vector2(8, 10), 40.0], ["cam&", Vector2(7, 5), 1.8], ["walk", "kid1", Vector2(10.5, 6), 96.0], ["walk", "kid1", Vector2(8, 5), 96.0], ["walk", "kid1", Vector2(8, 2), 96.0], ["walk", "kid1", Vector2(4.5, 2), 96.0], ["face", "kid1", S],
+		["walk", "hero", Vector2(7, 7), 64.0], ["face", "hero", W], ["wait", 0.35], ["face", "hero", E], ["wait", 0.35], ["face", "hero", N], ["emote", "hero", "?", 1.3], ["wait", 0.3],
+		["say", "kid1", "ここだよ！\nうらに いるのに、見えないの？"], ["emote", "hero", "dots", 1.0],
+		# 塔の目がひらく
+		["bgm", ""], ["sfx", "howl", -10.0], ["shake", 1.5], ["f_grade", "omen", 0.8], ["emote&", "hero", "!"], ["emote&", "lina", "!"], ["wait", 0.8], ["say", "dan", "……塔の 目が、ひらいた。\nみんな、にげろ！"],
+		["bgm", "last"], ["cam&", Vector2(9, 9), 0.9], ["shake", 2.0], ["f_grade", "burn", 0.5],
+		["spawn", "f1", "fire", Vector2(3, 9)], ["spawn", "f2", "fire", Vector2(13, 6)], ["spawn", "f3", "fire", Vector2(16, 6)], ["sfx", "fire"], ["walk&", "granny", Vector2(-1, 8), 60.0], ["walk&", "dan", Vector2(11, 9), 60.0],
+		["spawn", "king", "king", Vector2(9.5, 15), N], ["spawn", "w1", "wolf", Vector2(7, 15), N], ["spawn", "w2", "wolf", Vector2(12, 15), N],
+		["walk&", "man", Vector2(19, 10), 70.0], ["walk&", "w1", Vector2(6, 11), 70.0], ["walk&", "w2", Vector2(13, 11), 70.0], ["walk", "king", Vector2(9.5, 11.4), 34.0], ["hide", "granny"], ["hide", "man"],
+		["sfx", "enemy_swing"], ["flash", 0.12], ["wait", 0.12], ["flash", 0.12], ["morph", "lantern", "lantern_off"], ["shake", 3.0], ["pose", "dan", "down"], ["wait", 0.7],
+		# 灯りを受け継ぐ
+		["bgm", "lullaby_sad"], ["cam&", Vector2(8, 7), 0.9], ["walk", "lina", Vector2(8, 7), 60.0], ["face", "lina", W], ["face", "hero", E], ["wait", 0.4], ["pose", "lina", "kneel"], ["wait", 0.5],
+		["f_glow", "lina", 1.0], ["wait", 0.7], ["f_orb", "lina", "hero", 1.3], ["f_glow", "lina", 0.0], ["f_glow", "hero", 1.0], ["say", "lina", OPENING[10]],
+		["air", "burn"], ["light", "hero", 120], ["flash", 0.12], ["wait", 0.35], ["sfx", "flash"], ["f_glow", "hero", 0.0], ["f_rise", "hero", 3.0], ["wait", 0.5],
+		["look", PI * 0.86, turn_keys, {"tol": 0.5, "sec": 12.0, "light": "hero"}],
+		["emote", "kid1", "!"], ["zoom&", 2.0, 0.9], ["cam", Vector2(4.6, 2.6), 0.9], ["hop", "kid1", 2], ["say", "kid1", "見えた！？\nこっち！ ここなら、塔から 見えない！"],
+		["fade", 0.0, 0.7], ["title", "ブライトから 見た 山", 2.4],
+		# ブライトの見る世界：石を投げる人と、投げかえす巨人
+		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(4.6, 8.6), "cam_h": 10, "angle": 0.0, "bgm": "mist", "actors": {
+			"giant": ["giant", Vector2(2.6, 5.4), S], "mt_kid": ["mt_kid", Vector2(5.2, 5.0), W],
+			"v1": ["smith", Vector2(4, 11), N], "v2": ["elder", Vector2(5.4, 11.6), N], "v3": ["traveler", Vector2(2, 11.4), N]},
+			"flat": {"lens": 1.0, "tint": 0.9, "solid": ["mt_kid"]}}],
+		["wait", 0.7], ["emote&", "v1", "anger", 1.6], ["hop&", "v1"], ["throw", "v1", "giant"], ["wait", 0.55], ["sfx", "land"], ["shiver", "giant", 0.4], ["hop&", "v3"], ["throw", "v3", "giant"], ["wait", 0.55], ["sfx", "land"], ["shiver", "giant", 0.4],
+		["pose", "giant", "raise"], ["sfx", "roar"], ["shake", 2.0], ["wait", 0.5], ["pose", "giant", ""], ["throw", "giant", Vector2(3.2, 10.0), "pebble", 0.7], ["wait", 0.7], ["sfx", "stomp"], ["emote&", "v2", "!"], ["hop", "v3"],
+		["say", "bright", "見よ。人は 石を 投げ、\n巨人は 投げかえす。\nおろかな ものだ。"],
+		["f_turn", PI * 0.86, turn_keys],
+		["bgm", "lullaby"], ["zoom&", 2.0, 0.9], ["cam", Vector2(4.0, 5.4), 0.9], ["emote&", "giant", "note", 1.8], ["hop", "mt_kid", 2], ["say", "mt_kid", "よかったね！\nみんなも、石で あいさつ してくれたよ！"], ["emote", "giant", "heart", 1.8],
+		["wait", 0.6], ["fade", 0.0, 0.8],
 	]
 
 ## はじまりの町で目がさめる（その場）。言葉はセナの最初の話。

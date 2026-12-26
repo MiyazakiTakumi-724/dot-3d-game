@@ -194,11 +194,31 @@ func jolt() -> Vector2:
 	var side := 1.0 if int(_jolt_t * 50.0) % 2 == 0 else -1.0
 	return Vector2(side * _jolt_amp * _jolt_t / _jolt_len, 0.0)
 
+## 立ち上がりぐあい（StackCamera.rise_at。ふだんは1）
+var _rise := 1.0
+
+## 高さ h（px）が、いま立ち上がっている高さ。
+func _risen(h: float) -> float:
+	return h if _rise == 1.0 or h <= camera.rise_floor else camera.rise_floor + (h - camera.rise_floor) * _rise
+
+## 足元から up（px）上の点の、画面での縦のずれ（上がマイナス）。
+func _up(up: float) -> float:
+	if _rise == 1.0:
+		return -up
+	var base := base_height * LEVEL_PX + lift_px
+	return _risen(base) - _risen(base + up)
+
 ## 画面上の位置と描く順番を今の状態に合わせる。
 func refresh() -> void:
 	if camera == null:
 		return
-	position = camera.world_to_screen(world_pos, base_height * LEVEL_PX + lift_px) + jolt()
+	var rise := camera.rise_at(world_pos)
+	if layer_px > 0.0:
+		rise = minf(rise, 1.0)  # 地形は、のびすぎると輪切りの間にすじが見える
+	if rise != _rise:
+		_rise = rise
+		queue_redraw()
+	position = camera.world_to_screen(world_pos, _risen(base_height * LEVEL_PX + lift_px)) + jolt()
 	var was_visible := visible
 	visible = not force_hidden and _on_screen()
 	if not visible:
@@ -326,21 +346,21 @@ func layer_step() -> float:
 
 ## i 枚目の輪切りを描く位置（本当の画面のpxにそろえる。詰めたときに半端な位置でにじまないように）。
 func _layer_pos(i: int, skip: int, stretch: float) -> Vector2:
-	var y := (skip - i) * layer_step() * stretch
+	var y := _up((i - skip) * layer_step() * stretch)
 	return Vector2(0, roundf(y * StackCamera.PIXEL_SCALE) / StackCamera.PIXEL_SCALE)
 
 ## 上の面に落ちる影（地面の柱だけ）。色にマスと高さを入れて、材質のシェーダーが影を決める。
 func _draw_shade() -> void:
 	if not shade_on:
 		return
-	draw_set_transform(Vector2(0, -shade_layer), -camera.angle, Vector2.ONE)
+	draw_set_transform(Vector2(0, _up(shade_layer)), -camera.angle, Vector2.ONE)
 	draw_texture_rect(ShadowMap.white(), _bleed_rect(Rect2(-8, -8, 16, 16), TERRAIN_BLEED_PX), false, ShadowMap.cell_code(shade_cell, shade_height))
 
 ## 上の面のふちの明るい線（地面の柱だけ）。急な崖（2段以上）は外側に暗い線も足して段差を見やすくする。
 func _draw_rim() -> void:
 	if rim_sides == 0 and cliff_sides == 0:
 		return
-	draw_set_transform(Vector2(0, -rim_layer), -camera.angle, Vector2.ONE)
+	draw_set_transform(Vector2(0, _up(rim_layer)), -camera.angle, Vector2.ONE)
 	var w := 1.0 / StackCamera.PIXEL_SCALE  # 本当の画面の1px
 	if rim_sides & 1:
 		draw_rect(Rect2(-8, -8, 16, w), rim_color)

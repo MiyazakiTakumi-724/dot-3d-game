@@ -78,6 +78,42 @@ func setup() -> void:
 	add_child(_hint)
 	_set_visible(false)
 
+## 平らなドット絵の場面の箱（2026-12-26 の見本）：黒い窓に白いふち。名前は言葉の頭に「名前「」の形で入れる。
+const RETRO_POS := Vector2(36, 114)
+const RETRO_SIZE := Vector2(248, 60)
+var retro := false
+var _window: Node2D
+
+func set_retro(on: bool) -> void:
+	retro = on
+	if on and _window == null:
+		_window = Node2D.new()
+		_window.draw.connect(_draw_window)
+		_window.visible = false
+		add_child(_window)
+		move_child(_window, _frame.get_index())
+	UiText.style(_text, on)
+	_text.add_theme_constant_override("line_spacing", 1 if on else 0)
+	_text.position = RETRO_POS + Vector2(10, 6) if on else PANEL_POS + Vector2(6, 15)
+	_text.size = RETRO_SIZE - Vector2(18, 8) if on else Vector2(PANEL_SIZE.x - 12, 40)
+
+func _draw_window() -> void:
+	var r := Rect2(RETRO_POS, RETRO_SIZE)
+	_window.draw_rect(r.grow_individual(-1, 0, -1, 0), Color.BLACK)
+	_window.draw_rect(r.grow_individual(0, -1, 0, -1), Color.BLACK)
+	for e in [Rect2(4, 2, RETRO_SIZE.x - 8, 2), Rect2(4, RETRO_SIZE.y - 4, RETRO_SIZE.x - 8, 2), Rect2(2, 4, 2, RETRO_SIZE.y - 8), Rect2(RETRO_SIZE.x - 4, 4, 2, RETRO_SIZE.y - 8),
+			Rect2(3, 3, 2, 2), Rect2(RETRO_SIZE.x - 5, 3, 2, 2), Rect2(3, RETRO_SIZE.y - 5, 2, 2), Rect2(RETRO_SIZE.x - 5, RETRO_SIZE.y - 5, 2, 2)]:
+		_window.draw_rect(Rect2(RETRO_POS + e.position, e.size), Color("f8f8f8"))
+	if not is_revealing() and int(Time.get_ticks_msec() / 300.0) % 2 == 0:  # 次へ の三角
+		for i in 4:
+			_window.draw_rect(Rect2(RETRO_POS + Vector2(RETRO_SIZE.x * 0.5 - 4 + i, RETRO_SIZE.y - 9 + i), Vector2(8 - i * 2, 1)), Color("f8f8f8"))
+
+## 平らな場面の言葉の形：リナ「……」。2行目からは、かぎかっこの分だけ下げる。
+static func retro_text(who: String, text: String) -> String:
+	if who == "":
+		return text
+	return "%s「%s」" % [who, text.replace("\n", "\n　")]
+
 func is_open() -> bool:
 	return _open
 
@@ -214,7 +250,7 @@ func _show_page() -> void:
 		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる") + "　Esc：とばす"
 	else:
 		_name.text = speaker
-		_text.text = t
+		_text.text = retro_text(speaker, t) if retro else t
 		_shown = 0.0
 		_text.visible_characters = 0
 		page_shown.emit()
@@ -224,11 +260,16 @@ func _show_page() -> void:
 func _set_visible(v: bool) -> void:
 	_bg.visible = v and full
 	_center.visible = v and full
-	for c in [_frame, _panel, _name, _text]:
-		c.visible = v and not full
-	_hint.visible = v
+	for c in [_frame, _panel, _name]:
+		c.visible = v and not full and not retro
+	_text.visible = v and not full
+	_hint.visible = v and not retro
+	if _window != null:
+		_window.visible = v and not full and retro
 
 func _process(delta: float) -> void:
+	if _window != null and _window.visible:
+		_window.queue_redraw()
 	_guard = maxf(0.0, _guard - delta)
 	if is_processing_input():  # Cutscene の箱は、Cutscene が進める
 		reveal(delta * REVEAL_SPEED)

@@ -45,6 +45,16 @@
 - **旅人のほんとうの話**（`mt_truth`、倒したあとに話しかける）：そのあとの世間話も変わる（`Story` の `chat_giant`）。
 - 山の家は、丸太の山小屋の姿になる（`Terrain.house_model` の hut）。
 
+## 平らなドット絵の場面（2D）
+
+ユーザーの案と決定（2026-12-26）：母リナから灯りを受け継ぐまでと、ブライトの目線は2Dで見せる。見た目は「ドラクエの様なドット絵」で「上から見下ろす」。見本の映像に「いい感じ」。
+**本編の場面はまだ前のまま**（通しの筋の穴を Gemini と確かめてから作りかえる）。今あるのは仕組みと、見本の場面 `flat_sample`（`--scene=flat_sample`）だけ。
+
+- 舞台の `"flat"` に `{solid, grade, tint, lens}` を入れると、平らな絵で始まる（`FlatPlay`・`FlatCard`・`FlatMap`）。地図も人も命令も立体の場面と同じで、絵だけを差しかえる。カメラの向き0で立体とぴったり重なる。
+- 足した命令は `f_` で始まる：`f_grade` 色・`f_orb` 光がわたる・`f_glow` 光る・`f_rise` 輪が広がって立体に変わる・`f_turn` 絵がうすい板だと分かる。一覧は `flat_play.gd` の頭。
+- 絵（`art/flat/`）は `tools/flat_art/` で作る（人 `people.py`・地面と家 `tiles.py`・ボスは模型を写した `dump.gd` を縮める）。すべて自分で描いたもの。
+- 言葉は黒い窓に白いふち（`DialogueBox.set_retro`）。
+
 ## 確かめ方
 
 - `tests/test_story_deepening.gd`・`test_cutscene_*.gd`・`test_bgm.gd`。

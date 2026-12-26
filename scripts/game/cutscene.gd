@@ -28,7 +28,7 @@ enum Mode { NONE, OPENING, PLAYING, HOLDING, CLOSING }
 const FADE := 0.35
 const TEXT_SPEED := 34.0  ## 1秒に出す文字の数
 const TEXT_LIFT := 24.0  ## 下の言葉の箱に隠れないように、場面の間は絵を少し上へずらす（ゲームの px）
-const AUTO_HOLD := 1.1  ## 自動で進めるとき（映像の確認）、言葉を出しきってから待つ秒
+const AUTO_HOLD := 1.5  ## 自動で進めるとき（映像の確認）、言葉を出しきってから待つ秒
 
 var field: Node
 var camera: StackCamera
@@ -74,6 +74,8 @@ var _zoom := 1.0
 var _hint: Label
 var _esc_armed := false
 var _guard := 0.0
+## 平らな絵の場面（2026-12-26 の見本。f_ で始まる命令）
+var flat: FlatPlay
 
 func setup(f: Node) -> void:
 	field = f
@@ -83,6 +85,8 @@ func setup(f: Node) -> void:
 	_world.scale = Vector2.ONE * StackCamera.PIXEL_SCALE  # 親が Node なので、field の2倍を受けつがない
 	add_child(_world)
 	var low := _layer(10)
+	flat = FlatPlay.new()
+	flat.setup(self, low)
 	_tone_rect = ColorRect.new()
 	_tone_rect.size = Vector2(320, 180)
 	_tone_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -275,6 +279,7 @@ func _step_world(real: float) -> void:
 			if is_instance_valid(n) and not n.is_processing():
 				n.refresh()
 				n.queue_redraw()
+	flat.update(real)
 	overlay.step(real)
 
 ## 場面の明かり（field._update_lights が使う）。
@@ -357,6 +362,7 @@ func _teardown() -> void:
 	_zoom = 1.0
 	_apply_zoom()
 	_stop_play()
+	flat.close()
 	if not _on_set and _actors.has("hero"):
 		var p: Player = field.player
 		var h := actor("hero")
@@ -548,6 +554,8 @@ func begin(step: Array) -> Dictionary:
 	var op: String = step[0]
 	if op == "stage":
 		return _op_stage(step[1])
+	if op.begins_with("f_"):
+		return flat.begin(step)
 	if op == "say":
 		return _op_say(step[1], step[2])
 	if op == "call":
@@ -584,6 +592,8 @@ func begin(step: Array) -> Dictionary:
 			return _op_go(step[1], _arg(step, 2, ""), _arg(step, 3, {}))
 		"throw":
 			_op_throw(step[1], step[2], _arg(step, 3, "pebble"), _arg(step, 4, 0.55))
+		"roll":  # 地面をころがす（2026-12-26 の見本）
+			_op_throw(step[1], step[2], _arg(step, 3, "pebble"), _arg(step, 4, 0.8), true)
 		"follow":
 			_cam_actor = step[1]
 		"turn":
@@ -657,7 +667,8 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			var to := _spot(step[2])
 			if step[2] is String and _actors.has(step[2]):  # 人のそばまで（1マス手前で止まる）
 				to = _beside(a.pos, to)
-			a.go(SceneActor.plan(_map, a.pos, to), _arg(step, 3, SceneActor.WALK))
+			var path := SceneActor.plan(_map, a.pos, to)
+			a.go(FlatPlay.square(a.pos, path) if flat.is_on() else path, _arg(step, 3, SceneActor.WALK))
 			return _task(func(_d: float) -> bool: return not a.is_walking(), func():
 				a.arrive(_map)
 				if step[2] is String and _actors.has(step[2]):
@@ -749,6 +760,7 @@ func _build_stage(o: Dictionary) -> void:
 	_clear_world()
 	_lights.clear()
 	overlay.clear()
+	flat.close()
 	_title.modulate.a = 0.0
 	field._area_root.visible = false
 	field.player.force_hidden = true
@@ -781,6 +793,8 @@ func _build_stage(o: Dictionary) -> void:
 		if a.size() > 4:
 			s.actor.float_px = a[4]
 		s.sync(0.0)
+	if o.has("flat"):
+		flat.open(o["flat"], _map, deco)
 
 func _tone(k: float) -> void:
 	_tone_mat.set_shader_parameter("amount", k * 0.8)
@@ -938,7 +952,7 @@ func _clear_of_people(p: Vector2, who: SceneActor) -> Vector2:
 			p = q if _map.in_bounds(c) and not _map.is_wall(c) and not _map.is_water(c) and absi(_map.get_height(c) - who.height) <= 1 else who.pos
 	return p
 
-func _op_throw(from, to, kind: String, sec: float) -> void:
+func _op_throw(from, to, kind: String, sec: float, rolling := false) -> void:
 	if _skipping:
 		return
 	var s := StackSprite.new()
@@ -951,8 +965,8 @@ func _op_throw(from, to, kind: String, sec: float) -> void:
 	_world.add_child(s)
 	var a := _spot(from)
 	var b := _spot(to)
-	var up := 22.0 if kind == "boulder" else 8.0
-	var row := [s, sec, sec, a, b, _level_at(a) * 8.0 + up, _level_at(b) * 8.0]
+	var up := 0.0 if rolling else (22.0 if kind == "boulder" else 8.0)
+	var row := [s, sec, sec, a, b, _level_at(a) * 8.0 + up, _level_at(b) * 8.0, 0.0 if rolling else 26.0, kind]
 	_fx.append(row)
 	_step_thrown(row)
 
@@ -960,7 +974,7 @@ func _step_thrown(f: Array) -> void:
 	var s: StackSprite = f[0]
 	var k := 1.0 - float(f[1]) / float(f[2])
 	s.world_pos = (f[3] as Vector2).lerp(f[4], k)
-	s.lift_px = lerpf(f[5], f[6], k) + 26.0 * 4.0 * k * (1.0 - k)
+	s.lift_px = lerpf(f[5], f[6], k) + float(f[7]) * 4.0 * k * (1.0 - k) + (absf(sin(k * 14.0)) * 1.5 * (1.0 - k) if f[7] == 0.0 else 0.0)
 	s.refresh()
 
 func _op_fx(kind: String, p: Vector2) -> void:

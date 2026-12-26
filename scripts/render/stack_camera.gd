@@ -113,6 +113,20 @@ func follow(world: Vector2, height_px: float, delta: float) -> void:
 func to_view(p: Vector2) -> Vector2:
 	return SCREEN_CENTER + (p - SCREEN_CENTER) * zoom
 
+## 平らな世界が立ち上がる（2026-12-26 の見本）。rise_from から rise_r の輪が広がり、輪の通った所から、物が飛び出す絵本のように立つ。
+## ふだんは rise_r が INF で、いつも1（そのままの高さ）。
+var rise_from := Vector2.ZERO
+var rise_r := INF
+const RISE_BAND := 110.0
+## この高さ（px）までは、平らにしない（地面に段のすきまができないように、立っている地面の高さを入れる）
+var rise_floor := 0.0
+
+func rise_at(world: Vector2) -> float:
+	if rise_r == INF:
+		return 1.0
+	var k := clampf((rise_r - world.distance_to(rise_from)) / RISE_BAND, 0.0, 1.0) - 1.0
+	return 1.0 + 2.9 * k * k * k + 1.9 * k * k
+
 func world_to_screen(world: Vector2, height_px: float) -> Vector2:
 	var p := (world - focus).rotated(-angle)
 	return SCREEN_CENTER + p - Vector2(0, height_px - focus_height) + shake_offset
