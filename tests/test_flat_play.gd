@@ -31,7 +31,7 @@ func test_people_walk_square():
 ## ユーザーの感想（2026-12-26 18:51）：ガルドのところから出てくる主人公が、家の壁をすり抜けていた
 func test_people_walk_round_houses():
 	var map: HeightMap = SceneSets.load_set("village")[0]
-	for leg in [[Vector2(6.3, 2), Vector2(8, 6)], [Vector2(4.3, 2), Vector2(8, 5)], [Vector2(8, 6), Vector2(5, 2)], [Vector2(2, 5), Vector2(9, 4)]]:
+	for leg in [[Vector2(11.3, 2), Vector2(13, 6)], [Vector2(9.3, 2), Vector2(13, 5)], [Vector2(13, 6), Vector2(10, 2)], [Vector2(7, 5), Vector2(14, 4)]]:
 		var from := SceneActor.center(leg[0])
 		var to := SceneActor.center(leg[1])
 		var p := from

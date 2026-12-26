@@ -114,6 +114,29 @@ func test_every_set_loads():
 		var got := SceneSets.load_set(id)
 		assert_eq(got[0].size, Vector2i(String(rows[0]).length(), rows.size()))
 
+## 灯りの村は、子どもが道にまよえる広さ（2026-12-27 のユーザーの決定。せまい村で「まいごの子」はおかしい）。
+## 焼けた村も昔の冬も、同じ大きさ・同じ広場。家のうらの裏口も、同じ所にある。
+func test_the_village_of_light_is_wide() -> void:
+	var houses := func(set_: String) -> int:
+		var map: HeightMap = SceneSets.load_set(set_)[0]
+		var deco: Dictionary = SceneSets.load_set(set_)[1]["deco"]
+		var n := 0
+		for y in map.size.y:
+			for x in map.size.x:
+				var c := Vector2i(x, y)
+				if deco.get(c, "") == "house" and deco.get(c + Vector2i.LEFT, "") != "house" and deco.get(c + Vector2i.UP, "") != "house":
+					n += 1
+		return n
+	for id in ["village", "village_back", "village_old", "ruin"]:
+		assert_eq(SceneSets.load_set(id)[0].size, Vector2i(30, 22), id)
+	assert_eq(houses.call("village"), 8)
+	assert_eq(houses.call("village_back"), 8)
+	assert_lt(houses.call("village_old"), 5, "昔は家が少ない")
+	for id in ["village_back", "ruin"]:
+		var map: HeightMap = SceneSets.load_set(id)[0]
+		assert_false(map.is_wall(Vector2i(StoryOpening.GATE)), id)
+		assert_false(map.is_wall(Vector2i(StoryOpening.HIDE)), id)
+
 const CTX := {"pages": ["一", "二", "三", "四", "五", "六", "七"], "got": 3, "gift": true, "frags": true}
 
 static func _said(id: String) -> String:

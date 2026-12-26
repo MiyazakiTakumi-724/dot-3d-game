@@ -349,6 +349,55 @@ def column(cols):
     return outline(im)
 
 
+def well():
+    """井戸：石を丸く積んで、上に小さな屋根"""
+    im = new(20, 26)
+    d = ImageDraw.Draw(im)
+    st = [rgb(c) for c in ("#d0ccc8", "#9c98a0", "#686474")]
+    wood, wood_d = rgb("#a87048"), rgb("#6c4430")
+    d.ellipse([2, 12, 17, 18], fill=st[0])
+    d.ellipse([4, 13, 15, 17], fill=rgb("#203858"))
+    d.line([(6, 16), (10, 16)], fill=rgb("#6098d0"))
+    for y in range(16, 24):
+        w = 8 if y < 22 else 7
+        for x in range(10 - w, 10 + w):
+            if y > 17 or x < 4 or x > 15:
+                dot(im, x, y, st[2] if (y - 16) % 4 == 3 or (x + (y - 16) // 4 * 3) % 6 == 0 else st[1 if x > 6 else 0])
+    d.line([(3, 6), (3, 15)], fill=wood_d)
+    d.line([(16, 6), (16, 15)], fill=wood_d)
+    d.polygon([(0, 7), (4, 1), (15, 1), (19, 7)], fill=wood)
+    d.line([(1, 6), (18, 6)], fill=wood_d)
+    d.line([(5, 3), (15, 3)], fill=rgb("#c89068"))
+    return outline(im)
+
+
+def crop(base, dark):
+    """畑：うねの土に、麦の列"""
+    im = new(c=base)
+    d = ImageDraw.Draw(im)
+    for y in (6, 14):
+        d.rectangle([0, y - 1, 15, y + 1], fill=dark)
+        for x in range(1, 16, 4):
+            for k, c in ((0, "#6c8c30"), (1, "#98a838"), (2, "#d8b848"), (3, "#f0d870"), (4, "#d8b848")):
+                dot(im, x + (k > 2), y - k, rgb(c))
+            dot(im, x - 1, y - 1, rgb("#6c8c30"))
+            dot(im, x + 2, y - 2, rgb("#98a838"))
+    return im
+
+
+def dead_tree():
+    """焼けた木：葉がなく、枝だけ"""
+    im = new(18, 24)
+    d = ImageDraw.Draw(im)
+    a, b = rgb("#5c4844"), rgb("#806860")
+    d.rectangle([8, 9, 10, 22], fill=a)
+    d.line([(8, 9), (8, 22)], fill=b)
+    for p, q in (((8, 11), (3, 5)), ((3, 5), (3, 2)), ((10, 9), (14, 4)), ((14, 4), (14, 1)), ((9, 9), (9, 2)), ((10, 14), (15, 11)), ((5, 7), (1, 7))):
+        d.line([p, q], fill=a)
+    d.line([(7, 22), (12, 22)], fill=a)
+    return outline(im)
+
+
 def outline_pad(im):
     big = new(im.width + 2, im.height + 2)
     big.paste(im, (1, 1))
@@ -386,4 +435,6 @@ def all_tiles():
     for w, h in ((4, 3), (3, 3)):
         out["house_%d_%d" % (w, h)] = house(w, h, red)
     out["hut_3_2"] = house(3, 2, log, True)
+    out["hut_4_3"] = house(4, 3, log, True)
+    out.update({"well": well(), "crop": crop(rgb("#98683c"), rgb("#6c4830")), "deadtree": dead_tree()})
     return out

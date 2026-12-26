@@ -112,7 +112,7 @@ static func build(id: String, ctx := {}) -> Dictionary:
 # ---------------------------------------------------------------- はじまり
 
 static func _village(air: String, actors: Dictionary, o := {}) -> Array:
-	var st := {"set": "village", "air": air, "cam": Vector2(9.5, 8.0), "angle": 0.12, "actors": {"lantern": ["lantern", Vector2(9.5, 8.0)]}}
+	var st := {"set": "village", "air": air, "cam": Vector2(14.5, 8.0), "angle": 0.12, "actors": {"lantern": ["lantern", Vector2(14.5, 8.0)]}}
 	st["actors"].merge(actors, true)
 	st.merge(o, true)
 	return ["stage", st]
@@ -146,17 +146,17 @@ static func _wake(pages: Array, gift: bool) -> Array:
 static func _home() -> Array:
 	return [
 		StoryRecall._village("eve3", {  # 受け継ぐ前の日なので、平らな絵で見せる
-			"dan": ["dan", Vector2(13, 6.6), S], "lina": ["lina", Vector2(9.5, 9.6), S], "kid": ["kid", Vector2(7.5, 10.4), E],
-			"kid1": ["child", Vector2(8.6, 10.4), W], "elder": ["elder", Vector2(5, 7), S], "granny": ["granny", Vector2(6, 7), W],
+			"dan": ["dan", Vector2(18, 6.6), S], "lina": ["lina", Vector2(14.5, 9.6), S], "kid": ["kid", Vector2(12.5, 10.4), E],
+			"kid1": ["child", Vector2(13.6, 10.4), W], "elder": ["elder", Vector2(10, 7), S], "granny": ["granny", Vector2(11, 7), W],
 		}),
-		["emote&", "kid1", "note"], ["walk&", "kid1", Vector2(12, 9.6), 50.0], ["walk&", "kid", Vector2(11, 9.8), 46.0],
+		["emote&", "kid1", "note"], ["walk&", "kid1", Vector2(17, 9.6), 50.0], ["walk&", "kid", Vector2(16, 9.8), 46.0],
 		["say", "", HOME_VISION],
-		["emote&", "kid", "note"], ["walk", "dan", Vector2(10.6, 8.6)], ["face", "dan", "lina"], ["face", "lina", "dan"], ["emote", "lina", "heart"],
+		["emote&", "kid", "note"], ["walk", "dan", Vector2(15.6, 8.6)], ["face", "dan", "lina"], ["face", "lina", "dan"], ["emote", "lina", "heart"],
 		["walk", "kid", "lina", 60.0], ["emote", "kid", "heart"], ["wait", 0.6],
 		["grains", "lina", GOLD, 24], ["vanish&", "lina", 1.0], ["vanish&", "dan", 1.0], ["vanish&", "elder", 1.0], ["vanish&", "granny", 1.0],
 		["face", "kid", "kid1"], ["face", "kid1", "kid"], ["wait", 0.5], ["vanish&", "kid1", 1.2], ["vanish", "kid", 1.2],
-		["stage", {"set": "ruin", "cam": Vector2(9.5, 9.0), "angle": 0.37, "bgm": "mist",
-			"actors": {"hero": ["hero", Vector2(9.5, 9.8), N], "lantern": ["lantern_off", Vector2(9.5, 8)]}}],
+		["stage", {"set": "ruin", "cam": Vector2(14.5, 9.0), "angle": 0.37, "bgm": "mist",
+			"actors": {"hero": ["hero", Vector2(14.5, 9.8), N], "lantern": ["lantern_off", Vector2(14.5, 8)]}}],
 		["wait", 0.5], ["emote", "hero", "dots", 1.6], ["pose", "hero", "kneel"], ["emote", "hero", "tear", 1.4], ["wait", 0.6], ["pose", "hero", ""],
 	]
 
@@ -217,17 +217,17 @@ static func _memory(set_name: String, air: String, cam: Vector2, actors: Diction
 static func _fragment(n: int, got: int) -> Array:
 	var t := Story.fragment(n)
 	var title := ["title&", "記憶のかけら %d（%d / %d）" % [n, got, Story.FRAGMENTS.size()], 2.2]
-	var lamp := {"lantern": ["lantern", Vector2(9.5, 8)]}
+	var lamp := {"lantern": ["lantern", Vector2(14.5, 8)]}
 	match n:
 		1:  # 灯りの村の騎士と、灯り守の妹
-			var a := {"garde": ["garde", Vector2(9.5, 13.6), N], "lina": ["lina", Vector2(9.5, 9.4), N], "kid": ["kid", Vector2(12, 9.4), W], "elder": ["elder", Vector2(6, 7), E]}
+			var a := {"garde": ["garde", Vector2(14.5, 13.6), N], "lina": ["lina", Vector2(14.5, 9.4), N], "kid": ["kid", Vector2(17, 9.4), W], "elder": ["elder", Vector2(11, 7), E]}
 			a.merge(lamp)
-			return [_memory("village", "dusk", Vector2(9.5, 9.6), a, {"bgm": "lullaby"}), title, ["pose", "lina", "reach"], ["grains", "lantern", GOLD, 14], ["walk", "garde", Vector2(9.5, 10.8)],
+			return [_memory("village", "dusk", Vector2(14.5, 9.6), a, {"bgm": "lullaby"}), title, ["pose", "lina", "reach"], ["grains", "lantern", GOLD, 14], ["walk", "garde", Vector2(14.5, 10.8)],
 				["pose", "lina", ""], ["face", "lina", "garde"], ["emote", "lina", "note"], ["turn&", 0.4, 7.0], ["say", "voice", t],
 				["walk", "kid", "garde", 60.0], ["emote", "kid", "heart"], ["face", "garde", "kid"], ["hop", "garde"], ["wait", 0.6]]
 		2:  # 目を眠らせる火
-			var a := {"p1": ["elder", Vector2(7.6, 8.6), E], "p2": ["granny", Vector2(11.4, 8.6), W], "p3": ["smith", Vector2(8.3, 10), N], "lina": ["lina", Vector2(9.5, 10), N], "p4": ["traveler", Vector2(10.8, 10), N], "lantern": ["lantern_off", Vector2(9.5, 8)]}
-			return [_memory("village", "night", Vector2(9.5, 8.6), a), title, ["pose", "lina", "reach"], ["wait", 0.5], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["grains", "lantern", GOLD, 40], ["wait", 0.6],
+			var a := {"p1": ["elder", Vector2(12.6, 8.6), E], "p2": ["granny", Vector2(16.4, 8.6), W], "p3": ["smith", Vector2(13.3, 10), N], "lina": ["lina", Vector2(14.5, 10), N], "p4": ["traveler", Vector2(15.8, 10), N], "lantern": ["lantern_off", Vector2(14.5, 8)]}
+			return [_memory("village", "night", Vector2(14.5, 8.6), a), title, ["pose", "lina", "reach"], ["wait", 0.5], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["grains", "lantern", GOLD, 40], ["wait", 0.6],
 				["turn&", 0.9, 8.0], ["say", "voice", t.get_slice("\n", 0)],
 				_memory("tower_top", "tower", Vector2(6, 3.9), {"eye": ["eye", Vector2(6, 4), S, "half", 6.0]}, {"bgm": "tower"}), ["wait", 0.5], ["pose", "eye", "closed"], ["emote", "eye", "zzz", 1.8],
 				["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)]]
@@ -260,15 +260,15 @@ static func _fragment(n: int, got: int) -> Array:
 				["fx", "dark", "garde"], ["flash", 0.3], ["shake", 3.0], ["morph", "garde", "king"], ["grains", "garde", DARK, 60, 50.0], ["wait", 0.8], ["say", "voice", t.get_slice("\n", 1)], ["turn&", 0.5, 5.0], ["wait", 0.6], ["say", "voice", t.get_slice("\n", 2)],
 				["walk", "garde", Vector2(6, 9), 22.0]]
 		9:  # 村を焼いた剣と、リナの灯り
-			var a := {"king": ["king", Vector2(9.5, 11.4), N], "lina": ["lina", Vector2(8.6, 7), S], "kid": ["kid", Vector2(7.4, 7), E], "lantern": ["lantern", Vector2(9.5, 8.2)], "f1": ["fire", Vector2(4, 6)], "f2": ["fire", Vector2(15, 6)], "f3": ["fire", Vector2(3.4, 11.4)], "f4": ["fire", Vector2(16.2, 11)]}
-			return [_memory("village", "burn", Vector2(9.0, 7.6), a, {"bgm": "last"}), title, ["walk", "king", Vector2(9.5, 9.8), 26.0], ["sfx", "enemy_swing"], ["fx", "ring", "lantern"], ["shake", 3.0], ["morph", "lantern", "lantern_off"], ["say", "voice", t.get_slice("\n", 0)],
+			var a := {"king": ["king", Vector2(14.5, 11.4), N], "lina": ["lina", Vector2(13.6, 7), S], "kid": ["kid", Vector2(12.4, 7), E], "lantern": ["lantern", Vector2(14.5, 8.2)], "f1": ["fire", Vector2(9, 6)], "f2": ["fire", Vector2(20, 6)], "f3": ["fire", Vector2(8.4, 11.4)], "f4": ["fire", Vector2(21.2, 11)]}
+			return [_memory("village", "burn", Vector2(14, 7.6), a, {"bgm": "last"}), title, ["walk", "king", Vector2(14.5, 9.8), 26.0], ["sfx", "enemy_swing"], ["fx", "ring", "lantern"], ["shake", 3.0], ["morph", "lantern", "lantern_off"], ["say", "voice", t.get_slice("\n", 0)],
 				["face", "lina", "kid"], ["pose", "lina", "reach"], ["face", "kid", "lina"], ["light", "kid", 60], ["flow", "lina", "kid", GOLD, 50], ["sfx", "seal"], ["shiver", "king", 3.0], ["emote&", "king", "tear", 2.6],
 				["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)], ["fx", "beam", "kid"], ["wait", 0.6]]
 		10:  # 家のうらの子。王は知っていて、背を向けた
-			var a := {"king": ["king", Vector2(8, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["child", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(9.5, 8)], "f1": ["fire", Vector2(3, 9)], "f2": ["fire", Vector2(13, 6)]}
-			return [_memory("village_back", "burn", Vector2(6.4, 6.4), a, {"angle": 0.0, "bgm": "lullaby_sad"}), title, ["walk", "king", Vector2(5, 7.2), 26.0], ["face", "king", N], ["emote", "king", "dots", 1.6],
-				["light", "kid", 46], ["cam&", Vector2(5.6, 4.2), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
-				["face", "king", S], ["wait", 0.5], ["walk&", "king", Vector2(9, 9), 22.0], ["say", "voice", t.get_slice("\n", 2)]]
+			var a := {"king": ["king", Vector2(13, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["child", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(14.5, 8)], "f1": ["fire", Vector2(8, 9)], "f2": ["fire", Vector2(18, 6)]}
+			return [_memory("village_back", "burn", Vector2(11.4, 6.4), a, {"angle": 0.0, "bgm": "lullaby_sad"}), title, ["walk", "king", Vector2(10, 7.2), 26.0], ["face", "king", N], ["emote", "king", "dots", 1.6],
+				["light", "kid", 46], ["cam&", Vector2(10.6, 4.2), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
+				["face", "king", S], ["wait", 0.5], ["walk&", "king", Vector2(14, 9), 22.0], ["say", "voice", t.get_slice("\n", 2)]]
 		11:  # 外とうでくるんで、谷の入口へ（セナが見つけた朝）
 			return [_memory("mist", "mist", Vector2(6, 4.6), {"king": ["king", Vector2(13.4, 5), W]}, {"bgm": "lullaby_sad"}), title,
 				["walk", "king", Vector2(9.6, 5), 30.0], ["pose", "king", "sword"], ["shiver", "king", 1.6], ["say", "voice", t.get_slice("\n", 0)], ["pose", "king", ""], ["walk", "king", Vector2(6.6, 5), 26.0],
@@ -276,7 +276,7 @@ static func _fragment(n: int, got: int) -> Array:
 				["pose", "king", ""], ["face", "king", E], ["wait", 0.4], ["walk", "king", Vector2(13.4, 5), 34.0], ["vanish&", "king", 0.8],
 				["spawn", "sena", "hunter", Vector2(0.8, 5.4), E], ["walk", "sena", Vector2(4.2, 5.4), 60.0], ["emote", "sena", "!"], ["pose", "sena", "kneel"], ["wait", 1.0]]
 		_:  # 墓と霧。わたしを止めてくれ
-			return [_memory("ruin", "dusk", Vector2(9.5, 7.2), {"king": ["king", Vector2(9.5, 8.6), N, "sword"], "g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(11, 6.8)], "g3": ["grave", Vector2(9.5, 6.4)]}, {"bgm": "lullaby_sad"}), title,
+			return [_memory("ruin", "dusk", Vector2(14.5, 7.2), {"king": ["king", Vector2(14.5, 8.6), N, "sword"], "g1": ["grave", Vector2(13, 6.8)], "g2": ["grave", Vector2(16, 6.8)], "g3": ["grave", Vector2(14.5, 6.4)]}, {"bgm": "lullaby_sad"}), title,
 				["sfx", "land", -8.0], ["shiver", "king", 1.2], ["wait", 0.7], ["pose", "king", "kneel"], ["say", "voice", t.get_slice("\n", 0)], ["air", "mist"], ["grains", "king", PALE, 90, 90.0, 14.0, 2.8], ["sfx", "magic", -8.0], ["wait", 1.0],
 				_memory("hall", "castle", Vector2(6.5, 3.2), {"king": ["king", Vector2(6.5, 3), S]}, {"bgm": "mist"}), ["shiver", "king", 2.0], ["say", "voice", t.get_slice("\n", 1)],
 				["pose", "king", "kneel"], ["spawn", "garde", "garde", Vector2(6.5, 5.2), S], ["appear", "garde", 1.2], ["light", "garde", 60], ["turn&", 0.4, 5.0], ["pose", "garde", "reach"], ["grains", "garde", GOLD, 40], ["say", "voice", t.get_slice("\n", 2)], ["vanish", "garde", 1.4]]
@@ -314,8 +314,8 @@ static func _voice(n: int) -> Array:
 				["stage", {"set": "plain", "air": "night", "cam": Vector2(8.5, 8.0), "angle": 0.2, "bgm": "lullaby_sad", "actors": {"hero": ["hero", Vector2(12, 8.6), W]}}],
 				["light", "hero", 44], ["walk", "hero", Vector2(9.2, 8.4), 22.0], ["shiver", "hero", 0.8], ["light", "hero", 22], ["emote", "hero", "dots", 1.8], ["say", "", Story.DOUBT[0]], ["face", "hero", N], ["wait", 0.7], ["face", "hero", W], ["say", "", Story.DOUBT[1]], ["light", "hero", 34], ["walk&", "hero", Vector2(4, 8.0), 34.0], ["wait", 1.2]]
 		5:
-			var a := {"eye": ["eye", Vector2(9.5, 5.4), S, "half", 6.0], "p1": ["ancient", Vector2(7.4, 8.4), N], "p2": ["ancient", Vector2(11.6, 8.4), N], "lina": ["ancient", Vector2(9.5, 9.2), N], "lantern": ["lantern_off", Vector2(9.5, 7.6)]}
-			return [_memory("village", "night", Vector2(9.5, 6.6), a, {"bgm": "tower"}), ["pose", "lina", "reach"], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["flow", "lantern", "eye", GOLD, 40], ["wait", 0.7], ["pose", "eye", "closed"], ["say", "eye", p[0]],
+			var a := {"eye": ["eye", Vector2(14.5, 5.4), S, "half", 6.0], "p1": ["ancient", Vector2(12.4, 8.4), N], "p2": ["ancient", Vector2(16.6, 8.4), N], "lina": ["ancient", Vector2(14.5, 9.2), N], "lantern": ["lantern_off", Vector2(14.5, 7.6)]}
+			return [_memory("village", "night", Vector2(14.5, 6.6), a, {"bgm": "tower"}), ["pose", "lina", "reach"], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["flow", "lantern", "eye", GOLD, 40], ["wait", 0.7], ["pose", "eye", "closed"], ["say", "eye", p[0]],
 				["shiver", "eye", 1.4], ["emote&", "eye", "zzz", 1.8], ["say", "eye", p[1]], ["light", "lina", 60], ["emote", "lina", "light", 1.4], ["say", "eye", p[2]],
 				_eye_stage("open", {"actors": {"eye": ["eye", Vector2(6, 4), S, "open", 6.0], "king": ["king", Vector2(6, 7), N, "sword"]}, "tone": 0.6, "cam": Vector2(6, 4.5)}), ["flow", "eye", "king", DARK, 50], ["shiver", "king", 2.4], ["pose", "king", "kneel"], ["emote", "king", "dots", 1.6], ["say", "eye", p[3]]]
 		6:

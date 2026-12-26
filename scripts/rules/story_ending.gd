@@ -125,7 +125,7 @@ static func _fifth(ctx: Dictionary) -> Array:
 		["sfx", "seal"], ["wait", 0.6], ["pose", "king2", "hold"], ["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.9], ["cam&", KING_AT, 0.9, 5.0], ["wait", 0.9], ["shiver", "king2", 2.2], ["wait", 2.0],
 		["stage", {"set": "mist", "air": "mist", "tone": 0.6, "cam": Vector2(6.8, 4.8), "cam_h": 2.6, "angle": BACK, "zoom": 2.0, "bgm": "lullaby_sad", "actors": {"king": ["king", Vector2(7.4, 5), W, "kneel"], "bundle": ["bundle", Vector2(6.1, 4.7), S], "bundle2": ["bundle2", Vector2(6.1, 5.6), S]}}],
 		["light", "bundle", 40], ["wait", 1.8],
-		["stage", {"set": "ruin", "air": "mist", "tone": 0.6, "cam": Vector2(9.5, 7.0), "angle": 0.0, "bgm": "lullaby_sad", "actors": {"king": ["king", Vector2(9.5, 8.6), N, "kneel"], "g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(11, 6.8)], "g3": ["grave", Vector2(9.5, 6.4)]}}],
+		["stage", {"set": "ruin", "air": "mist", "tone": 0.6, "cam": Vector2(14.5, 7.0), "angle": 0.0, "bgm": "lullaby_sad", "actors": {"king": ["king", Vector2(14.5, 8.6), N, "kneel"], "g1": ["grave", Vector2(13, 6.8)], "g2": ["grave", Vector2(16, 6.8)], "g3": ["grave", Vector2(14.5, 6.4)]}}],
 		["grains", "king", PALE, 60, 90.0, 14.0, 2.4], ["wait", 1.8],
 	]
 
@@ -191,24 +191,24 @@ static func _flat(set_name: String, grade: String, actors: Dictionary, o := {}) 
 
 static func _break() -> Array:
 	var p: Array = Story.ENDING_BREAK
-	var graves := {"g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(9.5, 6.8)], "g3": ["grave", Vector2(11, 6.8)]}
+	var graves := {"g1": ["grave", Vector2(13, 6.8)], "g2": ["grave", Vector2(14.5, 6.8)], "g3": ["grave", Vector2(16, 6.8)]}
 	var ruin := graves.duplicate()
-	ruin["hero"] = ["hero", Vector2(9.5, 12), N]
+	ruin["hero"] = ["hero", Vector2(14.5, 12), N]
 	return [
 		_top("crack", {"bgm": "tower", "air": "tower"}), ["wait", 0.4], ["say", "eye", p[0]], ["walk", "hero", Vector2(6, 6.0), 22.0], ["say", "", p[1]],
 		["pose", "hero", "raise"], ["wait", 0.7], ["pose", "hero", ""], ["hop", "hero"], ["sfx", "sword"], ["flash", 0.6], ["shake", 4.0], ["sfx", "break"], ["grains", "eye", GOLD, 120, 90.0, 60.0, 2.4], ["vanish&", "eye", 1.0], ["say", "", p[2]],
 		["stage", {"set": "plain", "air": "omen", "cam": Vector2(8.5, 7.5), "bgm": "title", "actors": {"b1": ["knight", Vector2(5, 7), S], "b2": ["ghost", Vector2(12, 7), S], "b3": ["wolf", Vector2(8.5, 9), S]}}],
 		["wait", 0.4], ["air", "dawn"], ["flash", 0.4], ["grains", "b1", DARK, 30, 50.0, 50.0], ["grains", "b2", DARK, 30, 50.0, 50.0], ["emote&", "b1", "?"], ["hop&", "b3", 2], ["walk&", "b2", Vector2(14, 9), 20.0], ["say", "", p[3]],
 		# 受け継いだ灯り（母と、昔の灯り守たち）が空へのぼる。もとからあった、自分の小さな灯りは のこる。世界は はじまりの日と同じ、平らな絵にもどる
-		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 9.6), "angle": 0.2, "bgm": "title", "actors": ruin}], ["light", "hero", 50], ["walk", "hero", Vector2(9.5, 10.4), 28.0], ["wait", 0.4]] + _rise() + [["light", "hero", 0], ["emote&", "hero", "tear", 1.6], ["say", "", p[4]], ["flash", 0.5],
-		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "mina": ["mina", StoryOpening.HIDE, S], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 8.7), "bgm": "town"}), ["emote", "hero", "!", 1.0], ["ember", "hero", 1.0], ["wait", 0.6], ["say", "", LINES["own"]], ["ember", "hero", 0.0],
-		["walk", "hero", Vector2(9.5, 8.0), 50.0], ["spawn", "fl1", "flowers", Vector2(8, 7.7)], ["spawn", "fl2", "flowers", Vector2(11, 7.7)], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["say", "", p[5]], ["pose", "hero", ""],
+		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(14.5, 9.6), "angle": 0.2, "bgm": "title", "actors": ruin}], ["light", "hero", 50], ["walk", "hero", Vector2(14.5, 10.4), 28.0], ["wait", 0.4]] + _rise() + [["light", "hero", 0], ["emote&", "hero", "tear", 1.6], ["say", "", p[4]], ["flash", 0.5],
+		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "mina": ["mina", StoryOpening.HIDE, S], "hero": ["hero", Vector2(14.5, 10.4), N]}, {"cam": Vector2(14, 8.7), "bgm": "town"}), ["emote", "hero", "!", 1.0], ["ember", "hero", 1.0], ["wait", 0.6], ["say", "", LINES["own"]], ["ember", "hero", 0.0],
+		["walk", "hero", Vector2(14.5, 8.0), 50.0], ["spawn", "fl1", "flowers", Vector2(13, 7.7)], ["spawn", "fl2", "flowers", Vector2(16, 7.7)], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["say", "", p[5]], ["pose", "hero", ""],
 		["say", "", p[6]], ["go", StoryOpening.HIDE + E * 1.3, "歩いて、家の うらへ まわろう", {"range": 12.0, "sec": 25.0}],
 		# 伯父さんが いつも かくれていた所に、ミナがいる
-		["cam&", Vector2(6.0, 3.6), 0.9], ["face", "hero", W], ["emote&", "hero", "!"], ["emote", "mina", "!"], ["face", "mina", "hero"], ["bgm", "lullaby"], ["hop", "mina", 2], ["say", "mina", p[7]], ["emote&", "hero", "heart", 1.8], ["wait", 1.2],
-		_flat("village", "day", {"lantern": ["lantern", Vector2(9.5, 8.0)], "sena": ["hunter", Vector2(9.5, 9.8), S], "hero": ["hero", Vector2(9.5, 14), N], "mayor": ["elder", Vector2(12, 8), S], "hana": ["child", Vector2(7, 8.6), S], "granny": ["granny", Vector2(6, 7), S], "mina": ["mina", Vector2(10.6, 14.4), N]}, {"cam": Vector2(9.5, 9.6), "bgm": "town"}),
-		["emote&", "hana", "!"], ["walk&", "mina", Vector2(11, 12.2), 46.0], ["walk&", "sena", Vector2(9.5, 10.6)], ["walk", "hero", Vector2(9.5, 11.9), 46.0], ["emote", "sena", "heart"], ["say", "sena", p[8]],
-		["walk&", "hana", Vector2(8, 11.4), 60.0], ["face", "hero", "sena"], ["hop", "sena"], ["say", "sena", p[9]], ["emote&", "hana", "note"], ["hop&", "hana", 3], ["emote&", "hero", "heart", 1.8], ["wait", 2.0],
+		["cam&", Vector2(11, 3.6), 0.9], ["face", "hero", W], ["emote&", "hero", "!"], ["emote", "mina", "!"], ["face", "mina", "hero"], ["bgm", "lullaby"], ["hop", "mina", 2], ["say", "mina", p[7]], ["emote&", "hero", "heart", 1.8], ["wait", 1.2],
+		_flat("village", "day", {"lantern": ["lantern", Vector2(14.5, 8.0)], "sena": ["hunter", Vector2(14.5, 9.8), S], "hero": ["hero", Vector2(14.5, 14), N], "mayor": ["elder", Vector2(17, 8), S], "hana": ["child", Vector2(12, 8.6), S], "granny": ["granny", Vector2(11, 7), S], "mina": ["mina", Vector2(15.6, 14.4), N]}, {"cam": Vector2(14.5, 9.6), "bgm": "town"}),
+		["emote&", "hana", "!"], ["walk&", "mina", Vector2(16, 12.2), 46.0], ["walk&", "sena", Vector2(14.5, 10.6)], ["walk", "hero", Vector2(14.5, 11.9), 46.0], ["emote", "sena", "heart"], ["say", "sena", p[8]],
+		["walk&", "hana", Vector2(13, 11.4), 60.0], ["face", "hero", "sena"], ["hop", "sena"], ["say", "sena", p[9]], ["emote&", "hana", "note"], ["hop&", "hana", 3], ["emote&", "hero", "heart", 1.8], ["wait", 2.0],
 		["fade", 0.0, 1.0], ["title", p[10], 4.0],
 	]
 
@@ -228,11 +228,11 @@ static func _sleep() -> Array:
 		_top("crack", {"bgm": "tower", "air": "tower"}), ["light", "hero", 80], ["emote", "hero", "light", 1.4], ["say", "", p[0]], ["say", "eye", p[1]],
 		["walk", "hero", Vector2(6, 5.8), 20.0], ["pose", "hero", "kneel"], ["emote&", "hero", "note", 1.6], ["say", "", p[2]], ["emote&", "eye", "!", 1.0], ["say", "eye", p[3]], ["pose", "eye", "half"], ["say", "eye", p[4]],
 		["wait", 0.5], ["pose", "eye", "closed"], ["sfx", "rest"], ["emote&", "eye", "zzz", 2.4], ["air", "dawn"], ["bgm", "lullaby"], ["say", "", p[5]],
-		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 8.6), "angle": 0.2, "bgm": "title", "actors": {"g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(9.5, 6.8)], "g3": ["grave", Vector2(11, 6.8)], "hero": ["hero", Vector2(9.5, 11.4), N], "mina": ["mina", Vector2(10.6, 12.2), N], "lantern": ["lantern_off", Vector2(13, 8.4)], "log": ["firewood", Vector2(14.2, 9.0)]}}],
+		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(14.5, 8.6), "angle": 0.2, "bgm": "title", "actors": {"g1": ["grave", Vector2(13, 6.8)], "g2": ["grave", Vector2(14.5, 6.8)], "g3": ["grave", Vector2(16, 6.8)], "hero": ["hero", Vector2(14.5, 11.4), N], "mina": ["mina", Vector2(15.6, 12.2), N], "lantern": ["lantern_off", Vector2(18, 8.4)], "log": ["firewood", Vector2(19.2, 9.0)]}}],
 		# 火をつぐのは、ミナの番（灯りは分けられないが、火は 薪で つげる）
-		["walk&", "mina", Vector2(13, 9.8), 32.0], ["walk", "hero", Vector2(11.8, 8.8), 30.0], ["sync"], ["face", "hero", "lantern"], ["face", "mina", "lantern"], ["pose", "mina", "reach"], ["wait", 0.5], ["sfx", "strike", -14.0], ["wait", 0.4], ["sfx", "fire", -6.0], ["morph", "lantern", "lantern"], ["grains", "lantern", GOLD, 40], ["wait", 0.5], ["pose", "mina", ""], ["face", "mina", "hero"], ["hop&", "mina", 2], ["say", "mina", LINES["turn"]], ["emote&", "hero", "heart", 1.6], ["say", "", p[6]],
-		["pose", "hero", ""], ["walk", "hero", Vector2(9.5, 7.8), 30.0], ["spawn", "fl1", "flowers", Vector2(8, 7.6)], ["spawn", "fl2", "flowers", Vector2(11, 7.6)], ["pose", "hero", "kneel"], ["say", "", p[7]],
-		["spawn", "sena", "hunter", Vector2(9.5, 13.6), N], ["walk", "sena", "hero", 40.0], ["pose", "hero", ""], ["face", "hero", "sena"], ["emote", "hero", "!"], ["hop", "sena"], ["say", "sena", p[8]], ["emote&", "hero", "heart", 1.8], ["wait", 0.8],
+		["walk&", "mina", Vector2(18, 9.8), 32.0], ["walk", "hero", Vector2(16.8, 8.8), 30.0], ["sync"], ["face", "hero", "lantern"], ["face", "mina", "lantern"], ["pose", "mina", "reach"], ["wait", 0.5], ["sfx", "strike", -14.0], ["wait", 0.4], ["sfx", "fire", -6.0], ["morph", "lantern", "lantern"], ["grains", "lantern", GOLD, 40], ["wait", 0.5], ["pose", "mina", ""], ["face", "mina", "hero"], ["hop&", "mina", 2], ["say", "mina", LINES["turn"]], ["emote&", "hero", "heart", 1.6], ["say", "", p[6]],
+		["pose", "hero", ""], ["walk", "hero", Vector2(14.5, 7.8), 30.0], ["spawn", "fl1", "flowers", Vector2(13, 7.6)], ["spawn", "fl2", "flowers", Vector2(16, 7.6)], ["pose", "hero", "kneel"], ["say", "", p[7]],
+		["spawn", "sena", "hunter", Vector2(14.5, 13.6), N], ["walk", "sena", "hero", 40.0], ["pose", "hero", ""], ["face", "hero", "sena"], ["emote", "hero", "!"], ["hop", "sena"], ["say", "sena", p[8]], ["emote&", "hero", "heart", 1.8], ["wait", 0.8],
 		# ある日：目を起こして、いっしょに うらを見に行く
 		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(4.6, 8.6), "cam_h": 10, "angle": 0.0, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(5, 11.4), N], "eyelet": ["eyelet", Vector2(6.1, 11.2), N, "open", 12.0],
 			"beast": ["giant", Vector2(2.6, 5.0), E], "friend": ["traveler", Vector2(5.2, 4.8), W]}}],

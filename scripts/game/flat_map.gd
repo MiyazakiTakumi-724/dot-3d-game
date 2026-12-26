@@ -120,8 +120,8 @@ func _draw_ground(c: Vector2i, zero: Vector2) -> void:
 		name_ = ("carpet" if c.x in carpet else name_) if theme == "stone" else "paving"
 	elif deco.get(c, "") == "lava":
 		name_ = "lava%d" % (int(_t / 0.4 + c.x) % 2)
-	elif deco.get(c, "") == "flower" and theme == "grass":
-		name_ = "flower"
+	elif deco.get(c, "") in ["flower", "tallgrass"] and theme == "grass":
+		name_ = "flower" if deco[c] == "flower" else "crop"  # 背の高い草は、村の畑の麦（村の舞台にだけある）
 	if p.y > -16 and p.y < 180:
 		draw_texture(tex("tile_" + name_), p)
 	var dark := EDGE[theme] as Color
@@ -143,7 +143,7 @@ func _draw_thing(c: Vector2i, zero: Vector2) -> void:
 		name_ = "pine_snow"
 	elif name_ == "stonewall":
 		name_ = "wall"
-	if not name_ in ["tree", "pine", "pine_snow", "rock", "bush", "wall", "column"]:
+	if not name_ in ["tree", "pine", "pine_snow", "rock", "bush", "wall", "column", "well", "deadtree"]:
 		return
 	var t := tex("tile_" + name_)
 	var foot := zero + Vector2(c * CELL) + Vector2(8, 16 if name_ == "wall" else 15) - Vector2(0, _level(c) * 8)
