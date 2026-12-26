@@ -35,7 +35,7 @@ func test_retro_text_has_name_and_quotes():
 func test_every_picture_exists():
 	for look in FlatMap.PEOPLE:
 		assert_not_null(FlatMap.tex("who_" + look), look)
-		assert_eq(FlatMap.tex("who_" + look).get_size(), Vector2(FlatMap.FRAME.x * 8, FlatMap.FRAME.y), look)
+		assert_eq(FlatMap.tex("who_" + look).get_size(), Vector2(FlatMap.FRAME.x * 9, FlatMap.FRAME.y), look)
 	for look in FlatMap.BIG:
 		assert_not_null(FlatMap.tex("big_%s_f" % look), look)
 	for look in ["king", "giant", "snake", "magma", "roland", "knight"]:  # 横・うしろ・手を上げる
