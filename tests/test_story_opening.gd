@@ -38,14 +38,54 @@ func test_everyone_in_the_flat_part_has_a_picture():
 		elif String(st[0]).begins_with("spawn"):
 			assert_has(known, st[2], st[1])
 
-## ガルドの合言葉は、はじまりと、灯りを受け継いだあとの2回。隠れる場所も同じ
+## ガルドの合言葉は、はじまりと、灯りを受け継いだあとの2回
 func test_the_lesson_comes_back():
 	var said := _said(StoryOpening.steps())
 	assert_string_contains(said, StoryOpening.LESSON)
 	assert_string_contains(said, "対の お守り")
-	assert_string_contains(said, "つぎは、わたしが おに")
-	var map: HeightMap = SceneSets.load_set("village")[0]
-	assert_false(map.is_wall(Vector2i(StoryOpening.HIDE)))
+	for at in [StoryOpening.HIDE, StoryOpening.GATE, StoryOpening.GATE + Vector2(0, 1)]:
+		var map: HeightMap = SceneSets.load_set("village_back")[0]
+		assert_false(map.is_wall(Vector2i(at)), "歩いて行ける所 %s" % at)
+
+## ユーザーの決定（2026-12-26）：二回目のかくれんぼはなくし、向きを変えて裏口を見つけて逃げる
+func test_the_back_gate_is_found_by_turning():
+	var steps := StoryOpening.steps()
+	var rise := _index(steps, "f_rise")
+	var look := _index(steps, "look", rise)
+	var go := _index(steps, "go", look)
+	assert_gt(look, rise)
+	assert_gt(go, look, "見つけてから、自分で歩いて行く")
+	assert_string_contains(steps[go][2], "うらぐち")
+	var gate := steps.filter(func(st): return st[0] == "spawn" and st[2] == "backgate")
+	assert_eq(gate.size(), 1)
+	assert_false(_said(steps).contains("わたしが おに"))
+	assert_false(_said(steps).contains("かくれんぼ しよ"))
+
+## 灯りをわたす前に、村のしきたりが分かり、母が別れを言う
+func test_the_light_is_explained_before_it_is_passed_on():
+	var steps := StoryOpening.steps()
+	var before := _said(steps.slice(0, _index(steps, "f_orb")))
+	for word in ["目を さまさせない", "灯り守", "わたしから\nあなたへ", "早く なっちゃった"]:
+		assert_string_contains(before, word)
+	assert_string_contains(StoryOpening.LEGEND, "受け継ぐ")
+	var after := _said(steps.slice(_index(steps, "f_orb"), _index(steps, "f_rise")))
+	assert_string_contains(after, "もっと")
+	assert_string_contains(after, "生きて")
+
+## 父がたおれたら、みんなが声を上げ、主人公がかけよる
+func test_everyone_reacts_when_father_falls():
+	var steps := StoryOpening.steps()
+	var fall := -1
+	for i in steps.size():
+		if steps[i][0] == "pose" and steps[i][1] == "dan" and steps[i][2] == "down":
+			fall = i
+			break
+	assert_gt(fall, 0)
+	var next := steps.slice(fall, _index(steps, "f_orb"))
+	for who in ["lina", "kid1", "man", "granny", "dan"]:
+		assert_true(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == who), who + " が声を上げる")
+	assert_true(next.any(func(st): return st[0] == "walk" and st[1] == "hero"), "主人公が父のそばへ")
+	assert_true(next.any(func(st): return String(st[0]).begins_with("emote") and st[1] == "hero" and st[2] == "tear"))
 
 func test_four_lights_fall():
 	var stars := StoryOpening.steps().filter(func(st): return String(st[0]).begins_with("f_star"))

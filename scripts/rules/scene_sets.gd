@@ -37,9 +37,27 @@ const VILLAGE := [
 	".T.......ss......T..",
 	"...T.....ss....TT...",
 ]
+## 家のうらの木の間に、裏口の切れ目がある村（2026-12-26。平らな絵の間は、カメラが届かないので見えない）
+const VILLAGE_BACK := [
+	"....P..PTTPTPPTP....",
+	"..PT............TP..",
+	".T................P.",
+	"T..HHHH......HHHH..T",
+	"P..HHHH......HHHH..P",
+	"...HHHH..F...HHHH...",
+	"....s....ss...s.....",
+	"T...sssssssssss.F..T",
+	".......ssssss.......",
+	"..F....ssssss....B..",
+	"HHH......ss......HHH",
+	"HHH......ss......HHH",
+	"HHH......ss......HHH",
+	".T.......ss......T..",
+	"...T.....ss....TT...",
+]
 ## 焼けたあとの村（家は崩れた壁に）
 const RUIN := [
-	"....kkPkkkPkkkPk....",
+	"....k..kkkPkkkPk....",
 	"..kk............kP..",
 	".k................k.",
 	"k..W.WW......WW.W..k",
@@ -383,6 +401,7 @@ const KING_ROOM := [
 
 const SETS := {
 	"village": [VILLAGE_H, VILLAGE, "grass"],
+	"village_back": [VILLAGE_H, VILLAGE_BACK, "grass"],
 	"ruin": [VILLAGE_H, RUIN, "mist"],
 	"tower_top": [TOWER_TOP_H, TOWER_TOP, "tower"],
 	"tower_foot": [TOWER_FOOT_H, TOWER_FOOT, "tower"],

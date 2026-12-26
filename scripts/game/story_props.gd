@@ -5,11 +5,11 @@ extends RefCounted
 ## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm 対のお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・
 ## door 玉座の間の戸・monument 七人の碑・frame／frame_dark 光の枠
 
-const NAMES := ["irongate", "irongate_hands", "coil", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "cloth", "door", "monument", "frame", "frame_dark"]
+const NAMES := ["irongate", "irongate_hands", "coil", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
 const TURNING := ["coil", "bundle", "helmet", "helmet_back"]
 ## 足元に影を落とさない物
-const NO_SHADOW := ["irongate", "irongate_hands", "door", "bed", "monument", "frame", "frame_dark", "flowers"]
+const NO_SHADOW := ["backgate", "backgate_open", "irongate", "irongate_hands", "door", "bed", "monument", "frame", "frame_dark", "flowers"]
 
 const IRON := Color("565c68")
 const STONE := Color("8d8a92")
@@ -60,6 +60,8 @@ static func _build(name_: String) -> VoxelGrid:
 			return _door()
 		"monument":
 			return _monument()
+		"backgate", "backgate_open":
+			return _backgate(name_ == "backgate_open")
 	return _frame(name_ == "frame")
 
 ## 坑道の門：マス2つぶんの、鉄の板の門。うちがわ（北の面）に手のあと。
@@ -198,6 +200,27 @@ static func _door() -> VoxelGrid:
 		g.ell(Vector3(33.5 + side * 3.6, 13.0, 25), Vector3(1.6, 1.6, 2.2), Color("f2c14e"))
 		g.box(Vector3(33.5 + side * 30.0, 9.5, 29), Vector3(3.4, 5.4, 29), STONE, Basis.IDENTITY, 0.8)
 	g.box(Vector3(33.5, 9.5, 56), Vector3(33.0, 5.4, 3.0), STONE, Basis.IDENTITY, 0.8)
+	return g
+
+## 村の裏口：子どもの手で作ったような、板の戸。つたにかくれている。
+static func _backgate(open: bool) -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(48, 28, 46))
+	var wood := Color("8a5a36")
+	for side: int in [-1, 1]:
+		g.box(Vector3(23.5 + side * 14.0, 13.5, 19), Vector3(2.4, 2.4, 19), wood.darkened(0.25), Basis.IDENTITY, 0.8)
+		for i in 2:  # となりの柵
+			g.box(Vector3(23.5 + side * (18.4 + i * 3.6), 13.5, 13.0 - i * 1.5), Vector3(1.5, 1.4, 13.0 - i * 1.5), wood.darkened(0.12), Basis.IDENTITY, 0.6)
+		g.ell(Vector3(23.5 + side * 14.5, 13.5, 38), Vector3(5.0, 4.4, 4.2), Color("4f8a3c"))
+		g.ell(Vector3(23.5 + side * 16.0, 15.5, 26), Vector3(3.0, 2.6, 5.0), Color("5f9a44"))
+	g.box(Vector3(23.5, 13.5, 38), Vector3(16.0, 2.8, 2.0), wood.darkened(0.25), Basis.IDENTITY, 0.8)
+	g.ell(Vector3(20.0, 13.5, 40.5), Vector3(8.0, 3.6, 3.0), Color("5f9a44"))
+	var turn := Basis(Vector3(0, 0, 1), -1.25) if open else Basis.IDENTITY
+	var hinge := Vector3(12.0, 13.5, 0)
+	for i in 4:
+		g.box(hinge + turn * Vector3(3.0 + i * 5.8, 0, 17.5), Vector3(2.7, 1.2, 17.0), wood.lightened(0.06 * (i % 2)), turn, 0.7)
+	for z in [8.0, 27.0]:
+		g.box(hinge + turn * Vector3(11.6, 0, z), Vector3(11.0, 1.9, 1.5), wood.darkened(0.2), turn, 0.6)
+	g.ell(hinge + turn * Vector3(20.0, 2.2, 17.0), Vector3(1.4, 1.4, 1.8), GOLD)
 	return g
 
 ## 七人の碑：広い石の板に、七つの印。

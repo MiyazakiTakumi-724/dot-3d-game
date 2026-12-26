@@ -170,10 +170,10 @@ static func _break() -> Array:
 		["wait", 0.4], ["air", "dawn"], ["flash", 0.4], ["grains", "b1", DARK, 30, 50.0, 50.0], ["grains", "b2", DARK, 30, 50.0, 50.0], ["emote&", "b1", "?"], ["hop&", "b3", 2], ["walk&", "b2", Vector2(14, 9), 20.0], ["say", "", p[3]],
 		# 胸の灯りが消えると、世界は はじまりの日と同じ、平らな絵にもどる
 		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 9.6), "angle": 0.2, "bgm": "title", "actors": ruin}], ["light", "hero", 50], ["walk", "hero", Vector2(9.5, 10.4), 28.0], ["wait", 0.4], ["light", "hero", 0], ["grains", "hero", GOLD, 26, 12.0, 40.0, 2.0], ["emote&", "hero", "dots", 1.6], ["say", "", p[4]], ["flash", 0.5],
-		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 7.5), "bgm": "town"}), ["emote", "hero", "!", 1.0],
+		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 7.5), "bgm": "town"}), ["emote", "hero", "!", 1.0],
 		["walk", "hero", Vector2(9.5, 8.0), 50.0], ["spawn", "fl1", "flowers", Vector2(8, 7.7)], ["spawn", "fl2", "flowers", Vector2(11, 7.7)], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["say", "", p[5]], ["pose", "hero", ""],
-		["say", "", p[6]], ["go", StoryOpening.HIDE + E * 1.2, "歩いて、家の うらへ まわろう", {"range": 13.0, "sec": 25.0}],
-		["cam&", Vector2(6.4, 3.4), 0.9], ["face", "hero", W], ["wait", 0.6], ["spawn", "fl", "flowers", StoryOpening.HIDE], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["wait", 0.9], ["bgm", "lullaby"], ["say", "", p[7]], ["wait", 0.5], ["pose", "hero", ""],
+		["say", "", p[6]], ["go", StoryOpening.GATE + S * 1.6, "歩いて、家の うらへ まわろう", {"range": 13.0, "sec": 25.0}],
+		["cam&", Vector2(6.4, 3.4), 0.9], ["face", "hero", N], ["wait", 0.6], ["spawn", "fl", "flowers", StoryOpening.GATE + S * 0.9], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["wait", 0.9], ["bgm", "lullaby"], ["say", "", p[7]], ["wait", 0.5], ["pose", "hero", ""],
 		_flat("village", "day", {"lantern": ["lantern", Vector2(9.5, 8.0)], "sena": ["hunter", Vector2(9.5, 9.8), S], "hero": ["hero", Vector2(9.5, 14), N], "mayor": ["elder", Vector2(12, 8), S], "hana": ["child", Vector2(7, 8.6), S], "granny": ["granny", Vector2(6, 7), S]}, {"cam": Vector2(9.5, 9.6), "bgm": "town"}),
 		["emote&", "hana", "!"], ["walk&", "sena", Vector2(9.5, 10.6)], ["walk", "hero", Vector2(9.5, 11.9), 46.0], ["emote", "sena", "heart"], ["say", "sena", p[8]],
 		["walk&", "hana", Vector2(8, 11.4), 60.0], ["face", "hero", "sena"], ["hop", "sena"], ["say", "sena", p[9]], ["emote&", "hana", "note"], ["hop&", "hana", 3], ["emote&", "hero", "heart", 1.8], ["wait", 2.0],
