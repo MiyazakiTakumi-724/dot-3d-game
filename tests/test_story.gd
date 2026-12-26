@@ -425,3 +425,35 @@ func test_dialogue_ignores_click_while_paused() -> void:
 	get_tree().paused = false
 	assert_true(f.dialogue.is_open())
 	assert_eq(f.dialogue.index, 0)
+
+## 進み具合で変わる世間話（chat_<条件>）は、その人の talk にある条件だけに付く。長さも同じ決まり（2026-12-26）
+func test_changing_small_talk_matches_the_talk():
+	for area in Story.PEOPLE:
+		for p in Story.PEOPLE[area]:
+			var keys: Array = p["talk"].map(func(t): return t[0])
+			for k in p:
+				if not String(k).begins_with("chat_"):
+					continue
+				assert_has(keys, String(k).trim_prefix("chat_"), "%s の %s" % [p["id"], k])
+				for pages in p[k]:
+					for page in pages:
+						assert_lte(String(page).split("\n").size(), 3, page)
+						for row in String(page).split("\n"):
+							assert_lte(row.length(), 28, row)
+
+## 選んだ終わりで、町の人の言葉が変わる。終わったあとは「仇を討つ気か」とは言わない
+func test_town_remembers_the_ending():
+	var run := RunState.new("town", Vector2i(10, 10))
+	run.cleared = true
+	var sena: Dictionary = Story.people("town")[0]
+	var said := {}
+	for choice in Story.CHOICE_IDS:
+		run.flags[Story.ENDING_FLAG] = choice
+		var f := Story.flags(run)
+		said[choice] = "".join(Story.lines(sena, f))
+		var small := ""
+		for n in 6:
+			small += "".join(Story.next_words(sena, f, Story.talk_key(sena, f), n))
+		assert_false(small.contains("仇を"), choice)
+		assert_string_contains(small, "黒い 光が")
+	assert_ne(said["break"], said["sleep"])
