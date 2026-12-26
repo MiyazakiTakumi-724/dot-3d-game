@@ -561,7 +561,10 @@ static func _tween(seconds: float, f: Callable) -> Dictionary:
 		return k >= 1.0, func(): f.call(1.0))
 
 ## 先（マス・人の id・points の名前）のワールドの位置。
+## [a, b, k] と書くと、二つの場所の間（k は 0〜1。手わたす物など。2026-12-27）。
 func _spot(target) -> Vector2:
+	if target is Array:
+		return _spot(target[0]).lerp(_spot(target[1]), float(target[2]))
 	if target is Vector2 or target is Vector2i:
 		return SceneActor.center(Vector2(target))
 	if _actors.has(target):

@@ -2,10 +2,10 @@ class_name StoryProps
 extends RefCounted
 ## ストーリーの場面だけに出る小さな物の模型（2026-12-26）【提案】。前は +y、上は +z。一度作った形は使い回す。
 ## irongate 坑道の鉄の門・irongate_hands うちがわ（北）に手のあとが残る門・coil 大蛇の胴・snake_head 大蛇の頭（_shut は目をとじている）・snake_tail しっぽ・wrap 着がえのつつみ・crown 小さな王冠・flowers 花たば・
-## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm／charm_b 対のお守りの はんぶん（主人公の・ガルドの）・charm_whole 一つに合わさったお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・
+## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm／charm_b 対のお守りの はんぶん（主人公の・ガルドの）・charm_whole 一つに合わさったお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・cloak たたんだ黒い外とう・
 ## door 玉座の間の戸・monument 七人の碑・frame／frame_dark 光の枠
 
-const NAMES := ["irongate", "irongate_hands", "coil", "snake_head", "snake_head_shut", "snake_tail", "wrap", "crown", "flowers", "helmet", "helmet_back", "charm", "charm_b", "charm_whole", "bed", "lamp", "lamp_off", "bundle", "bundle2", "bundle3", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open", "firewood"]
+const NAMES := ["irongate", "irongate_hands", "coil", "snake_head", "snake_head_shut", "snake_tail", "wrap", "crown", "flowers", "helmet", "helmet_back", "charm", "charm_b", "charm_whole", "bed", "lamp", "lamp_off", "bundle", "bundle2", "bundle3", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open", "firewood", "cloak"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
 const TURNING := ["coil", "snake_head", "snake_head_shut", "snake_tail", "bundle", "bundle2", "bundle3", "helmet", "helmet_back"]
 ## 足元に影を落とさない物
@@ -55,6 +55,8 @@ static func _build(name_: String) -> VoxelGrid:
 			return _charm(name_)
 		"lamp_off":
 			return _lamp_off()
+		"cloak":
+			return _cloak()
 		"bundle":
 			return _bundle()
 		"bundle2":
@@ -261,6 +263,19 @@ static func _lamp_off() -> VoxelGrid:
 	g.box(Vector3(8.5, 8.5, 13.4), Vector3(3.0, 3.0, 0.9), Color("8d8a92"), Basis.IDENTITY, 0.4)
 	g.limb(Vector3(8.5, 8.5, 14.5), Vector3(8.5, 8.5, 19.0), 1.8, 1.6, Color("e8e0cc"))
 	g.limb(Vector3(8.5, 8.5, 19.5), Vector3(8.8, 8.5, 21.0), 0.6, 0.5, Color("2a2024"))
+	return g
+
+## ミナが十年しまっていた、たたんだ黒い外とう（2026-12-27）。
+static func _cloak() -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(24, 14, 18))
+	# 二つ折りにして、うでに かけた布。すそは ふぞろいで、ひだが たれる
+	for x in range(2, 22):
+		var fold := sin(x * 1.15) * 1.1
+		var hem := 2.0 + absf(sin(x * 0.7 + 0.6)) * 3.0
+		var c := Color("2c2438") if fold > 0.0 else Color("3c3250")
+		g.box(Vector3(x, 9.0 + fold, (hem + 13.0) * 0.5), Vector3(0.6, 1.0, (13.0 - hem) * 0.5), c)
+		g.box(Vector3(x, 5.0 + fold * 0.6, (hem + 15.0) * 0.5), Vector3(0.6, 0.9, (11.0 - hem) * 0.5), Color("5a4480") if x % 6 < 2 else Color("4a3a6a"))
+	g.limb(Vector3(2.5, 7.0, 13.4), Vector3(20.5, 7.0, 13.8), 2.4, 2.4, Color("382e48"))
 	return g
 
 ## 黒い外とうでくるまれた子（顔と髪だけが見える。金の髪は主人公、茶色の髪はミナ）。

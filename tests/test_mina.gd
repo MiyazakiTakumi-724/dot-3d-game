@@ -176,8 +176,8 @@ func test_why_the_two_lived():
 	assert_gt(hold, at.call("pose", "king", "raise"), "ふりあげた剣を、左手がおさえる")
 	assert_gt(at.call("morph", "hero", "bundle"), hold)
 	assert_gt(at.call("morph", "kid1", "bundle2"), hold)
-	assert_gt(at.call("say", "king", StoryMina.LINES["nobody"]), at.call("morph", "kid1", "bundle2"), "かくしてから、だれもいないと言う")
-	assert_true(StoryScenes.build("mina_vow")["steps"].any(func(s): return s[0] == "say" and s[2] == StoryMina.LINES["hid"]), "ミナが、生きていたわけを言う")
+	assert_gt(at.call("say", "king", StoryValley.LINES["nobody"]), at.call("morph", "kid1", "bundle2"), "かくしてから、だれもいないと言う")
+	assert_true(StoryScenes.build("mina_vow")["steps"].any(func(s): return s[0] == "say" and s[2] == StoryMina.LINES["hid_why"]), "ミナが、生きていたわけを言う")
 
 ## 灯りをもらう前の日まで見える、ふしぎとその答えに、本編でふれる。答えは、自分の小さな灯りを見つけるときに出す（2026-12-27）。
 func test_the_mystery_of_the_days_before_is_asked_and_answered():
@@ -228,3 +228,22 @@ func test_dan_is_found_where_he_ran():
 	assert_eq(last["boy"], StoryMina.BREAD_BACK)
 	assert_lt(last["boy"].distance_to(st["actors"]["tot"][1]), 1.5)
 	assert_string_contains(StoryMina.LINES["dan_who"], "谷", "まいごの子は、村の外の霧の谷で 親とはぐれた子")
+
+## 逃げた夜は、三回見せる（はじまり・記憶のかけら11・塔の門の前）。どれも同じ場所・同じ立ち位置で、王は初めから すぐうしろにいる（2026-12-27）。
+func test_the_night_in_the_valley_is_told_the_same_way():
+	var stage := func(id: String, who: String) -> Dictionary:
+		for s in StoryScenes.build(id, {"pages": ["a", "b", "c", "d", "e"]})["steps"]:
+			if s[0] == "stage" and s[1]["set"] == "mist" and s[1]["actors"].has(who):
+				return s[1]["actors"]
+		return {}
+	for id in ["frag:11", "mina_gate"]:
+		var a: Dictionary = stage.call(id, "king")
+		assert_eq(a["hero"][1], StoryOpening.FALL, id)
+		assert_eq(a["king"][1], StoryOpening.KING_NEAR, id + "：王は、もう追いついている")
+	var steps: Array = StoryScenes.build("mina_gate", {"pages": ["a", "b", "c", "d", "e"]})["steps"]
+	var said := func(k: String) -> int: return steps.find_custom(func(s): return s[0] == "say" and s[2] == StoryValley.LINES[k])
+	assert_lt(said.call("dim"), said.call("stay"), "灯りが弱まり")
+	assert_lt(said.call("stay"), said.call("small"), "ミナが だきしめ、小さな灯りが光る")
+	assert_lt(said.call("small"), said.call("put_out"))
+	assert_lt(said.call("nobody"), said.call("asleep"), "ねむるのは、かくされてから")
+	assert_gt(steps.find_custom(func(s): return s[0] == "spawn" and s[1] == "cloak"), -1, "黒い外とうから見る")

@@ -286,18 +286,15 @@ static func _fragment(n: int, got: int) -> Array:
 			var a := {"king": ["king", Vector2(13, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["child", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(14.5, 8)], "f1": ["fire", Vector2(8, 9)], "f2": ["fire", Vector2(18, 6)]}
 			return [_memory("village_back", "burn", Vector2(11.4, 6.4), a, {"angle": 0.0, "bgm": "lullaby_sad"}), title, ["walk", "king", Vector2(10, 7.2), 26.0], ["face", "king", N], ["emote", "king", "dots", 1.6],
 				["light", "kid", 46], ["cam&", Vector2(10.6, 4.2), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
-				["face", "king", S], ["wait", 0.5], ["walk&", "king", Vector2(14, 9), 22.0], ["say", "voice", t.get_slice("\n", 2)]]
-		11:  # 外とうでくるんで、谷の入口へ（セナが見つけた朝）
-			return [_memory("mist", "mist", Vector2(6, 4.6), {"king": ["king", Vector2(13.4, 5), W]}, {"bgm": "lullaby_sad"}), title,
-				["walk", "king", Vector2(9.6, 5), 30.0], ["pose", "king", "sword"], ["shiver", "king", 1.6], ["say", "voice", t.get_slice("\n", 0)], ["pose", "king", ""], ["walk", "king", Vector2(6.6, 5), 26.0],
-				["pose", "king", "kneel"], ["spawn", "bundle", "bundle", Vector2(5.4, 5.2), S], ["spawn", "bundle2", "bundle2", Vector2(5.4, 6.2), S], ["appear&", "bundle2", 0.5], ["appear&", "bundle", 0.5], ["wait", 0.5], ["light", "bundle", 40], ["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)],
-				["pose", "king", ""], ["face", "king", E], ["wait", 0.4], ["walk", "king", Vector2(13.4, 5), 34.0], ["vanish&", "king", 0.8],
-				["spawn", "sena", "hunter", Vector2(0.8, 5.4), E], ["walk", "sena", Vector2(4.2, 5.4), 60.0], ["emote", "sena", "!"], ["pose", "sena", "kneel"], ["wait", 1.0]]
+				["face", "king", S], ["wait", 0.5], ["walk", "king", Vector2(12.4, 8.4), 22.0], ["sfx", "flash", -8.0], ["shake", 1.0], ["emote", "king", "!"], ["shiver&", "king", 1.6], ["say", "voice", t.get_slice("\n", 2)]]
+		11:  # 追いついた王の左手。外とうでくるんで、谷の入口へ（セナが見つけた朝。StoryValley と同じ立ち位置）
+			return StoryValley.fragment(t, title)
 		_:  # 墓と霧。わたしを止めてくれ
-			return [_memory("ruin", "dusk", Vector2(14.5, 7.2), {"king": ["king", Vector2(14.5, 8.6), N, "sword"], "g1": ["grave", Vector2(13, 6.8)], "g2": ["grave", Vector2(16, 6.8)], "g3": ["grave", Vector2(14.5, 6.4)]}, {"bgm": "lullaby_sad"}), title,
+			var graves := Vector2(VillagePlaces.GRAVE_LINA) + Vector2(0, 1.9)
+			return [_memory("ruin", "dusk", Vector2(14.5, 6.4), ruin_actors({"king": ["king", graves, N, "sword"]}), {"bgm": "lullaby_sad"}), title,
 				["sfx", "land", -8.0], ["shiver", "king", 1.2], ["wait", 0.7], ["pose", "king", "kneel"], ["say", "voice", t.get_slice("\n", 0)], ["air", "mist"], ["grains", "king", PALE, 90, 90.0, 14.0, 2.8], ["sfx", "magic", -8.0], ["wait", 1.0],
-				_memory("hall", "castle", Vector2(6.5, 3.2), {"king": ["king", Vector2(6.5, 3), S]}, {"bgm": "mist"}), ["shiver", "king", 2.0], ["say", "voice", t.get_slice("\n", 1)],
-				["pose", "king", "kneel"], ["spawn", "garde", "garde", Vector2(6.5, 5.2), S], ["appear", "garde", 1.2], ["light", "garde", 60], ["turn&", 0.4, 5.0], ["pose", "garde", "reach"], ["grains", "garde", GOLD, 40], ["say", "voice", t.get_slice("\n", 2)], ["vanish", "garde", 1.4]]
+				["pose", "king", ""], ["cam&", Vector2(16.4, 8.6), 2.4], ["walk", "king", Vector2(VillagePlaces.KING), 24.0], ["face", "king", N], ["shiver", "king", 2.0], ["say", "voice", t.get_slice("\n", 1)],
+				["pose", "king", "kneel"], ["spawn", "garde", "garde", Vector2(VillagePlaces.KING) + Vector2(0, 1.9), S], ["appear", "garde", 1.2], ["light", "garde", 60], ["turn&", 0.4, 5.0], ["pose", "garde", "reach"], ["grains", "garde", GOLD, 40], ["say", "voice", t.get_slice("\n", 2)], ["vanish", "garde", 1.4]]
 
 # ---------------------------------------------------------------- ブライトの心の声（昔の世界）
 

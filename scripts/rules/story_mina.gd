@@ -18,9 +18,7 @@ extends RefCounted
 ## 母のさいごの日（_last）：わすれられると思いながら、わらって灯りをわたしていた。母の小さな灯りも、だれも気づかないまま いっしょに ついてきた。
 ## 灯りの奥（_behind）：遊ぶ人がうしろを向くと、小さな灯りになった母がいる。母は会えると思っていなかったので、おどろいて泣く。
 ## そのそばに、主人公自身の小さな灯り（子どもの姿）もいる。だから、もらう前の日が見えていた。
-## 塔の門で見るもの（_valley）：あの夜、谷で力つきた主人公を、黒い光がのみこもうとした。灯りを持たないミナが だきしめると、
-## 胸に小さな灯りが光って、黒い光がしりぞいた。追いついた黒い王は 剣をふりあげるが、左手が それをおさえ、二人を外とうでくるんで 塔の目から かくした
-## （記憶のかけら11。二人が生きていた理由。2026-12-26 22:30）。
+## 塔の門（mina_gate）：ミナが十年しまっていた黒い外とうの、小さな灯り。そこに のこっていた あの夜のつづき（StoryValley）で、二人が生きていたわけが分かる。
 ##
 ## 場面は続けて流す：mina_song → mina_light → mina_last → mina_seek（町のたき火）、mina_gate → mina_vow（塔の門の前）。
 
@@ -157,22 +155,12 @@ const LINES := {
 	"seek_key": "%s：こころ灯り\nちいさな 灯りの ほうを 教える。\nそばで 使うと、記憶が 見える。",
 	"seek_go": "見て おいでよ。\nうらも、おもても！",
 	# 塔の門
-	"fall": "ねえ、どうしたの？\n……ねえってば！",
-	"dark": "黒い 光が、\n胸の 灯りを\nのみこもうと して いた。",
-	"stay": "……だいじょうぶ。\nミナが、いるよ。",
-	"hand": "手、はなさないもん。",
-	"small": "灯りを 持たない ミナの 胸で、\nちいさな 灯りが 光って いた。",
-	"warm": "……あったかいね。",
-	"sleep": "ふたりは 手を つないだまま、\nねむりに ついた。",
-	"asleep": "ねむった あとの ことも、\n灯りは 見て いた。",
-	"put_out": "見つけた。\n……灯りを、消せ。",
-	"king_no": "…………。",
-	"where": "……どこだ。\n灯りが、見えない。",
-	"nobody": "……ここには、\nだれも いない。",
-	"hid": "……黒い王が、\nかくして くれてたんだ。\nだから、生きてたんだ。",
+	"hid": "……この 左手、\nガルドおじさんだ。\nかくれんぼの ときの 手。",
+	"hid_why": "わたしたちを、\nかくして くれてたんだ。\n……だから、生きてたんだ。",
 	"nothing": "……わたし、あの夜\nなんにも できなかったって、\nずっと 思ってた。",
 	"envy": "ずっと、\nうらやましかったのに。",
 	"mine": "……あったんだね。\nわたしにも。",
+	"give_back": "この 外とう、\n返しに 行こうね。\nぜんぶ おわったら、いっしょに。",
 	"see": "自分の 胸は、\n自分じゃ 見えないもんね。\n見つけて くれて、ありがとう。",
 	"vow_ask": "『人は、ほろびた ほうが いい。\nそう 思わないか。』",
 	"vow": "しずかに、首を ふった。\n胸の 灯りは、\nもう ゆれなかった。",
@@ -210,7 +198,7 @@ static func steps(id: String, pages: Array) -> Array:
 		"mina_light": return _wake() + _old_winter() + _dan()
 		"mina_last": return _last() + _behind()
 		"mina_seek": return _seek()
-		"mina_gate": return _call(pages) + _valley()
+		"mina_gate": return _call(pages) + StoryValley.truth()
 	return _vow()
 
 # ---------------------------------------------------------------- 相談
@@ -387,40 +375,19 @@ static func _call(pages: Array) -> Array:
 	for i in pages.size():
 		if i == 1:
 			out.append_array([["emote&", WHO, "dots", 1.4], ["wait", 0.5]])
-		if i == 3:
-			out.append_array([["ember", WHO, 0.9], ["wait", 0.5], ["emote", "hero", "light", 1.4], ["hop", "hero"], ["emote&", WHO, "!"], ["wait", 0.5]])
+		if i == 2:  # しまっていた外とうを さしだす
+			out.append_array([["pose", WHO, "reach"], ["spawn", "cloak", "cloak", [WHO, "hero", 0.5], S], ["float", "cloak", 6.0, 0.01], ["appear", "cloak", 0.5], ["emote", "hero", "!", 1.0]])
+		if i == 4:
+			out.append_array([["ember", "cloak", 0.9], ["wait", 0.5], ["emote", "hero", "light", 1.4], ["emote&", WHO, "!"], ["wait", 0.4]])
 		out.append(["say", WHO, pages[i]])
-	return out + [["zoom&", 2.0, 0.8], ["cam&", "hero", 0.8], ["pose", "hero", "reach"], ["light", "hero", 44], ["wait", 0.5], ["light", WHO, 34], ["sfx", "seal", -4.0], ["flow", WHO, "hero", GOLD, 50], ["wait", 1.0], ["flash", 0.3], ["bgm", ""], ["fade", 0.0, 0.8], ["title", "――あの夜の、つづき――", 2.6]]
-
-## あの夜の谷（ミナの胸の灯りに のこっていた記憶）。言葉を減らして、動きで見せる：主人公が力つきる → 黒い光 → ミナは逃げずに だきしめる
-## → ミナの胸に小さな灯り → 黒い光がしりぞく → 二人とも ねむる → 黒い王の左手。
-static func _valley() -> Array:
-	var t := LINES
-	return [
-		["stage", {"set": "mist", "air": "night", "cam": Vector2(5, 5.6), "angle": -0.2, "bgm": "mist", "actors": {"hero": ["kid", Vector2(2.4, 5.5), E], "kid1": ["child", Vector2(1.4, 6.1), E]}}],
-		["light", "hero", 46], ["walk&", "kid1", Vector2(5.6, 6.1), 62.0], ["cam&", Vector2(6.6, 5.6), 1.6], ["walk", "hero", Vector2(6.6, 5.6), 62.0], ["sfx", "land", -6.0], ["pose", "hero", "kneel"], ["light", "hero", 30], ["shiver", "hero", 1.2], ["pose", "hero", "down"], ["sfx", "land", -8.0], ["emote", "kid1", "!"], ["face", "kid1", "hero"], ["say", "kid1", t["fall"]],
-		["fx", "dark", "hero"], ["sfx", "growl", -8.0], ["light", "hero", 18], ["grains", "hero", DARK, 60, 26.0, 24.0, 2.4], ["wait", 0.7], ["grains", "hero", DARK, 50, 22.0, 20.0, 2.6], ["say", "", t["dark"]],
-		# こわい。うしろを見る。それでも、そばへ行く
-		["shiver&", "kid1", 2.6], ["sfx", "howl", -8.0], ["face", "kid1", E], ["emote", "kid1", "tear", 1.6], ["wait", 0.6], ["face", "kid1", "hero"], ["wait", 0.4],
-		["zoom&", 2.0, 0.9], ["cam&", Vector2(6.3, 5.9), 0.9], ["grains", "hero", DARK, 40, 20.0, 20.0, 2.6], ["walk", "kid1", Vector2(6.0, 6.0), 26.0], ["face", "kid1", "hero"], ["pose", "kid1", "kneel"], ["say", "kid1", t["stay"]], ["pose", "kid1", "reach"], ["wait", 0.4], ["say", "kid1", t["hand"]],
-		["bgm", "lullaby"], ["ember", "kid1", 1.0], ["sfx", "seal"], ["light", "kid1", 50], ["wait", 0.9], ["flash", 0.15], ["grains", "hero", DARK, 50, 70.0, 40.0, 1.3], ["light", "hero", 44], ["ember", "hero", 0.7], ["wait", 0.8], ["say", "", t["small"]],
-		["emote&", "kid1", "note", 1.8], ["say", "kid1", t["warm"]], ["wait", 0.4], ["pose", "kid1", "kneel"], ["shiver", "kid1", 0.6], ["pose", "kid1", "down"], ["ember", "kid1", 0.7], ["wait", 0.6], ["light", "hero", 26], ["light", "kid1", 26], ["say", "", t["sleep"]],
-		["say", "", t["asleep"]],
-		# 追ってきた黒い王が、西から来る。塔の目が、消せと言う
-		["bgm", "mist"], ["zoom&", 1.0, 1.2], ["cam&", Vector2(5.2, 5.4), 1.2], ["sfx", "stomp", -8.0], ["spawn", "king", "king", Vector2(0.8, 5.3), E], ["walk", "king", Vector2(3.9, 5.6), 30.0], ["sfx", "stomp", -4.0], ["shake", 1.0], ["say", "eye", t["put_out"]], ["pose", "king", "raise"], ["sfx", "enemy_windup", -2.0], ["shiver", "king", 1.2], ["wait", 1.0],
-		# 左手が、ふりあげた剣を おさえる
-		["bgm", ""], ["zoom&", 1.6, 0.9], ["cam&", Vector2(4.8, 4.9), 0.9], ["pose", "king", "hold"], ["sfx", "block", -4.0], ["shiver", "king", 2.0], ["wait", 1.6], ["say", "king", t["king_no"]],
-		# 外とうで、二人の灯りをかくす
-		["bgm", "lullaby_sad"], ["pose", "king", ""], ["walk", "king", Vector2(5.0, 5.6), 20.0], ["face", "king", "hero"], ["pose", "king", "kneel"], ["wait", 0.7], ["morph", "hero", "bundle"], ["sfx", "rest", -8.0], ["light", "hero", 0], ["ember", "hero", 0.0], ["wait", 0.5], ["morph", "kid1", "bundle2"], ["sfx", "rest", -8.0], ["light", "kid1", 0], ["ember", "kid1", 0.0], ["wait", 0.9],
-		["say", "eye", t["where"]], ["wait", 0.5], ["pose", "king", ""], ["face", "king", W], ["wait", 0.4], ["say", "king", t["nobody"]], ["zoom&", 1.0, 1.6], ["walk", "king", Vector2(1.6, 5.3), 26.0], ["wait", 0.6], ["fade", 0.0, 1.2],
-	]
+	return out + [["zoom&", 2.0, 0.8], ["cam&", "hero", 0.8], ["pose", "hero", "reach"], ["light", "hero", 44], ["wait", 0.5], ["light", "cloak", 34], ["sfx", "seal", -4.0], ["flow", "cloak", "hero", GOLD, 50], ["wait", 1.0], ["flash", 0.3], ["bgm", ""], ["fade", 0.0, 0.8], ["title", "――あの夜の、つづき――", 2.6]]
 
 ## 塔の門の前に戻る。人は、ほろびたほうがいいのか。答えが、胸の中にある。
 static func _vow() -> Array:
 	var t := LINES
 	return [
 		["air", "dusk"], ["walk", WHO, "hero", 240.0], ["cam", "hero", 0.01], ["zoom", 2.0, 0.01], ["face", "hero", WHO], ["face", WHO, "hero"], ["bgm", "lullaby"], ["fade", 1.0, 0.9], ["light", "hero", 34], ["light", WHO, 34], ["ember", WHO, 1.0, true], ["emote&", "hero", "tear", 1.8], ["wait", 0.8],
-		["say", WHO, t["hid"]], ["emote&", "hero", "dots", 1.6], ["wait", 0.8], ["face", WHO, S], ["say", WHO, t["nothing"]], ["emote", WHO, "tear", 1.6], ["face", WHO, "hero"], ["say", WHO, t["envy"]], ["wait", 0.4], ["say", WHO, t["mine"]], ["emote&", "hero", "heart", 1.6], ["say", WHO, t["see"]], ["wait", 0.4],
+		["say", WHO, t["hid"]], ["say", WHO, t["hid_why"]], ["emote&", "hero", "dots", 1.6], ["wait", 0.8], ["face", WHO, S], ["say", WHO, t["nothing"]], ["emote", WHO, "tear", 1.6], ["face", WHO, "hero"], ["say", WHO, t["envy"]], ["wait", 0.4], ["say", WHO, t["mine"]], ["emote&", "hero", "heart", 1.6], ["say", WHO, t["see"]], ["say", WHO, t["give_back"]], ["wait", 0.4],
 		["bgm", ""], ["face", "hero", "gate"], ["zoom&", 1.0, 0.9], ["wait", 0.6], ["say", "", t["vow_ask"]], ["emote", "hero", "dots", 1.4], ["face", "hero", W], ["wait", 0.25], ["face", "hero", E], ["wait", 0.25], ["face", "hero", W], ["wait", 0.25], ["face", "hero", "gate"],
 		["bgm", "title"], ["pose", "hero", "raise"], ["fx", "ring", "hero"], ["sfx", "flash", -4.0], ["flash", 0.25], ["light", "hero", 120], ["grains", "hero", GOLD, 60, 40.0, 40.0, 2.2], ["say", "", t["vow"]], ["pose", "hero", ""], ["light", "hero", 60],
 		["face", "hero", WHO], ["hop&", WHO, 2], ["say", WHO, t["go"]], ["emote", "hero", "heart", 1.6],
