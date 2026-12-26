@@ -12,9 +12,9 @@ func test_defaults():
 
 func test_assign_free_key():
 	var k := KeyBinds.new()
-	assert_true(k.assign("interact", 1, KEY_G))
-	assert_eq(k.key_at("interact", 1), KEY_G)
-	assert_eq(k.action_of(KEY_G), "interact")
+	assert_true(k.assign("interact", 1, KEY_H))
+	assert_eq(k.key_at("interact", 1), KEY_H)
+	assert_eq(k.action_of(KEY_H), "interact")
 
 ## ほかの動作が使っているキーを入れると、入れかわる（同じキーが2つの動作に付かない）
 func test_assign_used_key_swaps():

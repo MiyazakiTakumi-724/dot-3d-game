@@ -187,6 +187,9 @@ const TITLE_TURN := 0.12  ## タイトル画面でカメラが回る速さ（1�
 var _ui_layer: CanvasLayer
 ## 鉤縄（2026-11-26 独自の開発1）
 var hook := Hook.new()
+## 灯りわけ（2026-12-26。FieldLight）と、その絵
+var light := LightShare.new()
+var _light_nodes: Array = []
 var hook_rope: HookRope
 var _hook_pull := {}  # 体を引き上げている間：{"from": 位置, "h0": 段, "to": マス, "t": 秒}
 var _shots: Array = []  # 飛んでいる矢 [Arrow, StackSprite, ダメージ]
@@ -343,6 +346,7 @@ func _cancel_hook() -> void:
 
 func enter_area(id: String, cell: Vector2i) -> void:
 	_cancel_hook()
+	FieldLight.reset(self)
 	for e in enemies:
 		if is_instance_valid(e):
 			if e.shot.is_connected(_on_enemy_shot):
@@ -1181,7 +1185,7 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 		var before_broken: bool = e.guard.broken()
 		var weak_hit: bool = not before_broken and e.guard.weak_source == source
 		var poise := (2.0 if high_drop else 1.0) * (1.4 if atk_skills >= 1 else 1.0)
-		dmg = e.guard_damage(source, dmg, poise)
+		dmg = e.guard_damage(source, dmg, poise * FieldLight.guard_mult(self, e))
 		if high_drop:
 			_popup_text(e.walker.pos, e.walker.height + 2, "高所の一撃！", Color("ffd54a"))
 		if not before_broken and e.guard.broken():
@@ -1379,6 +1383,7 @@ func _process(delta: float) -> void:
 			_step_strikes(delta)
 		_step_rollers(delta)
 		_step_boulders(delta)
+		FieldLight.step(self, delta)
 		_step_phantom(delta)
 		FieldShrine.step(self, delta)
 		FieldTrial.step(self, delta)
@@ -1596,6 +1601,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			spin_slash()
 		elif KeyBinds.event_is(event, "hook"):
 			use_hook()
+		elif KeyBinds.event_is(event, "light"):
+			FieldLight.use(self)
 		else:
 			return
 		get_viewport().set_input_as_handled()
@@ -2548,6 +2555,7 @@ func _update_lights() -> void:
 	if atmosphere.is_dark():
 		var mv := player.mover
 		list.append([mv.pos, mv.height * StackSprite.LEVEL_PX + 8.0, 64.0, 0.8, 0.0])
+	FieldLight.add_lights(self, list, flick)
 	for l in _home_lights:
 		var g := float(l[4]) if l.size() > 4 else 0.8
 		list.append([l[0], l[1], float(l[2]) * flick, float(l[3]), g])
@@ -3336,6 +3344,10 @@ func _maybe_screenshot() -> void:
 		player.mover.place(place)
 		player.mover.pos += offset
 		camera.focus_height = player.mover.height * StackSprite.LEVEL_PX
+	if "--light" in OS.get_cmdline_user_args():  # 灯りわけ：足もとに置いた所（2026-12-26）
+		run.flags[LightShare.FLAG] = true
+		_step_phantom(0.0)
+		FieldLight.use(self)
 	if ball_offset != null:
 		var b := ball.rules_ball
 		b.pos = player.mover.pos + ball_offset
@@ -3385,13 +3397,13 @@ func _debug_scene(id: String) -> void:
 	if id.ends_with("_after"):
 		ctx["pages"] = Story.boss_beat(StoryRegions.BOSS[region])
 		player.mover.place(bosses[0].walker.cell() + Vector2i(0, 4))
-	if id.begins_with("sena_"):  # 待っているセナが出る進み具合にして、エリアを作り直す
+	if id.begins_with("sena_") or id.begins_with("mina_"):  # 待っているセナ・ミナが出る進み具合にして、エリアを作り直す
 		run.inventory.add(Story.KEEPSAKE, 1)
-		for b in RunState.REGION_BOSSES + [Story.DARK_KING] if id == "sena_tower" else []:
+		for b in RunState.REGION_BOSSES + [Story.DARK_KING] if id != "sena_fort" else []:
 			run.on_boss_killed(b, 0)
 		enter_area(area.id, player.mover.cell())
 	for p in _people:
-		if p["person"]["id"] == {"wake": "sena"}.get(id, id):
+		if p["person"]["id"] == {"wake": "sena", "mina_memory": "mina_gate", "mina_light": "mina_gate"}.get(id, id):
 			ctx["pages"] = Story.lines(p["person"], Story.flags(run))
 			if id != "wake":
 				player.mover.place(FieldScenes.beside(self, p["cell"] + Vector2i(0, 1)))

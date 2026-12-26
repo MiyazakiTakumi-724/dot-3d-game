@@ -60,7 +60,7 @@ func test_beats_hints_and_ending() -> void:
 		if g != "ブライト":
 			assert_gt(Story.boss_beat(g).size(), 0, "%s を倒したあとの言葉" % g)
 	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size())
-	assert_between(Story.PROLOGUE.size(), 2, 3, "はじまりの言葉は短く（2026-11-29、#233）")
+	assert_eq(Story.PROLOGUE.size(), 1, "はじまりの黒い画面の言葉は、ユーザーが決めた1ページだけ（2026-12-26 夜）")
 	var a := Story.ending({"all_frags": true})
 	var b := Story.ending({"all_frags": false})
 	assert_ne(a, b, "記憶のかけらを すべて集めたかで終わりの言葉が変わる（2026-11-27）")
@@ -92,7 +92,10 @@ func test_town_people_are_placed_and_talk() -> void:
 		ids.append(p["person"]["id"])
 		assert_true(f.map.is_wall(p["cell"]), "人のマスはふさぐ")
 	for p in Story.people("town"):
-		assert_has(ids, p["id"], "%s が町にいる" % p["id"])
+		if Story.present(p, Story.flags(f.run)):
+			assert_has(ids, p["id"], "%s が町にいる" % p["id"])
+	assert_has(ids, "mina", "ミナは はじめから町にいる")
+	assert_does_not_have(ids, "mina_gate", "塔の門の前にいるのは、封印が解けてから")
 	var sena: Dictionary = f._people[ids.find("sena")]
 	_stand_next_to(f, sena["cell"])
 	assert_string_contains(f.ui_message(), "話す")

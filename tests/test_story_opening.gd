@@ -1,5 +1,5 @@
 extends GutTest
-## はじまりの場面（2026-12-26 作り直し）：灯りを受け継ぐまでは平らな2D、受け継ぐと立体。十年後に町で目がさめる。
+## はじまりの場面（2026-12-26 作り直し）：灯りを受け継ぐまでは平らな2D、受け継ぐと立体。ミナと二人で逃げて、十年後の町へ。
 
 func _index(steps: Array, op: String, from := 0) -> int:
 	for i in range(from, steps.size()):
@@ -82,10 +82,32 @@ func test_everyone_reacts_when_father_falls():
 			break
 	assert_gt(fall, 0)
 	var next := steps.slice(fall, _index(steps, "f_orb"))
-	for who in ["lina", "kid1", "man", "granny", "dan"]:
+	for who in ["lina", "kid1", "man", "granny"]:
 		assert_true(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == who), who + " が声を上げる")
+	# ユーザーの決定（2026-12-26 夜）：主人公が近づくと、もう息絶えている
+	assert_false(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == "dan"), "父は もう話さない")
+	assert_string_contains(_said(next), "息が")
 	assert_true(next.any(func(st): return st[0] == "walk" and st[1] == "hero"), "主人公が父のそばへ")
 	assert_true(next.any(func(st): return String(st[0]).begins_with("emote") and st[1] == "hero" and st[2] == "tear"))
+
+## ユーザーの決定（2026-12-26 夜）：ミナも いっしょに逃げる。「ただ がむしゃらに 走った」のあと、そのまま十年後の町でセナと話す
+func test_mina_runs_away_with_the_hero():
+	var steps := StoryOpening.steps()
+	var gate := _index(steps, "go", _index(steps, "f_rise"))
+	var after := steps.slice(gate)
+	for who in ["hero", "kid1"]:
+		assert_true(after.any(func(st): return String(st[0]).trim_suffix("&") == "vanish" and st[1] == who), who + " が裏口から出る")
+	var run := after.filter(func(st): return st[0] == "stage")
+	assert_eq(run.size(), 1, "走る場面は1つ。十年後は、町でそのまま始まる")
+	assert_has(run[0][1]["actors"], "hero")
+	assert_has(run[0][1]["actors"], "kid1")
+	assert_string_contains(_said(after), "ただ がむしゃらに 走った")
+	assert_string_contains(_said(after), "覚えて いない")
+	assert_false(after.any(func(st): return st[0] == "pose" and st[2] == "down"), "たおれる所は見せない（覚えていない）")
+	var wake := StoryScenes.build("wake", {"pages": Story.lines(Story.people("town")[0], {}), "gift": true})
+	assert_false(wake["steps"].any(func(st): return st[0] == "pose" and st[2] == "down"), "町では、もう起きている")
+	assert_has(wake["people"], "mina")
+	assert_false("三日" in _said(wake["steps"]))
 
 func test_four_lights_fall():
 	var stars := StoryOpening.steps().filter(func(st): return String(st[0]).begins_with("f_star"))
@@ -106,6 +128,7 @@ func test_ten_years_have_passed_in_town():
 		words += "".join(Story.lines(p, {}))
 	assert_string_contains(words, "十年")
 	assert_false("この町の 町長" in words, "十年いっしょに暮らしたので、名のらない")
+	assert_false("三日" in words, "三日 ねむっていた話は なくした")
 
 ## セナは、黒い外とうのことを、かけら8つか砦の前で話す。町で聞いていれば、砦では別の話になる
 func test_sena_tells_about_the_cloak_once():
@@ -113,6 +136,7 @@ func test_sena_tells_about_the_cloak_once():
 	var fort: Dictionary = Story.people("mv_4")[0]
 	assert_string_contains("".join(Story.lines(sena, {"frag8": true})), "外とう")
 	assert_string_contains("".join(Story.lines(fort, {})), "外とう")
+	assert_string_contains("".join(Story.lines(fort, {})), "ふたりとも", "ミナも いっしょに くるまれていた")
 	var again := "".join(Story.lines(fort, {"told": true}))
 	assert_false("外とう" in again)
 	assert_string_contains(again, "うらへ まわってみろ")

@@ -3,7 +3,7 @@ extends RefCounted
 ## イベントシーンの中身（2026-12-22、ユーザーの「ストーリーがテキストだけで進むせいで単調すぎる。ドットの映像や、
 ## ドラクエみたいに画面内でキャラクターが動いてもいい」）。言葉は Story のもの（ユーザーが決めた筋）をそのまま使い、
 ## 動き・カメラ・舞台と、ボスの前の短い言葉（BRIGHT_INTRO・HOME_VISION）はClaudeが決めた【提案】。
-## 闇の王（ガルド）の場面は StoryKing、塔の上の終わりは StoryEnding、地方の話は StoryRegions、はじまりは StoryOpening。
+## ミナの話で思い出す場面は StoryMina、闇の王（ガルド）の場面は StoryKing、塔の上の終わりは StoryEnding、地方の話は StoryRegions、はじまりは StoryOpening。
 ## 命令の一覧は scripts/game/cutscene.gd の頭。舞台は SceneSets。座標はマス。
 
 const N := Vector2(0, -1)
@@ -19,7 +19,7 @@ const PALE := Color("d8ecff")
 ## 舞台だけに出る人の名前
 const NAMES := {"garde": "ガルド", "lina": "母 リナ", "dan": "父 ダン", "sena": "狩人のセナ", "king": "黒いよろいの王",
 	"eye": "ブライトの声", "voice": "ガルドの記憶", "boss_voice": "闇の王", "bright": "ブライト", "far": "？？？",
-	"kid1": "友だちの ミナ"}
+	"kid1": "友だちの ミナ", "mina": "ミナ"}
 
 ## 母リナの子守歌（村の人が、塔の目を眠らせるときに歌った歌）【提案】
 const SONG := [
@@ -43,7 +43,7 @@ static func on_arrive(area_id: String, seen: Dictionary, boss_alive: bool) -> St
 	return id
 
 ## 近づくと始まる、人との場面（人の id → 場面の id）
-const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale"}
+const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale", "mina_gate": "mina_memory"}
 ## 話の条件（Story.talk_key）で場面が変わる人（人の id → {条件: 場面の id}。2026-12-26）
 const MEET_BY_KEY := {"trav_mt": {"giant": "mt_truth"}, "trav_gr": {"snake": "gr_truth"}, "trav_lv": {"lava": "lv_truth"}, "gord": {"castle": "cs_truth"}, "helmet": {"all_frags": "garde_late"}}
 
@@ -55,7 +55,7 @@ const MEET_RANGE := 72.0
 ## すべての場面の id（テストと画面の確認に使う）
 static func all_ids() -> Array:
 	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "king_intro", "bright_intro", "king_fall", "garde", "garde_late",
-		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"] + StoryRegions.all_ids()
+		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep", "mina_memory", "mina_light"] + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
 		out.append("frag:%d" % (i + 1))
 	for i in Story.BRIGHT_VOICE.size():
@@ -74,9 +74,11 @@ static func build(id: String, ctx := {}) -> Dictionary:
 		out = {"steps": StoryOpening.steps(int(id.trim_prefix("prologue").trim_prefix(":"))), "names": StoryOpening.NAMES, "black": true}
 	elif StoryRegions.has(id):
 		out = {"steps": StoryRegions.steps(id, ctx.get("pages", [])), "people": StoryRegions.people(id), "names": StoryRegions.NAMES.duplicate()}
+	elif StoryMina.has(id):
+		out = {"steps": StoryMina.steps(id, ctx.get("pages", [])), "people": [StoryMina.WHO], "names": StoryMina.NAMES.duplicate(), "black": id == "mina_light"}
 	else:
 		match id:
-			"wake": out = {"steps": _wake(ctx.get("pages", []), ctx.get("gift", false)), "people": ["sena"], "black": true}
+			"wake": out = {"steps": _wake(ctx.get("pages", []), ctx.get("gift", false)), "people": ["sena", "mina"], "black": true}
 			"home": out = {"steps": _home()}
 			"sena_fort": out = {"steps": _sena_fort(ctx["pages"]), "people": ["sena_fort"]}
 			"sena_tower": out = {"steps": _sena_tower(ctx["pages"]), "people": ["sena_tower"]}
@@ -109,25 +111,28 @@ static func _village(air: String, actors: Dictionary, o := {}) -> Array:
 	st.merge(o, true)
 	return ["stage", st]
 
-## はじまりの町で目がさめる（その場）。言葉はセナの最初の話。
+## 十年後のミナが、旅に出る主人公に言うこと（wake のさいご）【提案】
+const WAKE_MINA := ["あっ、いた！\n……やっぱり、行くんだ。", "わたしは 町で 待ってる。\nだから、ちゃんと\n帰って きてね。", "あしたも いっしょに あそぼう、\nって お願い したんだから。\nながれぼしに！"]
+
+## ミナが走ってきて、また走っていく所（町の西の通り。家は主人公の家のそば）
+const MINA_FROM := Vector2(9.5, 16)
+
+## 十年後のはじまりの町（その場）。「その後の ことは、覚えて いない」から、そのままセナとの話で始まる（ユーザーの決定、2026-12-26 夜）。
 static func _wake(pages: Array, gift: bool) -> Array:
 	var out := [
-		["bgm", "town"], ["pose", "hero", "down"], ["cam", "hero", 0.01],
-		["fade&", 1.0, 1.2],
-		["say", "", Story.PROLOGUE[1]],
-		["walk&", "sena", "hero", 40.0], ["wait", 0.7],
-		["pose", "hero", ""], ["hop", "hero"], ["emote", "hero", "?"], ["sync"],
-		["face", "hero", "sena"], ["face", "sena", "hero"], ["emote", "sena", "!"],
+		["bgm", "town"], ["hide", "mina"], ["cam", "hero", 0.01], ["face", "hero", S], ["fade&", 1.0, 1.2], ["title&", "はじまりの町", 2.6], ["wait", 1.3],
+		["light", "hero", 40], ["sfx", "seal", -10.0], ["emote", "hero", "light", 1.4],
+		["walk", "sena", "hero", 44.0], ["face", "hero", "sena"], ["face", "sena", "hero"], ["light", "hero", 0],
 	]
 	for i in pages.size():
 		if i == 1:
-			out.append_array([["face", "sena", S], ["emote&", "sena", "dots", 1.6]])
+			out.append_array([["face", "sena", S], ["emote&", "sena", "dots", 1.6], ["emote&", "hero", "dots", 1.6]])
 		if i == 2:
-			out.append(["face", "sena", "hero"])
+			out.append_array([["face", "sena", "hero"], ["emote&", "hero", "light", 1.6]])
 		if gift and i == pages.size() - 1:
 			out.append_array([["pose", "hero", "raise"], ["sfx", "chest"], ["emote&", "hero", "light", 2.0]])
 		out.append(["say", "sena", pages[i]])
-	out.append(["pose", "hero", ""])
+	out.append_array([["pose", "hero", ""], ["place", "mina", MINA_FROM], ["show", "mina"], ["emote&", "mina", "!"], ["walk&", "mina", "hero", 84.0], ["wait", 0.6], ["face", "hero", "mina"], ["emote&", "hero", "!"], ["sync"], ["say", "mina", WAKE_MINA[0]], ["hop&", "mina"], ["say", "mina", WAKE_MINA[1]], ["emote&", "hero", "heart", 1.6], ["say", "mina", WAKE_MINA[2]], ["hop", "mina"], ["walk", "mina", MINA_FROM, 100.0], ["hide", "mina"]])
 	return out
 
 # ---------------------------------------------------------------- 焼けた村・セナ・ボスの前
@@ -142,8 +147,8 @@ static func _home() -> Array:
 		["turn&", 0.25, 7.0], ["say", "", HOME_VISION],
 		["emote&", "kid", "note"], ["walk", "dan", Vector2(10.6, 8.6)], ["face", "dan", "lina"], ["face", "lina", "dan"], ["emote", "lina", "heart"],
 		["walk", "kid", "lina", 60.0], ["emote", "kid", "heart"], ["wait", 0.6],
-		["grains", "lina", GOLD, 24], ["vanish&", "lina", 1.0], ["vanish&", "dan", 1.0], ["vanish&", "kid1", 1.0], ["vanish&", "elder", 1.0], ["vanish&", "granny", 1.0],
-		["vanish", "kid", 1.2],
+		["grains", "lina", GOLD, 24], ["vanish&", "lina", 1.0], ["vanish&", "dan", 1.0], ["vanish&", "elder", 1.0], ["vanish&", "granny", 1.0],
+		["face", "kid", "kid1"], ["face", "kid1", "kid"], ["wait", 0.5], ["vanish&", "kid1", 1.2], ["vanish", "kid", 1.2],
 		["stage", {"set": "ruin", "cam": Vector2(9.5, 9.0), "angle": 0.37, "bgm": "mist",
 			"actors": {"hero": ["hero", Vector2(9.5, 9.8), N], "lantern": ["lantern_off", Vector2(9.5, 8)]}}],
 		["wait", 0.5], ["emote", "hero", "dots", 1.6], ["pose", "hero", "kneel"], ["emote", "hero", "tear", 1.4], ["wait", 0.6], ["pose", "hero", ""],
@@ -254,14 +259,14 @@ static func _fragment(n: int, got: int) -> Array:
 				["face", "lina", "kid"], ["pose", "lina", "reach"], ["face", "kid", "lina"], ["light", "kid", 60], ["flow", "lina", "kid", GOLD, 50], ["sfx", "seal"], ["shiver", "king", 3.0], ["emote&", "king", "tear", 2.6],
 				["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)], ["fx", "beam", "kid"], ["wait", 0.6]]
 		10:  # 家のうらの子。王は知っていて、背を向けた
-			var a := {"king": ["king", Vector2(8, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(9.5, 8)], "f1": ["fire", Vector2(3, 9)], "f2": ["fire", Vector2(13, 6)]}
+			var a := {"king": ["king", Vector2(8, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["child", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(9.5, 8)], "f1": ["fire", Vector2(3, 9)], "f2": ["fire", Vector2(13, 6)]}
 			return [_memory("village_back", "burn", Vector2(6.4, 6.4), a, {"angle": 0.0, "bgm": "lullaby_sad"}), title, ["walk", "king", Vector2(5, 7.2), 26.0], ["face", "king", N], ["emote", "king", "dots", 1.6],
-				["light", "kid", 46], ["cam&", Vector2(5.6, 4.2), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
+				["light", "kid", 46], ["cam&", Vector2(5.6, 4.2), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
 				["face", "king", S], ["wait", 0.5], ["walk&", "king", Vector2(9, 9), 22.0], ["say", "voice", t.get_slice("\n", 2)]]
 		11:  # 外とうでくるんで、谷の入口へ（セナが見つけた朝）
 			return [_memory("mist", "mist", Vector2(6, 4.6), {"king": ["king", Vector2(13.4, 5), W]}, {"bgm": "lullaby_sad"}), title,
 				["walk", "king", Vector2(9.6, 5), 30.0], ["pose", "king", "sword"], ["shiver", "king", 1.6], ["say", "voice", t.get_slice("\n", 0)], ["pose", "king", ""], ["walk", "king", Vector2(6.6, 5), 26.0],
-				["pose", "king", "kneel"], ["spawn", "bundle", "bundle", Vector2(5.4, 5.2), S], ["appear&", "bundle", 0.5], ["wait", 0.5], ["light", "bundle", 40], ["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)],
+				["pose", "king", "kneel"], ["spawn", "bundle", "bundle", Vector2(5.4, 5.2), S], ["spawn", "bundle2", "bundle2", Vector2(5.4, 6.2), S], ["appear&", "bundle2", 0.5], ["appear&", "bundle", 0.5], ["wait", 0.5], ["light", "bundle", 40], ["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)],
 				["pose", "king", ""], ["face", "king", E], ["wait", 0.4], ["walk", "king", Vector2(13.4, 5), 34.0], ["vanish&", "king", 0.8],
 				["spawn", "sena", "hunter", Vector2(0.8, 5.4), E], ["walk", "sena", Vector2(4.2, 5.4), 60.0], ["emote", "sena", "!"], ["pose", "sena", "kneel"], ["wait", 1.0]]
 		_:  # 墓と霧。わたしを止めてくれ

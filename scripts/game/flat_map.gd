@@ -6,7 +6,7 @@ extends Node2D
 
 const CELL := 16
 const DIR := "res://art/flat/"
-const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid"]
+const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina"]
 const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "flowers", "helmet", "backgate", "backgate_open"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
@@ -24,6 +24,7 @@ var solid_only: Array = []
 var orbs: Array = []  ## 人から人へわたる光 [元の id, 先の id, 経った秒, 全体の秒]
 var stars: Array = []  ## 流れ星 [始まり, 終わり（画面の点）, 経った秒, 全体の秒]
 var glow := {}  ## 光っている人 id → 強さ（0〜1）
+var lamps := {}  ## 火を手に持っている人 id → true（足もとに灯りの輪も出る）
 var carpet: Array = []  ## 城の石畳（s）のうち、赤いじゅうたんにする列
 var _houses: Array = []  ## [左の列, 下の行, 幅, 奥行き]
 var _t := 0.0
@@ -105,7 +106,27 @@ func _draw() -> void:
 				_draw_house(h, zero)
 		for s: ActorSprite in people.get(y, []):
 			_draw_person(s)
+	for id in lamps:
+		if scene._actors.has(id):
+			_draw_lamp(scene.actor(id))
 	_draw_fx()
+
+## わけてもらった火：手もとの炎と、まわりを照らす輪（段の付いた円。大きさが少しゆれる）
+func _draw_lamp(a: SceneActor) -> void:
+	var foot := _feet(a)
+	var r := 34.0 + float(int(_t / 0.2) % 2)
+	for ring in [1.0, 0.72, 0.42]:
+		var h := int(r * ring * 0.7)
+		for y in range(-h, h + 1, 2):
+			var w := roundf(r * ring * sqrt(1.0 - pow(float(y) / (h + 1.0), 2.0)) * 0.5) * 2.0
+			draw_rect(Rect2(foot + Vector2(-w, y - 6), Vector2(w * 2.0, 2)), Color(1.0, 0.82, 0.42, 0.13))
+	if a.look in BIG:
+		return
+	var p := foot + Vector2(-7 if a.facing.x < 0.0 else 5, -9)
+	var up := int(_t / 0.16) % 2
+	draw_rect(Rect2(p + Vector2(0, -up), Vector2(3, 4 + up)), Color("f07828"))
+	draw_rect(Rect2(p + Vector2(1, 1 - up), Vector2(1, 3 + up)), Color("fff0a0"))
+	draw_rect(Rect2(p + Vector2(0, 4), Vector2(3, 2)), Color("4a3020"))
 
 func _draw_ground(c: Vector2i, zero: Vector2) -> void:
 	var h := _level(c)

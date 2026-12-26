@@ -21,9 +21,13 @@ const ACTIONS := [
 	["spin", "回転斬り", [KEY_SPACE]],
 	["crouch", "しゃがみ・回避", [KEY_C, KEY_CTRL]],
 	["hook", "鉤縄", [KEY_R]],
+	["light", "灯りわけ", [KEY_G]],
 	["cam_left", "カメラを左へ", [KEY_Q]],
 	["cam_right", "カメラを右へ", [KEY_E]],
 ]
+
+## 前の版で保存したキーが、あとから足した動作のはじめのキーと重なったときに使う、空いていそうなキー
+const SPARE := [KEY_V, KEY_B, KEY_H, KEY_T, KEY_Z, KEY_X, KEY_N]
 
 ## 割り当てられないキー（ほかの決まった働きがある）
 const FIXED := [KEY_ESCAPE, KEY_F11, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
@@ -34,6 +38,7 @@ const PAD_BUTTONS := {
 	"interact": [JOY_BUTTON_A],
 	"spin": [JOY_BUTTON_X],
 	"hook": [JOY_BUTTON_Y],
+	"light": [JOY_BUTTON_LEFT_STICK],
 	"crouch": [JOY_BUTTON_B],
 	"inventory": [JOY_BUTTON_BACK],
 	"map": [JOY_BUTTON_DPAD_UP],
@@ -145,6 +150,9 @@ func load_dict(d: Dictionary) -> void:
 				list.append(int(k))
 		if ok and not list.is_empty():
 			keys[a] = _slots(list)
+	for a in keys:
+		if not d.has(a):
+			_make_room(a)
 	var seen := {}
 	for a in keys:
 		for k in keys[a]:
@@ -154,6 +162,19 @@ func load_dict(d: Dictionary) -> void:
 				reset()
 				return
 			seen[k] = true
+
+## 保存したときにはなかった動作 a のキーが、ほかの動作に使われていたら、空いているキーに替える。
+func _make_room(a: String) -> void:
+	var used := {}
+	for o in keys:
+		if o != a:
+			for k in keys[o]:
+				used[k] = true
+	var list: Array = keys[a].filter(func(k): return k != 0 and not used.has(k))
+	if list.is_empty():
+		list = SPARE.filter(func(k): return not used.has(k)).slice(0, 1)
+	if not list.is_empty():
+		keys[a] = _slots(list)
 
 ## InputMap に入れる（キーと、ゲームパッドのボタン・スティック）。
 func apply() -> void:

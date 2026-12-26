@@ -159,6 +159,10 @@ static func meet(f, p: Dictionary) -> bool:
 	play(f, scene, {"pages": pages}, func():
 		if scene == "garde_late":  # かぶとは セナが持って帰った
 			remove_person(f, id)
+		if scene == "mina_memory":  # そのまま、灯りわけに目覚める（2026-12-26 夜）
+			f.run.flags[LightShare.FLAG] = true
+			play(f, "mina_light", {}, func(): f.autosave())
+			return
 		if scene == "lv_truth":  # 門を見せるか、首をふるか
 			f._lava_ask = true
 			f.dialogue.open_choice(StoryRegions.LV_CHOICE, StoryRegions.LV_CHOICES, true)

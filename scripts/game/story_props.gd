@@ -5,9 +5,9 @@ extends RefCounted
 ## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm 対のお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・
 ## door 玉座の間の戸・monument 七人の碑・frame／frame_dark 光の枠
 
-const NAMES := ["irongate", "irongate_hands", "coil", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open"]
+const NAMES := ["irongate", "irongate_hands", "coil", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "bundle2", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
-const TURNING := ["coil", "bundle", "helmet", "helmet_back"]
+const TURNING := ["coil", "bundle", "bundle2", "helmet", "helmet_back"]
 ## 足元に影を落とさない物
 const NO_SHADOW := ["backgate", "backgate_open", "irongate", "irongate_hands", "door", "bed", "monument", "frame", "frame_dark", "flowers"]
 
@@ -51,6 +51,8 @@ static func _build(name_: String) -> VoxelGrid:
 			return _lamp_off()
 		"bundle":
 			return _bundle()
+		"bundle2":
+			return _bundle(Color("7a4a2a"))
 		"cloth":
 			var g := VoxelGrid.new(Vector3i(16, 16, 8))
 			g.box(Vector3(7.5, 7.5, 1.2), Vector3(5.0, 3.6, 0.8), Color("2c2438"), Basis(Vector3(0, 0, 1), 0.5), 0.8)
@@ -175,14 +177,14 @@ static func _lamp_off() -> VoxelGrid:
 	g.limb(Vector3(8.5, 8.5, 19.5), Vector3(8.8, 8.5, 21.0), 0.6, 0.5, Color("2a2024"))
 	return g
 
-## 黒い外とうでくるまれた子（顔と金の髪だけが見える）。
-static func _bundle() -> VoxelGrid:
+## 黒い外とうでくるまれた子（顔と髪だけが見える。金の髪は主人公、茶色の髪はミナ）。
+static func _bundle(hair := Color("ecc054")) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(28, 40, 22))
 	g.limb(Vector3(13.5, 8, 5), Vector3(13.5, 25, 6.5), 5.0, 6.6, Color("2c2438"))
 	g.limb(Vector3(9.0, 12, 5), Vector3(18.0, 22, 6), 4.6, 5.4, Color("382e48"))
-	g.ell(Vector3(13.5, 30, 7.5), Vector3(6.6, 6.2, 6.4), Color("ecc054"))
+	g.ell(Vector3(13.5, 30, 7.5), Vector3(6.6, 6.2, 6.4), hair)
 	g.ell(Vector3(13.5, 30.6, 10.0), Vector3(4.6, 4.6, 4.6), ActorModels.SKIN)
-	g.ell(Vector3(13.5, 34.0, 9.6), Vector3(5.6, 2.8, 4.4), Color("ecc054"))
+	g.ell(Vector3(13.5, 34.0, 9.6), Vector3(5.6, 2.8, 4.4), hair)
 	for side: int in [-1, 1]:
 		g.paint(Vector3(13.5 + side * 2.2, 30.0, 14.4), Vector3(1.4, 0.7, 1.4), VoxelGrid.glow(Color("4a3040")))
 	g.ell(Vector3(13.5, 25.5, 7.0), Vector3(8.0, 3.0, 5.4), Color("2c2438"))

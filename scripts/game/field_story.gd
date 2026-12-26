@@ -219,7 +219,7 @@ static func place_story(f, info: Dictionary) -> void:
 		if p["look"] != "sign" and to_anchor.length() > 1.0:
 			node.turn = to_anchor.angle() - PI / 2
 		var entry := {"cell": c, "person": p, "node": node}
-		if walks(p["look"]):
+		if walks(p["look"]) and not p.get("stay", false):
 			entry["walker"] = Wanderer.make(c, wander_cells(f, c, reach, avoid), hash([f.area.id, p["id"]]))
 		f._people.append(entry)
 
@@ -314,6 +314,8 @@ static func story_anchor(f, p: Dictionary, info: Dictionary) -> Vector2i:
 	var center: Vector2i = f.map.size / 2
 	if a == "bonfire":
 		return info.get("checkpoint", center)
+	if a == "home" and HomeArea.TOWNS.has(f.area.id):  # 主人公の家の前（たき火のそばは、移動の F とぶつかる）
+		return HomeArea.TOWNS[f.area.id]["step"]
 	if a == "boss" and not f.area.bosses.is_empty():
 		return f.area.bosses[0][0]
 	if a == "gimmick":

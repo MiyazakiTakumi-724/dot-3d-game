@@ -2,11 +2,11 @@ class_name FlatPlay
 extends RefCounted
 ## 場面を、昔のRPGのような平らなドット絵で見せる（2026-12-26 の見本）。人の動きや言葉は、立体の場面と同じ命令がそのまま使える。
 ## 舞台の "flat" に {solid 立体だけに出る人の列, paint 絵だけに出る人の列, grade 色, tint, lens, carpet 城の石畳を赤いじゅうたんにする列} を入れると、平らな絵で始まる。足した命令：
-## f_grade 色の名前 [秒]／f_orb 人 人 [秒]（光がわたる）／f_glow 人 強さ／
+## f_grade 色の名前 [秒]／f_orb 人 人 [秒]（光がわたる）／f_glow 人 強さ／f_lamp 人（わけてもらった火を手に持つ）／
 ## f_star 始まり 終わり [秒]（画面の点から点へ、流れ星）／
 ## f_rise 人 [秒]（その人から輪が広がり、輪の中が立体に変わる）／f_turn 角度 案内（遊ぶ人が回すと、絵がうすい板だと分かる）
 
-const GRADES := {"day": Color(1, 1, 1), "dusk": Color(1.04, 0.86, 0.74), "night": Color(0.46, 0.52, 0.94), "omen": Color(0.62, 0.5, 0.86), "burn": Color(0.92, 0.5, 0.44)}
+const GRADES := {"day": Color(1, 1, 1), "dusk": Color(1.04, 0.86, 0.74), "eve1": Color(0.56, 0.47, 0.66), "eve2": Color(0.7, 0.58, 0.68), "eve3": Color(0.86, 0.72, 0.71), "night": Color(0.46, 0.52, 0.94), "omen": Color(0.62, 0.5, 0.86), "burn": Color(0.92, 0.5, 0.44)}
 const STEPS := 4.0  ## 色は、この段数でぱっぱっと変わる
 
 var scene: Cutscene
@@ -90,6 +90,8 @@ func begin(step: Array) -> Dictionary:
 			return Cutscene._tween(arg.call(3, 1.1), func(_k: float): pass)
 		"f_glow":
 			card.stage.glow[step[1]] = step[2]
+		"f_lamp":
+			card.stage.lamps[step[1]] = true
 		"f_rise":
 			return _rise(step[1], arg.call(2, 2.4))
 		"f_turn":

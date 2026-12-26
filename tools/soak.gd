@@ -7,7 +7,7 @@ extends SceneTree
 
 const SAVE_DIR := "user://soak/"
 const MOVES := ["move_up", "move_down", "move_left", "move_right", "cam_left", "cam_right", "crouch"]
-const KEYS := ["interact", "inventory", "map", "spin", "hook"]
+const KEYS := ["interact", "inventory", "map", "spin", "hook", "light"]
 
 var f
 var rng := RandomNumberGenerator.new()
@@ -113,6 +113,8 @@ func _jump() -> void:
 			return
 	if rng.randf() < 0.5:
 		r.stats.add_exp(rng.randi_range(20, 400))
+	if rng.randf() < 0.3:
+		r.flags[LightShare.FLAG] = true  # 灯りわけ（2026-12-26）
 	while r.stats.points > 0 and rng.randf() < 0.9:
 		f.menu.allocate(rng.randi() % PlayerStats.Stat.size())
 	for k in 4:

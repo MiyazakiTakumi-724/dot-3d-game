@@ -275,6 +275,7 @@ PEOPLE = {
     "lina": {"hair": "#d89838", "cloth": "#f0e8f8", "trim": "#e0a040", "apron": "#e07898", "skirt": True, "long": True},
     "dan": {"hair": "#6a4028", "cloth": "#a06838", "trim": "#e8c070"},
     "child": {"hair": "#784828", "cloth": "#f07840", "trim": "#f8e8b0", "apron": "#f8e8b0", "skirt": True, "kid": True, "tail": True},
+    "mina": {"hair": "#784828", "cloth": "#f07840", "trim": "#f8e8b0", "apron": "#f8e8b0", "skirt": True, "tail": True},
     "granny": {"hair": "#d8d8e0", "cloth": "#8868a8", "trim": "#e0d0f0", "apron": "#c8b8e0", "skirt": True},
     "elder": {"hair": "#e0e0e8", "cloth": "#7858b0", "trim": "#e0c860", "beard": True, "bald": True},
     "smith": {"hair": "#403030", "cloth": "#a83830", "trim": "#c8a070"},

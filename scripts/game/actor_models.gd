@@ -26,6 +26,7 @@ const PEOPLE := {
 	"elder": {"cloth": Color("7d5a96"), "trim": Color("e0b860"), "hair": Color("ece8e2"), "skirt": true, "beard": true, "long_beard": true, "hold": "cane", "hunch": 1.0},
 	"smith": {"cloth": Color("c9b48c"), "trim": Color("8a5a34"), "hair": Color("5a3524"), "apron": Color("6a4a38"), "hold": "hammer", "belly": 1.05, "pants": Color("4a4458")},
 	"child": {"cloth": Color("e07a4a"), "trim": Color("fff0c0"), "hair": Color("7a4a2a"), "s": 0.76, "tail": true, "skirt": true, "iris": Color("8a5a2a")},
+	"mina": {"cloth": Color("e07a4a"), "trim": Color("fff0c0"), "hair": Color("7a4a2a"), "s": 0.95, "tail": true, "skirt": true, "apron": Color("f4e6c4"), "iris": Color("8a5a2a")},
 	"granny": {"cloth": Color("a5746a"), "trim": Color("e8d8c0"), "hair": Color("dcd8d2"), "s": 0.92, "skirt": true, "scarf": Color("b8484c"), "apron": Color("ece2cc"), "hold": "cane", "hunch": 2.6, "smile": true},
 	"traveler": {"cloth": Color("5a72a0"), "trim": Color("d0b070"), "hair": Color("5a3e2a"), "hat": Color("8a6238"), "cape": Color("46547c"), "pants": Color("5a4a3a")},
 	"miner": {"cloth": Color("8a7a5a"), "trim": Color("d8a850"), "hair": Color("3a2a22"), "hat": Color("c08a34"), "pants": Color("4a4040"), "hold": "hammer"},
@@ -39,7 +40,7 @@ const PEOPLE := {
 	"merchant2": {"cloth": Color("6a56a4"), "trim": Color("f0c860"), "hair": Color("4a3a58"), "hat": Color("4f3f80"), "pack": true, "cape": Color("8a6ab8"), "smile": true},
 	"merchant3": {"cloth": Color("cfc0a4"), "trim": Color("8a5a34"), "hair": Color("4a2e22"), "apron": Color("5c3f32"), "beard": true, "belly": 1.2, "hold": "hammer", "arm_r": 2.4},
 }
-const VILLAGERS := ["hunter", "elder", "smith", "child", "granny", "traveler", "spirit"]
+const VILLAGERS := ["hunter", "elder", "smith", "child", "granny", "traveler", "spirit", "mina"]
 const POSES := ["", "step_l", "pass_l", "step_r", "pass_r", "raise", "reach", "sword", "kneel", "hurt"]
 
 static var _cache := {}

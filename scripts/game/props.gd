@@ -389,6 +389,16 @@ static func bullet() -> VoxelModel:
 		_cache["bullet"] = m
 	return _cache["bullet"]
 
+## 灯りわけの輪のふちに浮かぶ、小さな光の粒（2026-12-26）。
+static func light_mote() -> VoxelModel:
+	if not _cache.has("light_mote"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(5, 5, 5)
+		VoxelDraw.ellipsoid(m, Vector3(2, 2, 2), Vector3.ONE * 2.2, Color("ffc94a"))
+		VoxelDraw.ellipsoid(m, Vector3(2, 2, 2.4), Vector3.ONE * 1.3, Color("fff3c0"))
+		_cache["light_mote"] = m
+	return _cache["light_mote"]
+
 ## 地面の小さな炎（燃え広がった火・炎の雨）。
 static func flame(frame := 0) -> VoxelModel:
 	var key := "flame|%d" % frame

@@ -113,6 +113,7 @@ func _draw() -> void:
 	_draw_elites()
 	_draw_crouch()
 	_draw_hotbar()
+	_draw_light()
 	Compass.draw_on(self, COMPASS_POS, north_dir(), COMPASS_RADIUS)
 	_draw_toast()
 
@@ -241,6 +242,27 @@ func _draw_hotbar() -> void:
 	if hb.selected == Hotbar.Item.STAFF:
 		name_y = _draw_spells() - 3.0
 	_text(Vector2(0, name_y), cur.get("name", ""), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 320)
+
+## 灯りわけ（目覚めたあとだけ、手に持つ物の右に出す）：小さな炎・キー・次に置けるまでの秒（2026-12-26 夜）。
+func _draw_light() -> void:
+	if not FieldLight.awake(field):
+		return
+	var at := slot_pos(5) + Vector2(5, 2)
+	var l: LightShare = field.light
+	var lack: bool = field.mana.value < LightShare.COST
+	draw_rect(Rect2(at - Vector2.ONE, Vector2(SPELL + 2, SPELL + 2)), UiText.OUTLINE_COLOR)
+	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), SLOT_BG)
+	var k := 0.4 if lack and not l.active else 1.0
+	var c := at + Vector2(SPELL * 0.5 + 2, SPELL * 0.5 + 3)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(4, -2), c + Vector2(3, 3), c + Vector2(-3, 3), c + Vector2(-4, -2)]), Color(1.0, 0.72, 0.22, k))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(2, 0), c + Vector2(1, 3), c + Vector2(-1, 3), c + Vector2(-2, 0)]), Color(1.0, 0.96, 0.75, k))
+	if l.active:
+		draw_rect(Rect2(at + Vector2(0, SPELL - 2), Vector2(SPELL * clampf(l.left / LightShare.SECONDS, 0.0, 1.0), 2)), Color("ffd860"))
+	elif not l.ready():
+		draw_rect(Rect2(at, Vector2(SPELL, SPELL * l.wait / LightShare.WAIT)), Color(0, 0, 0, 0.7))
+		_text(at + Vector2(0, 13), str(ceili(l.wait)), Color("ffe080"), HORIZONTAL_ALIGNMENT_CENTER, SPELL)
+	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), Color("ffd860") if l.active or l.ready() and not lack else Color("4a5060"), false, 1.0)
+	_text(at + Vector2(1, 8), KeyBinds.label("light"), Color("c8d0e0"))
 
 ## 杖の魔法の箱を並べ、いちばん上の y を返す。
 func _draw_spells() -> float:
