@@ -4,6 +4,8 @@ extends RefCounted
 ## 舞台の "flat" に {solid 立体だけに出る人の列, paint 絵だけに出る人の列, grade 色, tint, lens, carpet 城の石畳を赤いじゅうたんにする列} を入れると、平らな絵で始まる。足した命令：
 ## f_grade 色の名前 [秒]／f_orb 人 人 [秒]（光がわたる）／f_glow 人 強さ／
 ## f_star 始まり 終わり [秒]（画面の点から点へ、流れ星）／
+## f_sky 1か0（村から見上げた夜の塔の絵を出す・消す。暗くしている間に使う）／f_torch 窓 [秒]（ガルドのたいまつが、塔の窓に見える。0〜4 は窓、5 はてっぺん、-1 は消える）／
+## f_eye 1か0（塔の目がひらく・とじる）／
 ## f_rise 人 [秒]（その人から輪が広がり、輪の中が立体に変わる）／f_turn 角度 案内（遊ぶ人が回すと、絵がうすい板だと分かる）
 
 const GRADES := {"day": Color(1, 1, 1), "dusk": Color(1.04, 0.86, 0.74), "eve1": Color(0.56, 0.47, 0.66), "eve2": Color(0.7, 0.58, 0.68), "eve3": Color(0.86, 0.72, 0.71), "night": Color(0.46, 0.52, 0.94), "omen": Color(0.62, 0.5, 0.86), "burn": Color(0.92, 0.5, 0.44)}
@@ -116,6 +118,18 @@ func begin(step: Array) -> Dictionary:
 			card.stage.stars.append([step[1], step[2], 0.0, arg.call(3, 1.1)])
 			Sfx.play("seal", null, -9.0, 0.2)
 			return Cutscene._tween(arg.call(3, 1.1), func(_k: float): pass)
+		"f_sky":  # 夜の色は、絵のほうに入っている
+			card.stage.sky = {"on": bool(step[1]), "torch": -1, "eye": false}
+			if step[1]:
+				card.grade = GRADES["day"]
+		"f_torch":  # 窓と窓の間は、壁のかげで見えない
+			var m := card.stage
+			m.sky["torch"] = -1
+			return Cutscene._tween(arg.call(2, 0.9), func(k: float):
+				if is_instance_valid(m) and k >= 1.0:
+					m.sky["torch"] = step[1])
+		"f_eye":
+			card.stage.sky["eye"] = bool(step[1])
 		"f_glow":
 			card.stage.glow[step[1]] = step[2]
 		"f_rise":

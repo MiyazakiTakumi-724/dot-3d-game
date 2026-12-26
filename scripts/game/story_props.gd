@@ -2,10 +2,10 @@ class_name StoryProps
 extends RefCounted
 ## ストーリーの場面だけに出る小さな物の模型（2026-12-26）【提案】。前は +y、上は +z。一度作った形は使い回す。
 ## irongate 坑道の鉄の門・irongate_hands うちがわ（北）に手のあとが残る門・coil 大蛇の胴・snake_head 大蛇の頭（_shut は目をとじている）・snake_tail しっぽ・wrap 着がえのつつみ・crown 小さな王冠・flowers 花たば・
-## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm 対のお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・
+## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm／charm_b 対のお守りの はんぶん（主人公の・ガルドの）・charm_whole 一つに合わさったお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・
 ## door 玉座の間の戸・monument 七人の碑・frame／frame_dark 光の枠
 
-const NAMES := ["irongate", "irongate_hands", "coil", "snake_head", "snake_head_shut", "snake_tail", "wrap", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "bundle2", "bundle3", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open", "firewood"]
+const NAMES := ["irongate", "irongate_hands", "coil", "snake_head", "snake_head_shut", "snake_tail", "wrap", "crown", "flowers", "helmet", "helmet_back", "charm", "charm_b", "charm_whole", "bed", "lamp", "lamp_off", "bundle", "bundle2", "bundle3", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open", "firewood"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
 const TURNING := ["coil", "snake_head", "snake_head_shut", "snake_tail", "bundle", "bundle2", "bundle3", "helmet", "helmet_back"]
 ## 足元に影を落とさない物
@@ -51,8 +51,8 @@ static func _build(name_: String) -> VoxelGrid:
 			return _flowers()
 		"helmet", "helmet_back":
 			return _helmet(name_ == "helmet_back")
-		"charm":
-			return _charm()
+		"charm", "charm_b", "charm_whole":
+			return _charm(name_)
 		"lamp_off":
 			return _lamp_off()
 		"bundle":
@@ -240,9 +240,18 @@ static func _charm_at(g: VoxelGrid, at: Vector3) -> void:
 	g.paint(at + Vector3(0, -1.4, -0.2), Vector3(1.4, 1.0, 1.6), VoxelGrid.glow(Color("ffb030")))
 	g.limb(at + Vector3(0, -0.6, -3.0), at + Vector3(0, -0.6, -5.6), 0.8, 0.5, Color("d84a4a"))
 
-static func _charm() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(16, 12, 20))
-	_charm_at(g, Vector3(7.5, 6.0, 8.0))
+## 一つの木の札を、灯りの印のまん中で割ったもの。はんぶんどうしを合わせると、印がそろう。
+static func _charm(name_: String) -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(22, 12, 24))
+	var at := Vector3(10.5, 6.0, 9.0)
+	for side: int in ([-1, 1] if name_ == "charm_whole" else ([-1] if name_ == "charm" else [1])):
+		g.limb(at + Vector3(side * 2.4, 0, 9.0), at + Vector3(side * 0.6, -0.4, 5.0), 0.8, 0.8, Color("d84a4a"))
+		g.box(at + Vector3(side * 2.6, -0.4, 0.4), Vector3(2.5, 1.0, 4.4), Color("e8c48c"), Basis.IDENTITY, 0.5)
+		g.box(at + Vector3(side * 0.9, -0.4, 2.6), Vector3(0.9, 1.0, 1.4), Color("e8c48c"))
+		g.box(at + Vector3(side * 0.9, -0.4, -2.2), Vector3(0.9, 1.0, 1.4), Color("e8c48c"))
+		g.paint(at + Vector3(side * 1.4, -1.6, -0.4), Vector3(1.8, 1.2, 2.6), VoxelGrid.glow(Color("ffb030")))
+		g.paint(at + Vector3(side * 1.4, 0.8, -0.4), Vector3(1.8, 1.2, 2.6), VoxelGrid.glow(Color("ffb030")))
+		g.limb(at + Vector3(side * 0.6, -0.4, -3.6), at + Vector3(side * 0.8, -0.4, -7.0), 0.8, 0.5, Color("d84a4a"))
 	return g
 
 static func _lamp_off() -> VoxelGrid:

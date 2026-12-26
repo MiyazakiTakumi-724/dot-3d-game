@@ -59,13 +59,48 @@ KsWKKKKKKKKWWWsK
 PLATE_COLORS = {"K": "3a2c34", "W": "f0f0ec", "s": "b8bfca", "p": "f0a0b0", "w": "fff4dc", "g": "98c468", "b": "b07a48"}
 
 
-def plate():
-    im = Image.new("RGBA", (len(PLATE[0]), len(PLATE)))
-    for y, row in enumerate(PLATE):
+def dots(rows, colors):
+    im = Image.new("RGBA", (len(rows[0]), len(rows)))
+    for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c != ".":
-                im.putpixel((x, y), tuple(int(PLATE_COLORS[c][i:i + 2], 16) for i in (0, 2, 4)) + (255,))
+                im.putpixel((x, y), tuple(int(colors[c][i:i + 2], 16) for i in (0, 2, 4)) + (255,))
     return im
+
+
+# 対のお守り：灯りの印の木の札。ぎざぎざに割って、ふたりで はんぶんずつ持つ（はじまりの場面で、割れる所を見せる）
+CHARM = """
+......KK..KK......
+.....KrrKKrrK.....
+.....KrK..KrK.....
+......KrKKrK......
+..KKKKKrrrrKKKKK..
+.KwwwwwwKKwwwwwwK.
+.KwoooooooooooosK.
+.KwooooofooooosK..
+.KwoooooffooooosK.
+.KwooooffyoooosK..
+.KwoooffyyfooooSK.
+.KwoooffyyffooosK.
+.KwooofyWWyfoooSK.
+.KwoooffWWffooosK.
+.KsooooffffooooSK.
+.KssssssssssssssK.
+..KKKKKKrrKKKKKK..
+.......KrrK.......
+........KK........
+""".split()
+CHARM_COLORS = {"K": "3a2430", "r": "e04848", "w": "f8e4b8", "o": "e0b478", "s": "b07c48", "S": "b07c48", "f": "f08830", "y": "f8c840", "W": "fff8d0"}
+CHARM_CUT = [9, 9, 9, 9, 9, 10, 9, 8, 7, 8, 9, 10, 9, 8, 7, 8, 9, 9, 9]  # 行ごとの、割れ目の x
+
+
+def charm_half(right):
+    im = dots(CHARM, CHARM_COLORS)
+    for y, cut in enumerate(CHARM_CUT):
+        for x in range(im.width):
+            if (x >= cut) != right:
+                im.putpixel((x, y), (0, 0, 0, 0))
+    return tiles.outline_pad(im.crop(im.getbbox()))
 
 
 def main():
@@ -74,7 +109,12 @@ def main():
         im.save(os.path.join(OUT, "tile_%s.png" % name))
     for name in people.PEOPLE:
         people.sheet(name).save(os.path.join(OUT, "who_%s.png" % name))
-    plate().save(os.path.join(OUT, "big_plate_f.png"))
+    dots(PLATE, PLATE_COLORS).save(os.path.join(OUT, "big_plate_f.png"))
+    dots(CHARM, CHARM_COLORS).save(os.path.join(OUT, "big_charm_whole_f.png"))
+    charm_half(False).save(os.path.join(OUT, "big_charm_f.png"))
+    charm_half(True).save(os.path.join(OUT, "big_charm_b_f.png"))
+    for name, im in tiles.sky().items():
+        im.save(os.path.join(OUT, "sky_%s.png" % name))
     if len(sys.argv) > 1:
         for name, src in BIG.items():
             small(os.path.join(sys.argv[1], src + ".png")).save(os.path.join(OUT, "big_%s.png" % name))

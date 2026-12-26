@@ -41,13 +41,32 @@ func test_he_notices_the_older_days_by_the_fire():
 	assert_false(StoryRecall.notice_due({}, 0), "ぬしを倒すまでは、町の日々だけ")
 	assert_true(StoryRecall.notice_due({}, 1))
 	assert_false(StoryRecall.notice_due(_fl([StoryRecall.NOTICE]), 1), "1回だけ")
-	var said := ""
-	for o in StoryScenes.build("recall:%d" % StoryRecall.NOTICE)["steps"]:
+	var said := _said("recall:%d" % StoryRecall.NOTICE)
+	assert_lt(said.find("父さんの かた"), said.find("もらう 前の 記憶……？"), "だれなのかが分かってから、おどろく")
+	assert_string_contains(said.replace("\n", "").replace(" ", ""), "これは灯りをもらう前の記憶……？どうして……？", "ユーザーの決めた言葉（2026-12-27）")
+	assert_false(said.contains("まざって"), "わけは、目覚めるまで分からない")
+
+func _said(id: String) -> String:
+	var out := ""
+	for o in StoryScenes.build(id)["steps"]:
 		if o[0] == "say":
-			said += o[2]
-	assert_string_contains(said, "父さんが、いる")
-	assert_string_contains(said, "まえの 日")
-	assert_string_contains(said, "ふしぎ")
+			out += o[2] + "\n"
+	return out
+
+## 灯りを受け継ぐと、もとの記憶は だんだん なくなっていく（2026-12-27 01:32 のユーザーの決定）。十年後の主人公は、父の顔も思い出せない。
+func test_his_own_old_days_are_gone_after_ten_years():
+	var said := _said("prologue")
+	assert_string_contains(said.substr(said.find("おだんご")), "父さんの\n顔も 思い出せない")
+	var said2 := _said("recall:3")
+	assert_string_contains(said2, "母さんは、もう", "母も、灯りをもらう前のことを忘れている")
+	assert_string_contains(_said("recall:4"), "顔は、もう", "母も、自分の母の顔を思い出せない")
+
+## ミナは、忘れていく主人公の かわりに、昔を話してくれる。
+func test_mina_tells_him_the_old_days():
+	assert_string_contains(_said("prologue"), "話して あげる")
+	var mina: Dictionary = Story.PEOPLE["town"].filter(func(p): return p["id"] == "mina")[0]
+	assert_false(JSON.stringify(mina["talk"]).contains("おぼえてる？"), "忘れている人に、おぼえてるかとは聞かない")
+	assert_true(mina["chat"].any(func(c): return c[0] == "?old_day" and JSON.stringify(c).contains("わすれちゃう")), "もらう前の日が見えると聞いて、おどろく")
 
 func test_every_older_day_is_a_flat_scene():
 	for id in StoryRecall.all_ids().slice(StoryRecall.NOTICE - 1):

@@ -30,7 +30,7 @@ func test_there_is_only_one_charm() -> void:
 		if said != "":
 			assert_string_contains(said, "対の お守り")
 	var steps := StoryOpening.steps()
-	var drop := _find(steps, func(st): return st[0] == "spawn" and st[2] == "charm")
+	var drop := _find(steps, func(st): return st[0] == "spawn" and st[2] == "charm" and st[3] is Vector2 and st[3].distance_to(StoryOpening.GATE) < 1.0)
 	assert_gt(drop, _find(steps, func(st): return st[0] == "f_rise"), "立体になってから落とす")
 	assert_lt(drop, _find(steps, func(st): return st[0] == "face" and st[1] == "lina" and str(st[2]) == "gate"), "母が ふりかえる前に、裏口に落ちている")
 

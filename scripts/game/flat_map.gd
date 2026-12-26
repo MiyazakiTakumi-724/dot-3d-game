@@ -7,7 +7,7 @@ extends Node2D
 const CELL := 16
 const DIR := "res://art/flat/"
 const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid", "lina_kid", "baker"]
-const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate"]
+const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
 const FRAME := Vector2(16, 20)
@@ -24,6 +24,10 @@ var solid_only: Array = []
 var orbs: Array = []  ## 人から人へわたる光 [元の id, 先の id, 経った秒, 全体の秒]
 var stars: Array = []  ## 流れ星 [始まり, 終わり（画面の点）, 経った秒, 全体の秒]
 var glow := {}  ## 光っている人 id → 強さ（0〜1）
+## 村から見上げた夜の塔（"sky" 命令。画面いっぱいの絵）：on 出ているか・torch ガルドのたいまつが見える窓（下から0〜4、5 はてっぺん、-1 は見えない）・eye 目がひらいているか
+var sky := {"on": false, "torch": -1, "eye": false}
+## 塔の窓の、画面の点（下から。さいごは てっぺん。tools/flat_art/tiles.py の WINDOWS と同じ）
+const WINDOWS := [Vector2(152, 101), Vector2(167, 87), Vector2(153, 73), Vector2(166, 59), Vector2(154, 46), Vector2(160, 25)]
 var carpet: Array = []  ## 城の石畳（s）のうち、赤いじゅうたんにする列
 var _houses: Array = []  ## [左の列, 下の行, 幅, 奥行き]
 var _t := 0.0
@@ -90,6 +94,10 @@ func _level(c: Vector2i) -> int:
 
 func _draw() -> void:
 	if scene == null or map == null:
+		return
+	if sky["on"]:
+		_draw_sky()
+		_draw_fx()
 		return
 	var zero := at(Vector2.ZERO, 0.0)
 	var x0 := floori(-zero.x / CELL) - 1
@@ -228,6 +236,25 @@ func _draw_big(a: SceneActor, foot: Vector2, side: bool, mod: Color) -> void:
 
 func _id_of(s: ActorSprite) -> String:
 	return s.actor.id
+
+## 夜の塔を見上げた絵。たいまつは、窓の明かりになって ゆらめく。
+func _draw_sky() -> void:
+	draw_texture(tex("sky_tower"), Vector2.ZERO)
+	draw_texture(tex("sky_eye_open" if sky["eye"] else "sky_eye_shut"), Vector2(134, 4))
+	if sky["eye"]:
+		draw_circle(Vector2(160, 17), 30.0 + 2.0 * sin(_t * 9.0), Color(1.0, 0.75, 0.3, 0.16))
+	if sky["torch"] < 0:
+		return
+	var p: Vector2 = WINDOWS[sky["torch"]]
+	var beat := int(_t / 0.13) % 3
+	if sky["torch"] < 5:
+		draw_rect(Rect2(p - Vector2(2, 4), Vector2(5, 8)), [Color("f8a830"), Color("f89020"), Color("ffc048")][beat])
+		draw_rect(Rect2(p - Vector2(1, 2), Vector2(3, 5)), Color("fff0a0"))
+	else:
+		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 4)), Color("f8a830"))
+		draw_rect(Rect2(p - Vector2(0, 2 + beat % 2), Vector2(1, 3)), Color("fff0a0"))
+	draw_circle(p, 11.0 + beat, Color(1.0, 0.7, 0.25, 0.14))
+	draw_circle(p, 6.0 + beat * 0.5, Color(1.0, 0.7, 0.25, 0.16))
 
 ## 投げた石・わたる光・きらめき。
 func _draw_fx() -> void:

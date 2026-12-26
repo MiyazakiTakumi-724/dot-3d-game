@@ -438,3 +438,77 @@ def all_tiles():
     out["hut_4_3"] = house(4, 3, log, True)
     out.update({"well": well(), "crop": crop(rgb("#98683c"), rgb("#6c4830")), "deadtree": dead_tree()})
     return out
+
+
+# ---------------------------------------------------------------- 村から見上げた、夜の塔（はじまりの夜。ガルドのたいまつが 上っていく）
+
+SKY = [rgb(c) for c in ("#10143c", "#181e50", "#222a66", "#2e3a7c")]
+TOWER = [rgb(c) for c in ("#8088b8", "#5a6094", "#3c4070", "#282a50")]
+WINDOWS = [(152, 101), (167, 87), (153, 73), (166, 59), (154, 46)]  # 下から（FlatMap.WINDOWS と同じ）
+TOP = 32  # 塔のてっぺんの y
+
+
+def sky():
+    """320×180 の空と塔。目（とじた・ひらいた）は別の絵にして、FlatMap が重ねる"""
+    im = new(320, 180, SKY[0])
+    for y in range(180):
+        for x in range(320):
+            k = y / 45.0 - .4 + ((x + y * 2) % 4) * .16  # 段の間は、点で混ぜる
+            dot(im, x, y, SKY[max(0, min(3, int(k)))])
+    r = random.Random(12)
+    for i in range(70):
+        x, y = r.randint(2, 317), r.randint(2, 112)
+        c = rgb("#fff8d8") if i % 5 == 0 else rgb("#98a4dc")
+        dot(im, x, y, c)
+        if i % 12 == 0:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                dot(im, x + dx, y + dy, rgb("#7884c0"))
+    d = ImageDraw.Draw(im)
+    d.ellipse([252, 18, 276, 42], fill=rgb("#f8f0c8"))
+    d.ellipse([246, 14, 269, 37], fill=SKY[0])
+    # 塔：下へ行くほど太い。石の段と、らせんの窓
+    for y in range(TOP, 180):
+        half = 17 + (y - TOP) * .11
+        a, b = int(round(160 - half)), int(round(160 + half))
+        for x in range(a, b + 1):
+            k = (x - a) / (b - a)
+            c = TOWER[0] if k < .16 else TOWER[1] if k < .55 else TOWER[2] if k < .86 else TOWER[3]
+            row = (y - TOP) // 7
+            if (y - TOP) % 7 == 6 or (x + row * 5) % 11 == 0:
+                c = mix(c, TOWER[3], .5)
+            dot(im, x, y, c if a < x < b else OUT)
+    d.rectangle([138, TOP - 4, 182, TOP + 1], fill=TOWER[1], outline=OUT)
+    d.line([(139, TOP - 3), (181, TOP - 3)], fill=TOWER[0])
+    for x in range(138, 180, 9):
+        d.rectangle([x, TOP - 9, x + 5, TOP - 4], fill=TOWER[1], outline=OUT)
+    for x, y in WINDOWS:
+        d.rectangle([x - 3, y - 5, x + 3, y + 4], fill=OUT)
+        d.rectangle([x - 2, y - 4, x + 2, y + 3], fill=rgb("#181430"))
+    # 手前の森
+    for i in range(30):
+        x = i * 11 + (i * 7) % 5 - 4
+        top = 122 + (i * 13) % 17
+        for y in range(top, 180):
+            w = 1 + (y - top) * .42 - ((y - top) % 9) * .32
+            for q in range(int(x - w), int(x + w) + 1):
+                dot(im, q, y, rgb("#142038") if q < x else rgb("#0c1428"))
+    out = {"tower": im}
+    for name, open_ in (("shut", 0.0), ("open", 1.0)):
+        e = new(52, 26)
+        for y in range(26):
+            for x in range(52):
+                dx, dy = (x - 25.5) / 25.0, (y - 12.5) / 12.0
+                lid = 1.0 - dx * dx
+                if lid <= 0:
+                    continue
+                if open_:
+                    if abs(dy) < lid * .82:
+                        q = math.hypot((x - 25.5) / 9.0, (y - 12.5) / 9.0)
+                        c = rgb("#fff4c0") if q > 1 else rgb("#f8b030") if q > .62 else rgb("#d04828")
+                        if abs(x - 25.5) < 2.2 - abs(y - 12.5) * .16:
+                            c = OUT
+                        dot(e, x, y, c)
+                elif abs(dy - lid * .5) < .13:
+                    dot(e, x, y, rgb("#6c70a8"))
+        out["eye_" + name] = outline(e) if open_ else e
+    return out
