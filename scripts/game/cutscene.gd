@@ -108,6 +108,7 @@ func setup(f: Node) -> void:
 	overlay = SceneOverlay.new()
 	overlay.camera = camera
 	overlay.embers_at = _chest
+	overlay.emote_cut = _emote_cut
 	low.add_child(overlay)
 	_fade_rect = ColorRect.new()
 	_fade_rect.size = Vector2(320, 180)
@@ -746,7 +747,6 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			if _skipping:
 				return {}
 			overlay.emote(s, step[2], sec)
-			Sfx.play("emote_" + ("up" if step[2] in ["!", "note", "heart", "light"] else "down"), null, -8.0)
 			return _tween(minf(sec, 0.75), func(_k: float): pass)
 		"hop":
 			a.hop(_arg(step, 2, 1))
@@ -942,6 +942,14 @@ func _keep_in_frame(real: float) -> void:
 	_frame = _frame.lerp(_frame_want, minf(1.0, real * 7.0))
 	camera.focus -= camera.screen_dir_to_world(Vector2(_frame.x / _zoom, 0.0))
 	camera.focus_height += _frame.y / _zoom
+
+## その人の感情の印が、いまは画面の上に切れるが、カメラが少しよければ入るか。
+func _emote_cut(who: ActorSprite) -> bool:
+	for p in framed():
+		if _actors.get(p["id"]) == who:
+			var short: float = safe_rect().position.y - p["top"]
+			return short > 2.5 and short <= SceneFrame.FAR.y
+	return false
 
 ## 人を見せてよい所（ゲームの画面の点）：上の黒い帯と、下の言葉の箱をよける。
 func safe_rect() -> Rect2:

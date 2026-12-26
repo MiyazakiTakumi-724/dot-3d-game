@@ -41,7 +41,7 @@ static func intro(frags: bool, pts: Dictionary) -> Array:
 		["spawn", "king", "king", "boss", _dir(pts)], ["bgm", ""], ["walk", "hero", "step_in", 34.0], ["emote", "hero", "!"], ["cam&", "boss", 1.3], ["turn_to", _front(pts), 1.3], ["wait", 0.3],
 		["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 36, 34.0, 26.0], ["say", "king", INTRO_FRAGS if frags else INTRO],
 		["pose", "king", "cover"], ["wait", 0.9], ["emote", "hero", "?", 1.0],
-		["pose", "king", "hold"], ["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 30, 40.0, 30.0], ["zoom&", 2.0, 0.8], _aim(pts, 0.8, 2.6), ["wait", 0.5],
+		["pose", "king", "hold"], ["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 30, 40.0, 30.0], _aim(pts, 0.8, 2.6), ["wait", 0.3], ["zoom&", 2.0, 0.8], ["wait", 0.7],
 		["look", _back(pts)],
 		["shiver", "king", 1.8], ["say", "", LEFT_HAND], ["zoom&", 1.0, 0.7], ["turn_to", pts.get("angle", 0.0), 0.9],
 		["light", "hero", 46], ["bgm", "last"], ["sfx", "roar"], ["fx", "ring", "king"], ["shake", 3.5], ["wait", 0.7],

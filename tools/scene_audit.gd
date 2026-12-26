@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 20 -s tools/scene_audit.gd [-- --only=prologue,mt_after] [--part=1/4]
 ## --hidden を付けると、手前の高い地面に足もとがかくれている人・物も出す（「かくれた: id(px)」。舞台の立つ所か、カメラの向きを直す）。
 ## --cut を付けると、話している人・感情の印が 画面から見切れている所だけを出す（「見切れ: id(px)」。2026-12-27）。
+##   --over=0.1 で、短い見切れも出す（ふつうは0.35秒より長いもの）。
 ## --buried を付けると、体が高い地面・壁・家にめりこんでいる所だけを出す（「めりこみ: id(px)」。2026-12-27）。
 ## 出る行：「場面 手の番号 できごと → 向いていない人」。
 
@@ -76,7 +77,7 @@ func _one(id: String) -> void:
 		if show_buried and i % 4 == 0:
 			_look_buried()
 	for k in _cut:
-		if _cut[k][0] > 0.35:
+		if _cut[k][0] > float(_arg("over", "0.35")):
 			print("%s\t%s\t見切れ: %s(%.0f) %.1f秒 %s" % [scene, k.get_slice("|", 0), k.get_slice("|", 1), _cut[k][1], _cut[k][0], _cut[k][2]])
 	f.queue_free()
 	await process_frame
@@ -159,7 +160,8 @@ func _look_cut() -> void:
 		return
 	var safe := c.safe_rect()
 	for p in c.framed():
-		var out := maxf(maxf(safe.position.y - p["top"], safe.position.x - p["x0"]), p["x1"] - safe.end.x)
+		var top: float = p["head"] if c._actors.has(p["id"]) and c.overlay.emote_held(c._actors[p["id"]]) else p["top"]  # まだ出ていない印は数えない
+		var out := maxf(maxf(safe.position.y - top, safe.position.x - p["x0"]), p["x1"] - safe.end.x)
 		if p["must"]:
 			out = maxf(out, p["chest"] - safe.end.y)
 		elif p["head"] >= safe.position.y - 2.0:

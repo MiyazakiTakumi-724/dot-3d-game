@@ -98,3 +98,18 @@ func test_big_bodies_are_not_buried_in_the_ground():
 				assert_lt(audit.buried_px(f.cutscene._actors[who], f.cutscene._map), 3.5, "%s（%s）の %s" % [id, s[1]["set"], who])
 			f.cutscene.skip_all()
 	assert_gt(n, 40)
+
+## 頭の上の感情の印は、画面の外に出たまま始まらない。カメラがよけてから、ぽんと出る（2026-12-27 05:18 のユーザーの指摘「リナのリアクションが上に見切れてた」）
+func test_an_emote_waits_until_it_fits_in_the_picture():
+	f.cutscene.play("test", {"steps": [["stage", {"set": "village", "cam": Vector2(9.5, 14.4), "angle": 0.0, "actors": {"hero": ["hero", Vector2(9.5, 10.5), Vector2.UP]}}], ["wait", 0.1], ["emote", "hero", "!", 2.0], ["wait", 9.0]]})
+	var shown := 0
+	var held := 0
+	for i in 120:
+		f.cutscene.step(0.05)
+		for e in f.cutscene.overlay._emotes:
+			held += int(e[2] == 0.0)
+			if e[2] > 0.0:
+				shown += 1
+				assert_false(f.cutscene._emote_cut(e[0]), "%d 回目" % i)
+	assert_gt(held, 0, "カメラがよけるのを待つ")
+	assert_gt(shown, 30, "待っても、印は ちゃんと出る")

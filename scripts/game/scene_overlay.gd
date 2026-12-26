@@ -22,8 +22,11 @@ const GLYPH_COLORS := {"!": Color("e0402a"), "?": Color("2a5ac0"), "note": Color
 var camera: StackCamera
 var bars := 0.0  ## 黒い帯の出ぐあい（0〜1）
 var bars_want := 0.0
-## 感情の印 [ActorSprite, 種類, 経った秒, 出しておく秒]
+## 感情の印 [ActorSprite, 種類, 経った秒, 出しておく秒, 待った秒]
 var _emotes: Array = []
+## その人の印が画面の外に出てしまうか（Cutscene が渡す）。出てしまう間は、カメラがよけるのを少し待ってから印を出す（2026-12-27）
+var emote_cut := Callable()
+const EMOTE_WAIT := 0.5
 ## 自分で歩く場面の、行き先の印 [ワールド, 高さpx]（なければ null。2026-12-26）
 var goal = null
 var head_up := 0.0  ## 平らなドット絵の人は少し背が高いので、印をその分上げる（2026-12-26 の見本）
@@ -38,10 +41,14 @@ func emote(who: ActorSprite, kind: String, seconds: float) -> void:
 	for e in _emotes.duplicate():
 		if e[0] == who:
 			_emotes.erase(e)
-	_emotes.append([who, kind, 0.0, seconds])
+	_emotes.append([who, kind, 0.0, seconds, 0.0])
 
 func has_emote(who: ActorSprite) -> bool:
 	return _emotes.any(func(e): return e[0] == who)
+
+## 印を頼まれたが、カメラがよけるのを待っていて、まだ出していないか。
+func emote_held(who: ActorSprite) -> bool:
+	return _emotes.any(func(e): return e[0] == who and e[2] == 0.0)
 
 func clear() -> void:
 	_emotes.clear()
@@ -63,6 +70,11 @@ func step(delta: float) -> void:
 	_t += delta
 	bars = move_toward(bars, bars_want, delta * 3.0)
 	for e in _emotes.duplicate():
+		if e[2] == 0.0 and is_instance_valid(e[0]):
+			if e[4] < EMOTE_WAIT and emote_cut.is_valid() and emote_cut.call(e[0]):
+				e[4] += delta
+				continue
+			Sfx.play("emote_" + ("up" if e[1] in ["!", "note", "heart", "light"] else "down"), null, -8.0)
 		e[2] += delta
 		if e[2] > e[3] or not is_instance_valid(e[0]):
 			_emotes.erase(e)
@@ -110,7 +122,7 @@ func _draw() -> void:
 		for i in 5:
 			draw_rect(Rect2(g + Vector2(-4.5 + i, i - 0.5), Vector2(9.0 - i * 2.0, 1.0)), Color("ffd860"))
 	for e in _emotes:
-		if is_instance_valid(e[0]) and e[0].visible:
+		if e[2] > 0.0 and is_instance_valid(e[0]) and e[0].visible:
 			_draw_emote(camera.to_view(e[0].head() - Vector2(0, head_up)), e[1], e[2])
 	if bars > 0.0:
 		draw_rect(Rect2(0, 0, 320, BAR * bars), Color.BLACK)
