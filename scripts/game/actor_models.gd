@@ -12,7 +12,7 @@ const WOOD := Color("8a5a34")
 
 ## 服の色と飾り。cloth 服・trim ふち・hair 髪・pants ズボン。s 背の高さ・hunch 前かがみ・belly 胴の太さ・
 ## skirt 長い服・apron 前かけ・cape マント・armor 鎧・hat つばの広い帽子・hood 頭巾・scarf ずきん・beard ひげ・long_hair 長い髪・tail 結んだ髪・bun おだんご・
-## vest 上着・pack 荷物・hold 手に持つ物（cane 杖・hammer 金づち）・bow 背中の弓・smile 笑った目
+## vest 上着・crown 小さな王冠・pack 荷物・hold 手に持つ物（cane 杖・hammer 金づち）・bow 背中の弓・smile 笑った目
 const PEOPLE := {
 	"lina": {"cloth": Color("efe6f2"), "trim": Color("e0a040"), "hair": Color("c98a34"), "skirt": true, "long_hair": true, "apron": Color("c9708a"), "iris": Color("4a8a5a")},
 	"dan": {"cloth": Color("9a5a3a"), "trim": Color("d8c090"), "hair": Color("4a3222"), "beard": true, "vest": Color("5f4a38"), "belly": 1.08, "iris": Color("6a4a2a")},
@@ -28,6 +28,11 @@ const PEOPLE := {
 	"child": {"cloth": Color("e07a4a"), "trim": Color("fff0c0"), "hair": Color("7a4a2a"), "s": 0.76, "tail": true, "skirt": true, "iris": Color("8a5a2a")},
 	"granny": {"cloth": Color("a5746a"), "trim": Color("e8d8c0"), "hair": Color("dcd8d2"), "s": 0.92, "skirt": true, "scarf": Color("b8484c"), "apron": Color("ece2cc"), "hold": "cane", "hunch": 2.6, "smile": true},
 	"traveler": {"cloth": Color("5a72a0"), "trim": Color("d0b070"), "hair": Color("5a3e2a"), "hat": Color("8a6238"), "cape": Color("46547c"), "pants": Color("5a4a3a")},
+	"miner": {"cloth": Color("8a7a5a"), "trim": Color("d8a850"), "hair": Color("3a2a22"), "hat": Color("c08a34"), "pants": Color("4a4040"), "hold": "hammer"},
+	"foreman": {"cloth": Color("7a4634"), "trim": Color("e0b050"), "hair": Color("6a6058"), "beard": true, "vest": Color("4a3428"), "belly": 1.12, "pants": Color("3e3638"), "arm_r": 2.2},
+	"king_kid": {"cloth": Color("f0ead8"), "trim": Color("f2c14e"), "hair": Color("d8a860"), "s": 0.74, "cape": Color("a83446"), "skirt": true, "crown": true, "iris": Color("5a7ab0")},
+	"young": {"cloth": Color("b07a5a"), "trim": Color("e8d0a0"), "hair": Color("7a4a34"), "skirt": true, "long_hair": true, "apron": Color("e0d4b8"), "iris": Color("6a5a3a")},
+	"gr_kid": {"cloth": Color("6a9a58"), "trim": Color("e0c880"), "hair": Color("604028"), "s": 0.78, "pants": Color("5a4a3a"), "iris": Color("5a4a2a")},
 	"spirit": {"cloth": Color("a5c8ee"), "trim": Color("e4f2ff"), "hair": Color("d4e8ff"), "skirt": true, "long_hair": true, "skin": Color("dceeff")},
 	"merchant0": {"cloth": Color("5c9048"), "trim": Color("e8c878"), "hair": Color("6a4028"), "hat": Color("c09a54"), "pack": true, "belly": 1.14, "smile": true, "apron": Color("e8dcc0")},
 	"merchant1": {"cloth": Color("a84444"), "trim": Color("d8c090"), "hair": Color("2f2630"), "vest": Color("5a3a34"), "beard": true, "belly": 1.1, "pack": true},
@@ -168,6 +173,13 @@ static func _face(fg: Figure, o: Dictionary, skin: Color, hair: Color, trim: Col
 		g.ell(hd + Vector3(0, 4.6, -6.0) * s, Vector3(2.4, 1.6, 1.4) * s, o["scarf"])
 		g.limb(hd + Vector3(-6.0, 2.0, -3.5) * s, hd + Vector3(0, 4.6, -6.0) * s, 1.5 * s, 1.5 * s, o["scarf"])
 		g.limb(hd + Vector3(6.0, 2.0, -3.5) * s, hd + Vector3(0, 4.6, -6.0) * s, 1.5 * s, 1.5 * s, o["scarf"])
+	if o.get("crown", false):
+		for i in 36:
+			var a := i * TAU / 36.0
+			g.ell(hd + Vector3(cos(a) * 6.0, sin(a) * 5.6, 5.6) * s, Vector3(1.0, 1.0, 1.7), GOLD)
+		for i in 6:
+			var a := i * TAU / 6.0 + PI / 6.0
+			g.limb(hd + Vector3(cos(a) * 6.0, sin(a) * 5.6, 6.6) * s, hd + Vector3(cos(a) * 6.6, sin(a) * 6.2, 11.0) * s, 1.2, 0.5, GOLD)
 	if o.has("hat"):  # つばは後ろへ少し傾ける（顔が見えるように）
 		var hat: Color = o["hat"]
 		var tilt := Basis(Vector3(1, 0, 0), 0.30)

@@ -3,6 +3,7 @@ extends StackSprite
 ## イベントシーンの人物の絵（2026-12-22）。SceneActor の位置・向き・姿を描く。
 ## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・bright ブライト・eye 目・lantern 灯り・
 ## giant・snake・magma・roland 地方のぬし・boulder 大岩・pebble 小石・bread パン・plate 木の皿・cairn 積んだ石（2026-12-26）・
+## snakelet 小さくもどった蛇・StoryProps.NAMES の物（門・大蛇の胴・かぶとなど。2026-12-26）・
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
 
 const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
@@ -16,6 +17,8 @@ const BOSSES := {"giant": GIANT, "snake": "草むらの大蛇", "magma": "満ち
 var actor: SceneActor
 var armor := ""
 var top_px := 16.0
+## 平らな絵だけに出る人（立体の世界には いない。FlatPlay）
+var paint_only := false
 var _shown_key := ""
 var _anim_t := 0.0
 
@@ -37,6 +40,10 @@ static func scale_of(look: String) -> float:
 		return EnemyModels.DRAW_SCALE
 	if look == "eye":
 		return 0.8
+	if look == "snakelet":
+		return 0.4
+	if look == "coil":
+		return 0.9
 	return Props.VOXEL_SCALE
 
 static func _walk4(pose: String) -> String:
@@ -50,6 +57,10 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 		return BossModels.model("闇の王", "", {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
 	if BOSSES.has(look):
 		return BossModels.model(BOSSES[look], "", {"raise": "wind", "sword": "hit", "reach": "cast", "kneel": "hurt"}.get(pose, _walk4(pose)))
+	if look == "snakelet":
+		return BossModels.model(BOSSES["snake"], "", _walk4(pose))
+	if StoryProps.has(look):
+		return StoryProps.model(look)
 	if look == "boulder":
 		return BossModels.model(GIANT, "boulder", "")
 	if look in ["bread", "plate", "cairn", "pebble"]:
@@ -88,11 +99,11 @@ func sync(delta: float) -> void:
 		var ne := m.non_empty()
 		top_px = (ne[-1] if not ne.is_empty() else 30) * voxel_scale
 		outline_color = Color(0, 0, 0, 0) if actor.look in ["fire", "mote_light", "mote_dark"] else (Tint.ENEMY_OUTLINE if ENEMIES.has(actor.look) or actor.look == "king" or BOSSES.has(actor.look) else Player.OUTLINE_COLOR)
-		shadow_radius = 0.0 if actor.look in ["fire", "lantern", "lantern_off", "grave", "bread", "plate", "cairn"] else (14.0 if actor.look == "eye" else (16.0 if BOSSES.has(actor.look) else (8.0 if voxel_scale > 0.6 else 4.0)))
+		shadow_radius = 0.0 if actor.look in ["fire", "lantern", "lantern_off", "grave", "bread", "plate", "cairn"] or actor.look in StoryProps.NO_SHADOW else (14.0 if actor.look == "eye" else (16.0 if BOSSES.has(actor.look) else (8.0 if voxel_scale > 0.6 else 4.0)))
 	world_pos = actor.pos
 	base_height = actor.height
 	lift_px = actor.lift()
-	force_hidden = actor.hidden or actor.alpha <= 0.01
+	force_hidden = actor.hidden or actor.alpha <= 0.01 or paint_only
 	modulate.a = actor.alpha
 
 ## 頭の上（感情の印と名前を出す所。画面の座標）。
@@ -105,7 +116,7 @@ func _draw() -> void:
 	_drawn_angle = camera.angle
 	_draw_shadow()
 	var rot := -camera.angle
-	if not actor.look in PROP_LOOKS:
+	if not actor.look in PROP_LOOKS and not (StoryProps.has(actor.look) and not actor.look in StoryProps.TURNING):
 		rot += actor.shown_facing.angle() - PI / 2
 	if actor.pose == "down" and not actor.is_walking():
 		# 倒れた姿は、画面の上でいつも横に寝かせる（主人公と同じ）

@@ -40,6 +40,8 @@ for who in ("king", "giant", "snake", "magma", "roland", "knight"):
         BIG["%s_%s" % (who, side)] = "%s-stand-%s" % (who, side)
     BIG[who + "_r"] = who + "-raise-f"
     BIG[who + "_rb"] = who + "-raise-b"
+for thing in ("irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle"):
+    BIG[thing + "_f"] = thing + "-stand-f"
 
 
 def main():

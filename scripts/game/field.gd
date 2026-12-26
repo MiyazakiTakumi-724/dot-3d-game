@@ -29,6 +29,7 @@ var trial_floor: TrialFloor
 var trial_reward: Array = []
 var _trial_next := {}
 var _trial_ask := ""
+var _lava_ask := false  ## 溶岩の旅人への答えを選んでいる（FieldScenes.lava_chosen）
 var _trial_wait := 0.0
 var _trial_hint := false
 var _trial_safe := Vector2i.ZERO
@@ -3371,16 +3372,20 @@ func show_prologue() -> void:
 ## 確認用：場面を1つ見せる（--scene=frag:1 など。StoryScenes.all_ids）。
 func _debug_scene(id: String) -> void:
 	var ctx := {"got": 12, "gift": true, "frags": true}
-	if id in ["mt_tale", "mt_truth"]:  # 山小屋の旅人（2026-12-26）
-		if id == "mt_truth":
-			run.on_boss_killed(Story.GIANT, 0)
-		var trav := FieldScenes.person(self, "trav_mt")
-		ctx["pages"] = Story.lines(trav["person"], Story.flags(run))
-		player.mover.place(FieldScenes.beside(self, trav["cell"] + Vector2i(0, 1)))
-	if id == "giant_after":
-		ctx["pages"] = Story.boss_beat(Story.GIANT)
+	if id.contains("@"):  # mt_after@2：2番目の舞台から
+		ctx["from"] = int(id.get_slice("@", 1))
+		id = id.get_slice("@", 0)
+	var region := id.get_slice("_", 0)
+	if id.ends_with("_truth") or id in ["lv_show", "lv_hide"]:  # 地方の話の続き（2026-12-26）：ぬしを倒したことにする
+		run.on_boss_killed(StoryRegions.BOSS[region], 0)
+	if StoryRegions.has(id) and not StoryRegions.people(id).is_empty():
+		var who := FieldScenes.person(self, StoryRegions.people(id)[0])
+		ctx["pages"] = Story.lines(who["person"], Story.flags(run))
+		player.mover.place(FieldScenes.beside(self, who["cell"] + Vector2i(0, 1)))
+	if id.ends_with("_after"):
+		ctx["pages"] = Story.boss_beat(StoryRegions.BOSS[region])
 		player.mover.place(bosses[0].walker.cell() + Vector2i(0, 4))
-	if StoryScenes.MEET.has(id):  # 待っているセナが出る進み具合にして、エリアを作り直す
+	if id.begins_with("sena_"):  # 待っているセナが出る進み具合にして、エリアを作り直す
 		run.inventory.add(Story.KEEPSAKE, 1)
 		for b in RunState.REGION_BOSSES + [Story.DARK_KING] if id == "sena_tower" else []:
 			run.on_boss_killed(b, 0)
@@ -3394,8 +3399,8 @@ func _debug_scene(id: String) -> void:
 		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
 	if id in ["king_intro", "bright_intro"]:  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_fall", "garde", "garde_late", "boss_beat", "giant_after"]:
-		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id == "giant_after" else -3)
+	if id in ["king_fall", "garde", "garde_late", "boss_beat"] or id.ends_with("_after"):
+		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id.ends_with("_after") else -3)
 		for b in bosses:
 			b.queue_free()
 		bosses.clear()

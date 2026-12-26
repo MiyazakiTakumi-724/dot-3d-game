@@ -271,6 +271,84 @@ def flame(frame):
     return outline_pad(im)
 
 
+def cracks(base, light, dark, glow, seed, n):
+    """冷えた黒い土に、赤い割れ目"""
+    im = ground(base, light, dark, seed, 3, "dot")
+    r = random.Random(seed)
+    for _ in range(n):
+        x, y = r.randint(2, 11), r.randint(3, 12)
+        for _ in range(r.randint(3, 5)):
+            dot(im, x, y, glow)
+            x += 1
+            y += r.choice((-1, 0, 1))
+    return im
+
+
+def slabs(base, light, dark, seed):
+    """城の石の床：大きな四角い石"""
+    im = new(c=base)
+    for i in range(16):
+        dot(im, i, 15, dark)
+        dot(im, 15, i, dark)
+        dot(im, i, 0, light)
+        dot(im, 0, i, light)
+    r = random.Random(seed)
+    for _ in range(3):
+        x, y = r.randint(3, 12), r.randint(3, 12)
+        dot(im, x, y, dark)
+        dot(im, x + 1, y, dark)
+    return im
+
+
+def lava(frame):
+    im = new(c=rgb("#e05020"))
+    r = random.Random(3)
+    for i in range(7):
+        x, y = r.randint(0, 13), (r.randint(0, 15) + frame * 2) % 16
+        for k in range(r.randint(2, 4)):
+            dot(im, (x + k) % 16, y, rgb("#f8a830") if i % 2 else rgb("#fff0a0"))
+        dot(im, x, (y + 1) % 16, rgb("#a83020"))
+    return im
+
+
+def rubble(cols, back):
+    """島の外をうめる、ごろごろした岩の山"""
+    def paint(im):
+        ImageDraw.Draw(im).rectangle([0, 0, 63, 63], fill=back)
+        for row in range(9):
+            for i in range(5):
+                cx, cy = i * 16 + (row % 2) * 8, row * 8
+                ImageDraw.Draw(im).ellipse([cx - 9, cy - 7, cx + 8, cy + 8], fill=back)
+                ball(im, cx, cy, 6.6, cols, 9 + row % 2)
+    return seamless(paint)
+
+
+def wall(cols):
+    """城の壁：つみ石、上に明るいふち"""
+    im = new(16, 28, cols[1])
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 5], fill=cols[0])
+    for row, y in enumerate(range(6, 28, 6)):
+        d.line([0, y, 15, y], fill=cols[2])
+        for x in ((4, 12) if row % 2 else (8,)):
+            d.line([x, y, x, y + 5], fill=cols[2])
+    d.line([0, 27, 15, 27], fill=cols[3])
+    d.line([0, 0, 15, 0], fill=cols[3])
+    d.line([0, 5, 15, 5], fill=cols[2])
+    return im
+
+
+def column(cols):
+    im = new(16, 32)
+    d = ImageDraw.Draw(im)
+    d.rectangle([4, 4, 11, 27], fill=cols[1])
+    d.rectangle([4, 4, 6, 27], fill=cols[0])
+    d.rectangle([10, 4, 11, 27], fill=cols[2])
+    d.rectangle([2, 1, 13, 4], fill=cols[0])
+    d.rectangle([2, 27, 13, 30], fill=cols[1])
+    return outline(im)
+
+
 def outline_pad(im):
     big = new(im.width + 2, im.height + 2)
     big.paste(im, (1, 1))
@@ -292,6 +370,14 @@ def all_tiles():
            "face_grass": face(rgb("#a87848"), rgb("#c89860"), rgb("#6c4838"), 3), "face_snow": face(rgb("#8880a0"), rgb("#b0a8c0"), rgb("#544c70"), 4),
            "out_grass": forest(LEAF), "out_snow": crags(ROCK, SNOW),
            "tree": tree(LEAF, TRUNK), "pine": pine(PINE, TRUNK), "pine_snow": pine(PINE, TRUNK, SNOW), "rock": rock(ROCK), "bush": None, "fire0": flame(0), "fire1": flame(1)}
+    ash = [rgb("#4c3c44"), rgb("#6c5454"), rgb("#34282f")]
+    out.update({"ash%d" % i: cracks(ash[0], ash[1], ash[2], rgb("#d85828"), 11 + i * 4, (0, 1, 2)[i]) for i in range(3)})
+    out.update({"face_ash": face(rgb("#5c4448"), rgb("#7c5c58"), rgb("#34262c"), 5), "out_ash": rubble([rgb(c) for c in ("#7c6464", "#5c464a", "#3c2c34", "#241a22")], rgb("#241a22")),
+                "lava0": lava(0), "lava1": lava(1)})
+    grey = [rgb(c) for c in ("#c8c4d0", "#9890a4", "#686078", "#403a50")]
+    out.update({"stone%d" % i: slabs(rgb("#8c869c"), rgb("#a8a2b4"), rgb("#6c667e"), 21 + i) for i in range(3)})
+    out.update({"face_stone": face(rgb("#787088"), rgb("#9890a4"), rgb("#4c465c"), 6), "out_stone": rubble([rgb(c) for c in ("#5c5870", "#444058", "#302c40", "#1c1a28")], rgb("#1c1a28")),
+                "wall": wall(grey), "column": column(grey), "carpet": slabs(rgb("#a03848"), rgb("#c05058"), rgb("#702838"), 25)})
     b = new(18, 14)
     ball(b, 8.5, 7, 5.8, LEAF, 5)
     out["bush"] = outline(b)

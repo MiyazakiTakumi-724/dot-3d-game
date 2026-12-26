@@ -65,6 +65,17 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 						row = []
 			if not row.is_empty():
 				out.append(row)
+		"story":
+			var row: Array = []
+			for n in StoryProps.NAMES:
+				if only == "" or n in only.split(","):
+					for a in angles:
+						row.append([StoryProps.model(n), a, 1.0, Player.OUTLINE_COLOR])
+				if row.size() >= int(opt["cols"]):
+					out.append(row)
+					row = []
+			if not row.is_empty():
+				out.append(row)
 		"terrain":
 			var list := [Terrain.tree_model(0), Terrain.tree_model(1), Terrain.pine_model(0), Terrain.deadtree_model(0), Terrain.bush_model(0), Terrain.rock_model(0), Terrain.rock_model(1), Terrain.rock_model(2), Terrain.tree_model(2), Terrain.wall_model(), Terrain.tallgrass_model(0), Terrain.stonewall_model(0), Terrain.stonewall_model(1), Terrain.stonewall_model(2), Terrain.column_model(0), Terrain.well_model(), Terrain.house_model(0, 0, 0), Terrain.house_model(1, 1, 0)]
 			for i in range(0, list.size(), int(opt["cols"])):

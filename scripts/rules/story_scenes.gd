@@ -18,7 +18,7 @@ const PALE := Color("d8ecff")
 ## 舞台だけに出る人の名前
 const NAMES := {"garde": "ガルド", "lina": "母 リナ", "dan": "父 ダン", "sena": "狩人のセナ", "king": "黒いよろいの王",
 	"eye": "ブライトの声", "voice": "ガルドの記憶", "boss_voice": "闇の王", "bright": "ブライト", "far": "？？？",
-	"kid1": "友だちの ミナ", "mt_kid": "小屋の 子", "crowd": "ふもとの 人たち", "trav_mt": "山の旅人"}
+	"kid1": "友だちの ミナ"}
 
 ## 母リナの子守歌（村の人が、塔の目を眠らせるときに歌った歌）【提案】
 const SONG := [
@@ -47,7 +47,7 @@ static func on_arrive(area_id: String, seen: Dictionary, boss_alive: bool) -> St
 ## 近づくと始まる、人との場面（人の id → 場面の id）
 const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale"}
 ## 話の条件（Story.talk_key）で場面が変わる人（人の id → {条件: 場面の id}。2026-12-26）
-const MEET_BY_KEY := {"trav_mt": {"giant": "mt_truth"}}
+const MEET_BY_KEY := {"trav_mt": {"giant": "mt_truth"}, "trav_gr": {"snake": "gr_truth"}, "trav_lv": {"lava": "lv_truth"}, "gord": {"castle": "cs_truth"}}
 
 static func meet_scene(id: String, key: String) -> String:
 	return MEET_BY_KEY.get(id, {}).get(key, MEET.get(id, ""))
@@ -56,8 +56,8 @@ const MEET_RANGE := 72.0
 
 ## すべての場面の id（テストと画面の確認に使う）
 static func all_ids() -> Array:
-	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "mt_tale", "mt_truth", "giant_after", "king_intro", "bright_intro", "king_fall", "garde", "garde_late",
-		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"]
+	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "king_intro", "bright_intro", "king_fall", "garde", "garde_late",
+		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"] + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
 		out.append("frag:%d" % (i + 1))
 	for i in Story.BRIGHT_VOICE.size():
@@ -73,15 +73,14 @@ static func build(id: String, ctx := {}) -> Dictionary:
 		out = {"steps": _voice(int(id.trim_prefix("voice:")))}
 	elif id.begins_with("prologue"):
 		out = {"steps": StoryOpening.steps(int(id.trim_prefix("prologue").trim_prefix(":"))), "names": StoryOpening.NAMES, "black": true}
+	elif StoryRegions.has(id):
+		out = {"steps": StoryRegions.steps(id, ctx.get("pages", [])), "people": StoryRegions.people(id), "names": StoryRegions.NAMES.duplicate()}
 	else:
 		match id:
 			"wake": out = {"steps": _wake(ctx.get("pages", []), ctx.get("gift", false)), "people": ["sena"], "black": true}
 			"home": out = {"steps": _home()}
 			"sena_fort": out = {"steps": _sena_fort(ctx["pages"]), "people": ["sena_fort"]}
 			"sena_tower": out = {"steps": _sena_tower(ctx["pages"]), "people": ["sena_tower"]}
-			"mt_tale": out = {"steps": _mt_tale(ctx["pages"]), "people": ["trav_mt"]}
-			"mt_truth": out = {"steps": _mt_truth(ctx["pages"]), "people": ["trav_mt"]}
-			"giant_after": out = {"steps": _giant_after(ctx["pages"])}
 			"king_intro": out = {"steps": _king_intro(ctx.get("frags", false))}
 			"bright_intro": out = {"steps": _bright_intro()}
 			"king_fall": out = {"steps": _king_fall()}
@@ -94,6 +93,14 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"end_sleep": out = {"steps": _end_sleep()}
 	if ctx.has("points"):
 		out["points"] = ctx["points"]
+	if ctx.has("from"):  # 確認用：何番目かの舞台から始める（--scene=mt_after@2）
+		var n: int = ctx["from"]
+		for i in out["steps"].size():
+			if out["steps"][i][0] == "stage":
+				n -= 1
+				if n == 0:
+					out["steps"] = out["steps"].slice(i)
+					break
 	return out
 
 # ---------------------------------------------------------------- はじまり
@@ -124,77 +131,6 @@ static func _wake(pages: Array, gift: bool) -> Array:
 		out.append(["say", "sena", pages[i]])
 	out.append(["pose", "hero", ""])
 	return out
-
-# ---------------------------------------------------------------- 山岳：巨人の表と裏（2026-12-26）【提案】
-
-const SHELF := Vector2(8.5, 8.2)  ## 岩棚の上（舞台 giant_back）
-const HUT_SIDE := PI * 0.46  ## 岩棚のうらが見える向き
-
-## 山小屋の旅人がする、巨人のうわさ（表）。はじめは その場、途中から舞台。
-static func _mt_tale(p: Array) -> Array:
-	var id := "trav_mt"
-	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk&", "hero", id, 40.0], ["say", id, p[0]], ["sync"], ["emote&", id, "dots", 1.4],
-		["stage", {"set": "giant_back", "air": "omen", "cam": Vector2(8.5, 9.6), "cam_h": 17, "angle": 0.0, "bgm": "mountain", "actors": {
-			"giant": ["giant", SHELF, S], "t1": ["merchant0", Vector2(6.6, 13.2), N], "t2": ["smith", Vector2(8.2, 13.6), N]}}],
-		["walk&", "t1", Vector2(6.8, 11.6), 26.0], ["walk&", "t2", Vector2(8.4, 11.9), 26.0], ["wait", 0.9], ["sfx", "growl"], ["shake", 2.0], ["zoom&", 2.0, 0.5], ["cam", Vector2(8.5, 8.2), 0.5, 17],
-		["pose", "giant", "raise"], ["wait", 0.6], ["zoom&", 1.0, 0.4], ["cam&", Vector2(8.5, 9.6), 0.4, 16], ["pose", "giant", "sword"],
-		["throw", "giant", Vector2(8, 10.8), "boulder", 0.6], ["emote&", "t1", "!"], ["emote&", "t2", "!"], ["wait", 0.6], ["fx", "ring", Vector2(8, 10.8)], ["shake", 3.5], ["sfx", "stomp"],
-		["walk&", "t1", Vector2(2, 13), 90.0], ["walk&", "t2", Vector2(15, 13), 90.0], ["pose", "giant", "raise"], ["wait", 0.5], ["pose", "giant", "sword"],
-		["throw", "giant", Vector2(11, 11.6), "boulder", 0.6], ["wait", 0.6], ["fx", "ring", Vector2(11, 11.6)], ["shake", 3.5], ["sfx", "stomp"],
-		["pose", "giant", ""], ["say", id, p[1]], ["turn&", 0.3, 4.0], ["say", id, p[2]],
-	]
-
-## 巨人を倒したあと：くずれた岩棚のうらを、自分で向きを変えて見る（裏）。
-static func _giant_after(p: Array) -> Array:
-	var turn_keys := "%s・%s か 右ドラッグ：見る 向きを 変える" % [KeyBinds.label("cam_left"), KeyBinds.label("cam_right")]
-	var t: Array = Story.GIANT_TRUTH
-	return [
-		["bgm", ""], ["spawn", "giant", "giant", "boss", S], ["pose", "giant", "kneel"], ["face", "giant", "hero"], ["face", "hero", "boss"], ["cam", "boss", 0.8],
-		["shiver", "giant", 1.6], ["grains", "boss", DARK, 50, 30.0, 44.0, 2.0], ["sfx", "seal", -8.0], ["say", "", p[0]],
-		["face", "giant", N], ["pose", "giant", "reach"], ["wait", 0.7], ["say", "", p[1]],
-		["pose", "giant", "kneel"], ["sfx", "crack"], ["shake", 2.5], ["grains", "giant", PALE, 60, 50.0, 14.0, 1.8], ["vanish", "giant", 1.6],
-		# 岩棚のうら
-		["stage", {"set": "giant_back", "air": "dusk", "cam": Vector2(8.5, 9.0), "cam_h": 13, "angle": 0.0, "bgm": "", "actors": {"hero": ["hero", Vector2(8.5, 11.6), N], "plate": ["plate", Vector2(6.9, 4.15), S]}}],
-		["walk", "hero", Vector2(8.5, 10.6), 26.0], ["sfx", "door", -8.0], ["emote", "hero", "?"],
-		["look", HUT_SIDE, turn_keys, {"tol": 0.35, "sec": 12.0, "light": "hero"}],
-		["light", "hero", 0], ["bgm", "lullaby"], ["emote&", "hero", "!"], ["cam", Vector2(7.4, 4.2), 1.6],
-		["spawn", "hero", "hero", Vector2(3.6, 4.5), E], ["walk", "hero", Vector2(6.5, 4.8), 34.0], ["face", "hero", "plate"], ["cam&", Vector2(6.7, 4.5), 0.9], ["zoom", 2.0, 0.9],
-		["say", "", t[0]], ["pose", "hero", "kneel"], ["light", "hero", 50], ["grains", "plate", GOLD, 30], ["sfx", "seal"], ["wait", 0.8],
-		# 昔：毎日パンを持ってきた子
-		["stage", {"set": "giant_back_old", "air": "dusk", "tone": 0.7, "cam": Vector2(6.3, 4.2), "angle": HUT_SIDE, "zoom": 2.0, "bgm": "lullaby", "actors": {
-			"giant": ["giant", Vector2(6.4, 4.3), W, "kneel"], "mt_kid": ["mt_kid", Vector2(3.6, 3.0), S]}}],
-		["wait", 0.4], ["walk", "mt_kid", Vector2(4.6, 3.8), 36.0], ["face", "mt_kid", "giant"], ["spawn", "bread", "bread", Vector2(5.0, 4.6), S], ["emote&", "mt_kid", "note"], ["say", "mt_kid", t[1]],
-		["pose", "giant", "reach"], ["wait", 0.7], ["hide", "bread"], ["pose", "giant", "kneel"], ["emote", "giant", "heart", 1.6],
-		["zoom&", 1.0, 0.8], ["cam&", Vector2(8.6, 4.2), 0.8], ["mount", "mt_kid", "giant"], ["pose", "giant", ""], ["float", "mt_kid", 40.0, 0.9], ["face", "mt_kid", W], ["face", "giant", W], ["say", "mt_kid", t[2]],
-		# 大人たちが石を投げる
-		["fade", 0.0, 0.5], ["bgm", "lullaby_sad"], ["hide", "mt_kid"], ["pose", "giant", "kneel"], ["place", "giant", Vector2(5.6, 4.2)], ["face", "giant", W],
-		["spawn", "v1", "smith", Vector2(3.4, 3.2), E], ["spawn", "v2", "elder", Vector2(2.7, 4.0), E], ["spawn", "v3", "merchant3", Vector2(3.4, 5.0), E], ["spawn", "v4", "traveler", Vector2(2.4, 5.2), E],
-		["cam", Vector2(5.0, 4.2), 0.01], ["fade", 1.0, 0.5], ["emote&", "v1", "anger", 1.8], ["emote&", "v3", "anger", 1.8], ["say", "crowd", t[3]],
-		["pose", "v1", "raise"], ["throw", "v1", "giant"], ["wait", 0.25], ["pose", "v3", "raise"], ["throw", "v3", "giant"], ["wait", 0.3], ["sfx", "land"], ["shiver", "giant", 1.6], ["throw", "v1", "giant"], ["wait", 0.5], ["sfx", "land"],
-		["emote", "giant", "?", 1.0], ["zoom&", 2.0, 0.6], ["cam", "v4", 0.6], ["emote", "v4", "dots", 1.6], ["pose", "v4", "raise"], ["wait", 0.4], ["throw", "v4", "giant", "pebble", 0.7],
-		["zoom&", 1.0, 0.5], ["cam", Vector2(5.4, 4.2), 0.6], ["sfx", "land"], ["face", "giant", E], ["emote", "giant", "tear", 1.8],
-		["walk&", "v1", Vector2(0.6, 4), 40.0], ["walk&", "v2", Vector2(0.6, 5), 36.0], ["walk&", "v3", Vector2(0.6, 5), 40.0], ["walk&", "v4", Vector2(0.6, 4), 30.0], ["wait", 1.6], ["hide", "v1"], ["hide", "v2"], ["hide", "v3"], ["hide", "v4"],
-		# 山がくずれ、巨人は道を岩でふさぐ
-		["sfx", "quake"], ["shake", 3.5], ["throw", Vector2(5.0, 1.0), Vector2(1.4, 3.6), "boulder", 0.7], ["wait", 0.7], ["fx", "ring", Vector2(1.4, 3.6)], ["shake", 3.0], ["sfx", "stomp"],
-		["emote", "giant", "!"], ["pose", "giant", ""], ["face", "giant", W], ["pose", "giant", "sword"], ["throw", "giant", Vector2(2.4, 4.6), "boulder", 0.5], ["wait", 0.5], ["spawn", "b1", "boulder", Vector2(2.4, 4.6)], ["shake", 2.0], ["sfx", "stomp"],
-		["say", "", t[4]],
-		["pose", "giant", "kneel"], ["face", "giant", S], ["air", "omen"], ["bgm", "mist"], ["sfx", "flash"], ["shiver", "giant", 2.0], ["grains", "giant", DARK, 70, 50.0, 40.0, 2.0], ["wait", 1.0], ["pose", "giant", "raise"], ["sfx", "roar"], ["shake", 3.0], ["wait", 0.7],
-		# 今
-		["stage", {"set": "giant_back", "air": "dusk", "cam": Vector2(6.7, 4.5), "angle": HUT_SIDE, "zoom": 2.0, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(6.5, 4.8), N, "kneel"], "plate": ["plate", Vector2(6.9, 4.15), S]}}],
-		["wait", 0.4], ["pose", "hero", "reach"], ["wait", 0.4], ["spawn", "cairn", "cairn", Vector2(6.1, 4.1), S], ["sfx", "land", -8.0], ["wait", 0.5], ["pose", "hero", ""], ["say", "", t[5]],
-		["zoom&", 1.0, 2.4], ["turn", 0.35, 2.6],
-	]
-
-## 巨人を倒したことを、山小屋の旅人に話す（その場）。
-static func _mt_truth(p: Array) -> Array:
-	var id := "trav_mt"
-	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["say", id, p[0]], ["bgm", "lullaby_sad"], ["face", id, S], ["emote", id, "dots", 1.6],
-		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["say", id, p[1]], ["face", id, "hero"], ["say", id, p[2]], ["face", id, S], ["say", id, p[3]],
-		["emote&", "hero", "light", 1.6], ["wait", 0.8], ["face", id, "hero"], ["emote", id, "tear", 1.6], ["say", id, p[4]],
-		["bgm", "lullaby"], ["zoom&", 1.0, 1.0], ["hop", id], ["say", id, p[5]],
-	]
 
 # ---------------------------------------------------------------- 焼けた村・セナ・ボスの前
 

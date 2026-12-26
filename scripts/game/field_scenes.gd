@@ -25,7 +25,7 @@ static func play(f, id: String, ctx := {}, done := Callable()) -> void:
 	f.cutscene.play(id, StoryScenes.build(id, ctx), func():
 		if done.is_valid():
 			done.call()
-		if not f.cutscene.is_playing():
+		if not f.cutscene.is_playing() and not f.dialogue.is_open():  # 選ぶ画面を出したら、選ぶまで止めておく
 			resume(f))
 
 static func resume(f) -> void:
@@ -120,7 +120,7 @@ static func step(f) -> void:
 		return
 	for p in f._people:
 		var id: String = p["person"]["id"]
-		if not StoryScenes.MEET.has(id):
+		if StoryScenes.meet_scene(id, Story.talk_key(p["person"], Story.flags(f.run))) == "":
 			continue
 		if f.player.mover.pos.distance_to(HeightMap.cell_center(p["cell"])) <= StoryScenes.MEET_RANGE and meet(f, p):
 			return
@@ -132,12 +132,25 @@ static func meet(f, p: Dictionary) -> bool:
 	var fl := Story.flags(f.run)
 	var key := Story.talk_key(who, fl)
 	var heard = f.run.flags.get(Story.heard_flag(id))
-	if not StoryScenes.MEET.has(id) or (heard != null and String(heard) == key):
+	if StoryScenes.meet_scene(id, key) == "" or (heard != null and String(heard) == key):
 		return false
 	f.run.flags[Story.heard_flag(id)] = key
 	var pages := Story.lines(who, fl)
-	play(f, StoryScenes.meet_scene(id, key), {"pages": pages}, func(): f.autosave())
+	var scene := StoryScenes.meet_scene(id, key)
+	play(f, scene, {"pages": pages}, func():
+		if scene == "lv_truth":  # 門を見せるか、首をふるか
+			f._lava_ask = true
+			f.dialogue.open_choice(StoryRegions.LV_CHOICE, StoryRegions.LV_CHOICES, true)
+		else:
+			f.autosave())
 	return true
+
+## 溶岩の旅人への答え（2026-12-26）。塔の上で、ブライトがこのことを言う。
+static func lava_chosen(f, i: int) -> void:
+	var id: String = StoryRegions.LV_CHOICE_IDS[clampi(i, 0, 1)]
+	f._lava_ask = false
+	f.run.flags[StoryRegions.LV_FLAG] = id
+	play(f, "lv_" + id, {}, func(): f.autosave())
 
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
 
@@ -160,8 +173,8 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 		return
 	if group == Story.DARK_KING:
 		f._story_queue.append([2.0, "@" + ("garde" if fl.get("all_frags", false) else "king_fall"), {}])
-	elif group == Story.GIANT:
-		f._story_queue.append([2.0, "@giant_after", {"pages": Story.boss_beat(group)}])
+	elif StoryRegions.after_id(group) != "":
+		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group)}])
 	elif not Story.boss_beat(group).is_empty():
 		f._story_queue.append([2.0, "@boss_beat", {"pages": Story.boss_beat(group), "dark": group in Story.STORY_BOSSES}])
 	var voice := Story.bright_voice_after(group, f.run)

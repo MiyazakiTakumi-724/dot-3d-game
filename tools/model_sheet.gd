@@ -1,7 +1,7 @@
 extends SceneTree
 ## 模型の一覧を1枚の絵に並べる（確認用、2026-12-23）。ゲームと同じ描き方（輪切りを重ねて回す・ふち）で、行ごとに向きや姿を並べる。
 ## 使い方：xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/model_sheet.gd -- --set=enemies --out=/tmp/a.png --zoom=3 --only=goblin
-## set：enemies・bosses・people・hero・props・terrain。enemies・bosses・people・hero は姿を横に、ほかは一覧で並べる。
+## set：enemies・bosses・people・hero・props・story・terrain。enemies・bosses・people・hero は姿を横に、ほかは一覧で並べる。
 
 const CELL_PAD := 6
 

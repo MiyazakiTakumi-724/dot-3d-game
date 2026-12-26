@@ -269,6 +269,11 @@ PEOPLE = {
     "traveler": {"hair": "#604028", "cloth": "#488858", "trim": "#d8c080", "hat": "#d8b868"},
     "garde": {"hair": "#94602c", "cloth": "#5880d0", "trim": "#f8d050", "cape": "#c83c3c"},
     "hunter": {"hair": "#7a3e26", "cloth": "#68a050", "trim": "#e0b860", "cape": "#2f6840"},
+    "miner": {"hair": "#3a2a22", "cloth": "#8a7a58", "trim": "#d8a850", "hat": "#c08a34"},
+    "foreman": {"hair": "#8a8078", "cloth": "#8a4c38", "trim": "#e0b050", "beard": True},
+    "young": {"hair": "#7a4a34", "cloth": "#c08868", "trim": "#e8d0a0", "apron": "#e8dcc0", "skirt": True, "long": True},
+    "gr_kid": {"hair": "#604028", "cloth": "#60a058", "trim": "#e0c880", "kid": True},
+    "king_kid": {"hair": "#e0b060", "cloth": "#f0ead8", "trim": "#f2c14e", "kid": True, "cape": "#a83446"},
     "mt_kid": {"hair": "#5a3828", "cloth": "#5878b0", "trim": "#e0c078", "kid": True},
 }
 

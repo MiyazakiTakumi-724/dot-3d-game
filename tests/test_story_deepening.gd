@@ -67,36 +67,6 @@ func test_skipping_in_the_middle_puts_everything_back():
 		_clean(step[0])
 		assert_eq(f.get_viewport().canvas_transform, Transform2D.IDENTITY)
 
-func test_mountain_scenes_play_and_can_be_skipped():
-	for row in [["mt_tale", "mt_2", 6], ["mt_truth", "mt_2", 6], ["giant_after", "mt_5", 2]]:
-		f.enter_area(row[1], f.area.spawn_cell if "spawn_cell" in f.area else Vector2i(6, 6))
-		var pages := []
-		for i in row[2]:
-			pages.append("言葉")
-		var people: int = f._people.size()
-		for skip in [false, true]:
-			FieldScenes.play(f, row[0], {"pages": pages, "boss": Vector2(f.player.mover.pos)})
-			assert_true(f.cutscene.is_playing(), row[0])
-			if skip:
-				for i in 20:
-					f.cutscene.step(0.1)
-				f.cutscene.skip_all()
-			else:
-				f.cutscene.auto = true
-				assert_true(_run(4000), row[0] + " が終わる")
-			f.cutscene.auto = false
-			assert_true(f._area_root.visible, row[0] + "：元のエリアが見える")
-			assert_true(f.player.controllable, row[0])
-			assert_eq(f._people.size(), people, row[0] + "：人が減らない")
-			_clean(row[0])
-
-func test_the_mountain_traveler_changes_after_the_giant():
-	assert_eq(StoryScenes.meet_scene("trav_mt", ""), "mt_tale")
-	assert_eq(StoryScenes.meet_scene("trav_mt", "giant"), "mt_truth")
-	assert_false(Story.flags(f.run).get("giant", false))
-	f.run.on_boss_killed(Story.GIANT, 0)
-	assert_true(Story.flags(f.run)["giant"])
-
 func test_the_hut_in_the_mountains_is_a_log_hut():
 	var a: VoxelModel = Terrain.house_model(0, 0, 1, true)
 	var b: VoxelModel = Terrain.house_model(0, 0, 1)

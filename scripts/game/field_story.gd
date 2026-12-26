@@ -59,6 +59,9 @@ static func on_dialogue_chose(f, i: int) -> void:
 		FieldTrial.chosen(f, i)
 		release(f)
 		return
+	if f._lava_ask:
+		FieldScenes.lava_chosen(f, i)
+		return
 	if f._offered != "":
 		FieldRequests.chose(f, i)
 		release(f)
@@ -169,7 +172,9 @@ static func person_model(look: String) -> VoxelModel:
 			return Props.signboard()
 		"grave":
 			return Props.grave()
-	return Props.villager(look)
+		"cairn":
+			return ActorModels.thing(look)
+	return StoryProps.model(look) if StoryProps.has(look) else Props.villager(look)
 
 ## エリアの人・看板・墓を置く（Story.PEOPLE と、仕掛けのヒントの看板）。
 static func place_story(f, info: Dictionary) -> void:

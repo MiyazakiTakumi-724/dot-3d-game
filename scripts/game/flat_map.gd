@@ -6,8 +6,10 @@ extends Node2D
 
 const CELL := 16
 const DIR := "res://art/flat/"
-const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter"]
-const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder"]
+const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid"]
+const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle"]
+const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
+const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
 const FRAME := Vector2(16, 20)
 const MARCH := 0.28  ## 足ぶみの速さ（止まっていても足ぶみする）
 
@@ -22,6 +24,7 @@ var solid_only: Array = []
 var orbs: Array = []  ## 人から人へわたる光 [元の id, 先の id, 経った秒, 全体の秒]
 var stars: Array = []  ## 流れ星 [始まり, 終わり（画面の点）, 経った秒, 全体の秒]
 var glow := {}  ## 光っている人 id → 強さ（0〜1）
+var carpet: Array = []  ## 城の石畳（s）のうち、赤いじゅうたんにする列
 var _houses: Array = []  ## [左の列, 下の行, 幅, 奥行き]
 var _t := 0.0
 
@@ -35,7 +38,7 @@ func setup(c: Cutscene, m: HeightMap, d: Dictionary) -> void:
 	scene = c
 	map = m
 	deco = d
-	theme = "snow" if d.get("theme", "") == "mountain" else "grass"
+	theme = THEMES.get(d.get("theme", ""), "grass")
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_houses.clear()
 	for y in map.size.y:
@@ -114,12 +117,14 @@ func _draw_ground(c: Vector2i, zero: Vector2) -> void:
 	if not _solid(c):
 		name_ = "out_" + theme
 	elif deco.get(c, "") == "paving":
-		name_ = "paving"
+		name_ = ("carpet" if c.x in carpet else name_) if theme == "stone" else "paving"
+	elif deco.get(c, "") == "lava":
+		name_ = "lava%d" % (int(_t / 0.4 + c.x) % 2)
 	elif deco.get(c, "") == "flower" and theme == "grass":
 		name_ = "flower"
 	if p.y > -16 and p.y < 180:
 		draw_texture(tex("tile_" + name_), p)
-	var dark := Color("6c4838") if theme == "grass" else Color("544c70")
+	var dark := EDGE[theme] as Color
 	var drop := (h - _level(c + Vector2i.DOWN)) * 8
 	if drop > 0:
 		draw_texture_rect_region(tex("tile_face_" + theme), Rect2(p + Vector2(0, 16), Vector2(16, drop)), Rect2(0, 0, 16, drop))
@@ -136,14 +141,16 @@ func _draw_thing(c: Vector2i, zero: Vector2) -> void:
 	var name_: String = deco.get(c, "")
 	if name_ == "pine" and theme == "snow":
 		name_ = "pine_snow"
-	if not name_ in ["tree", "pine", "pine_snow", "rock", "bush"]:
+	elif name_ == "stonewall":
+		name_ = "wall"
+	if not name_ in ["tree", "pine", "pine_snow", "rock", "bush", "wall", "column"]:
 		return
 	var t := tex("tile_" + name_)
-	var foot := zero + Vector2(c * CELL) + Vector2(8, 15) - Vector2(0, _level(c) * 8)
+	var foot := zero + Vector2(c * CELL) + Vector2(8, 16 if name_ == "wall" else 15) - Vector2(0, _level(c) * 8)
 	draw_texture(t, foot - Vector2(t.get_width() * 0.5, t.get_height()))
 
 func _draw_house(h: Array, zero: Vector2) -> void:
-	var t := tex("tile_house_%d_%d" % [h[2], h[3]]) if theme == "grass" else tex("tile_hut_%d_%d" % [h[2], h[3]])
+	var t := tex("tile_house_%d_%d" % [h[2], h[3]]) if theme != "snow" else tex("tile_hut_%d_%d" % [h[2], h[3]])
 	if t == null:
 		return
 	var foot := zero + Vector2(h[0] * CELL - 2, (h[1] + 1) * CELL - _level(Vector2i(h[0], h[1])) * 8)

@@ -1,0 +1,129 @@
+extends GutTest
+## 四つの地方の話（2026-12-26 作り直し）：塔の目が見た2Dの絵（表）と、向きを変えると見える裏、そのあとの続き。
+
+var f
+
+func before_each():
+	f = load("res://scenes/field.tscn").instantiate()
+	add_child_autofree(f)
+
+func _run(limit := 6000) -> bool:
+	f.cutscene.auto = true
+	for i in limit:
+		if f.cutscene.mode == Cutscene.Mode.NONE:
+			return true
+		f.cutscene.step(0.1)
+	return false
+
+func test_every_region_shows_the_front_then_the_back():
+	for r in StoryRegions.IDS:
+		var steps: Array = StoryScenes.build(r + "_after", {"pages": Story.boss_beat(StoryRegions.BOSS[r])})["steps"]
+		assert_ne(steps[0][0], "stage", r + "：倒した所から始まる")
+		var turn := -1
+		for i in steps.size():
+			if steps[i][0] == "f_turn":
+				assert_eq(turn, -1, r + "：回すのは1回")
+				turn = i
+		assert_gt(turn, 0, r)
+		assert_eq(steps[turn - 1], ["say", "eye", StoryRegions.LINES[r + "_eye"]], r + "：塔の目の言葉のあとで回す")
+		assert_true(String(steps[turn - 1][2]).ends_with("それだけだ。"), r)
+
+func test_front_people_are_only_in_the_picture():
+	for r in StoryRegions.IDS:
+		var st: Dictionary = StoryRegions.picture(r)[1]
+		var paint: Array = st["flat"]["paint"]
+		var solid: Array = st["flat"]["solid"]
+		assert_eq(paint.size() + solid.size(), st["actors"].size(), r + "：同じ名前の人がいない")
+		for step in StoryRegions.front(r).slice(1):
+			if step.size() > 1 and String(step[0]).trim_suffix("&") in ["walk", "pose", "emote", "hop", "face"]:
+				assert_has(paint, step[1], "%s：表の %s" % [r, step])
+		for id in paint:
+			assert_true(st["actors"][id][0] in FlatMap.PEOPLE or st["actors"][id][0] in FlatMap.BIG, "%s：絵がある %s" % [r, id])
+
+func test_words_fit_the_box():
+	for id in StoryRegions.LINES:
+		var rows: PackedStringArray = String(StoryRegions.LINES[id]).split("\n")
+		assert_lte(rows.size(), 3, id)
+		for row in rows:
+			assert_lte(row.length(), 20, "%s：%s" % [id, row])
+
+func test_the_snake_ring_stays_on_the_ground():
+	var map: HeightMap = SceneSets.load_set("snake_village")[0]
+	for i in StoryRegions.RING_N:
+		var p := StoryRegions.ring_at((i + 0.5) / StoryRegions.RING_N)
+		var c := Vector2i(p.round())
+		assert_true(map.in_bounds(c) and not map.is_void(c), "胴 %d %s" % [i, p])
+
+func test_scenes_play_and_can_be_skipped():
+	for row in [["mt", "mt_2", "mt_5"], ["gr", "gr_2", "gr_5"], ["lv", "lv_2", "lv_5"], ["cs", "gr_t", "cs_5"]]:
+		var r: String = row[0]
+		f.enter_area(row[2], Vector2i(6, 6))
+		FieldScenes.play(f, r + "_after", {"pages": Story.boss_beat(StoryRegions.BOSS[r]), "points": {"boss": f.player.mover.cell()}})
+		assert_true(_run(), r + "_after が終わる")
+		assert_true(f.player.controllable, r)
+		assert_true(f._area_root.visible, r)
+		f.run.on_boss_killed(StoryRegions.BOSS[r], 0)
+		f.enter_area(row[1], Vector2i(6, 6))
+		var who: String = StoryRegions.people(r + "_truth")[0]
+		var p := FieldScenes.person(f, who)
+		assert_false(p.is_empty(), who)
+		var count: int = f._people.size()
+		FieldScenes.play(f, r + "_truth", {"pages": Story.lines(p["person"], Story.flags(f.run))})
+		assert_true(_run(), r + "_truth が終わる")
+		assert_eq(f._people.size(), count, r)
+		FieldScenes.play(f, r + "_after", {"pages": Story.boss_beat(StoryRegions.BOSS[r]), "points": {"boss": f.player.mover.cell()}})
+		f.cutscene.auto = false
+		for i in 40:
+			f.cutscene.step(0.1)
+		f.cutscene.skip_all()
+		assert_eq(f.cutscene.mode, Cutscene.Mode.NONE, r)
+		assert_true(f._area_root.visible, r)
+
+func test_the_people_of_the_story_tell_the_rest_only_after_the_boss():
+	assert_eq(StoryScenes.meet_scene("trav_mt", ""), "mt_tale")
+	assert_eq(StoryScenes.meet_scene("trav_mt", "giant"), "mt_truth")
+	assert_eq(StoryScenes.meet_scene("trav_gr", ""), "")
+	assert_eq(StoryScenes.meet_scene("trav_gr", "snake"), "gr_truth")
+	assert_eq(StoryScenes.meet_scene("trav_lv", "lava"), "lv_truth")
+	assert_eq(StoryScenes.meet_scene("gord", ""), "")
+	assert_eq(StoryScenes.meet_scene("gord", "castle"), "cs_truth")
+
+func _meet_lava() -> void:
+	f.run.on_boss_killed(Story.LAVA, 0)
+	f.enter_area("lv_2", Vector2i(6, 6))
+	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "trav_lv")))
+	assert_true(_run())
+	assert_true(f.dialogue.is_open(), "見せるか、だまっているかを選ぶ")
+	assert_false(f.player.controllable, "選ぶまで動けない")
+
+func test_showing_the_gate_is_remembered():
+	_meet_lava()
+	f.dialogue.choose(0)
+	assert_eq(f.cutscene.scene_id, "lv_show")
+	assert_true(_run())
+	assert_true(f.player.controllable)
+	assert_true(Story.flags(f.run)["lava_show"])
+	assert_false(Story.flags(f.run)["lava_hide"])
+	assert_false(FieldScenes.meet(f, FieldScenes.person(f, "trav_lv")), "同じ場面は1回だけ")
+
+func test_hiding_the_gate_is_remembered():
+	_meet_lava()
+	f.dialogue.choose(1)
+	assert_eq(f.cutscene.scene_id, "lv_hide")
+	assert_true(_run())
+	assert_true(f.player.controllable)
+	assert_true(Story.flags(f.run)["lava_hide"])
+
+func test_a_small_clue_waits_before_each_boss():
+	for row in [["mt_4", "clue_mt", Story.GIANT], ["gr_4", "clue_gr", Story.SNAKE], ["cs_4", "clue_cs", Story.LORD], ["lv_4", "clue_lv", Story.LAVA]]:
+		f.enter_area(row[0], Vector2i(6, 6))
+		var p := FieldScenes.person(f, row[1])
+		assert_false(p.is_empty(), row[1] + " が置かれる")
+		if not p.is_empty():
+			assert_true(Story.is_object(p["person"]["look"]), "歩きまわらない")
+
+func test_boss_scene_is_queued():
+	for r in StoryRegions.IDS:
+		f._story_queue.clear()
+		FieldScenes.queue_boss(f, StoryRegions.BOSS[r], Story.flags(f.run))
+		assert_eq(f._story_queue[0][1], "@%s_after" % r)
