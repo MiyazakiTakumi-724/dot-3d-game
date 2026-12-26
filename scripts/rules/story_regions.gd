@@ -403,8 +403,8 @@ static func now(r: String) -> Array:
 			return [
 				["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 7.3), "angle": BACK, "bgm": "title", "actors": {"hero": ["hero", Vector2(11.5, 12), N], "god": ["snakelet", Vector2(14.2, 6.6), W], "villager": ["smith", Vector2(10.4, 8.6), S], "elder": ["elder", Vector2(8.2, 6.4), E], "old_mom": ["granny", Vector2(15.4, 6.2), S], "g2": ["miner", Vector2(12.8, 9.6), S]}}],
 				["title&", "いま――", 1.8],
-				["still", ["old_mom"], true], ["emote&", "villager", "note"], ["walk&", "g2", Vector2(13.4, 13.4), 34.0], ["hop&", "elder"], ["walk", "hero", Vector2(11.5, 9.8), 40.0], ["face", "villager", "hero"], ["say", "villager", t["gr_open"]], ["walk&", "villager", Vector2(9.6, 13.4), 40.0], ["wait", 0.4],
-				["zoom&", 2.0, 1.2], ["cam", "god", 1.2], ["say", "", t["gr_back"]], ["hop", "god"], ["cam", "old_mom", 1.0], ["emote", "old_mom", "dots", 2.0], ["ember", "old_mom", 0.8], ["say", "", t["gr_mom"]], ["say", "", t["gr_road"]], ["wait", 0.6], ["zoom", 1.0, 1.2], ["face", "hero", "old_mom"], ["emote", "hero", "!"], ["say", "", t["gr_who"]],
+				["still", ["old_mom"], true], ["emote&", "villager", "note"], ["walk&", "g2", Vector2(13.4, 13.4), 34.0], ["hop&", "elder"], ["walk", "hero", Vector2(11.5, 9.8), 40.0], ["face", "villager", "hero"], ["say", "villager", t["gr_open"]], ["walk&", "villager", Vector2(9.6, 13.4), 40.0], ["walk&", "hero", Vector2(12.0, 8.0), 40.0], ["wait", 0.4],
+				["zoom&", 1.7, 1.2], ["cam", Vector2(13.6, 7.1), 1.2], ["say", "", t["gr_back"]], ["hop", "god"], ["cam", Vector2(14.1, 7.0), 1.0], ["emote", "old_mom", "dots", 2.0], ["ember", "old_mom", 0.8], ["say", "", t["gr_mom"]], ["say", "", t["gr_road"]], ["wait", 0.6], ["zoom", 1.0, 1.2], ["face", "hero", "old_mom"], ["emote", "hero", "!"], ["say", "", t["gr_who"]],
 			]
 		"lv":
 			return [

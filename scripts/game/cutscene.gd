@@ -958,7 +958,8 @@ func safe_rect() -> Rect2:
 	return Rect2(3, top, 314, bottom - top)
 
 ## 画面に写っている人の、頭（感情の印があれば、その上）から足もとまで（SceneFrame.settle に渡す形）。
-func framed() -> Array:
+## half：頭が外に出て、足もとだけ見えている人も入れる（点検用）。
+func framed(half := false) -> Array:
 	var out := []
 	var paint := flat.is_on()
 	if paint and (flat.card.angle != 0.0 or flat.card.stage.sky["on"]):
@@ -981,7 +982,7 @@ func framed() -> Array:
 			tall = flat.card.stage.tall(a)
 			feet.y += 6.0
 			mark = maxf(tall, mark + 6.0 if emote else 0.0)
-		if not must and not safe.has_point(feet - Vector2(0, tall * 0.4)):
+		if not must and not half and not safe.has_point(feet - Vector2(0, tall * 0.4)):
 			continue
 		out.append({"id": id, "x0": feet.x - 7.0 * camera.zoom, "x1": feet.x + 7.0 * camera.zoom, "top": feet.y - mark, "head": feet.y - tall, "chest": feet.y - tall * 0.4, "feet": feet.y, "must": must})
 	return out

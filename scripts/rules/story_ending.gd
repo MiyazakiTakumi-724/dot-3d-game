@@ -103,7 +103,7 @@ static func _short_back(r: String) -> Array:
 		"gr":
 			return [["bgm", "lullaby_sad"], ["cam&", Vector2(11.5, 7.2), 0.8], ["pose", "son", ""], ["walk&", "son", Vector2(11.5, 16.2), 60.0], ["sfx", "growl"], ["morph", "head", "snake_head"], ["walk", "mom", Vector2(10.6, 5.6), 110.0], ["face", "mom", "head"], ["pose", "mom", "raise"], ["wait", 1.1]]
 		"lv":
-			return [["bgm", "lullaby_sad"], ["light", "l1", 90], ["light", "l2", 90], ["turn_to&", StoryRegions.SIDE, 1.4], ["zoom&", 2.0, 1.2], ["cam", Vector2(9.7, 8.6), 1.4], ["sfx", "strike", -8.0], ["pose", "foreman", "kneel"], ["emote", "foreman", "tear", 1.8]]
+			return [["bgm", "lullaby_sad"], ["light", "l1", 90], ["light", "l2", 90], ["turn_to&", StoryRegions.SIDE, 1.4], ["zoom&", 1.6, 1.2], ["cam", Vector2(9.7, 8.3), 1.4], ["sfx", "strike", -8.0], ["pose", "foreman", "kneel"], ["emote", "foreman", "tear", 1.8]]
 	return [["bgm", "lullaby_sad"], ["still", ["p1", "people", "p3", "p4"], true], ["zoom&", 2.0, 0.8], ["cam", Vector2(8.4, 5.0), 0.8], ["pose", "roland", ""], ["face", "roland", N], ["sfx", "door"], ["hide", "door"], ["walk", "roland", Vector2(8.6, 5.0), 60.0], ["walk", "roland", Vector2(9.8, 4.4), 40.0], ["face", "roland", "window"], ["pose", "roland", "reach"], ["wait", 0.4], ["morph", "window", "lamp"], ["light", "window", 60], ["sfx", "seal", -6.0], ["wait", 1.3]]
 
 # ---------------------------------------------------------------- 五枚目：おまえが、黒い王を 斬った

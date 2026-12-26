@@ -326,7 +326,7 @@ static func _last() -> Array:
 	]
 
 ## 灯りの中にいる人たち [見た目, 場所]。はじめの灯り守が いちばん奥。
-const KEEPERS := [["lina", Vector2(8.5, 8.6)], ["keeper_old", Vector2(7.1, 8.5)], ["keeper_man", Vector2(9.9, 8.5)], ["keeper_maid", Vector2(5.9, 9.1)], ["keeper_man", Vector2(8.5, 9.2)], ["keeper_old", Vector2(11.1, 9.1)], ["ancient", Vector2(7.2, 10.2)], ["ancient", Vector2(9.8, 10.2)]]
+const KEEPERS := [["lina", Vector2(8.5, 8.6)], ["keeper_old", Vector2(7.1, 8.5)], ["keeper_man", Vector2(10.7, 8.6)], ["keeper_maid", Vector2(5.9, 9.1)], ["keeper_man", Vector2(8.5, 9.2)], ["keeper_old", Vector2(11.9, 9.2)], ["ancient", Vector2(7.2, 10.2)], ["ancient", Vector2(9.8, 10.2)]]
 
 ## 灯りの奥：まっくらな中で、遊ぶ人が うしろを向く。小さな灯りになった母がいる。母は、会えると思っていなかった。
 ## そのあと、昔の灯り守たちと、主人公自身の小さな灯り（子どもの姿）が見える。
@@ -351,7 +351,7 @@ static func _behind() -> Array:
 	return out + [
 		["face", "lina", S], ["emote", "lina", "!"], ["wait", 0.4], ["say", "", t["behind_all"]], ["face", "lina", "hero"], ["say", "lina", t["behind_odd"]],
 		# 主人公自身の小さな灯り
-		["zoom&", 2.0, 0.9], ["cam&", Vector2(9.0, 7.6), 0.9], ["appear&", "own", 1.0], ["ember", "own", 1.0], ["sfx", "seal", -6.0], ["face", "lina", "own"], ["say", "lina", t["behind_own"]], ["face", "hero", "own"], ["emote&", "hero", "!"], ["face", "own", "hero"], ["hop&", "own"], ["wait", 0.6], ["say", "", t["last_mix"]], ["say", "", t["last_days"]], ["say", "", t["last_why"]], ["emote&", "own", "heart", 1.8], ["wait", 0.8],
+		["zoom&", 1.5, 0.9], ["cam&", Vector2(9.0, 8.2), 0.9], ["appear&", "own", 1.0], ["ember", "own", 1.0], ["sfx", "seal", -6.0], ["face", "lina", "own"], ["say", "lina", t["behind_own"]], ["face", "hero", "own"], ["emote&", "hero", "!"], ["face", "own", "hero"], ["hop&", "own"], ["wait", 0.6], ["say", "", t["last_mix"]], ["say", "", t["last_days"]], ["say", "", t["last_why"]], ["emote&", "own", "heart", 1.8], ["wait", 0.8],
 		["face", "hero", "lina"], ["face", "lina", "hero"], ["say", "lina", t["behind_go"]], ["emote&", "lina", "heart", 2.0], ["wait", 0.8],
 		["zoom&", 1.0, 0.8], ["cam&", Vector2(8.5, 8.4), 0.8], ["ember", "hero", 1.0], ["pose", "hero", "raise"], ["fx", "ring", "hero"], ["sfx", "flash"], ["flash", 0.3], ["light", "hero", 130], ["grains", "hero", GOLD, 80, 60.0, 40.0, 2.4], ["wait", 0.8], ["sfx", "chest"], ["say", "", t["power"]], ["say", "", t["power_what"]], ["pose", "hero", ""], ["fade", 0.0, 0.9],
 	]

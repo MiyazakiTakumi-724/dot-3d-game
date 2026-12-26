@@ -74,10 +74,11 @@ func _one(id: String) -> void:
 		f.cutscene.step(0.05)
 		if show_cut:
 			_look_cut()
+			_look_headless()
 		if show_buried and i % 4 == 0:
 			_look_buried()
 	for k in _cut:
-		if _cut[k][0] > float(_arg("over", "0.35")):
+		if _cut[k][0] > (1.0 if "足だけ" in k else float(_arg("over", "0.35"))):
 			print("%s\t%s\t見切れ: %s(%.0f) %.1f秒 %s" % [scene, k.get_slice("|", 0), k.get_slice("|", 1), _cut[k][1], _cut[k][0], _cut[k][2]])
 	f.queue_free()
 	await process_frame
@@ -173,6 +174,22 @@ func _look_cut() -> void:
 			_cut[k] = [0.0, 0.0, " ".join(last.map(func(v): return str(v).replace("\n", ""))).left(60) if not last.is_empty() else ""]
 		_cut[k][0] += 0.05
 		_cut[k][1] = maxf(_cut[k][1], out)
+
+## 頭だけが画面の外に出て、足もとだけが見えている人（画面のはしに立っている聞く人）。1秒より長いものを出す。
+func _look_headless() -> void:
+	var c: Cutscene = f.cutscene
+	if c._fade_rect.color.a > 0.5 or c.free_camera:
+		return
+	var safe := c.safe_rect()
+	for p in c.framed(true):
+		var up: float = safe.position.y - p["head"]
+		if up < 4.0 or p["feet"] < safe.position.y + 4.0 or p["feet"] - up > safe.end.y or p["x1"] < 6.0 or p["x0"] > 314.0:
+			continue
+		var k := "%d|%s（足だけ）" % [n, p["id"]]
+		if not _cut.has(k):
+			_cut[k] = [0.0, 0.0, " ".join(last.map(func(v): return str(v).replace("\n", ""))).left(60) if not last.is_empty() else ""]
+		_cut[k][0] += 0.05
+		_cut[k][1] = maxf(_cut[k][1], up)
 
 ## 立体の世界で、体（輪切り）が、自分より高い地面・壁・木・家のマスの中に入っている深さ（px）。
 func _look_buried() -> void:
