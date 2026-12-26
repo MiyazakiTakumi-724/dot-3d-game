@@ -336,9 +336,9 @@ static func now(r: String) -> Array:
 	match r:
 		"mt":
 			return [
-				["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(7.4, 4.6), "angle": SIDE, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(2.4, 5), E], "beast": ["giant", Vector2(9.8, 5.1), W, "kneel"],
+				["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(7.4, 4.6), "angle": PI * 0.66, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(2.4, 5), E], "beast": ["giant", Vector2(9.8, 5.0), W, "kneel"],
 					"s1": ["pebble", Vector2(7.6, 4.3)], "s2": ["pebble", Vector2(8.1, 4.6)], "s3": ["pebble", Vector2(8.5, 4.2)], "s4": ["cairn", Vector2(8.0, 4.1)], "s5": ["pebble", Vector2(7.8, 4.9)], "s6": ["cairn", Vector2(8.4, 4.5)], "s7": ["pebble", Vector2(8.7, 4.8)]}}],
-				["walk", "hero", Vector2(6.4, 5.0), 40.0], ["wait", 0.5], ["zoom&", 2.0, 1.0], ["cam", Vector2(8.6, 4.8), 1.0], ["say", "", t["mt_stones"]], ["cam", Vector2(10.8, 4.8), 1.0], ["pose", "beast", "reach"], ["roll", "beast", Vector2(8.2, 5.1), "pebble", 1.0], ["wait", 1.0], ["spawn", "s8", "pebble", Vector2(8.2, 5.1)], ["pose", "beast", "kneel"], ["wait", 1.2], ["emote", "beast", "dots", 1.6], ["say", "", t["mt_years"]],
+				["walk", "hero", Vector2(6.4, 5.0), 40.0], ["wait", 0.5], ["zoom&", 2.0, 1.0], ["cam", Vector2(8.6, 4.8), 1.0], ["say", "", t["mt_stones"]], ["cam", Vector2(9.9, 4.8), 1.0], ["pose", "beast", "reach"], ["roll", "beast", Vector2(7.6, 5.4), "pebble", 1.0], ["wait", 1.0], ["spawn", "s8", "pebble", Vector2(7.6, 5.4)], ["pose", "beast", "kneel"], ["wait", 1.2], ["emote", "beast", "dots", 1.6], ["say", "", t["mt_years"]],
 				["zoom&", 1.0, 2.0], ["turn", 0.35, 2.4],
 			]
 		"gr":
