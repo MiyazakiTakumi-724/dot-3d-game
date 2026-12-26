@@ -170,8 +170,7 @@ func test_say_boxes_fit_three_lines():
 				assert_lte(String(st[2]).split("\n").size(), 3, "%s：%s" % [id, st[2]])
 
 func test_scenes_on_arrival_play_once():
-	assert_eq(StoryScenes.on_arrive("mv_5", {}, true), "king_intro")
-	assert_eq(StoryScenes.on_arrive("mv_5", {}, false), "", "もう倒した")
-	assert_eq(StoryScenes.on_arrive("mv_5", {StoryScenes.seen_flag("king_intro"): true}, true), "")
-	assert_eq(StoryScenes.on_arrive("mv_2", {}, false), "home")
+	assert_eq(StoryScenes.on_arrive("tw_4", {}, true), "bright_intro")
+	assert_eq(StoryScenes.on_arrive("tw_4", {}, false), "", "もう倒した")
+	assert_eq(StoryScenes.on_arrive("tw_4", {StoryScenes.seen_flag("bright_intro"): true}, true), "")
 	assert_eq(StoryScenes.on_arrive("rocks", {}, true), "")

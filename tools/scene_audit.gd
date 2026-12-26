@@ -7,7 +7,7 @@ extends SceneTree
 ## 出る行：「場面 手の番号 できごと → 向いていない人」。
 
 ## 場面 → 流すエリア（書いていない場面は町）
-const AREAS := {"home": "mv_2", "sena_fort": "mv_4", "sena_tower": "tw_1", "king_intro": "mv_5", "bright_intro": "tw_4", "king_fall": "mv_5", "garde": "mv_5", "garde_late": "mv_5",
+const AREAS := {"home": "mv_5", "sena_fort": "mv_4", "sena_tower": "tw_1", "king_intro": "mv_5", "bright_intro": "tw_4", "king_fall": "mv_5", "garde": "mv_5", "garde_late": "mv_5",
 	"bad_end": "tw_4", "true_prelude": "tw_4", "cs_truth": "gr_t", "boss_beat": "mv_5"}
 const REGION := {"tale": "2", "truth": "2", "show": "2", "hide": "2", "memory": "4", "after": "5"}
 ## 見るべき できごと（音）

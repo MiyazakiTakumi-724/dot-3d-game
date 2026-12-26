@@ -523,6 +523,21 @@ static func light_beam(tint := Color(1.0, 0.86, 0.45)) -> VoxelModel:
 		_cache[key] = m
 	return _cache[key]
 
+## 村の裏口をふさぐ黒い霧（2026-12-27）。となりのマスまで はみ出す、平たい かたまりの重なり。上へ行くほど うすく切れる。
+static func black_fog() -> VoxelModel:
+	if not _cache.has("black_fog"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(56, 56, 42)
+		var tones := [Color("231a33"), Color("352a4a"), Color("4a3d66"), Color("2b2140")]
+		for i in 15:
+			var a := i * 2.4
+			var far := 5.0 + i * 5 % 11
+			var c := Vector3(27.5 + cos(a) * far, 27.5 + sin(a) * far, 2.0 + i * 2.5)
+			var r := 15.0 - i * 0.62
+			VoxelDraw.ellipsoid(m, c, Vector3(r, r * 0.72, 3.2), tones[i % 4])
+		_cache["black_fog"] = m
+	return _cache["black_fog"]
+
 ## 闇の柱（闇の王の剣・ブライトの闇の手、2026-11-27）。黒紫の柱で、ふちが紫に光り、上は指のように分かれる。
 static func dark_pillar() -> VoxelModel:
 	if not _cache.has("dark_pillar"):

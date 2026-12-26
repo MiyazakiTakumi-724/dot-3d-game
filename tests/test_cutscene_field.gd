@@ -88,7 +88,7 @@ func test_wake_gives_the_hook_and_sena_walks_over():
 	_back_to_play("wake")
 
 func _wait_for_sena(id: String, area: String) -> Dictionary:
-	f.run.inventory.add(Story.KEEPSAKE, 1)
+	f.run.visit("mv_2")
 	if area == "tw_1":
 		for b in RunState.REGION_BOSSES + [Story.DARK_KING]:
 			f.run.on_boss_killed(b, 0)

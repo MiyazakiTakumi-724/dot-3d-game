@@ -71,10 +71,13 @@ static func ahead(f, from: Vector2i, to: Vector2i, n: int) -> Vector2i:
 	var path := HeightPath.find(f.map, from, to, 1, 3)
 	return path[mini(n, path.size()) - 1] if not path.is_empty() else from
 
-## 向かいあう所：before 前・behind うら（どちらも2マス先）・side となり。平らにならぶ向きを、南・東・西・北の順にさがす。
+## 向かいあう所：before 前・behind うら（どちらも2マス先）・side となり。平らにならぶ向きを、主人公に近い側からさがす（向きなおらなくてよいように。2026-12-27）。
 static func around(f, c: Vector2i) -> Dictionary:
+	var hero := Vector2(f.player.mover.cell() - c)
+	var dirs := [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]
+	dirs.sort_custom(func(a, b): return Vector2(a).dot(hero) > Vector2(b).dot(hero))
 	var flat := func(p: Vector2i) -> bool: return f._walkable(p) and f.map.get_height(p) == f.map.get_height(c)
-	for d in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]:
+	for d: Vector2i in dirs:
 		if [d, d * 2, -d, -d * 2].all(func(q): return flat.call(c + q)):
 			var out := {"before": c + d * 2, "behind": c - d * 2, "side": c}
 			for s in [Vector2i(-d.y, d.x), Vector2i(d.y, -d.x)]:
@@ -150,6 +153,8 @@ static func on_arrive(f) -> void:
 static func step(f) -> void:
 	if not _can_start(f) or not f.player.controllable:
 		return
+	if _spot(f):
+		return
 	var fl := Story.flags(f.run)
 	for p in f._people:
 		var id: String = p["person"]["id"]
@@ -161,6 +166,24 @@ static func step(f) -> void:
 	# 灯りをもらう前の日も まざっていると気づく思い出は、だれもが見るように、たき火に着いたら ひとりでに始まる（2026-12-26 夜）
 	if f.near_campfire() and StoryRecall.notice_due(f.run.flags, Story.region_count(f.run)):
 		play_recall(f, StoryRecall.NOTICE)
+
+## 村の跡で、その場所まで歩いたら始まる場面（2026-12-27）。始めたら true。
+const KING_NEAR := Boss.WAKE_RANGE + 12.0  ## 王が動き出す少し前（px）
+
+static func _spot(f) -> bool:
+	if f.area.id != VillagePlaces.AREA:
+		return false
+	var king = null
+	for b in f.bosses:
+		if is_instance_valid(b) and b.walker.alive:
+			king = b
+	var near: bool = king != null and (king.active or king.walker.pos.distance_to(f.player.mover.pos) < KING_NEAR)
+	var id := StoryScenes.on_spot(f.area.id, f.player.mover.cell() - VillagePlaces.OFFSET, f.run.flags, king != null, near)
+	if id == "":
+		return false
+	f.run.flags[StoryScenes.seen_flag(id)] = true
+	play(f, id, {"frags": Story.flags(f.run)["frag8"]})
+	return true
 
 ## 人との場面を始める。もう見た話なら false。
 static func meet(f, p: Dictionary) -> bool:

@@ -77,6 +77,7 @@ const PICKUPS := [
 	[Vector2i(46, 12), "dark_shard", 1],
 	[Vector2i(11, 20), "money", 25],
 	[Vector2i(17, 4), "dark_shard", 2],
+	[Vector2i(31, 15), "keepsake", 1],
 ]
 ## 商人 [マス, お店の id（Shop.NAMES）]。前（南）に立って F でお店が開く
 const MERCHANTS := [

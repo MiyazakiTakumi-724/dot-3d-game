@@ -1,5 +1,5 @@
 extends GutTest
-## ストーリー（2026-11-26 の4回目の直し）：言葉は進み具合で変わる。霧の門と闇の砦の門。
+## ストーリー（2026-11-26 の4回目の直し）：言葉は進み具合で変わる。霧の門と村の裏口の霧。
 
 func _run() -> RunState:
 	return RunState.new("town", Vector2i(10, 10))
@@ -36,7 +36,7 @@ func test_mist_gate_and_keepsake_door() -> void:
 	assert_true(r.can_open_door(Story.MIST_DOOR))
 	assert_false(r.can_open_door(Story.KEEP_DOOR))
 	r.inventory.add(Story.KEEPSAKE)
-	assert_true(r.can_open_door(Story.KEEP_DOOR), "対のお守りで闇の砦の門が開く")
+	assert_true(r.can_open_door(Story.KEEP_DOOR), "対のお守りで村の裏口の霧が晴れる")
 	assert_true(ItemCatalog.is_key(Story.KEEPSAKE), "お守りは売れない")
 
 func test_every_person_has_words_that_fit() -> void:
@@ -341,8 +341,8 @@ func test_sena_moves_to_the_fort_and_the_tower() -> void:
 	assert_eq(tower_sena["id"], "sena_tower")
 	assert_true(Story.present(town_sena, Story.flags(r)))
 	assert_false(Story.present(fort_sena, Story.flags(r)))
-	r.inventory.add(Story.KEEPSAKE)
-	assert_true(Story.present(fort_sena, Story.flags(r)), "お守りを持つと、砦の前で待っている")
+	r.visit("mv_2")
+	assert_true(Story.present(fort_sena, Story.flags(r)), "谷のたき火まで来ると、村の裏口の前で待っている")
 	assert_false(Story.present(town_sena, Story.flags(r)), "そのあいだ町にはいない")
 	var said := "".join(Story.lines(fort_sena, Story.flags(r)))
 	assert_string_contains(said, "お前まで 失いたくない")
@@ -369,7 +369,7 @@ func test_endings_depend_on_fragments() -> void:
 
 func test_father_is_dan() -> void:
 	var said := ""
-	for p in Story.people("mv_2"):
+	for p in Story.people("mv_5"):
 		said += "".join(Story.lines(p, {}))
 	assert_string_contains(said, "ダン")
 

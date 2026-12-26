@@ -148,6 +148,7 @@ var shop_menu: ShopMenu
 var travel_menu: TravelMenu
 ## 主人公の家の明かり [位置, 高さpx, 半径px, 強さ, 輝き]
 var _home_lights: Array = []
+var village_fire: StackSprite  ## 灯りの村の跡の、広場の火（FieldVillage）
 ## バッドエンド後に全体マップの印を知らせる案内フラグ
 var _bad_end_notice := false
 ## 話す・読む画面（2026-11-26、ストーリー）
@@ -446,6 +447,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_shrine = {}
 	FieldShrine.place_gate(self)
 	FieldTrial.place_gate(self)
+	FieldVillage.place(self)
 	_place_story(info)
 	FieldRequests.place(self, info)
 	_place_boulders(info)
@@ -688,6 +690,8 @@ func _on_boss_part_died(b: Boss) -> void:
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
 	_last_boss_cell = cell
 	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
+	if g == Story.DARK_KING:
+		FieldVillage.relight(self)
 	apply_stats()
 	if not (g == Story.BRIGHT and not Story.true_route(fl)):
 		autosave()
@@ -2152,8 +2156,11 @@ func try_open_door() -> bool:
 	Sfx.play("seal" if ex.door_id == RunState.SEAL_DOOR else "door")
 	for c in ex.cells(area.size()):
 		map.set_blocker(c, HeightMap.Blocker.NONE)
-	for s in _gate_nodes.get(ex.door_id, []):
-		s.queue_free()
+	if ex.door_id == Story.KEEP_DOOR:
+		FieldVillage.clear_fog(_gate_nodes.get(ex.door_id, []))
+	else:
+		for s in _gate_nodes.get(ex.door_id, []):
+			s.queue_free()
 	_gate_nodes.erase(ex.door_id)
 	_add_arrows(ex)
 	if ex.door_id == Story.KEEP_DOOR:
@@ -2172,10 +2179,14 @@ func _gate_here() -> ExitDef:
 
 func _close_gate(ex: ExitDef) -> void:
 	var nodes := []
-	var model := Props.seal() if ex.door_id == RunState.SEAL_DOOR else Props.gate()
+	var fog := ex.door_id == Story.KEEP_DOOR  # 村の裏口をふさぐ、黒い霧（2026-12-27）
+	var model := Props.seal() if ex.door_id == RunState.SEAL_DOOR else (Props.black_fog() if fog else Props.gate())
 	for c in ex.cells(area.size()):
 		map.set_blocker(c, HeightMap.Blocker.DOOR)
-		nodes.append(_marker(c, model, 1))
+		var s := _marker(c, model, 1, not fog)
+		if fog:
+			FieldVillage.drift(s, c.x)
+		nodes.append(s)
 	_gate_nodes[ex.door_id] = nodes
 
 func _add_arrows(ex: ExitDef) -> void:
@@ -2617,7 +2628,7 @@ func _update_lights() -> void:
 ## 暗い地方の石の壁と柱の上に、ところどころかがり火を置く（マスで決まる。MAX_BRAZIERS まで）。
 func _place_braziers() -> void:
 	_braziers.clear()
-	if not area.theme in BRAZIER_THEMES or Shrine.is_room(area.id):
+	if not area.theme in BRAZIER_THEMES or Shrine.is_room(area.id) or area.id == VillagePlaces.AREA:  # 灯りの村の跡に、火はない（2026-12-27）
 		return
 	for y in map.size.y:
 		for x in map.size.x:
@@ -3005,7 +3016,7 @@ func door_hint(door_id: String) -> String:
 	if door_id == Story.MIST_DOOR:
 		return "霧が濃くて進めない\n地方のぬしをあと%d体倒すと霧が薄くなる" % run.mist_bosses_left()
 	if door_id == Story.KEEP_DOOR:
-		return "闇の砦の門。固く 閉じている\n対の お守りに こたえるらしい"
+		return "黒い 霧が、村の 裏口を ふさいでいる\n……近くに、なにか 落ちて いないだろうか"
 	if run.seal_broken():  # 封印は解けたが、まだ塔に挑むと決めていない（2026-12-26 夜。StoryMina）
 		if not LightMemory.awake(run.flags):
 			return "封印は 解けている。\n……なのに、足が 前へ 出ない。\n（町の ミナと 話そう）"
@@ -3445,7 +3456,7 @@ func _debug_scene(id: String) -> void:
 		player.mover.place(bosses[0].walker.cell() + Vector2i(0, 4))
 	if id.begins_with("sena_") or id.begins_with("mina_"):  # 待っているセナ・ミナが出る進み具合にして、エリアを作り直す
 		if id == "sena_fort":
-			run.inventory.add(Story.KEEPSAKE, 1)
+			run.visit("mv_2")
 		elif not id.contains("_ask"):
 			for b in RunState.REGION_BOSSES + ([Story.DARK_KING] if id in ["sena_tower", "mina_gate", "mina_vow"] else []):
 				run.on_boss_killed(b, 0)
@@ -3463,7 +3474,9 @@ func _debug_scene(id: String) -> void:
 				player.mover.place(FieldScenes.beside(self, p["cell"] + Vector2i(0, 1)))
 	if id == "boss_beat":
 		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
-	if id in ["king_intro", "bright_intro"]:  # 入口から入ってきた所
+	if id == "king_intro":  # 二軒の家の間から、広場を見た所
+		player.mover.place(VillagePlaces.field_cell(Vector2i(14, 3)))
+	elif id == "bright_intro":  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
 	if id in ["king_fall", "garde", "boss_beat"] or id.ends_with("_after"):
 		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id.ends_with("_after") else -3)
@@ -3474,7 +3487,7 @@ func _debug_scene(id: String) -> void:
 		ctx.merge({"got": 7, "near": FieldScenes.near_fragment(self), "lava": "hide"}, true)
 	elif id == "true_prelude":
 		ctx["lava"] = "show"
-	if id == "garde_late":  # 砦のかぶとの前（2026-12-26）
+	if id == "garde_late":  # 村の跡の かぶとの前（2026-12-26）
 		run.on_boss_killed(Story.DARK_KING, 0)
 		enter_area(area.id, area.bosses[0][0] + Vector2i(0, 4))
 	camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, 1.0)

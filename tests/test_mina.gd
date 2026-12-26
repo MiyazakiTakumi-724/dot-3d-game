@@ -58,8 +58,8 @@ func test_she_talks_about_memories_until_late():
 
 func test_grave_does_not_have_her_name():
 	var said := ""
-	for p in Story.people("mv_2"):
-		if p["id"] == "grave_friends":
+	for p in Story.people("mv_5"):
+		if p["id"] == "grave_all":
 			said = "".join(Story.lines(p, {}))
 	assert_string_contains(said, "ミナの 名前だけは ない")
 

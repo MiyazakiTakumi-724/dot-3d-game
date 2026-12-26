@@ -29,7 +29,7 @@ func test_helmet_goes_to_sena():
 		assert_eq(last[1], "sena", id)
 		assert_string_contains(last[2], "おかえり")
 
-func test_helmet_waits_in_the_fort_until_garde_is_met():
+func test_helmet_waits_in_the_ruin_until_garde_is_met():
 	var r := RunState.new("town", Vector2i(5, 6))
 	var helmet: Dictionary = Story.people("mv_5").filter(func(p): return p["id"] == "helmet")[0]
 	assert_false(Story.present(helmet, Story.flags(r)), "闇の王がいる間はない")

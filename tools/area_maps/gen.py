@@ -10,7 +10,7 @@
 # 4. 敵を置く（段差を登らない敵には4×4の平地を作る）。拾いものをばらまく。
 # 5. 行かなければならない所（出口・拾いもの・敵）がつながっているか確かめ、
 #    落ちたら戻れないくぼみは茂みでふさぐ。
-import math, os, random, sys
+import math, os, random, re, sys
 from collections import deque
 import heapq
 
@@ -77,13 +77,13 @@ AREAS = {
     'lv_7': A('硫黄の谷', 'lava', (38, 36), (16, 16)),
     'lv_8': A('灰の丘', 'lava', (38, 52), (16, 14)),
     'tw_5': A('塔の回廊', 'tower', (-14, 38), (18, 14)),
-    # 霧の谷（2026-11-26 の4回目の直し）。草原の沼の小道の南。主人公の村の跡（灯りの村跡）と、闇の王の砦。
-    # 霧の門は地方のぬしを2体倒すと開く。砦の門は村の跡の「対のお守り」で開く。
+    # 霧の谷（2026-11-26 の4回目の直し）。草原の沼の小道の南。一番奥が、主人公の村の跡（闇の王ガルドがいる。2026-12-27 に砦から変えた）。
+    # 霧の門は地方のぬしを2体倒すと開く。村の裏口をふさぐ霧は、その手前に落ちている「対のお守り」で晴れる。
     'mv_1': A('霧の入口', 'mist', (54, 30), (22, 16)),
-    'mv_2': A('灯りの村跡', 'mist', (56, 46), (16, 16)),
+    'mv_2': A('村へ続く谷', 'mist', (56, 46), (16, 16)),
     'mv_3': A('霧の森', 'mist', (72, 46), (16, 16)),
     'mv_4': A('沈んだ街道', 'mist', (56, 62), (32, 14)),
-    'mv_5': A('闇の砦', 'mist', (64, 76), (24, 20)),
+    'mv_5': A('灯りの村の跡', 'mist', (64, 76), (24, 20)),
     'mv_6': A('霧の湖', 'mist', (76, 30), (16, 16)),
     # 霧見の宿場（2026-11-27、ユーザーの「町をもう1つ置いて、うわさ話をする村人を」）。風車の跡の東。たき火・道具屋・武器屋・家
     'gr_t': A('霧見の宿場', 'town', (86, 16), (20, 14)),
@@ -163,7 +163,7 @@ LINKS = [
     ('mv_6', 'mv_3', 82, 84, '', None),
     ('mv_3', 'mv_4', 78, 80, '', None),
     ('mv_4', 'mv_2', 62, 64, 'mv_gate', 'mv_4'),
-    ('mv_4', 'mv_5', 74, 77, 'mv_boss', 'mv_4'),     # 闇の砦の門（対のお守りで開く）
+    ('mv_4', 'mv_5', 74, 77, 'mv_boss', 'mv_4'),     # 村の裏口をふさぐ霧（対のお守りで晴れる）
     ('gr_7', 'gr_t', 21, 23, '', None),               # 霧見の宿場（2026-11-27）
 ]
 
@@ -1595,7 +1595,7 @@ def make_tw_5():
     return g
 
 # ---------------------------------------------------------------- 霧の谷（2026-11-26 の4回目の直し）
-# 主人公の村（灯りの村）があった谷。霧が濃く、枯れ木と暗い針葉樹。狼と黒騎士が出る。奥の砦に闇の王。
+# 主人公の村（灯りの村）があった谷。霧が濃く、枯れ木と暗い針葉樹。狼と黒騎士が出る。奥の村の跡に闇の王。
 def make_mv_1():
     def _pre(g):
         river(g, [(0, 11), (6, 10), (12, 12), (17, 11), (21, 12)], '~', 0.7, gaps=(9, 30), bridge='=')
@@ -1604,15 +1604,15 @@ def make_mv_1():
     return area('mv_1', 801, 1.5, 2.8, mesa_n=2, pre=_pre, enemies=5, loot_n=3)
 
 def make_mv_2():
-    """灯りの村跡（休憩所）：たき火の広場が村の真ん中。焼けた家の壁の残りと、対のお守り（闇の砦の門の鍵）。"""
+    """村へ続く谷（休憩所）：たき火と、霧の谷の商人。村の跡は、ここではなく mv_5（2026-12-27）。"""
     cx, cy, rx, ry = 8, 8, 4, 3
     def _pre(g):
         plaza(g, cx, cy, rx=rx, ry=ry)
         merchant(g, 10, 5, '霧の谷')
-        for x, y in [(4, 5), (12, 5), (4, 11), (12, 11)]:
-            g.O[y][x] = 'W'   # 焼けた家の壁の残り
+        for x, y, ch in [(4, 5, 'k'), (12, 5, 'P'), (4, 11, 'R'), (12, 11, 'k')]:
+            g.O[y][x] = ch   # 谷の枯れ木と岩（広場の四すみ）
             protect(g, [(x, y)])
-        pickup(g, 5, 10, 'keepsake', 1)
+        protect(g, [(5, 10)])
     g = region_field('mv_2', 811, 2.0, 1.2, mesa_n=0, fine=1.0, pre=_pre)
     g.keep_pad = True
     carve_rest(g, cx, cy, rx, ry, keep_cells=[(x, y) for x in range(cx - rx - 1, cx + rx + 2) for y in range(cy - ry - 1, cy + ry + 2)])
@@ -1638,27 +1638,12 @@ def make_mv_4():
     return area('mv_4', 831, 1.5, 2.4, mesa_n=3, pre=_pre, after=_after, enemies=6, loot_n=4)
 
 def make_mv_5():
-    """闇の砦：石の壁に囲まれた中庭。両側の城壁の上は高い通り道（階段で上がる）。"""
+    """灯りの村の跡（2026-12-27）。ここでは出口の道だけを作り、村の形は広げたあとに village_ruin が置く。"""
     g = field('mv_5', 841, 2.0, 0.5, fine=0.4)
     g.open_flat = True
-    flatten(g, 1, 1, 22, 18, 2)
-    for x in range(1, 23):
-        for y in range(1, 19):
-            edge = x in (1, 22) or y in (1, 18)
-            if edge and not (y == 1 and 9 <= x <= 14):
-                g.O[y][x] = 'W'
-            elif x in (2, 3, 20, 21):
-                g.H[y][x] = 5   # 城壁の上の通り道
-                g.O[y][x] = 's'
-            else:
-                g.O[y][x] = 's'
-    for y in (5, 9, 13):
-        for x in (7, 16):
-            g.O[y][x] = 'I'
-    stair(g, [(6, 16), (5, 16), (4, 16), (3, 16)])
-    stair(g, [(17, 16), (18, 16), (19, 16), (20, 16)])
     boss(g, 12, 10, '闇の王')
-    flatten_exits(g); loot(g, 842, 2, [('dark_shard', 2), ('potion_m', 2)]); return g
+    flatten_exits(g)
+    return g
 
 def make_mv_6():
     def _pre(g):
@@ -1733,6 +1718,61 @@ def write_gd(g):
         L.append('\t[Vector2i(%d, %d), "%s", Color("%s")],' % (x, y, name, tint))
     L.append(']')
     open(os.path.join(OUT, g.name + '.gd'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+
+# 灯りの村の跡（mv_5）。場面の舞台 SceneSets の RUIN_H・RUIN と同じ形を、広げたあとの地図に1マスずつ写す（2026-12-27、ユーザーの決定）。
+# 直すときは scene_sets.gd の表を直して、gen.py を走らせる。ずれと高さは scripts/rules/village_places.gd と同じ数にする。
+VILLAGE_OFFSET = (4, 5)
+VILLAGE_LIFT = 1
+VILLAGE_KING = (17, 10)
+# 裏口までの、森の中の道（広げたあとの1〜5行目。出口の x15〜21 から、裏口の x14〜16 へ）
+VILLAGE_ROAD_H = [
+    "............4444444444444............",
+    "............4444444444444............",
+    "............4444444444444............",
+    "...........4444444444444.............",
+    "..........33333333333333.............",
+]
+VILLAGE_ROAD = [
+    "............kPk.......kPk............",
+    "............Pk.........kP............",
+    "............kP.......kPkk............",
+    "...........kPk......kPPk.............",
+    "..........PkPk...kPkkPkk.............",
+]
+
+def scene_set(name):
+    """scene_sets.gd の表を1つ読む。"""
+    text = open(os.path.join(HERE, '..', '..', 'scripts', 'rules', 'scene_sets.gd'), encoding='utf-8').read()
+    return re.findall(r'"([^"]*)"', re.search(r'const %s := \[(.*?)\]' % name, text, re.S).group(1))
+
+def village_ruin(g):
+    ox, oy = VILLAGE_OFFSET
+    H, O = scene_set('RUIN_H'), scene_set('RUIN')
+    g.H = [[-1] * g.w for _ in range(g.h)]
+    g.O = [['.'] * g.w for _ in range(g.h)]
+    def lay(hs, os_, x0, y0, lift):
+        for y, row in enumerate(hs):
+            for x, h in enumerate(row):
+                if h != '.':
+                    g.H[y0 + y][x0 + x] = int(h) + lift
+                    g.O[y0 + y][x0 + x] = os_[y][x]
+    lay(VILLAGE_ROAD_H, VILLAGE_ROAD, 0, 0, 0)
+    lay(H, O, ox, oy, VILLAGE_LIFT)
+    _, _, name, tint = g.bosses[0]
+    g.bosses = [(VILLAGE_KING[0] + ox, VILLAGE_KING[1] + oy, name, tint)]
+    g.pickups = [(ox + x, oy + y, k, n) for x, y, k, n in VILLAGE_LOOT]
+    hub = hub_of(g)
+    fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
+    must = [(x, y) for x, y, *_ in g.bosses + g.pickups] + [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
+    bad = [c for c in must if c not in fwd or c not in back] + [c for c in fwd if c not in back]
+    if bad:
+        raise SystemExit('村の跡で行き来できないマス：%s' % bad)
+    print('  村の跡：歩けるマス %d' % len(fwd))
+
+# 村の跡で拾える物（舞台のマス）。家のがれきの上と、畑のあと
+VILLAGE_LOOT = [(20, 4, 'dark_shard', 2), (2, 11, 'potion_m', 2), (25, 17, 'dark_shard', 2)]
+# 対のお守り：にげた夜の道の、村の裏口のすぐ外（mv_4 の広げたあとのマス。地図が変わらないように、最後に足す）
+KEEPSAKE_AT = ('mv_4', 31, 15)
 
 def hub_of(g):
     if g.start:
@@ -2645,6 +2685,9 @@ def main():
     inflate_all(gs)
     for k, g in gs.items():
         hubs[k] = hub_of(g)
+        if k == 'mv_5':
+            village_ruin(g)
+            continue
         if k != 'town' and not getattr(g, 'campfire', None):
             roughen(g, hubs[k])
         elif getattr(g, 'rest_shape', None):
@@ -2656,6 +2699,10 @@ def main():
     for k, g in gs.items():
         seat_enemies(g, hubs[k])
         swap_region_enemies(g)
+    k, x, y = KEEPSAKE_AT
+    if not walkable(gs[k], x, y) or (x, y) not in set(bfs(gs[k], hubs[k])):
+        raise SystemExit('対のお守りの置き場所へ行けない')
+    gs[k].pickups.append((x, y, 'keepsake', 1))
     for g in gs.values():
         write_gd(g)
         if '--preview' in sys.argv:

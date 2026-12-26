@@ -176,7 +176,7 @@ func test_ten_years_have_passed_in_town():
 	assert_false("この町の 町長" in words, "十年いっしょに暮らしたので、名のらない")
 	assert_false("三日" in words, "三日 ねむっていた話は なくした")
 
-## セナは、黒い外とうのことを、かけら8つか砦の前で話す。町で聞いていれば、砦では別の話になる
+## セナは、黒い外とうのことを、かけら8つか村の裏口の前で話す。町で聞いていれば、そこでは別の話になる
 func test_sena_tells_about_the_cloak_once():
 	var sena: Dictionary = Story.people("town")[0]
 	var fort: Dictionary = Story.people("mv_4")[0]

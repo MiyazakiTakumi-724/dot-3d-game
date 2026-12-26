@@ -31,17 +31,34 @@ const SONG := [
 const BRIGHT_INTRO := ["……ようやく 来たか。\nわたしの かけらを 持つ子よ。", "見せて みろ。\nおまえの 目に 映る ものを。"]
 ## 焼けた村に はじめて帰ったとき
 const HOME_VISION := "……胸の 灯りが、\nあの日の 村を 映した。"
+const HOME_KING := "火の きえた 広場に、\n黒い 王が 立って いる。\n……お墓の ほうを むいて。"
+
+## いまの村の跡（舞台 ruin）に、いつもある物：開いた裏口・もえつきた火・お墓（2026-12-27。歩ける mv_5 と同じ所）。
+static func ruin_actors(more := {}, lit := false) -> Dictionary:
+	var out := {"gate": ["backgate_open", Vector2(VillagePlaces.GATE), S], "lantern": ["lantern" if lit else "lantern_off", VillagePlaces.FIRE],
+		"g1": ["grave", Vector2(VillagePlaces.GRAVE_DAN)], "g2": ["grave", Vector2(VillagePlaces.GRAVE_LINA)], "g3": ["grave", Vector2(VillagePlaces.GRAVE_ALL)]}
+	out.merge(more, true)
+	return out
 
 ## 一度だけの場面を見たことを覚える run.flags のキー
 static func seen_flag(id: String) -> String:
 	return "scene:" + id
 
-## エリアに着いたときに見せる場面（なければ ""）。fl は Story.flags、seen は run.flags、boss_alive はそのエリアのボスがいるか。
+## エリアに着いたときに見せる場面（なければ ""）。seen は run.flags、boss_alive はそのエリアのボスがいるか。
 static func on_arrive(area_id: String, seen: Dictionary, boss_alive: bool) -> String:
-	var id: String = {"mv_2": "home", "mv_5": "king_intro", "tw_4": "bright_intro"}.get(area_id, "")
-	if id == "" or seen.get(seen_flag(id), false) or (id != "home" and not boss_alive):
+	var id: String = {"tw_4": "bright_intro"}.get(area_id, "")
+	if id == "" or seen.get(seen_flag(id), false) or not boss_alive:
 		return ""
 	return id
+
+## 村の跡で、そこまで歩いたら始まる場面（2026-12-27）。裏口をくぐると、あの日の村（home）。広場の王に近づくと、向かいあう（king_intro）。
+## cell は舞台のマス（VillagePlaces.OFFSET を引いたもの）、near_king は王に気づかれる近さか。
+static func on_spot(area_id: String, cell: Vector2i, seen: Dictionary, boss_alive: bool, near_king: bool) -> String:
+	if area_id != VillagePlaces.AREA or cell.y < VillagePlaces.GATE.y:
+		return ""
+	if not seen.get(seen_flag("home"), false):
+		return "home"
+	return "king_intro" if boss_alive and near_king and not seen.get(seen_flag("king_intro"), false) else ""
 
 ## 近づくと始まる、人との場面（人の id → 場面の id）
 const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale", "mina_gate": "mina_gate"}
@@ -155,9 +172,10 @@ static func _home() -> Array:
 		["walk", "kid", "lina", 60.0], ["emote", "kid", "heart"], ["wait", 0.6],
 		["grains", "lina", GOLD, 24], ["vanish&", "lina", 1.0], ["vanish&", "dan", 1.0], ["vanish&", "elder", 1.0], ["vanish&", "granny", 1.0],
 		["face", "kid", "kid1"], ["face", "kid1", "kid"], ["wait", 0.5], ["vanish&", "kid1", 1.2], ["vanish", "kid", 1.2],
-		["stage", {"set": "ruin", "cam": Vector2(14.5, 9.0), "angle": 0.37, "bgm": "mist",
-			"actors": {"hero": ["hero", Vector2(14.5, 9.8), N], "lantern": ["lantern_off", Vector2(14.5, 8)]}}],
-		["wait", 0.5], ["emote", "hero", "dots", 1.6], ["pose", "hero", "kneel"], ["emote", "hero", "tear", 1.4], ["wait", 0.6], ["pose", "hero", ""],
+		# いま：裏口をくぐった所。広場まで見わたすと、火の あとに 黒い王が立っている（2026-12-27）
+		["stage", {"set": "ruin", "cam": Vector2(11.6, 3.4), "angle": 0.14, "bgm": "mist", "actors": ruin_actors({"hero": ["hero", Vector2(11, 1.8), S], "king": ["king", Vector2(VillagePlaces.KING), N]})}],
+		["wait", 0.5], ["walk", "hero", Vector2(12.8, 2.6), 30.0], ["emote", "hero", "dots", 1.6], ["cam", Vector2(14.5, 7.4), 2.4], ["wait", 0.7], ["shiver&", "king", 1.2], ["say", "", HOME_KING],
+		["cam", "hero", 1.2], ["emote", "hero", "tear", 1.4], ["wait", 0.3],
 	]
 
 static func _sena_fort(p: Array) -> Array:

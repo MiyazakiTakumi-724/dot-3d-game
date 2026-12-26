@@ -203,7 +203,7 @@ static func place_story(f, info: Dictionary) -> void:
 	var avoid := story_avoid(f, info)
 	for p in people:
 		var anchor := story_anchor(f, p, info)
-		var c: Vector2i = anchor if p.get("anchor", "") == "boss" else story_cell(f, anchor, reach, used, avoid)
+		var c: Vector2i = anchor if p.has("cell") or p.get("anchor", "") == "boss" else story_cell(f, anchor, reach, used, avoid)
 		if c.x < 0:
 			continue
 		for dy in range(-1, 2):
@@ -311,6 +311,8 @@ static func person_can_step(f, c: Vector2i, w: Wanderer) -> bool:
 	return true
 
 static func story_anchor(f, p: Dictionary, info: Dictionary) -> Vector2i:
+	if p.has("cell"):  # 決まったマス（お墓など。2026-12-27）
+		return p["cell"]
 	var a: String = p.get("anchor", "center")
 	var center: Vector2i = f.map.size / 2
 	if a == "bonfire":

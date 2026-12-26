@@ -48,7 +48,7 @@ const LINES := {
 	"told": "むかしは、歌と いっしょに\n見て きた ことを\n話して くれた。",
 	"woke": "いつからか、火と 歌だけに\nなった。……それで、\n目が さめた。",
 }
-const FIFTH_TITLE := "塔の目が 見た 闇の砦"
+const FIFTH_TITLE := "塔の目が 見た 焼けた 村"
 
 static func steps(id: String, ctx: Dictionary) -> Array:
 	match id:

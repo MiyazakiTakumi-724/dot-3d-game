@@ -344,7 +344,7 @@ func test_gimmick_rewards_locked_until_opened():
 				assert_true(opened.has(p[0]), "%s %s" % [id, p[0]])
 	assert_gt(locked, 8)
 
-## 霧の谷（2026-11-26）：沼の小道の南の霧の門の先。村跡（たき火）に対のお守りがあり、闇の砦の門の鍵になる
+## 霧の谷（2026-11-26）：沼の小道の南の霧の門の先。村の裏口のすぐ外に対のお守りがあり、裏口をふさぐ霧が晴れる（2026-12-27）
 func test_mist_valley():
 	var mv := []
 	for id in world.ids():
@@ -356,11 +356,11 @@ func test_mist_valley():
 	assert_eq(_exit_to("gr_6", "mv_1", true).door_id, Story.MIST_DOOR)
 	assert_eq(_exit_to("mv_4", "mv_5", true).door_id, Story.KEEP_DOOR)
 	var keep := false
-	var reach := Reach.reachable(maps["mv_2"], rules, _hub("mv_2"))
-	for p in world.area("mv_2").pickups:
+	var reach := Reach.reachable(maps["mv_4"], rules, _hub("mv_4"))
+	for p in world.area("mv_4").pickups:
 		if p[1] == Story.KEEPSAKE:
 			keep = true
-			assert_true(reach.has(p[0]), "お守りはたき火から取りに行ける")
+			assert_true(reach.has(p[0]), "お守りは取りに行ける")
 	assert_true(keep)
 	assert_eq(world.area("mv_5").bosses[0][1], Story.DARK_KING)
 	for k in [EnemyKind.Kind.WOLF, EnemyKind.Kind.DARK_KNIGHT]:

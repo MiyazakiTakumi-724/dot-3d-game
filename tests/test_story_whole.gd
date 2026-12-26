@@ -21,11 +21,11 @@ func _words(area_id: String, person_id: String) -> String:
 			return str(p["talk"]) + str(p.get("chat", []))
 	return ""
 
-## お守りは一つ。にげた夜に裏口で落とした「対のお守り」が、焼けた村に残っていて、砦の門を開ける（もう片方は闇の王のかぶとの うら）
+## お守りは一つ。にげた夜に裏口で落とした「対のお守り」が、焼けた村の裏口に残っていて、霧を晴らす（もう片方は闇の王のかぶとの うら）
 func test_there_is_only_one_charm() -> void:
 	assert_eq(ItemCatalog.name_of(Story.KEEPSAKE), "対のお守り")
 	assert_false(str(Story.PEOPLE).contains("村のお守り"), "前の名前が残っていない")
-	for w in [["mv_2", "spirit"], ["mv_4", "sign_fort"]]:
+	for w in [["mv_2", "spirit"]]:
 		var said := _words(w[0], w[1])
 		if said != "":
 			assert_string_contains(said, "対の お守り")
@@ -42,12 +42,12 @@ func test_picking_up_the_charm_tells_whose_it_is() -> void:
 	f._on_picked(Story.KEEPSAKE, 1)
 	assert_eq(f._story_queue.size(), 1)
 	assert_eq(f._story_queue[0][2], Story.CHARM_FOUND)
-	assert_string_contains(f.door_hint(Story.KEEP_DOOR), "お守り")
+	assert_string_contains(f.door_hint(Story.KEEP_DOOR), "落ちて", "近くに落ちているお守りを、さがす")
 	for page in Story.CHARM_FOUND + Story.CHARM_ANSWERS:
 		for row in String(page).split("\n"):
 			assert_lte(row.length(), 20, row)
 
-## 砦の前でセナが「王はガルドだ」と打ち明けたあとなので、だれなのか分からない、とは言わない
+## 村の前でセナが「王はガルドだ」と打ち明けたあとなので、だれなのか分からない、とは言わない
 func test_nobody_forgets_what_sena_told() -> void:
 	assert_false("".join(Story.BOSS_BEATS[Story.DARK_KING]).contains("だれなのか"))
 	assert_false("".join(Story.BAD_ENDING).contains("だれを 斬った"))

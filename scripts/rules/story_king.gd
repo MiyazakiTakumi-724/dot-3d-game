@@ -38,7 +38,7 @@ static func _aim(pts: Dictionary, sec := 0.8, up := 1.6) -> Array:
 ## 戦う前：目をかくすしぐさ → 振りかぶる → うらから見ると、左手が止めている。
 static func intro(frags: bool, pts: Dictionary) -> Array:
 	return [
-		["spawn", "king", "king", "boss", _dir(pts)], ["bgm", ""], ["walk", "hero", "step_in", 34.0], ["emote", "hero", "!"], ["cam", "boss", 1.3], ["wait", 0.3],
+		["spawn", "king", "king", "boss", _dir(pts)], ["bgm", ""], ["walk", "hero", "step_in", 34.0], ["emote", "hero", "!"], ["cam&", "boss", 1.3], ["turn_to", _front(pts), 1.3], ["wait", 0.3],
 		["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 36, 34.0, 26.0], ["say", "king", INTRO_FRAGS if frags else INTRO],
 		["pose", "king", "cover"], ["wait", 0.9], ["emote", "hero", "?", 1.0],
 		["pose", "king", "hold"], ["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 30, 40.0, 30.0], ["zoom&", 2.0, 0.8], _aim(pts, 0.8, 2.6), ["wait", 0.5],
@@ -74,7 +74,7 @@ static func garde(pts: Dictionary) -> Array:
 		["spawn", "helmet", "helmet_back", "side", _dir(pts)], ["sfx", "land"], ["bgm", "lullaby_sad"], ["say", "", p[0]],
 	] + _behind(p, pts)
 
-## あとでかけらをそろえて、砦のかぶとの前に もどったとき。
+## あとでかけらをそろえて、村の跡の かぶとの前に もどったとき。
 static func late(pts: Dictionary) -> Array:
 	var p: Array = Story.GARDE_LATE
 	return [

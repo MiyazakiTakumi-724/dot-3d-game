@@ -481,7 +481,7 @@ func test_stagger_cancels_plans() -> void:
 	assert_true(b.guard.broken())
 	assert_eq(b._plan.size(), 0)
 
-## 闇の王（霧の谷、2026-11-26）：2段目で狼を呼ぶ。弱点は魔法（砦の前の看板と同じ）
+## 闇の王（霧の谷、2026-11-26）：2段目で狼を呼ぶ。弱点は魔法（村の前の看板と同じ）
 func test_dark_king_calls_wolves_and_is_weak_to_magic():
 	var b := _enter("闇の王")
 	assert_not_null(b)
