@@ -774,8 +774,8 @@ func _chest(id: String, s: ActorSprite) -> Variant:
 	if s.actor.hidden:
 		return null
 	if flat.is_on():
-		if s.paint_only or id not in flat.card.stage.solid_only:
-			return flat.card.stage.chest(s.actor) if flat.card.angle == 0.0 else null
+		if flat.card.angle == 0.0 and (s.paint_only or id not in flat.card.stage.solid_only):
+			return flat.card.stage.chest(s.actor)
 		return null
 	if s.paint_only:
 		return null

@@ -94,7 +94,7 @@ static func target(f) -> Dictionary:
 	if goals.is_empty():
 		goals = Story.PHANTOM_REWARDS.keys().filter(func(id): return Story.PHANTOM_REWARDS[id].begins_with("frag") and not f.run.flags.get("phantom:" + id, false))
 		what = "記憶のかけら"
-	var way := LightMemory.route(f.world, f.area.id, goals, func(ex: ExitDef): return ex.door_id == "" or f.run.is_door_open(ex.door_id) or f.run.can_open_door(ex.door_id))
+	var way := LightMemory.route(f.world, f.area.id, goals, func(e: ExitDef): return e.door_id == "" or f.run.is_door_open(e.door_id) or f.run.can_open_door(e.door_id))
 	if way.is_empty():
 		return {}
 	var goal: String = way["goal"]
