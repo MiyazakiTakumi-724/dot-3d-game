@@ -3404,6 +3404,10 @@ func _debug_scene(id: String) -> void:
 		for b in bosses:
 			b.queue_free()
 		bosses.clear()
+	if id == "bad_end":
+		ctx.merge({"got": 7, "near": FieldScenes.near_fragment(self), "lava": "hide"}, true)
+	elif id == "true_prelude":
+		ctx["lava"] = "show"
 	if id == "garde_late":  # 砦のかぶとの前（2026-12-26）
 		run.on_boss_killed(Story.DARK_KING, 0)
 		enter_area(area.id, area.bosses[0][0] + Vector2i(0, 4))

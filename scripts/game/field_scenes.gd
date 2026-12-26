@@ -195,10 +195,30 @@ static func start_queued(f, id: String, ctx: Dictionary) -> void:
 		_:
 			play(f, id, ctx)
 
+## 塔の上のさいごの場面に わたすこと（StoryEnding の頭）。
+static func ending_ctx(f) -> Dictionary:
+	return {"lava": String(f.run.flags.get(StoryRegions.LV_FLAG, "")), "again": bool(f.run.flags.get(Story.BAD_END_FLAG, false)),
+		"got": Story.fragment_count(f.run.flags), "near": near_fragment(f)}
+
+## やり直すたき火から いちばん近い、まだ拾っていないかけらのあるエリアの名前（なければ ""）。
+static func near_fragment(f) -> String:
+	var home: AreaDef = f.world.area(f.run.checkpoint_area)
+	var best := ""
+	var best_d := INF
+	for id in Story.PHANTOM_REWARDS:
+		var a: AreaDef = f.world.area(id)
+		if a == null or not Story.PHANTOM_REWARDS[id].begins_with("frag") or f.run.flags.get("phantom:" + id, false):
+			continue
+		var d := 0.0 if home == null else Vector2(a.origin + a.size() / 2).distance_to(Vector2(home.origin + home.size() / 2))
+		if d < best_d:
+			best_d = d
+			best = a.title
+	return best
+
 ## ボスを倒したあとの場面を順番に入れる。
 static func queue_boss(f, group: String, fl: Dictionary) -> void:
 	if group == Story.BRIGHT:
-		f._story_queue.append([3.0, "@" + ("true_prelude" if Story.true_route(fl) else "bad_end"), {}])
+		f._story_queue.append([3.0, "@" + ("true_prelude" if Story.true_route(fl) else "bad_end"), ending_ctx(f)])
 		return
 	if group == Story.DARK_KING:
 		var scene := "garde" if fl.get("all_frags", false) else "king_fall"

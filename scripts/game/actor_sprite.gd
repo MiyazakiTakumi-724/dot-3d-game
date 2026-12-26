@@ -3,7 +3,7 @@ extends StackSprite
 ## イベントシーンの人物の絵（2026-12-22）。SceneActor の位置・向き・姿を描く。
 ## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・king_bare かぶとの割れた王（ガルド）・bright ブライト・eye 目・lantern 灯り・
 ## giant・snake・magma・roland 地方のぬし・boulder 大岩・pebble 小石・bread パン・plate 木の皿・cairn 積んだ石（2026-12-26）・
-## snakelet 小さくもどった蛇・StoryProps.NAMES の物（門・大蛇の胴・かぶとなど。2026-12-26）・
+## snakelet 小さくもどった蛇・eyelet 小さな目・StoryProps.NAMES の物（門・大蛇の胴・かぶとなど。2026-12-26）・
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
 
 const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
@@ -40,6 +40,8 @@ static func scale_of(look: String) -> float:
 		return EnemyModels.DRAW_SCALE
 	if look == "eye":
 		return 0.8
+	if look == "eyelet":  # 起こした塔の目が、小さくなって ついてくる
+		return 0.26
 	if look == "snakelet":
 		return 0.4
 	if look == "coil":
@@ -70,7 +72,7 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 	if ENEMIES.has(look):
 		return EnemyModels.model(ENEMIES[look], true, {"kneel": "hurt", "raise": "wind", "sword": "wind"}.get(pose, _walk4(pose)))
 	match look:
-		"eye":
+		"eye", "eyelet":
 			return ActorModels.eye(pose if pose != "" else "open")
 		"lantern":
 			return ActorModels.lantern(true)

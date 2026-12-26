@@ -3,7 +3,7 @@ extends RefCounted
 ## イベントシーンの中身（2026-12-22、ユーザーの「ストーリーがテキストだけで進むせいで単調すぎる。ドットの映像や、
 ## ドラクエみたいに画面内でキャラクターが動いてもいい」）。言葉は Story のもの（ユーザーが決めた筋）をそのまま使い、
 ## 動き・カメラ・舞台と、ボスの前の短い言葉（BRIGHT_INTRO・HOME_VISION）はClaudeが決めた【提案】。
-## 闇の王（ガルド）の場面は StoryKing、地方の話は StoryRegions、はじまりは StoryOpening。
+## 闇の王（ガルド）の場面は StoryKing、塔の上の終わりは StoryEnding、地方の話は StoryRegions、はじまりは StoryOpening。
 ## 命令の一覧は scripts/game/cutscene.gd の頭。舞台は SceneSets。座標はマス。
 
 const N := Vector2(0, -1)
@@ -86,10 +86,9 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"garde": out = {"steps": StoryKing.garde(pts), "names": StoryKing.NAMES.duplicate()}
 			"garde_late": out = {"steps": StoryKing.late(pts), "people": ["helmet"], "names": StoryKing.NAMES.duplicate()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}
-			"bad_end": out = {"steps": _bad_end()}
-			"true_prelude": out = {"steps": _true_prelude(), "hold": true}
-			"end_break": out = {"steps": _end_break()}
-			"end_sleep": out = {"steps": _end_sleep()}
+			"bad_end": out = {"steps": StoryEnding.steps(id, ctx)}
+			"true_prelude": out = {"steps": StoryEnding.steps(id, ctx), "hold": true}
+			"end_break", "end_sleep": out = {"steps": StoryEnding.steps(id, ctx)}
 	if ctx.has("points"):
 		out["points"] = ctx["points"]
 	if ctx.has("from"):  # 確認用：何番目かの舞台から始める（--scene=mt_after@2）
@@ -312,64 +311,3 @@ static func _voice(n: int) -> Array:
 		_:
 			return [_eye_stage("open", {"cam": Vector2(6, 4.5), "actors": {"eye": ["eye", Vector2(6, 4), S, "open", 6.0], "hero": ["hero", Vector2(6, 9), N]}}), ["light", "hero", 50], ["walk&", "hero", Vector2(6, 7), 22.0], ["say", "eye", p[0]],
 				["turn&", 0.5, 6.0], ["emote&", "hero", "light", 1.6], ["say", "eye", p[1]], ["shake", 2.0], ["sfx", "flash"], ["flow", "eye", "hero", GOLD, 40], ["say", "eye", p[2]]]
-
-# ---------------------------------------------------------------- 終わり
-
-static func _bad_end() -> Array:
-	var p: Array = Story.BAD_ENDING
-	return [
-		_eye_stage("open", {"cam": Vector2(6, 4.5), "bgm": "last", "actors": {"eye": ["eye", Vector2(6, 4), S, "half", 6.0], "hero": ["hero", Vector2(6, 7), N]}}),
-		["shiver", "eye", 1.6], ["wait", 0.8], ["pose", "eye", "closed"], ["wait", 0.7], ["pose", "eye", "open"], ["sfx", "flash"], ["shake", 3.0], ["emote&", "hero", "!"], ["say", "", p[0]],
-		["say", "eye", p[1]], ["face", "eye", S], ["turn&", 0.4, 5.0], ["say", "eye", p[2]],
-		["light", "hero", 120], ["fx", "beam", "hero"], ["flow", "eye", "hero", GOLD, 80], ["shiver", "hero", 3.0], ["pose", "hero", "kneel"], ["flash", 0.8], ["say", "", p[3]],
-		["fx", "beam", "hero"], ["pose", "hero", "down"], ["light", "hero", 0], ["vanish", "hero", 1.2], ["fade", 0.0, 1.0], ["title", p[4], 3.0],
-		["stage", {"set": "mist", "cam": Vector2(8, 5.2), "bgm": "mist", "tone": 0.4, "actors": {"hero": ["hero", Vector2(8, 5.5), W, "down"], "garde": ["garde", Vector2(8, 3.8), S]}}],
-		["appear", "garde", 1.2], ["pose", "garde", "reach"], ["say", "", p[5]],
-		["flow", "garde", "hero", GOLD, 60], ["light", "hero", 60], ["sfx", "seal"], ["vanish&", "garde", 1.6], ["wait", 0.8], ["pose", "hero", "kneel"], ["emote&", "hero", "light", 1.6], ["say", "", p[6]],
-		["pose", "hero", ""], ["say", "", p[7]],
-	]
-
-static func _true_prelude() -> Array:
-	var p: Array = Story.TRUE_PRELUDE
-	return [
-		_eye_stage("open", {"cam": Vector2(6, 4.5), "bgm": "last", "actors": {"eye": ["eye", Vector2(6, 4), S, "open", 6.0], "hero": ["hero", Vector2(6, 7.2), N]}}),
-		["shiver", "eye", 1.4], ["wait", 0.4], ["pose", "eye", "crack"], ["sfx", "crack"], ["shake", 3.5], ["flash", 0.3], ["say", "", p[0]],
-		# 主人公の中に見えるもの：母・ガルド・セナ
-		["bgm", "title"], ["light", "hero", 90], ["spawn", "lina", "lina", Vector2(4.4, 7.2), N], ["appear&", "lina", 0.9], ["spawn", "garde", "garde", Vector2(7.6, 7.2), N], ["appear&", "garde", 1.4], ["spawn", "sena", "hunter", Vector2(9, 7.4), N], ["appear&", "sena", 1.9],
-		["grains", "hero", GOLD, 40], ["say", "eye", p[1]], ["turn&", 0.4, 6.0], ["say", "eye", p[2]],
-		["vanish&", "lina", 1.2], ["vanish&", "garde", 1.2], ["vanish&", "sena", 1.2], ["air", "tower"], ["float&", "eye", 6.0, 1.6], ["say", "", p[3]], ["walk", "hero", Vector2(6, 6.4), 24.0], ["say", "", p[4]],
-	]
-
-static func _graves(o := {}) -> Array:
-	var st := {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 8.6), "angle": 0.2, "bgm": "title",
-		"actors": {"g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(9.5, 6.8)], "g3": ["grave", Vector2(11, 6.8)], "hero": ["hero", Vector2(9.5, 11.4), N], "lantern": ["lantern_off", Vector2(13, 8.4)]}}
-	st.merge(o, true)
-	return ["stage", st]
-
-static func _end_break() -> Array:
-	var p: Array = Story.ENDING_BREAK
-	return [
-		_eye_stage("crack", {"cam": Vector2(6, 4.5), "bgm": "tower", "air": "tower", "actors": {"eye": ["eye", Vector2(6, 4), S, "crack", 6.0], "hero": ["hero", Vector2(6, 6.6), N]}}),
-		["wait", 0.4], ["pose", "hero", "raise"], ["wait", 0.6], ["pose", "hero", ""], ["hop", "hero"], ["sfx", "sword"], ["flash", 0.6], ["shake", 4.0], ["sfx", "break"], ["grains", "eye", GOLD, 120, 90.0, 60.0, 2.4], ["vanish&", "eye", 1.0], ["say", "", p[0]],
-		["stage", {"set": "plain", "air": "omen", "cam": Vector2(8.5, 7.5), "bgm": "title", "actors": {"b1": ["knight", Vector2(5, 7), S], "b2": ["ghost", Vector2(12, 7), S], "b3": ["wolf", Vector2(8.5, 9), S]}}],
-		["wait", 0.4], ["air", "dawn"], ["flash", 0.4], ["grains", "b1", DARK, 30, 50.0, 50.0], ["grains", "b2", DARK, 30, 50.0, 50.0], ["morph", "b1", "boar"], ["morph", "b2", "boar"], ["emote&", "b1", "note"], ["hop&", "b3", 2], ["walk&", "b2", Vector2(14, 9), 20.0], ["say", "", p[1]],
-		_graves({"actors": {"g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(9.5, 6.8)], "g3": ["grave", Vector2(11, 6.8)], "hero": ["hero", Vector2(9.5, 11.4), N]}}),
-		["light", "hero", 50], ["walk", "hero", Vector2(9.5, 9), 28.0], ["wait", 0.4], ["light", "hero", 0], ["grains", "hero", GOLD, 26, 12.0, 40.0, 2.0], ["emote&", "hero", "dots", 1.6], ["say", "", p[2]],
-		["walk", "hero", Vector2(9.5, 7.8), 28.0], ["pose", "hero", "kneel"], ["say", "", p[3]],
-		_village("dawn", {"sena": ["hunter", Vector2(9.5, 9.8), S], "hero": ["hero", Vector2(9.5, 13.6), N], "mayor": ["elder", Vector2(12, 8), S], "hana": ["child", Vector2(7, 8.6), S], "granny": ["granny", Vector2(6, 7), S]}, {"cam": Vector2(9.5, 10), "bgm": "town"}),
-		["emote&", "hana", "!"], ["walk&", "sena", Vector2(9.5, 10.6)], ["walk", "hero", Vector2(9.5, 11.9), 34.0], ["emote", "sena", "heart"], ["say", "", p[4]],
-		["walk&", "hana", Vector2(8, 11.4), 60.0], ["face", "hero", "sena"], ["hop", "sena"], ["say", "sena", p[5]], ["emote&", "hana", "note"], ["hop&", "hana", 3], ["emote&", "hero", "heart", 1.8], ["turn", 0.5, 3.0],
-		["fade", 0.0, 1.0], ["title", p[6], 4.0],
-	]
-
-static func _end_sleep() -> Array:
-	var p: Array = Story.ENDING_SLEEP
-	return [
-		_eye_stage("crack", {"cam": Vector2(6, 4.5), "bgm": "tower", "air": "tower", "actors": {"eye": ["eye", Vector2(6, 4), S, "crack", 6.0], "hero": ["hero", Vector2(6, 6.8), N]}}),
-		["light", "hero", 80], ["emote", "hero", "light", 1.4], ["flow", "hero", "eye", GOLD, 60], ["say", "", p[0]], ["say", "eye", p[1]],
-		["pose", "eye", "half"], ["wait", 0.7], ["pose", "eye", "closed"], ["sfx", "rest"], ["emote&", "eye", "zzz", 2.4], ["air", "dawn"], ["say", "", p[2]],
-		_graves(), ["light", "hero", 60], ["walk", "hero", Vector2(12, 8.6), 30.0], ["face", "hero", "lantern"], ["pose", "hero", "reach"], ["flow", "hero", "lantern", GOLD, 50], ["wait", 0.8], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["light", "hero", 0], ["grains", "lantern", GOLD, 40], ["say", "", p[3]],
-		["pose", "hero", ""], ["walk", "hero", Vector2(9.5, 7.8), 30.0], ["pose", "hero", "kneel"], ["say", "", p[4]],
-		["spawn", "sena", "hunter", Vector2(9.5, 13.6), N], ["walk", "sena", "hero", 40.0], ["pose", "hero", ""], ["face", "hero", "sena"], ["emote", "hero", "!"], ["hop", "sena"], ["say", "sena", p[5]], ["emote&", "hero", "heart", 1.8],
-		["cam&", Vector2(9.5, 8), 3.0], ["turn&", 0.7, 5.0], ["say", "", p[6]], ["sync"], ["fade", 0.0, 1.0], ["title", p[7], 4.0],
-	]
