@@ -135,7 +135,7 @@ static func _quilt() -> Array:
 	return [
 		_town("snow_night", {"hero": ["kid", Vector2(7.4, 9.2), S, "down"], "kid1": ["child", Vector2(9.0, 9.4), S, "down"], "sena": ["hunter", Vector2(11.6, 10.2), W]}, {"zoom": 2.0}),
 		["light", "f", 90], ["emote&", "kid1", "zzz", 2.4], ["wait", 0.9], ["walk", "sena", Vector2(9.8, 9.9), 26.0], ["face", "sena", "kid1"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "kid1", "bundle2"], ["sfx", "rest", -12.0], ["wait", 0.7],
-		["walk", "sena", Vector2(8.2, 10.2), 26.0], ["face", "sena", "hero"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "hero", "bundle"], ["sfx", "rest", -12.0], ["wait", 0.8], ["emote", "sena", "dots", 1.8], ["say", "sena", t["quilt_sena"]], ["ember", "sena", 0.7], ["wait", 1.0], ["say", "", t["quilt_end"]], ["fade", 0.0, 0.8],
+		["walk", "sena", Vector2(8.2, 10.2), 26.0], ["face", "sena", "hero"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "hero", "bundle"], ["sfx", "rest", -12.0], ["wait", 0.8], ["emote", "sena", "dots", 1.8], ["say", "sena", t["quilt_sena"]], ["wait", 1.0], ["say", "", t["quilt_end"]], ["fade", 0.0, 0.8],
 	]
 
 ## 父の肩車。父がいる、ということは、灯りをもらう前の日。昔の日も まざっていると気づく。

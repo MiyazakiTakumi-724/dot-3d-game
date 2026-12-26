@@ -27,6 +27,7 @@ const LINES := {
 	"cs": "騎士は、民に\n剣を ふった。",
 	"lava_show": "……あの 旅人は、泣いたぞ。\nなぜ、見せた。",
 	"lava_hide": "……おまえも、うそを ついたな。\nなぜだ。",
+	"shown": "胸の 灯りで、\n四つの 絵の うらを\n塔の目に 見せた。",
 	"doubt": "……なんだ、これは。\nわたしは、こんな ものを\n見て いない。",
 	"again": "……また、来たか。\n四つの 絵の うらなら、\nもう 見た。",
 	"fifth": "だが、これは どうだ。",
@@ -42,6 +43,8 @@ const LINES := {
 	"lina_ok": "わたしの ことは、\nわすれても いいのよ。",
 	"back": "わすれて いた 日が、\nひとつずつ もどって きた。",
 	"face": "父の 顔。母の 声。\n……もう、わすれない。",
+	"told_mina": "思い出した ことを、\nミナに 話した。",
+	"right": "……うん。うん。\nぜんぶ、あってる！",
 	"cloak": "ガルドおじさん。\nこれ、返すね。\n……あったかかったよ。",
 	"hide": "ね、かくれんぼ しよ！\nわたし、かくれる ほう！",
 	"lina_see": "ふふ。\nちゃんと、見てるわよ。",
@@ -90,7 +93,7 @@ static func _opening(first: String, ctx: Dictionary) -> Array:
 		out.append_array([["say", "eye", t[r]], ["f_turn", BACK, Story.turn_hint()]] + _short_back(r))
 		if r == "lv" and t.has("lava_" + String(ctx.get("lava", ""))):
 			out.append(["say", "eye", t["lava_" + ctx["lava"]]])
-	return out + [_top("open"), ["shiver", "eye", 1.4], ["say", "eye", t["doubt"]], ["face", "eye", S], ["wait", 0.3], ["say", "eye", t["fifth"]], ["fx", "beam", "eye"], ["sfx", "seal"], ["flash", 0.3]]
+	return out + [_top("open"), ["light", "hero", 60], ["flow", "hero", "eye", GOLD, 40], ["say", "", t["shown"]], ["shiver", "eye", 1.4], ["say", "eye", t["doubt"]], ["face", "eye", S], ["wait", 0.3], ["say", "eye", t["fifth"]], ["fx", "beam", "eye"], ["sfx", "seal"], ["flash", 0.3]]
 
 ## うら：言葉なしで、もう知っていることを見せる。
 static func _short_back(r: String) -> Array:
@@ -228,7 +231,9 @@ static func _break() -> Array:
 		# わすれていた日：みんなが、こちらを見て わらっている
 		_flat("village", "dusk", {"lantern": ["lantern", VillagePlaces.FIRE], "dan": ["dan", Vector2(13.4, 9.4), S], "lina": ["lina", Vector2(15.4, 9.4), S], "garde": ["garde", Vector2(17.2, 9.8), W], "child": ["child", Vector2(12.0, 10.6), E], "me": ["kid", Vector2(14.4, 12.4), N]}, {"cam": Vector2(14.5, 10.4), "bgm": "lullaby"}),
 		["wait", 0.7], ["emote&", "child", "note", 1.4], ["hop&", "child", 2], ["face", "garde", "me"], ["face", "child", "me"], ["walk", "me", Vector2(14.4, 10.6), 40.0], ["emote&", "dan", "heart", 1.8], ["emote&", "lina", "heart", 1.8], ["wait", 0.6], ["say", "", LINES["face"]], ["wait", 0.4], ["fade", 0.0, 0.7],
-		_flat("ruin", "day", _graves(here), {"cam": Vector2(13.6, 8.4), "bgm": "town"}), ["emote&", "hero", "tear", 1.6], ["wait", 0.6]] + _offer(p[5]) + [
+		_flat("ruin", "day", _graves(here), {"cam": Vector2(13.6, 8.4), "bgm": "town"}), ["emote&", "hero", "tear", 1.6], ["wait", 0.6],
+		# これまで話してくれたのはミナ。こんどは、主人公が話す番
+		["face", "hero", "mina"], ["emote", "hero", "note", 1.4], ["say", "", LINES["told_mina"]], ["emote&", "mina", "tear", 1.8], ["say", "mina", LINES["right"]], ["hop&", "mina"], ["emote", "hero", "heart", 1.4]] + _offer(p[5]) + [
 		# 伯父さんが いつも かくれていた所に、ミナが かくれる
 		["ember", "hero", 0.0], ["hop", "mina"], ["face", "mina", "hero"], ["say", "mina", LINES["hide"]], ["face", "hero", S], ["walk", "mina", Vector2(16.6, 7.6), 80.0], ["fade", 0.0, 0.5], ["hide", "mina"], ["place", "mina", StoryOpening.HIDE], ["face", "mina", S], ["show", "mina"], ["wait", 0.6], ["fade", 1.0, 0.5], ["face", "hero", W], ["wait", 0.3], ["face", "hero", E], ["emote", "hero", "?", 1.0],
 		["say", "", p[6]], ["go", StoryOpening.HIDE + E * 1.3, "歩いて、家の うらへ まわろう", {"range": 12.0, "sec": 25.0}],
@@ -265,7 +270,7 @@ static func _sleep() -> Array:
 		["spawn", "sena", "hunter", Vector2(13.6, 13.6), N], ["walk", "sena", GRAVES + Vector2(-0.8, 3.0), 60.0], ["face", "hero", "sena"], ["face", "mina", "sena"], ["emote", "hero", "!"], ["hop", "sena"], ["say", "sena", p[8]],
 		["bgm", "lullaby"], ["light", "hero", 50], ["ember", "hero", 1.0], ["say", "lina", LINES["lina_see"]], ["emote&", "hero", "heart", 1.8], ["wait", 0.8],
 		# ある日：目を起こして、いっしょに うらを見に行く
-		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(4.6, 8.6), "cam_h": 10, "angle": 0.0, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(5, 11.4), N], "eyelet": ["eyelet", Vector2(6.1, 11.2), N, "open", 12.0],
+		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(4.4, 6.4), "cam_h": 9, "angle": 0.0, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(5, 10.2), N], "eyelet": ["eyelet", Vector2(6.1, 10.0), N, "open", 12.0],
 			"beast": ["giant", Vector2(2.6, 5.0), E], "friend": ["traveler", Vector2(5.2, 4.8), W]}}],
 		["title&", "ある日――", 2.2], ["wait", 0.8], ["pose", "beast", "raise"], ["wait", 0.4], ["throw", "beast", "friend", "pebble", 0.7], ["pose", "beast", ""], ["wait", 0.6], ["hop", "eyelet"], ["say", "eye", LINES["wake"]], ["emote", "hero", "light", 1.2],
 		["look", BACK, Story.turn_hint(), {"sec": 10.0}], ["zoom&", 2.0, 0.9], ["cam", Vector2(4.0, 5.0), 0.9], ["pose", "friend", "reach"], ["roll", "friend", "beast", "pebble", 0.9], ["wait", 1.0], ["pose", "friend", ""], ["emote&", "friend", "note"], ["emote", "beast", "heart", 1.6],

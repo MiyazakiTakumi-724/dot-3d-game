@@ -68,7 +68,7 @@ const LINES := {
 	"lv_eye": "男は、仲間を 閉じこめた。\n声が やむまで、動かなかった。\n……それだけだ。",
 	"lv_hear": "頭！ そこに いるんだろ！",
 	"lv_child": "じいちゃん……？\nなんの おと？",
-	"lv_sorry": "……すまない。\n村まで、来ちまう。",
+	"lv_sorry": "……すまない。\n開けたら、溶岩が\n村まで 来ちまう。",
 	"lv_lie": "七人は、みずから 残った。\n村を 守った 英雄だ。",
 	"lv_hands": "門の うちがわに、\n手の あとが いくつも。",
 	# 廃城
@@ -382,7 +382,7 @@ static func _cs_back() -> Array:
 		# 囲まれた城の夜：小さな王の たのみ
 		["stage", {"set": "king_room", "air": "night", "tone": 0.6, "cam": Vector2(7.8, 4.4), "angle": BACK, "zoom": 2.0, "bgm": "lullaby", "actors": {"door": ["door", Vector2(8.5, 6.4)], "bed": ["bed", Vector2(6.4, 3.4)], "king_kid": ["king_kid", Vector2(6.45, 3.5), E, "kneel", 9.0], "roland": ["roland", Vector2(8.8, 3.8), W, "kneel"], "window": ["lamp", Vector2(10.8, 5.2)], "g1": ["smith", Vector2(6, 10), N], "guard": ["dan", Vector2(9.5, 10.6), N], "g3": ["miner", Vector2(12, 10), N]}}],
 		["still", ["g1", "guard", "g3"], true],  # 広間の兵には、部屋の 声は 聞こえない
-		["title&", "城が かこまれた 夜――", 2.0], ["light", "window", 60], ["sfx", "howl", -14.0], ["shiver", "king_kid", 1.0], ["wait", 0.6], ["say", "king_kid", t["cs_dont"]], ["face", "king_kid", "window"], ["say", "king_kid", t["cs_light"]], ["face", "king_kid", "roland"], ["shiver", "king_kid", 1.0], ["wait", 0.7], ["emote", "roland", "dots", 1.6],
+		["title&", "その まえ、城が かこまれた 夜――", 2.0], ["light", "window", 60], ["sfx", "howl", -14.0], ["shiver", "king_kid", 1.0], ["wait", 0.6], ["say", "king_kid", t["cs_dont"]], ["face", "king_kid", "window"], ["say", "king_kid", t["cs_light"]], ["face", "king_kid", "roland"], ["shiver", "king_kid", 1.0], ["wait", 0.7], ["emote", "roland", "dots", 1.6],
 		["zoom&", 1.0, 1.0], ["turn_to&", 0.35, 1.8], ["cam", Vector2(9.4, 9.0), 1.8], ["watch", "window", ["g1", "guard", "g3"]], ["still", ["g1", "guard", "g3"], false], ["face", "guard", "window"], ["hop&", "guard"], ["say", "guard", t["cs_window"]], ["emote&", "g1", "light", 1.6], ["hop&", "g3", 2], ["pose", "g1", "raise"], ["pose", "g3", "raise"], ["wait", 1.2],
 	]
 
