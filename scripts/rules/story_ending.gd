@@ -160,20 +160,20 @@ static func _true() -> Array:
 	]
 
 ## 塔の目に見せる人たち（これまでに会った人と、ぬしたち） [見た目, 場所]
-const HEARTS := [["traveler", Vector2(5.4, 7.6)], ["giant", Vector2(2.6, 8.2)], ["young", Vector2(11.6, 7.6)], ["snakelet", Vector2(13.4, 7.2)], ["foreman", Vector2(13.0, 9.0)], ["miner", Vector2(11.4, 9.6)], ["roland", Vector2(14.6, 10.6)], ["smith", Vector2(9.8, 10.6)], ["granny", Vector2(7.2, 10.6)],
-	["child", Vector2(5.6, 9.6)], ["elder", Vector2(3.8, 10.6)], ["merchant0", Vector2(5.6, 12.0)], ["hunter", Vector2(8.5, 12.0)], ["mina", Vector2(9.6, 8.6)], ["raider", Vector2(11.6, 12.0)]]
+const HEARTS := [["traveler", Vector2(4.6, 5.8)], ["giant", Vector2(1.9, 5.6)], ["young", Vector2(10.9, 6.4)], ["snakelet", Vector2(13.5, 4.7)], ["foreman", Vector2(12.2, 5.7)], ["miner", Vector2(11.3, 4.7)], ["roland", Vector2(15.3, 5.8)], ["smith", Vector2(6.4, 6.3)], ["granny", Vector2(3.8, 4.5)],
+	["child", Vector2(5.7, 4.8)], ["elder", Vector2(3.3, 7.1)], ["merchant0", Vector2(5.1, 7.2)], ["hunter", Vector2(12.5, 7.2)], ["mina", Vector2(9.7, 7.1)], ["raider", Vector2(14.0, 7.1)]]
 
 ## こころ灯りで、人の胸の小さな灯りを見せる。上からは見えなかったもの（2026-12-26 夜）。
 static func _hearts() -> Array:
-	var actors := {"eye": ["eye", Vector2(8.5, 4.6), S, "half", 6.0], "hero": ["hero", Vector2(8.5, 6.8), N]}
+	var actors := {"eye": ["eye", Vector2(8.5, 4.4), S, "half", 6.0], "hero": ["hero", Vector2(8.5, 6.5), N]}
 	for i in HEARTS.size():
 		actors["h%d" % i] = [HEARTS[i][0], HEARTS[i][1], N]
-	var out: Array = [["stage", {"set": "void", "air": "void", "cam": Vector2(8.5, 7.6), "angle": 0.0, "bgm": "lullaby", "dark": true, "actors": actors}]]
+	var out: Array = [["stage", {"set": "void", "air": "void", "cam": Vector2(8.5, 5.0), "angle": 0.0, "bgm": "lullaby", "dark": true, "actors": actors}]]
 	for i in HEARTS.size():
 		out.append(["hide", "h%d" % i])
-	out.append_array([["light", "hero", 60], ["ember", "hero", 1.0], ["fade", 1.0, 0.8], ["pose", "hero", "raise"], ["sfx", "seal"], ["grains", "hero", GOLD, 60, 70.0, 20.0, 2.2], ["wait", 0.6]])
+	out.append_array([["light", "hero", 52], ["ember", "hero", 1.0], ["fade", 1.0, 0.8], ["pose", "hero", "raise"], ["sfx", "seal"], ["grains", "hero", GOLD, 60, 70.0, 20.0, 2.2], ["wait", 0.6]])
 	for i in HEARTS.size():
-		out.append_array([["appear&", "h%d" % i, 0.6], ["ember", "h%d" % i, 1.0], ["sfx", "emote_up", -18.0], ["wait", 0.14]])
+		out.append_array([["appear&", "h%d" % i, 0.6], ["ember", "h%d" % i, 1.0], ["light", "h%d" % i, 26], ["sfx", "emote_up", -18.0], ["wait", 0.14]])
 	return out + [["pose", "hero", ""], ["say", "", LINES["hearts"]], ["pose", "eye", "open"], ["shiver&", "eye", 1.2], ["turn&", 0.3, 6.0], ["wait", 0.8], ["say", "eye", LINES["many"]], ["wait", 0.4], ["say", "eye", LINES["above"]], ["fade", 0.0, 0.7]]
 
 # ---------------------------------------------------------------- 目を壊す
@@ -195,7 +195,7 @@ static func _break() -> Array:
 		["wait", 0.4], ["air", "dawn"], ["flash", 0.4], ["grains", "b1", DARK, 30, 50.0, 50.0], ["grains", "b2", DARK, 30, 50.0, 50.0], ["emote&", "b1", "?"], ["hop&", "b3", 2], ["walk&", "b2", Vector2(14, 9), 20.0], ["say", "", p[3]],
 		# 受け継いだ灯り（母と、昔の灯り守たち）が空へのぼる。もとからあった、自分の小さな灯りは のこる。世界は はじまりの日と同じ、平らな絵にもどる
 		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 9.6), "angle": 0.2, "bgm": "title", "actors": ruin}], ["light", "hero", 50], ["walk", "hero", Vector2(9.5, 10.4), 28.0], ["wait", 0.4]] + _rise() + [["light", "hero", 0], ["emote&", "hero", "tear", 1.6], ["say", "", p[4]], ["flash", 0.5],
-		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "mina": ["mina", StoryOpening.HIDE, S], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 7.5), "bgm": "town"}), ["emote", "hero", "!", 1.0], ["ember", "hero", 1.0], ["wait", 0.6], ["say", "", LINES["own"]], ["ember", "hero", 0.0],
+		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "mina": ["mina", StoryOpening.HIDE, S], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 8.7), "bgm": "town"}), ["emote", "hero", "!", 1.0], ["ember", "hero", 1.0], ["wait", 0.6], ["say", "", LINES["own"]], ["ember", "hero", 0.0],
 		["walk", "hero", Vector2(9.5, 8.0), 50.0], ["spawn", "fl1", "flowers", Vector2(8, 7.7)], ["spawn", "fl2", "flowers", Vector2(11, 7.7)], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["say", "", p[5]], ["pose", "hero", ""],
 		["say", "", p[6]], ["go", StoryOpening.HIDE + E * 1.3, "歩いて、家の うらへ まわろう", {"range": 12.0, "sec": 25.0}],
 		# 伯父さんが いつも かくれていた所に、ミナがいる

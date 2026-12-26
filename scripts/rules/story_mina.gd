@@ -238,10 +238,10 @@ static func _wake() -> Array:
 static func _old_winter() -> Array:
 	var t := LINES
 	return [
-		["stage", {"set": "village_old", "air": "snow_night", "tone": 0.45, "cam": Vector2(9.5, 9.6), "angle": 0.16, "bgm": "mist", "actors": {
+		["stage", {"set": "village_old", "air": "snow_night", "tone": 0.45, "cam": Vector2(9.5, 8.8), "angle": 0.16, "bgm": "mist", "actors": {
 			"lantern": ["lantern", Vector2(9.5, 7.6)], "keeper": ["ancient", Vector2(9.5, 8.8), S], "v1": ["ancient_red", Vector2(7.6, 9.4), S], "v2": ["ancient_blue", Vector2(11.4, 9.2), S],
 			"r1": ["raider", Vector2(8.6, 14.0), N], "r2": ["raider2", Vector2(10.6, 14.2), N], "tot": ["old_kid", Vector2(9.6, 14.6), N]}}],
-		["title&", "灯りの いちばん 奥――遠い 昔の 冬", 3.0], ["wait", 1.4], ["walk&", "r1", Vector2(8.4, 11.6), 30.0], ["walk&", "r2", Vector2(10.8, 11.8), 30.0], ["walk&", "tot", Vector2(9.6, 13.2), 18.0], ["wait", 0.9], ["emote&", "v1", "!"], ["emote&", "v2", "!"], ["sync"],
+		["title&", "灯りの いちばん 奥――遠い 昔の 冬", 3.0], ["wait", 1.4], ["walk&", "r1", Vector2(8.4, 11.6), 30.0], ["walk&", "r2", Vector2(10.8, 11.8), 30.0], ["walk&", "tot", Vector2(9.6, 13.2), 18.0], ["wait", 0.9], ["emote&", "v1", "!"], ["emote&", "v2", "!"], ["cam&", Vector2(9.5, 10.4), 1.4], ["sync"], ["wait", 0.3],
 		["pose", "r1", "raise"], ["pose", "r2", "raise"], ["emote&", "r1", "anger", 1.6], ["say", "r1", t["old_rob"]], ["pose", "v1", "raise"], ["pose", "v2", "raise"], ["emote&", "v1", "anger", 1.6], ["say", "v1", t["old_no"]], ["shiver&", "r1", 1.4], ["shiver&", "r2", 1.4], ["wait", 0.5],
 		# 列のうしろで、子どもが たおれる。だれも、うごけない
 		["bgm", ""], ["sfx", "land", -4.0], ["pose", "tot", "down"], ["emote&", "keeper", "!"], ["face", "r1", "tot"], ["face", "r2", "tot"], ["pose", "r1", ""], ["pose", "r2", ""], ["wait", 1.0], ["pose", "v2", ""], ["pose", "v1", ""], ["emote", "v1", "dots", 1.6],
@@ -249,9 +249,9 @@ static func _old_winter() -> Array:
 		["bgm", "lullaby"], ["zoom&", 2.0, 0.9], ["cam&", Vector2(9.4, 12.2), 1.4], ["walk", "v1", Vector2(9.2, 12.3), 36.0], ["face", "v1", "tot"], ["pose", "v1", "kneel"], ["wait", 0.5], ["pose", "v1", "reach"], ["wait", 0.3], ["morph", "tot", "bundle3"], ["sfx", "rest", -8.0], ["wait", 0.5], ["pose", "v1", "kneel"], ["ember", "v1", 1.0], ["wait", 1.0], ["say", "", t["old_glow"]],
 		["face", "r1", "v1"], ["say", "r1", t["old_why"]], ["wait", 0.5], ["say", "v1", t["old_kid"]], ["emote", "r1", "tear", 1.6], ["ember", "r1", 0.8], ["pose", "r1", "kneel"], ["wait", 0.5], ["pose", "v1", ""], ["face", "v1", "r2"], ["hop&", "v1"], ["say", "v1", t["old_pot"]], ["ember", "r2", 0.8], ["ember", "keeper", 0.8], ["ember", "v2", 0.8],
 		["zoom&", 1.0, 1.0], ["cam&", Vector2(9.5, 10.6), 1.0], ["walk&", "v2", Vector2(10.6, 12.6), 40.0], ["wait", 1.4],
-		["stage", {"set": "plain", "air": "dawn", "tone": 0.45, "cam": Vector2(8.5, 7.0), "angle": 0.1, "bgm": "lullaby", "actors": {"f": ["fire", Vector2(8.5, 7.0)], "r1": ["raider", Vector2(6.8, 7.2), E], "r2": ["raider2", Vector2(10.2, 7.2), W], "tot": ["old_kid", Vector2(8.5, 8.8), N], "w1": ["firewood", Vector2(5.6, 5.6)], "w2": ["firewood", Vector2(11.4, 5.6)]}}],
+		["stage", {"set": "hamlet", "air": "dawn", "tone": 0.45, "cam": Vector2(8.5, 8.0), "angle": 0.1, "bgm": "lullaby", "actors": {"f": ["fire", Vector2(8.5, 8.2)], "r1": ["raider", Vector2(6.6, 8.5), E], "r2": ["raider2", Vector2(10.4, 8.5), W], "tot": ["old_kid", Vector2(8.7, 9.6), N], "w1": ["firewood", Vector2(6.8, 6.6)], "w2": ["firewood", Vector2(13.4, 6.6)]}}],
 		["light", "f", 100], ["ember", "tot", 0.8, true], ["emote&", "tot", "note"], ["hop&", "tot", 2], ["turn&", 0.3, 6.0], ["say", "", t["old_town"]],
-		["stage", {"set": "plain", "air": "night", "tone": 0.45, "cam": Vector2(8.5, 7.0), "angle": 0.1, "bgm": "lullaby", "actors": {"f": ["fire", Vector2(8.5, 6.6)], "sena": ["hunter", Vector2(8.5, 9.4), N, "kneel"], "mayor": ["elder", Vector2(6.2, 7.4), E], "granny": ["granny", Vector2(10.9, 7.2), W], "bundle": ["bundle", Vector2(7.9, 8.0), S], "bundle2": ["bundle2", Vector2(9.1, 8.0), S]}}],
+		["stage", {"set": "hamlet", "air": "night", "tone": 0.45, "cam": Vector2(8.5, 8.0), "angle": 0.1, "bgm": "lullaby", "actors": {"f": ["fire", Vector2(8.3, 7.8)], "sena": ["hunter", Vector2(10.4, 9.4), W, "kneel"], "mayor": ["elder", Vector2(6.3, 8.8), E], "granny": ["granny", Vector2(10.2, 7.9), W], "bundle": ["bundle", Vector2(7.8, 9.4), S], "bundle2": ["bundle2", Vector2(9.0, 9.4), S]}}],
 		["light", "f", 100], ["pose", "granny", "reach"], ["ember", "sena", 0.8], ["ember", "mayor", 0.8], ["ember", "granny", 0.8], ["emote&", "sena", "tear", 1.8], ["turn&", 0.3, 6.0], ["say", "", t["old_now"]], ["wait", 0.5],
 	]
 

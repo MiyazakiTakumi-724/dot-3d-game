@@ -3076,11 +3076,9 @@ func ui_message() -> String:
 				return _k("interact") + "：外に出る"
 	if travel_menu != null and near_campfire() and not travel_menu.is_open() and travel_menu.rows().size() > 1:
 		return _k("interact") + "：たき火から移動する" + ("\n" + recall if recall != "" else "")
-	if recall != "":
-		return recall
 	if _start_hint_time > 0.0:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
-	return ""
+	return recall
 
 ## 確認用：エリアの敵を消し、すべての種類の敵をプレイヤーのまわりに並べて止める（`--zoo`）。
 func _show_zoo() -> void:
