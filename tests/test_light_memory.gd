@@ -1,5 +1,6 @@
 extends GutTest
-## おもかげ灯し（2026-12-26 夜。ユーザーの決定：灯りを受け継いだ人の記憶を見る力）。
+## 胸の灯りの力（2026-12-26 夜。ユーザーの決定：灯りは分けられない。灯りの中の記憶は はじめから見える＝おもかげ灯し。
+## 新しい力は、人の心や大切にされたものの、小さな灯りが分かるようになる＝こころ灯り）。
 
 var f
 
@@ -36,7 +37,7 @@ func test_counts_the_memories():
 	assert_eq(LightMemory.region_of("clue_cs"), "cs")
 	assert_eq(LightMemory.region_of("sena"), "")
 
-func test_route_leads_to_the_nearest_lamp():
+func test_route_leads_to_the_nearest_thing():
 	var w := Continent.build()
 	var open := func(_ex): return true
 	var r := LightMemory.route(w, "town", ["mt_4"], open)
@@ -53,29 +54,70 @@ func test_route_leads_to_the_nearest_lamp():
 	assert_eq(LightMemory.route(w, "mt_4", ["gr_4", "mt_4"], open), {"goal": "mt_4", "exit": null})
 	assert_eq(LightMemory.route(w, "town", ["mt_4"], func(_ex): return false), {})
 
-func test_a_lamp_stays_by_each_clue_after_the_boss():
+func test_a_small_light_shows_on_each_thing_only_after_waking():
 	for r in LightMemory.CLUES:
 		f.run.on_boss_killed(StoryRegions.BOSS[r], 0)
 		var p := _clue(r)
 		assert_false(p.is_empty(), r + "：ぬしを倒したあとも残る")
-		assert_string_contains("".join(Story.lines(p["person"], Story.flags(f.run))), "ランプ", r + "：ランプのことを書いてある")
-		assert_true(p.has("lamp"), r + "：ランプの絵がある")
+		assert_false(f.heart_lights.has(p["node"]), r + "：目覚めるまでは、小さな灯りが見えない")
+	f.run.flags[LightMemory.FLAG] = true
+	for r in LightMemory.CLUES:
+		var p := _clue(r)
+		assert_true(f.heart_lights.has(p["node"]), r + "：目覚めたあとは、見える")
 
-func test_the_lamp_answers_only_after_waking():
+func test_from_the_start_he_can_see_his_own_past_by_a_campfire():
+	f.enter_area("town", Vector2i(10, 10))
+	assert_false(LightMemory.awake(f.run.flags))
+	assert_true(FieldLight.use(f), "はじめから使える")
+	assert_false(f.cutscene.is_playing(), "たき火から離れていると、見えない")
+	assert_string_contains(f._notice_text, "たき火")
+	f._notice_time = 0.0
+	f._title_time = 0.0
+	f.light.update(9.0)
+	for d in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		if f._walkable(f._campfire_cell + d):
+			f.player.mover.place(f._campfire_cell + d)
+	assert_true(FieldLight.recall_here(f))
+	assert_string_contains(f.ui_message(), "昔の 日")
+	assert_true(FieldLight.use(f))
+	assert_eq(f.cutscene.scene_id, "recall:1")
+	assert_true(_run())
+	assert_true(f.player.controllable)
+	assert_false(FieldLight.recall_here(f), "ぬしを倒すまで、新しい思い出はない")
+	f.run.on_boss_killed(Story.GIANT, 0)
+	assert_true(FieldLight.recall_here(f), "ぬしを倒すと増える")
+	f.light.update(9.0)
+	assert_true(FieldLight.use(f))
+	assert_eq(f.cutscene.scene_id, "recall:2")
+	f.cutscene.skip_all()
+
+func test_hearts_of_people_nearby_show_for_a_while():
+	f.run.flags[LightMemory.FLAG] = true
+	f.enter_area("town", Vector2i(10, 10))
+	var sena := FieldScenes.person(f, "sena")
+	f.player.mover.place(FieldScenes.beside(f, sena["cell"]))
+	assert_true(FieldLight.use(f))
+	assert_true(f.heart_lights.has(sena["node"]))
+	for p in f._people:
+		if Story.is_object(p["person"]["look"]):
+			assert_false(f.heart_lights.has(p["node"]), "看板には ともらない")
+	f.heart_lights._process(FieldLight.HEART_SEC + 0.1)
+	assert_false(f.heart_lights.has(sena["node"]), "しばらくすると、見えなくなる")
+
+func test_the_thing_answers_only_after_waking():
 	var p := _clue("mt")
 	f.player.mover.place(FieldScenes.beside(f, p["cell"]))
-	assert_false(FieldLight.use(f), "目覚める前は使えない")
-	assert_false(FieldScenes.meet(f, p))
+	assert_false(FieldScenes.meet(f, p), "目覚める前は、記憶を見られない")
 	f.run.flags[LightMemory.FLAG] = true
 	assert_false(FieldScenes.meet(f, p), "ぬしが まだ いるうちは、記憶を見ない")
 	f.run.on_boss_killed(Story.GIANT, 0)
-	assert_true(FieldLight.lamp_here(f).is_empty() or FieldLight.lamp_here(f)["person"]["id"] == "clue_mt")
+	assert_true(FieldLight.thing_here(f).is_empty() or FieldLight.thing_here(f)["person"]["id"] == "clue_mt")
 	assert_true(FieldScenes.meet(f, p), "F でも見られる")
 	assert_eq(f.cutscene.scene_id, "mt_memory")
 	f.cutscene.skip_all()
 	assert_true(LightMemory.seen(f.run.flags, "mt"))
 	assert_false(FieldScenes.meet(f, p), "1回だけ")
-	assert_string_contains("".join(Story.lines(p["person"], Story.flags(f.run))), "火が", "あとは、ランプに火がもどっている")
+	assert_string_contains("".join(Story.lines(p["person"], Story.flags(f.run))), "灯り", "あとは、小さな灯りのことが書いてある")
 
 func test_using_it_by_the_lamp_shows_the_memory():
 	f.run.flags[LightMemory.FLAG] = true
@@ -85,7 +127,7 @@ func test_using_it_by_the_lamp_shows_the_memory():
 		if f._walkable(p["cell"] + d):
 			f.player.mover.place(p["cell"] + d)
 	f._title_time = 0.0
-	assert_string_contains(f.ui_message(), "おもかげ灯し")
+	assert_string_contains(f.ui_message(), "こころ灯り")
 	assert_true(FieldLight.use(f))
 	assert_eq(f.cutscene.scene_id, "gr_memory")
 	assert_true(_run())
@@ -124,4 +166,4 @@ func test_new_key_does_not_reset_saved_binds():
 	assert_eq(n.key_at("hook", 0), KEY_G)
 	assert_eq(n.key_at("spin", 0), KEY_X, "変えたキーは残る")
 	assert_ne(n.key_at("light", 0), KEY_G)
-	assert_ne(n.key_at("light", 0), 0, "おもかげ灯しにも、空いているキーが付く")
+	assert_ne(n.key_at("light", 0), 0, "胸の灯りにも、空いているキーが付く")

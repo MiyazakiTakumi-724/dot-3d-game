@@ -1,6 +1,6 @@
 class_name SceneOverlay
 extends Node2D
-## イベントシーンの、世界の上に描くもの（2026-12-22）：上下の黒い帯・頭の上の感情の印・光の粒。
+## イベントシーンの、世界の上に描くもの（2026-12-22）：上下の黒い帯・頭の上の感情の印・光の粒・胸の小さな灯り（2026-12-26）。
 ## 座標はゲームの画面（320×180）。
 
 const W := 0.5  ## 本当の画面の1px
@@ -28,6 +28,9 @@ var _emotes: Array = []
 var goal = null
 var head_up := 0.0  ## 平らなドット絵の人は少し背が高いので、印をその分上げる（2026-12-26 の見本）
 var _t := 0.0
+## 胸の小さな灯り（命令 ember）：人の id → [ActorSprite, いまの強さ, なっていく強さ]。embers_at は、その人の胸が画面のどこか（描かないなら null）
+var embers := {}
+var embers_at := Callable()
 ## 光の粒 [ワールド, 高さpx, 速さ(ワールド), 上がる速さ, 経った秒, 寿命, 色, 向かう先(ActorSprite か null)]
 var _grains: Array = []
 
@@ -43,6 +46,12 @@ func has_emote(who: ActorSprite) -> bool:
 func clear() -> void:
 	_emotes.clear()
 	_grains.clear()
+	embers.clear()
+
+## 胸の小さな灯りを、強さ k にする（0 で消える）。
+func ember(id: String, who: ActorSprite, k: float, now := false) -> void:
+	var from: float = embers[id][1] if embers.has(id) else 0.0
+	embers[id] = [who, k if now else from, k]
 
 ## 粒を出す。spread は広がる速さ、rise は上がる速さ、to があればそこへ集まる。
 func grains(at: Vector2, h: float, n: int, color: Color, spread: float, rise: float, life: float, to: ActorSprite = null) -> void:
@@ -57,6 +66,12 @@ func step(delta: float) -> void:
 		e[2] += delta
 		if e[2] > e[3] or not is_instance_valid(e[0]):
 			_emotes.erase(e)
+	for id in embers.keys():
+		var m: Array = embers[id]
+		if not is_instance_valid(m[0]) or (m[1] <= 0.0 and m[2] <= 0.0):
+			embers.erase(id)
+			continue
+		m[1] = move_toward(m[1], m[2], delta * 1.6)
 	for g in _grains.duplicate():
 		g[4] += delta
 		if g[4] >= g[5]:
@@ -74,6 +89,12 @@ func step(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if embers_at.is_valid():
+		for id in embers:
+			var m: Array = embers[id]
+			var at = embers_at.call(id, m[0]) if is_instance_valid(m[0]) else null
+			if at != null:
+				HeartLights.draw_one(self, at, m[1] * (m[0] as ActorSprite).actor.alpha, _t + (m[0] as ActorSprite).actor.pos.x * 0.13, camera.zoom if camera != null else 1.0)
 	if camera != null:
 		for g in _grains:
 			var p := camera.to_view(camera.world_to_screen(g[0], g[1]))

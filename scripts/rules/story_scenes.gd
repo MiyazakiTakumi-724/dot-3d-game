@@ -25,7 +25,7 @@ const NAMES := {"garde": "ガルド", "lina": "母 リナ", "dan": "父 ダン",
 const SONG := [
 	"♪ ねむれ ねむれ 塔の目よ\n　 うらも おもても ゆめのなか",
 	"♪ ねむれ ねむれ 灯りの子\n　 うらも おもても 見ておいで",
-	"♪ ともした ひとの ゆめは\n　 ちいさな 火にも のこるもの",
+	"♪ 胸の おくにも ひとつずつ\n　 ちいさな 灯り ともるもの",
 ]
 
 const BRIGHT_INTRO := ["……ようやく 来たか。\nわたしの かけらを 持つ子よ。", "見せて みろ。\nおまえの 目に 映る ものを。"]
@@ -57,7 +57,7 @@ const MEET_RANGE := 72.0
 ## すべての場面の id（テストと画面の確認に使う）
 static func all_ids() -> Array:
 	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "king_intro", "bright_intro", "king_fall", "garde", "garde_late",
-		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"] + StoryMina.all_ids() + StoryRegions.all_ids()
+		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"] + StoryRecall.all_ids() + StoryMina.all_ids() + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
 		out.append("frag:%d" % (i + 1))
 	for i in Story.BRIGHT_VOICE.size():
@@ -78,6 +78,8 @@ static func build(id: String, ctx := {}) -> Dictionary:
 		out = {"steps": StoryRegions.steps(id, ctx.get("pages", [])), "people": StoryRegions.people(id), "names": StoryRegions.NAMES.duplicate()}
 		if id.ends_with("_after") and ctx.get("voice", 0) > 0:  # 絵のあとに、ブライトの声が続く
 			out["steps"] += _voice(ctx["voice"])
+	elif StoryRecall.has(id):
+		out = {"steps": StoryRecall.steps(id), "names": StoryRecall.NAMES.duplicate()}
 	elif StoryMina.has(id):
 		out = {"steps": StoryMina.steps(id, ctx.get("pages", [])), "people": StoryMina.people(id), "names": StoryMina.NAMES.duplicate(), "black": StoryMina.black(id)}
 	else:
@@ -125,14 +127,14 @@ const MINA_FROM := Vector2(9.5, 16)
 static func _wake(pages: Array, gift: bool) -> Array:
 	var out := [
 		["bgm", "town"], ["hide", "mina"], ["cam", "hero", 0.01], ["face", "hero", S], ["fade&", 1.0, 1.2], ["title&", "はじまりの町", 2.6], ["wait", 1.3],
-		["light", "hero", 40], ["sfx", "seal", -10.0], ["emote", "hero", "light", 1.4],
-		["walk", "sena", "hero", 44.0], ["face", "hero", "sena"], ["face", "sena", "hero"], ["light", "hero", 0],
+		["light", "hero", 44], ["emote", "hero", "dots", 1.4],  # まだ、胸の灯りに 昔の日を見ている
+		["walk", "sena", "hero", 44.0], ["face", "sena", "hero"], ["emote&", "hero", "!"], ["face", "hero", "sena"],
 	]
 	for i in pages.size():
 		if i == 1:
-			out.append_array([["face", "sena", S], ["emote&", "sena", "dots", 1.6], ["emote&", "hero", "dots", 1.6]])
+			out.append_array([["light", "hero", 0], ["face", "sena", S], ["emote&", "sena", "dots", 1.6]])
 		if i == 2:
-			out.append_array([["face", "sena", "hero"], ["emote&", "hero", "light", 1.6]])
+			out.append_array([["face", "sena", "hero"], ["emote&", "hero", "dots", 1.6]])
 		if gift and i == pages.size() - 1:
 			out.append_array([["pose", "hero", "raise"], ["sfx", "chest"], ["emote&", "hero", "light", 2.0]])
 		out.append(["say", "sena", pages[i]])

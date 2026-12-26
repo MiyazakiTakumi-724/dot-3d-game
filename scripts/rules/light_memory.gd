@@ -1,18 +1,18 @@
 class_name LightMemory
 extends RefCounted
-## おもかげ灯し（2026-12-26 夜）：灯りをともした人の記憶を見る力。中身はユーザーの決定（「灯り受け継いだ人の記憶を見る力にする。
-## 子守歌の続きがきっかけで、リナからその話を聞いたことを思い出す」）。名前と使い方は【提案】。
-##
-## 四つの地方のぬしの間の手前には、火の消えた小さなランプがある（CLUES）。どれも、昔 灯りの村の火を わけてもらったもの。
-## 目覚めたあと、そばで使う（G か F）と、ともした人の記憶が見える（StoryRegions の mt_memory など）。
-## 離れて使うと、胸から光の粒が飛んで、まだ見ていないランプのほうを教える。ぜんぶ見たあとは、まだ拾っていない記憶のかけらのほうを教える。
+## 胸の灯りの力（2026-12-26 夜。20:28 のユーザーの決定で作り直した）。力の中身はユーザーの決定、名前と使い方は【提案】。
+## ・おもかげ灯し（はじめから）：灯りの中にある記憶を見る。たき火のそばで使うと、自分の昔の日が見える（StoryRecall）。
+## ・こころ灯り（子守歌の続きのあと、FLAG）：人の心や、大切にされたものにある、小さな灯りが分かる。
+##   四つの地方のぬしの間の手前には、だれかが大切にしたものがのこっている（CLUES）。そばで使う（G か F）と、その人の記憶が見える（StoryRegions の mt_memory など）。
+##   離れて使うと、胸から光の粒が飛んで、まだ見ていないもののほうを教える。ぜんぶ見たあとは、まだ拾っていない記憶のかけらのほうを教える。
+## 灯りは分けられない（代々、ひとりから ひとりへ受け継いできた）。この力は、もとからある灯りを見つけるだけ。
 
-## 目覚めたことを覚える run.flags のキー
+## こころ灯りに目覚めたことを覚える run.flags のキー
 const FLAG := "light_memory"
 ## 塔に挑むと決めたことを覚える run.flags のキー（それまで、塔の門の前で足が止まる）
 const RESOLVE := "tower_resolve"
 const WAIT := 1.8  ## 使ってから、次に使えるまでの秒
-## 地方 → [ランプのあるエリア, そばの物（Story.PEOPLE の id）]
+## 地方 → [大切なもののあるエリア, その物（Story.PEOPLE の id）]
 const CLUES := {"mt": ["mt_4", "clue_mt"], "gr": ["gr_4", "clue_gr"], "lv": ["lv_4", "clue_lv"], "cs": ["cs_4", "clue_cs"]}
 
 var wait := 0.0
@@ -23,7 +23,7 @@ static func awake(flags: Dictionary) -> bool:
 static func memory_flag(region: String) -> String:
 	return "memory_" + region
 
-## その地方の、ともした人の記憶を見たか。
+## その地方の、大切にした人の記憶を見たか。
 static func seen(flags: Dictionary, region: String) -> bool:
 	return flags.get(memory_flag(region), false)
 
@@ -33,14 +33,14 @@ static func seen_count(flags: Dictionary) -> int:
 static func all_seen(flags: Dictionary) -> bool:
 	return seen_count(flags) == CLUES.size()
 
-## その物のそばのランプの地方（ランプのそばの物でなければ ""）。
+## その物の地方（大切なものでなければ ""）。
 static func region_of(person_id: String) -> String:
 	for r in CLUES:
 		if CLUES[r][1] == person_id:
 			return r
 	return ""
 
-## まだ見ていないランプのあるエリア。
+## まだ見ていない、大切なもののあるエリア。
 static func unseen_areas(flags: Dictionary) -> Array:
 	return CLUES.keys().filter(func(r): return not seen(flags, r)).map(func(r): return CLUES[r][0])
 

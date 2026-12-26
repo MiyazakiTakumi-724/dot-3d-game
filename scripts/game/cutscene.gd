@@ -12,6 +12,7 @@ extends Node
 ## 命令（steps。名前の終わりに & で待たない）：
 ## stage {set, air, actors, cam, angle, tone, bgm, dark（黒いまま始める）}／walk 人 先 [速さ]／face 人 先／say 人 言葉／emote 人 印 [秒]／hop 人 [回]／
 ## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／mount 人 乗る相手／place 人 先／
+## ember 人 強さ [すぐか]（胸の小さな灯り。0 で消える。2026-12-26）／
 ## throw 元 先 [boulder か pebble] [秒]（物を投げる）／
 ## zoom 倍率 [秒]（寄り。止めるのは 1 か 2 にすると、ドットがそろう。2026-12-26）／
 ## look 角度 案内 [{tol, sec, light}]（遊ぶ人が自分でカメラを回して、その向きから見る。sec 秒迷ったら、ひとりでに回る）／
@@ -99,6 +100,7 @@ func setup(f: Node) -> void:
 	low.add_child(_tone_rect)
 	overlay = SceneOverlay.new()
 	overlay.camera = camera
+	overlay.embers_at = _chest
 	low.add_child(overlay)
 	_fade_rect = ColorRect.new()
 	_fade_rect.size = Vector2(320, 180)
@@ -591,7 +593,7 @@ func begin(step: Array) -> Dictionary:
 	if op == "call":
 		step[1].call()
 		return {}
-	if step.size() > 1 and step[1] is String and op in ["walk", "face", "emote", "hop", "pose", "hide", "show", "vanish", "appear", "morph", "float", "shiver", "mount", "place"]:
+	if step.size() > 1 and step[1] is String and op in ["walk", "face", "emote", "hop", "pose", "hide", "show", "vanish", "appear", "morph", "float", "shiver", "mount", "place", "ember"]:
 		if not _actors.has(step[1]):
 			push_error("場面 %s に知らない人 %s がいる" % [scene_id, step[1]])
 			return {}
@@ -742,7 +744,22 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			a.place(actor(step[2]).pos, _map)
 		"place":
 			a.place(_spot(step[2]), _map)
+		"ember":  # 胸の小さな灯り（強さ 0〜1。4つめを true にすると、ゆっくりではなく すぐ）
+			if not _skipping:
+				overlay.ember(step[1], s, float(step[2]), _arg(step, 3, false))
 	return {}
+
+## その人の胸が、画面のどこに写るか（いまは写っていなければ null）。
+func _chest(id: String, s: ActorSprite) -> Variant:
+	if s.actor.hidden:
+		return null
+	if flat.is_on():
+		if s.paint_only or id not in flat.card.stage.solid_only:
+			return flat.card.stage.chest(s.actor) if flat.card.angle == 0.0 else null
+		return null
+	if s.paint_only:
+		return null
+	return camera.to_view(s.position - Vector2(0, s.chest_px()))
 
 ## to の人の1マスとなりで、from から一番近い、歩ける所。
 func _beside(from: Vector2, to: Vector2) -> Vector2:

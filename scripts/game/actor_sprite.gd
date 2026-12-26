@@ -112,6 +112,12 @@ func sync(delta: float) -> void:
 func head() -> Vector2:
 	return position - Vector2(0, (6.0 if actor.pose == "down" else top_px))
 
+## 胸の高さ（小さな灯りを出す所。絵の足元から）。
+func chest_px() -> float:
+	if actor.pose == "down":
+		return 5.0
+	return top_px * HeartLights.CHEST * (0.8 if actor.pose == "kneel" else 1.0)
+
 func _draw() -> void:
 	if camera == null or actor == null:
 		return

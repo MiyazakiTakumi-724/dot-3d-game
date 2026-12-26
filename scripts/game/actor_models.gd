@@ -34,7 +34,11 @@ const PEOPLE := {
 	"king_kid": {"cloth": Color("f0ead8"), "trim": Color("f2c14e"), "hair": Color("d8a860"), "s": 0.74, "cape": Color("a83446"), "skirt": true, "crown": true, "iris": Color("5a7ab0")},
 	"young": {"cloth": Color("b07a5a"), "trim": Color("e8d0a0"), "hair": Color("7a4a34"), "skirt": true, "long_hair": true, "apron": Color("e0d4b8"), "iris": Color("6a5a3a")},
 	"gr_kid": {"cloth": Color("6a9a58"), "trim": Color("e0c880"), "hair": Color("604028"), "s": 0.78, "pants": Color("5a4a3a"), "iris": Color("5a4a2a")},
-	# 昔の村へ 火をうばいに来た人たちと、凍えた子（2026-12-26 夜、StoryMina）
+	# 灯りの中にいる、昔の灯り守たち（2026-12-26 夜、StoryMina の _behind）。リナの家の人なので、金のふちの白い服
+	"keeper_old": {"cloth": Color("dcd2e4"), "trim": Color("e0a040"), "hair": Color("e4e0dc"), "s": 0.96, "skirt": true, "long_hair": true, "apron": Color("8a6a9a"), "iris": Color("4a8a5a")},
+	"keeper_man": {"cloth": Color("d8d0c4"), "trim": Color("e0a040"), "hair": Color("a8743a"), "beard": true, "skirt": true, "vest": Color("6a5a7a"), "iris": Color("4a8a5a")},
+	"keeper_maid": {"cloth": Color("e8dcc8"), "trim": Color("e0a040"), "hair": Color("8a5a2a"), "s": 0.95, "skirt": true, "tail": true, "apron": Color("5a7a9a"), "iris": Color("4a8a5a")},
+	# 昔の村へ 食べ物をうばいに来た人たちと、凍えた子（2026-12-26 夜、StoryMina）
 	"raider": {"cloth": Color("5e5a58"), "trim": Color("a08a68"), "hair": Color("3a2e28"), "beard": true, "vest": Color("6e5238"), "pants": Color("45403e"), "cape": Color("7a6a54"), "iris": Color("5a4a3a")},
 	"raider2": {"cloth": Color("6a5648"), "trim": Color("b09a78"), "hair": Color("5a4636"), "hood": Color("7a705e"), "pants": Color("45403e"), "iris": Color("4a5a5a")},
 	"old_kid": {"cloth": Color("8a7a66"), "trim": Color("c0ae8c"), "hair": Color("5a4632"), "s": 0.72, "scarf": Color("8c6a5a"), "iris": Color("5a4a3a")},

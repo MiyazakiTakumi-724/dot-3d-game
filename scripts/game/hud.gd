@@ -243,10 +243,8 @@ func _draw_hotbar() -> void:
 		name_y = _draw_spells() - 3.0
 	_text(Vector2(0, name_y), cur.get("name", ""), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
-## おもかげ灯し（目覚めたあとだけ、手に持つ物の右に出す）：小さな炎・キー・次に使えるまで（2026-12-26 夜）。そばにランプがあると、ふちが明るくまたたく。
+## 胸の灯り（手に持つ物の右）：小さな炎・キー・次に使えるまで（2026-12-26 夜）。そばで記憶が見られるときは、ふちが明るくまたたく。
 func _draw_light() -> void:
-	if not FieldLight.awake(field):
-		return
 	var at := slot_pos(5) + Vector2(5, 2)
 	var l: LightMemory = field.light
 	draw_rect(Rect2(at - Vector2.ONE, Vector2(SPELL + 2, SPELL + 2)), UiText.OUTLINE_COLOR)
@@ -257,7 +255,7 @@ func _draw_light() -> void:
 	if not l.ready():
 		draw_rect(Rect2(at, Vector2(SPELL, SPELL * l.wait / LightMemory.WAIT)), Color(0, 0, 0, 0.6))
 	var edge := Color("ffd860") if l.ready() else Color("4a5060")
-	if not FieldLight.lamp_here(field).is_empty() and fmod(Time.get_ticks_msec() / 1000.0, 0.6) < 0.3:
+	if (FieldLight.recall_here(field) or not FieldLight.thing_here(field).is_empty()) and fmod(Time.get_ticks_msec() / 1000.0, 0.6) < 0.3:
 		edge = Color.WHITE
 	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), edge, false, 1.0)
 	_text(at + Vector2(1, 8), KeyBinds.label("light"), Color("c8d0e0"))

@@ -1,6 +1,6 @@
 extends GutTest
 ## 幼なじみのミナ（2026-12-26 夜）。ユーザーの決定：町でずっと暮らし、途中までは思い出話。ぬしを倒すたびに、人は滅ぶべきなのか悩んで相談する。
-## 子守歌の続きをきっかけに「おもかげ灯し」に目覚め、四つの裏を探しに行き、塔に挑むと決める。
+## 子守歌の続きをきっかけに「こころ灯り」に目覚め、四つの裏を探しに行き、塔に挑むと決める。
 
 var f
 
@@ -44,11 +44,11 @@ func test_she_talks_about_memories_until_late():
 	assert_string_contains("".join(Story.lines(m, {})), "かくれんぼ")
 	for key in ["", "boss1", "mist", "keepsake", "dark_king"]:
 		var said := "".join(Story.lines(m, {key: true} if key != "" else {}))
-		assert_false("わけても" in said, "大事な話は、終盤まで言わない（%s）" % key)
+		assert_false("おくに" in said or "ちいさな 灯り" in said, "大事な話は、終盤まで言わない（%s）" % key)
 	var chat := ""
 	for c in m["chat"]:
 		chat += "".join(c)
-	assert_string_contains(chat, "ぽかぽか", "伏線：胸があたたかい")
+	assert_string_contains(chat, "もらう まえ", "伏線：灯りをもらう前の日まで見える、ふしぎ")
 	assert_string_contains(chat, "はんぶんこ", "伏線：わける")
 
 func test_grave_does_not_have_her_name():
@@ -94,8 +94,8 @@ func test_song_wakes_the_light_and_sends_him_to_look_behind():
 	FieldScenes.step(f)
 	assert_eq(f.cutscene.scene_id, "mina_song")
 	assert_true(_run_to_end())
-	assert_eq(f.cutscene.scene_id, "mina_seek", "子守歌 → 目覚める・昔の村・リナの記憶 → 裏を探しに")
-	for id in ["mina_song", "mina_light", "mina_seek"]:
+	assert_eq(f.cutscene.scene_id, "mina_seek", "子守歌 → 昔の村・母の子どものころ → 母のさいごの記憶・目覚める → 裏を探しに")
+	for id in ["mina_song", "mina_light", "mina_last", "mina_seek"]:
 		assert_true(f.run.flags.get(StoryScenes.seen_flag(id), false), id)
 	assert_true(FieldLight.awake(f))
 	assert_true(f.player.controllable)
@@ -103,13 +103,13 @@ func test_song_wakes_the_light_and_sends_him_to_look_behind():
 	assert_lte(absi(mina["cell"].x - f._campfire_cell.x) + absi(mina["cell"].y - f._campfire_cell.y), 40)
 	FieldScenes.step(f)
 	assert_false(f.cutscene.is_playing(), "1回だけ")
-	assert_string_contains("".join(Story.lines(mina["person"], Story.flags(f.run))), "ランプ", "どこへ行くかを言う")
+	assert_string_contains("".join(Story.lines(mina["person"], Story.flags(f.run))), "大切な もの", "どこへ行くかを言う")
 
 func test_skipping_still_gives_the_light():
 	_beat(4)
 	f.enter_area("town", Vector2i(10, 10))
 	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "mina")))
-	for i in 5:
+	for i in 6:
 		if f.cutscene.is_playing():
 			f.cutscene.skip_all()
 	assert_true(FieldLight.awake(f))
@@ -154,3 +154,21 @@ func test_old_saves_that_reached_the_tower_stay_open():
 	_beat(4, true)
 	f.run.flags[Story.BAD_END_FLAG] = true
 	assert_true(f.run.can_open_door(RunState.SEAL_DOOR))
+
+## 灯りは、ただでは分けられない（2026-12-26 20:28 のユーザーの決定）。どの場面にも、灯りを分ける言葉がない。
+func test_nobody_shares_the_light():
+	for table in [StoryMina.LINES, StoryEnding.LINES, StoryRecall.LINES, StoryOpening.LINES, StoryRegions.LINES]:
+		for k in table:
+			var s := String(table[k]).replace("\n", "").replace(" ", "")
+			for bad in ["灯りをわけた", "灯りをわけて", "わけてもへらない", "灯りをわける"]:
+				assert_false(bad in s, "%s：%s" % [k, s])
+
+## 灯りをもらう前の日まで見える、ふしぎとその答えに、本編でふれる。
+func test_the_mystery_of_the_days_before_is_asked_and_answered():
+	assert_string_contains(StoryRecall.LINES["ride_b"], "ふしぎ")
+	assert_string_contains(StoryMina.LINES["last_mix"], "かさなった")
+	assert_string_contains(StoryMina.LINES["last_days"], "もらう まえ")
+	var ops: Array = StoryScenes.build("prologue")["steps"]
+	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryRecall.LINES["ride_b"]), "はじまりで、ふしぎに思う")
+	ops = StoryScenes.build("mina_last")["steps"]
+	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryMina.LINES["last_mix"]), "母のさいごの記憶で、わけが分かる")

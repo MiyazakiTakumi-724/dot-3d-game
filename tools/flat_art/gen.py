@@ -40,8 +40,32 @@ for who in ("king", "giant", "snake", "magma", "roland", "knight"):
         BIG["%s_%s" % (who, side)] = "%s-stand-%s" % (who, side)
     BIG[who + "_r"] = who + "-raise-f"
     BIG[who + "_rb"] = who + "-raise-b"
-for thing in ("irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "flowers", "helmet", "backgate", "backgate_open"):
+for thing in ("irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "flowers", "helmet", "backgate", "backgate_open", "firewood"):
     BIG[thing + "_f"] = thing + "-stand-f"
+
+
+# おだんごの皿は小さすぎてつぶれるので、点で描く（おもかげ灯しの「はんぶんこ」）
+PLATE = """
+....KKKKKKKK....
+..KKWWWWWWWWKK..
+.KWKKKKKKKKKWWK.
+KWKppKwwKggKbbWK
+KWKppKwwKggKWWWK
+KsWKKKKKKKKWWWsK
+.KssWWWWWWWWssK.
+..KKssssssssKK..
+....KKKKKKKK....
+""".split()
+PLATE_COLORS = {"K": "3a2c34", "W": "f0f0ec", "s": "b8bfca", "p": "f0a0b0", "w": "fff4dc", "g": "98c468", "b": "b07a48"}
+
+
+def plate():
+    im = Image.new("RGBA", (len(PLATE[0]), len(PLATE)))
+    for y, row in enumerate(PLATE):
+        for x, c in enumerate(row):
+            if c != ".":
+                im.putpixel((x, y), tuple(int(PLATE_COLORS[c][i:i + 2], 16) for i in (0, 2, 4)) + (255,))
+    return im
 
 
 def main():
@@ -50,6 +74,7 @@ def main():
         im.save(os.path.join(OUT, "tile_%s.png" % name))
     for name in people.PEOPLE:
         people.sheet(name).save(os.path.join(OUT, "who_%s.png" % name))
+    plate().save(os.path.join(OUT, "big_plate_f.png"))
     if len(sys.argv) > 1:
         for name, src in BIG.items():
             small(os.path.join(sys.argv[1], src + ".png")).save(os.path.join(OUT, "big_%s.png" % name))

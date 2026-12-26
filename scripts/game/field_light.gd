@@ -1,52 +1,58 @@
 class_name FieldLight
 extends RefCounted
-## おもかげ灯し（LightMemory）を、遊んでいる流れに入れる（2026-12-26 夜）。Field から状態 f を渡して動かす。
-## ・火の消えたランプ（四つの地方の、ぬしの間の手前）を、そばの物（Story.PEOPLE の clue_*）といっしょに置く。
-## ・そばで使うと、ともした人の記憶（場面 mt_memory など）。離れて使うと、光の粒が 行き先のほうへ飛ぶ。
+## 胸の灯りの力（LightMemory）を、遊んでいる流れに入れる（2026-12-26 夜。20:28 のユーザーの決定で作り直した）。Field から状態 f を渡して動かす。
+## ・おもかげ灯し（はじめから）：たき火のそばで使うと、自分の昔の日を見る（StoryRecall）。
+## ・こころ灯り（目覚めたあと）：四つの地方の、ぬしの間の手前にのこる大切なもの（Story.PEOPLE の clue_*）に、小さな灯りが見える。
+##   そばで使うと、大切にした人の記憶（場面 mt_memory など）。離れて使うと、光の粒が行き先のほうへ飛び、まわりの人の胸の灯りも見える。
 
 const GOLD := Color(1.0, 0.86, 0.45)
 const MOTES := 12
 const FLY := 1.5  ## 粒が飛ぶ秒
 const REACH := 92.0  ## 粒が飛んでいく遠さ（px）
-const LAMP_AT := Vector2(6, 5)  ## そばの物の真ん中から、ランプまで
+const THING := "ちいさな 灯り"
+const THING_H := 13.0  ## 大切なものの上の、小さな灯りの高さ（px）
+const HEART_RANGE := 96.0  ## 胸の灯りが見える人までの遠さ（px）
+const HEART_SEC := 5.0  ## 胸の灯りが見えている秒
 
 static func awake(f) -> bool:
 	return LightMemory.awake(f.run.flags)
 
-# ---------------------------------------------------------------- ランプ
+# ---------------------------------------------------------------- 大切なものの、小さな灯り
 
-## そばの物の横に、ランプを置く（廃城は、そばの物がランプ）。記憶を見たあとは、火がもどっている。
-static func place_lamps(f) -> void:
+## 大切なものの上に、小さな灯りをともす（目覚めるまでは見えない。記憶を見たあとは、明るい）。
+static func place_things(f) -> void:
 	for p in f._people:
 		var r := LightMemory.region_of(p["person"]["id"])
-		if r == "":
-			continue
-		var model := StoryProps.model("lamp" if LightMemory.seen(f.run.flags, r) else "lamp_off")
-		if p["person"]["look"] == "lamp_off":
-			p["node"].set_model(model)
-			p["node"].refresh()
-			p["lamp"] = p["node"]
-			continue
-		if not is_instance_valid(p.get("lamp")):
-			p["lamp"] = f._marker(p["cell"], model, 2)
-		var s: StackSprite = p["lamp"]
-		s.world_pos = HeightMap.cell_center(p["cell"]) + LAMP_AT
-		s.set_model(model)
-		s.refresh()
+		if r != "" and _shows(f, r):
+			f.heart_lights.light(p["node"], THING_H, 1.0 if LightMemory.seen(f.run.flags, r) else 0.7)
 
-## そばにある、まだ記憶を見ていないランプの物（目覚めていて、その地方のぬしが いなければ見られる）。なければ空。
-static func lamp_here(f) -> Dictionary:
+static func _shows(f, region: String) -> bool:
+	return awake(f) and f.run.is_boss_defeated(StoryRegions.BOSS[region])
+
+## そばにある、まだ記憶を見ていない大切なもの（目覚めていて、その地方のぬしが いなければ見られる）。なければ空。
+static func thing_here(f) -> Dictionary:
 	var p := FieldStory.person_here(f)
 	return p if not p.is_empty() and can_read(f, p["person"]["id"]) else {}
 
 static func can_read(f, person_id: String) -> bool:
 	var r := LightMemory.region_of(person_id)
-	return r != "" and awake(f) and not LightMemory.seen(f.run.flags, r) and f.run.is_boss_defeated(StoryRegions.BOSS[r])
+	return r != "" and _shows(f, r) and not LightMemory.seen(f.run.flags, r)
+
+## まわりの人の胸に、しばらく小さな灯りが見える。
+static func show_hearts(f) -> int:
+	var n := 0
+	for p in f._people:
+		var s: StackSprite = p["node"]
+		if Story.is_object(p["person"]["look"]) or s.world_pos.distance_to(f.player.mover.pos) > HEART_RANGE:
+			continue
+		f.heart_lights.light(s, HeartLights.chest_of(s), 1.0, HEART_SEC)
+		n += 1
+	return n
 
 # ---------------------------------------------------------------- 使う（G）
 
 static func use(f) -> bool:
-	if f.area_state.result != AreaState.Result.PLAYING or f.is_switching() or not f.player.controllable or f.in_title or f.modal_open() or not awake(f):
+	if f.area_state.result != AreaState.Result.PLAYING or f.is_switching() or not f.player.controllable or f.in_title or f.modal_open():
 		return false
 	if not f.light.ready():
 		return false
@@ -54,9 +60,20 @@ static func use(f) -> bool:
 	var mv: PlayerMover = f.player.mover
 	f.shockwave(mv.pos, mv.height, 26.0, GOLD)
 	Sfx.play("seal", mv.pos)
-	var lamp := lamp_here(f)
-	if not lamp.is_empty():
-		return FieldScenes.meet(f, lamp)
+	if not awake(f):
+		if f.near_campfire():
+			FieldScenes.play_recall(f)
+		else:
+			f.notice("胸の 灯りが、かすかに ゆれた\n（たき火の そばで、昔の 日が 見える）", 2.4)
+		return true
+	var thing := thing_here(f)
+	if not thing.is_empty():
+		return FieldScenes.meet(f, thing)
+	# うらを ぜんぶ見たあとは、たき火のそばなら 昔の日を見る（行き先は、離れて使えば教える）
+	if f.near_campfire() and LightMemory.all_seen(f.run.flags):
+		FieldScenes.play_recall(f)
+		return true
+	show_hearts(f)
 	var t := target(f)
 	if t.is_empty():
 		f.notice("胸の 灯りは、しずかに 燃えている", 1.6)
@@ -65,11 +82,15 @@ static func use(f) -> bool:
 	_send(f, t["pos"])
 	return true
 
-## 灯りが教える先：まだ見ていないランプ、ぜんぶ見ていれば まだ拾っていない記憶のかけら。
+## たき火のそばで、まだ見ていない昔の日を見られるか（画面に出す）。
+static func recall_here(f) -> bool:
+	return f.near_campfire() and (not awake(f) or LightMemory.all_seen(f.run.flags)) and StoryRecall.fresh(f.run.flags, Story.region_count(f.run))
+
+## 灯りが教える先：まだ見ていない大切なもの、ぜんぶ見ていれば まだ拾っていない記憶のかけら。
 ## {"goal": エリアの id, "pos": このエリアの中で向かう点, "text": 言葉}。なければ空。
 static func target(f) -> Dictionary:
 	var goals := LightMemory.unseen_areas(f.run.flags)
-	var what := "ランプ"
+	var what := THING
 	if goals.is_empty():
 		goals = Story.PHANTOM_REWARDS.keys().filter(func(id): return Story.PHANTOM_REWARDS[id].begins_with("frag") and not f.run.flags.get("phantom:" + id, false))
 		what = "記憶のかけら"
@@ -82,9 +103,9 @@ static func target(f) -> Dictionary:
 		var cells: Array = ex.cells(f.map.size)
 		return {"goal": goal, "pos": HeightMap.cell_center(cells[cells.size() / 2]), "text": "灯りが『%s』のほうへ なびいた\n（%s）" % [f.world.area(goal).title, what]}
 	for p in f._people:
-		if what == "ランプ" and LightMemory.region_of(p["person"]["id"]) != "":
-			return {"goal": goal, "pos": HeightMap.cell_center(p["cell"]), "text": "灯りが つよく ゆれた\n（ランプは、この近くに ある）"}
-	if f.phantom != null and what != "ランプ":
+		if what == THING and LightMemory.region_of(p["person"]["id"]) != "":
+			return {"goal": goal, "pos": HeightMap.cell_center(p["cell"]), "text": "灯りが つよく ゆれた\n（ちいさな 灯りは、この近くに ある）"}
+	if f.phantom != null and what != THING:
 		return {"goal": goal, "pos": HeightMap.cell_center(f.phantom.start), "text": "灯りが つよく ゆれた\n（記憶のかけらは、この近くに ある）"}
 	return {}
 
@@ -131,19 +152,20 @@ static func add_lights(f, list: Array, flick: float) -> void:
 			list.append([m[0].world_pos, m[0].base_height * StackSprite.LEVEL_PX + 10.0, 40.0, 0.7, 0.8])
 	for p in f._people:
 		var r := LightMemory.region_of(p["person"]["id"])
-		if r == "" or not is_instance_valid(p.get("lamp")):
+		if r == "" or not _shows(f, r):
 			continue
-		var s: StackSprite = p["lamp"]
-		var h: float = s.base_height * StackSprite.LEVEL_PX + 8.0
+		var s: StackSprite = p["node"]
+		var h: float = s.base_height * StackSprite.LEVEL_PX + THING_H
 		if LightMemory.seen(f.run.flags, r):
-			list.append([s.world_pos, h, 46.0 * flick, 0.9, 0.7])
-		elif can_read(f, p["person"]["id"]):  # 胸の灯りに こたえて、かすかに光る
+			list.append([s.world_pos, h, 40.0 * flick, 0.8, 0.6])
+		else:  # 胸の灯りに こたえて、かすかに光る
 			var pulse := 0.5 + 0.5 * sin(f._arrow_blink * 2.4)
-			list.append([s.world_pos, h, 20.0 + 10.0 * pulse, 0.4 + 0.3 * pulse, 0.6 + 0.6 * pulse])
+			list.append([s.world_pos, h, 22.0 + 10.0 * pulse, 0.45 + 0.3 * pulse, 0.6 + 0.5 * pulse])
 
 ## エリアを替えたとき・倒れたときに片付ける。
 static func reset(f) -> void:
 	_clear(f)
+	f.heart_lights.clear()
 
 static func _clear(f) -> void:
 	for m in f._light_nodes:

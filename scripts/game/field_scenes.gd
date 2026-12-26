@@ -118,6 +118,7 @@ static func play_wake(f) -> void:
 		pages.pop_back()
 	play(f, "wake", {"pages": pages, "gift": gift}, func():
 		f.run.flags[Story.heard_flag("sena")] = Story.talk_key(sena["person"], Story.flags(f.run))
+		f.notice("たき火の そばで %s：おもかげ灯し\n胸の 灯りの中に、昔の 日が 見える" % KeyBinds.label("light"), 6.0)
 		if gift:
 			FieldStory.give_hook(f)
 		f.autosave())
@@ -192,6 +193,14 @@ static func meet(f, p: Dictionary) -> bool:
 			f.autosave())
 	return true
 
+## たき火のそばで、灯りの中の昔の日を1つ見る（StoryRecall。ぬしを倒すと増える）。
+static func play_recall(f) -> void:
+	var n := StoryRecall.next(f.run.flags, Story.region_count(f.run))
+	var id := "recall:%d" % n
+	f.run.flags[StoryRecall.LAST] = n
+	f.run.flags[StoryScenes.seen_flag(id)] = true
+	play(f, id, {}, func(): f.autosave())
+
 ## ミナの場面は、続けて流す（StoryMina.NEXT）。たき火のそばで目覚め、塔の門の前で決める（2026-12-26 夜）。
 static func after_mina(f, scene: String) -> void:
 	match scene:
@@ -200,20 +209,20 @@ static func after_mina(f, scene: String) -> void:
 	if not StoryMina.NEXT.has(scene):
 		if scene == "mina_seek":
 			f.run.flags[Story.heard_flag("mina")] = Story.talk_key(person(f, "mina").get("person", {"talk": []}), Story.flags(f.run))
-			FieldLight.place_lamps(f)
+			FieldLight.place_things(f)
 		f.autosave()
 		return
 	var next: String = StoryMina.NEXT[scene]
 	f.run.flags[StoryScenes.seen_flag(next)] = true
 	play(f, next, {}, func(): after_mina(f, next))
 
-## 火の消えたランプに、ともした人の記憶を見る（2026-12-26 夜）。見たあと、その話の人に会いに行ける。
+## 大切なものの小さな灯りにふれて、その人の記憶を見る（2026-12-26 夜）。見たあと、その話の人に会いに行ける。
 static func play_memory(f, region: String) -> void:
 	var id := region + "_memory"
 	f.run.flags[StoryScenes.seen_flag(id)] = true
 	f.run.flags[LightMemory.memory_flag(region)] = true
 	play(f, id, {}, func():
-		FieldLight.place_lamps(f)
+		FieldLight.place_things(f)
 		var n := LightMemory.seen_count(f.run.flags)
 		var text := "うらを 見た（%d／%d）\nこの ことを、%sに つたえよう" % [n, LightMemory.CLUES.size(), StoryRegions.TELL[region]]
 		if LightMemory.all_seen(f.run.flags):

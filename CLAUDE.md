@@ -189,14 +189,16 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 2026-12-26 に、ストーリー全体を作り直した（設計は `2026-12-26-story-deepening.md`。筋はユーザーの決定「10年あけて作る」、言葉と動きは【提案】）：
 - 場面の中身：はじまり `StoryOpening`・四つの地方 `StoryRegions`・闇の王 `StoryKing`・塔の上と三つの終わり `StoryEnding`・そのほか `StoryScenes`。言葉は `Story`、場面だけの物の模型は `StoryProps`（scripts/game）。
 - はじまりは十年前の村（2D）。母の別れの言葉のあと灯りを受け継ぐと立体になり、カメラを回して家のうらの裏口を見つけて逃げる（2回目のかくれんぼはユーザーの決定でなくした）。父は、主人公が近づくともう息絶えている。ミナもいっしょに逃げ、ナレーションのあと、そのまま十年後の町でセナと話し始める（2026-12-26 17:49 のユーザーの決定）。
-- ミナ（`Story` の `mina`・`mina_gate`、場面は `StoryMina`）：はじまりの町にずっといる。途中までは相談と思い出話（`mina_ask:1`〜`3`、セナは `sena_ask`）、4体目のあとの子守歌の続きで目覚め、塔の門の前で決意する。
-- ぬしを倒したときは、ブライトの見た2Dの絵と考えだけを聞く（`<地方>_after`）。裏は、新しい力「おもかげ灯し」（灯りをともした人の記憶を見る。`LightMemory`・`FieldLight`、G）に目覚めたあと、ぬしの間の手前のランプ（`clue_*`）で見る（`<地方>_memory`）。
+- ミナ（`Story` の `mina`・`mina_gate`、場面は `StoryMina`）：はじまりの町にずっといる。途中までは相談と思い出話（`mina_ask:1`〜`3`、セナは `sena_ask`）、4体目のあとの子守歌の続きで目覚め、塔の門の前で決意する。続けて流す順は `StoryMina.NEXT`。
+- 灯りの決まり（20:28 のユーザーの決定。前の「灯りをわける」案は全部なくした）：灯りは分けられない。主人公は、はじめから灯りの中の記憶を見られる（「おもかげ灯し」、たき火で G。`StoryRecall` の `recall:1`〜`3`）。
+  大切にされたものや人の心には、もともと小さな灯りがある。灯りをもらう前の日まで見えるのは、もとからあった小さな灯りと受け継いだ灯りがまざったから。言葉を足すときは、灯りを分ける話にしない（`test_mina.gd` が確かめる）。
+- ぬしを倒したときは、ブライトの見た2Dの絵と考えだけを聞く（`<地方>_after`）。裏は、新しい力「こころ灯り」（小さな灯りが分かる。`LightMemory`・`FieldLight`・`HeartLights`、G）に目覚めたあと、ぬしの間の手前の、だれかが大切にしたもの（`clue_*`）で見る（`<地方>_memory`）。
   続きの話（`<地方>_truth`）は記憶を見てから。四つ見て決意する（`RunState.tower_resolved`）まで、塔の門は開かない。力と筋はユーザーの決定（18:18）、名前と言葉は【提案】。
   たき火のそばに人を立たせると移動の F とぶつかるので、ミナの anchor は `home`（主人公の家の前）。
 - 闇の王は、かぶとをかくすしぐさ（姿 `cover`）のあとに振りかぶり、うらから見ると左手が剣をおさえている（`hold`）。かけらがそろっていないと、かぶとが砦に残る（`helmet_left`、あとで場面 `garde_late`）。
 - 塔の上の場面に渡すことは `FieldScenes.ending_ctx`（溶岩の旅人に見せたか・悪い終わりを見たか・かけらの数・いちばん近い幻の橋）。
 - 場面の間ボスを隠す `hide_bosses`、2つ目の舞台から見る `--scene=<id>@2`。
-- 場面の道具：自分で回す `look`・自分で歩く `go`・寄り `zoom`・`throw`・`mount`・`place`・町の人をかくす `alone`。平らな絵で歩く人は家をよける（`FlatPlay.square`）。顔の絵はなし（ユーザーの決定。同じ日になくした）。ボスには名前がある（`BossKind.NAMES`・`title()`・`bar_text()`。ムート・シルヴァ・イグナ・ローランなど、id は前のまま）。子守歌は `BgmSynth` の lullaby。
+- 場面の道具：胸の小さな灯り `ember`・自分で回す `look`・自分で歩く `go`・寄り `zoom`・`throw`・`mount`・`place`・町の人をかくす `alone`。平らな絵で歩く人は家をよける（`FlatPlay.square`）。顔の絵はなし（ユーザーの決定。同じ日になくした）。ボスには名前がある（`BossKind.NAMES`・`title()`・`bar_text()`。ムート・シルヴァ・イグナ・ローランなど、id は前のまま）。子守歌は `BgmSynth` の lullaby。
 - 人の話は進み具合で変わる（`StoryScenes.meet_scene`、`Story` の `chat_<条件>`）。舞台の高さは16進の1文字（a〜f が10〜15）。
 - 平らなドット絵の場面（`FlatPlay`・`FlatCard`・`FlatMap`、絵は `art/flat/`・`tools/flat_art/`）：灯りを受け継ぐまでとブライトの目線は、真上から見た昔のRPGのような2Dにする（ユーザーの決定）。大きい物の絵を足すときは `tools/flat_art/dump.gd`・`gen.py`・`FlatMap.BIG` の3か所に名前を足し、`godot --headless --import`。
 
@@ -210,7 +212,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 
 ### 操作（試作3）
 
-キーは設定で変えられる（2026-11-29、`KeyBinds`。下ははじめの割り当て。ゲームパッドのボタンは設定の「パッド」）。WASD・矢印：移動／左クリック：手に持つアイテムを使う（鉄球はカーソルの場所に落とす。届くのは1.5マス。剣はカーソルの方へ振る、押したままで連続。弓は押して溜め、離して撃つ。杖は押したままで魔法を続けて使う、ホイールで使う魔法を替える。弾の魔法は敵にカーソルを重ねるとその高さへ飛ぶ）／1〜5：手に持つアイテム（鉄球・剣・弓・杖・道具。持っていない武器は選べない。最初は鉄球だけ。道具はホイールで替える）／Tab：インベントリ（装備する品物を選ぶ、ポイントを振る。開いている間も世界は動く）／Space：回転斬り（技能）／C・左Ctrl：しゃがむ（技能。1.5秒まで、立ったら2秒待つ）／F：宝箱を開ける・レバーを引く・人と話す・看板を読む・たき火のそばで移動の画面・門を開ける・商人のそばでお店を開く（話す画面は F・Space・Enter・クリックで次へ、Esc で閉じる）／F11：全画面とウィンドウ／R：鉤縄（持っていれば）／G：おもかげ灯し（4つのぬしのあとに目覚めたら。火の消えたランプのそばで記憶を見る。離れて使うと行き先を教える）／Esc：止める画面（つづける・設定・セーブしてタイトルへ・おわる）／F：岩を押す・幻の橋の宝箱／右ドラッグ・Q/E：カメラ／鉄球は近く（12px）を歩いて拾う。落ちているものはマスの中心から14pxで拾う。試作1は X/Z のまま。
+キーは設定で変えられる（2026-11-29、`KeyBinds`。下ははじめの割り当て。ゲームパッドのボタンは設定の「パッド」）。WASD・矢印：移動／左クリック：手に持つアイテムを使う（鉄球はカーソルの場所に落とす。届くのは1.5マス。剣はカーソルの方へ振る、押したままで連続。弓は押して溜め、離して撃つ。杖は押したままで魔法を続けて使う、ホイールで使う魔法を替える。弾の魔法は敵にカーソルを重ねるとその高さへ飛ぶ）／1〜5：手に持つアイテム（鉄球・剣・弓・杖・道具。持っていない武器は選べない。最初は鉄球だけ。道具はホイールで替える）／Tab：インベントリ（装備する品物を選ぶ、ポイントを振る。開いている間も世界は動く）／Space：回転斬り（技能）／C・左Ctrl：しゃがむ（技能。1.5秒まで、立ったら2秒待つ）／F：宝箱を開ける・レバーを引く・人と話す・看板を読む・たき火のそばで移動の画面・門を開ける・商人のそばでお店を開く（話す画面は F・Space・Enter・クリックで次へ、Esc で閉じる）／F11：全画面とウィンドウ／R：鉤縄（持っていれば）／G：おもかげ灯し（たき火のそばで、昔の日を見る。4つのぬしのあとに「こころ灯り」に目覚めたら、大切なもののそばで記憶を見る。離れて使うと行き先を教え、まわりの人の胸の灯りが見える）／Esc：止める画面（つづける・設定・セーブしてタイトルへ・おわる）／F：岩を押す・幻の橋の宝箱／右ドラッグ・Q/E：カメラ／鉄球は近く（12px）を歩いて拾う。落ちているものはマスの中心から14pxで拾う。試作1は X/Z のまま。
 
 ## コマンド
 
@@ -222,7 +224,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - `run_tests.sh` は、`godot` コマンドにPATHが通っている前提。Windowsでは Godot の実行ファイルに置き換えるか、エディタのGUTパネルから実行する。
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
 - 壊れる所を探す：`godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000`（出力の `NG ` と `SCRIPT ERROR` を見る。使い方はファイルの先頭）。
-- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`garde`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--light` でおもかげ灯しの光の粒が行き先を教えているところ、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
+- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`garde`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--light` でこころ灯りの光の粒が行き先を教え、人の胸に小さな灯りが見えるところ、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
 `--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
@@ -291,7 +293,8 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   rare_drops.gd      決まった敵だけが落とす装備（2026-12-24）
   home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
   scene_timeline.gd・scene_actor.gd・scene_sets.gd・story_scenes.gd  イベントシーンの進行・人の動き・舞台の地図・場面の中身（2026-12-22）
-  story_mina.gd・light_memory.gd  ミナとセナへの相談・目覚め・決意の場面と、新しい力「おもかげ灯し」のルール（2026-12-26。絵と時間は scripts/game/field_light.gd）
+  story_mina.gd・light_memory.gd  ミナとセナへの相談・目覚め・決意の場面と、胸の灯りの力のルール（2026-12-26。絵と時間は scripts/game/field_light.gd、小さな灯りの絵は heart_lights.gd）
+  story_recall.gd  主人公が灯りの中に見る自分の昔の日（2026-12-26。recall:1〜3 と、はじまりのおわりの肩車）
   requests.gd・shrine.gd・achievements.gd  頼みごと・祠の一覧・実績（2026-12-24）
   trial.gd・trial_floor.gd・elite.gd・forge.gd・stars.gd・completion.gd・boss_rush.gd  やりこみ要素のルール（2026-12-24）
   shrine_wind.gd・shrine_lift.gd・shrine_tide.gd・shrine_twin.gd・shrines/  祠の仕掛けと、部屋のデータ（2026-12-24）

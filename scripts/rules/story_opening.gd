@@ -6,6 +6,8 @@ extends RefCounted
 ## → 夕ぐれ、火をつぐ番（灯りを受け継ぐ村のしきたり）→ 黒い王が村を焼き、父がたおれる → 母の別れの言葉と灯り → 絵が立体になる
 ## → 自分で向きを変えて、家のうらの裏口を見つけて、ミナと二人で逃げる →「ただ がむしゃらに 走った」→ 十年後、はじまりの町でセナと話す。
 ## 2026-12-26（夕方）ユーザーの感想で直した：父がたおれたときの、主人公と村の人の反応・灯りをわたす前の母の言葉・村のしきたりの説明。
+## 2026-12-26（20:28）ユーザーの決定で直した：灯りは ただでは分けられない・灯りは見てきたことを覚えている・十年後の主人公は 灯りの中に昔の日を見ている。
+## 灯りがわたる前に、子の胸が ほんの少し光っている（もとからある、自分の小さな灯り。わけが分かるのは StoryMina の mina_last）。
 ## 二回目のかくれんぼ（ミナを見つける）はなくして、裏口をさがして逃げる形にした（ユーザーの決定）。
 ## 2026-12-26（夜）ユーザーの決定：父は、主人公がかけよったときには もう息絶えている。ミナも いっしょに逃げて、町でずっと暮らす。
 ## 走ったあとのことを覚えていないわけは、終盤に ミナの話で思い出す（StoryMina）。
@@ -49,10 +51,15 @@ const LINES := {
 	"lina_turn": "さ、きょうは あなたの 番。\n火を ついで ちょうだい。",
 	"granny_fire": "おお、じょうずだ。\nこれで こんやも、\n塔の 目は ねむって いるよ。",
 	"lina_fire": "むかしから 村の みんなで、\nこの火を 守って きたの。\n目を さまさせない ように。",
-	"lina_chest": "そしてね。灯り守の 胸には、\nもうひとつ、\n小さな 灯りが あるの。",
+	"lina_chest": "そしてね。灯り守の 胸には、\nもうひとつ、\n古い 灯りが あるの。",
 	"lina_heir": "おばあちゃんから、わたしへ。\nいつか、わたしから\nあなたへ わたすのよ。",
 	"lina_eye": "受け継ぐとね、\n見えない ものが\n見えるように なるの。",
+	"lina_keep": "それに、この 灯りはね。\n見て きた ことを、\nぜんぶ おぼえて いるの。",
 	"mina_envy": "いいなあ！\nミナも ほしい！",
+	# 灯りは、ただでは わけられない（2026-12-26 20:28 のユーザーの決定）
+	"lina_one": "ごめんね。これだけは、\nわけて あげられないの。",
+	"lina_only": "ひとりから、ひとりへ。\nわたせるのは、\nそれだけなのよ。",
+	"mina_pout": "……ちぇっ。",
 	"dan_later": "はは、まだ 先の 話だ。\nおまえが、父さんより\n大きく なったらな。",
 	"lina_worry": "……兄さん、おそいね。",
 	# 黒い王が来る
@@ -149,8 +156,8 @@ static func _evening() -> Array:
 		["wait", 0.5], ["say", "lina", t["lina_turn"]], ["go", Vector2(9.5, 9.4), "火の そばへ", {"range": 12.0, "sec": 25.0}],
 		["walk&", "lina", Vector2(8, 9), 40.0], ["face", "hero", N], ["wait", 0.3], ["pose", "hero", "raise"], ["f_glow", "lantern", 1.0], ["sfx", "seal"], ["grains", "lantern", GOLD, 30], ["wait", 0.7], ["pose", "hero", ""],
 		["hop&", "kid1", 2], ["emote&", "granny", "heart", 1.6], ["say", "granny", t["granny_fire"]], ["face", "lina", N], ["say", "lina", t["lina_fire"]], ["f_glow", "lantern", 0.0],
-		["face", "lina", E], ["face", "hero", W], ["f_glow", "lina", 0.8], ["say", "lina", t["lina_chest"]], ["emote", "hero", "!", 0.9], ["say", "lina", t["lina_heir"]], ["say", "lina", t["lina_eye"]], ["f_glow", "lina", 0.0],
-		["hop&", "kid1", 2], ["say", "kid1", t["mina_envy"]], ["walk", "dan", Vector2(10.6, 9.2), 66.0], ["face", "dan", W], ["face", "hero", E], ["pose", "dan", "reach"], ["emote&", "hero", "heart", 1.6], ["say", "dan", t["dan_later"]], ["pose", "dan", ""],
+		["face", "lina", E], ["face", "hero", W], ["f_glow", "lina", 0.8], ["say", "lina", t["lina_chest"]], ["emote", "hero", "!", 0.9], ["say", "lina", t["lina_heir"]], ["say", "lina", t["lina_eye"]], ["say", "lina", t["lina_keep"]], ["f_glow", "lina", 0.0],
+		["hop&", "kid1", 2], ["say", "kid1", t["mina_envy"]], ["face", "lina", "kid1"], ["emote", "lina", "dots", 1.0], ["say", "lina", t["lina_one"]], ["say", "lina", t["lina_only"]], ["face", "kid1", S], ["say", "kid1", t["mina_pout"]], ["walk", "dan", Vector2(10.6, 9.2), 66.0], ["face", "dan", W], ["face", "hero", E], ["pose", "dan", "reach"], ["emote&", "hero", "heart", 1.6], ["say", "dan", t["dan_later"]], ["pose", "dan", ""],
 		["face", "hero", W], ["emote&", "lina", "note", 2.0], ["say", "lina", StoryScenes.SONG[0]], ["face", "lina", N], ["emote", "lina", "dots", 1.6], ["say", "lina", t["lina_worry"]],
 	]
 
@@ -188,7 +195,7 @@ static func _inherit() -> Array:
 	var turn := "見えない ときは、うらへ まわれ　（%s・%s か 右ドラッグ）" % [KeyBinds.label("cam_left"), KeyBinds.label("cam_right")]
 	return [
 		["cam&", Vector2(8, 7.5), 0.9], ["pose", "king", ""], ["face", "lina", W], ["face", "hero", E], ["face", "kid1", E], ["emote", "hero", "tear", 1.4], ["pose", "lina", "kneel"], ["say", "lina", t["lina_listen"]],
-		["f_glow", "lina", 1.0], ["say", "lina", t["lina_left"]], ["say", "lina", t["lina_early"]], ["wait", 0.3], ["f_orb", "lina", "hero", 1.6], ["sfx", "seal"], ["f_glow", "lina", 0.0], ["f_glow", "hero", 1.0], ["wait", 0.3], ["say", "lina", t["lina_warm"]],
+		["f_glow", "lina", 1.0], ["say", "lina", t["lina_left"]], ["say", "lina", t["lina_early"]], ["wait", 0.3], ["ember", "hero", 0.45], ["wait", 0.5], ["f_orb", "lina", "hero", 1.6], ["ember", "hero", 0.0], ["sfx", "seal"], ["f_glow", "lina", 0.0], ["f_glow", "hero", 1.0], ["wait", 0.3], ["say", "lina", t["lina_warm"]],
 		["walk", "hero", Vector2(6.9, 7), 30.0], ["face", "hero", E], ["emote&", "hero", "tear", 2.4], ["emote&", "lina", "heart", 2.4], ["wait", 1.4], ["say", "lina", t["lina_wish"]], ["say", "lina", t["lina_last"]],
 		["walk&", "king", Vector2(10.4, 9.8), 14.0], ["sfx", "stomp", -6.0], ["pose", "lina", ""], ["face", "lina", S], ["pose", "lina", "raise"], ["say", "lina", t["lina_gate"]],
 		["spawn", "gate", "backgate", GATE, S],
@@ -210,10 +217,12 @@ static func _inherit() -> Array:
 		["bgm", ""], ["sfx", "strike", -14.0], ["wait", 0.8],
 	]
 
-## 霧の谷を、二人で走る。そのあとのことは、覚えていない。十年後は、町でそのまま始まる（StoryScenes の wake）。
+## 霧の谷を、二人で走る。そのあとのことは、覚えていない。
+## 十年後：主人公は、胸の灯りに 昔の日を見ている。灯りをもらう前の日まで見えるのを、ふしぎに思っている（2026-12-26 20:28 のユーザーの決定）。
+## そのまま、町でセナと話し始める（StoryScenes の wake）。
 static func _run() -> Array:
 	return [
 		["stage", {"set": "mist", "air": "night", "cam": Vector2(3, 5.5), "angle": -0.2, "bgm": "mist", "actors": {"hero": ["kid", Vector2(1.5, 5.5), E], "kid1": ["child", Vector2(0.8, 6.1), E]}}],
 		["follow", "hero"], ["light", "hero", 50], ["walk&", "hero", Vector2(12, 5.5), 60.0], ["walk&", "kid1", Vector2(11.3, 6.1), 60.0], ["wait", 2.0], ["fade", 0.0, 1.2],
 		["say", "", Story.PROLOGUE[0]], ["bgm", ""], ["wait", 0.3], ["title", "――そして、十年――", 2.8],
-	]
+	] + StoryRecall.ride()

@@ -6,6 +6,8 @@ extends RefCounted
 ## ・そろっている（true_prelude）：剣をおさえる左手と、外とうの子。ブライトは、五つが同じ夜のことだと気づく。
 ## ・壊す（end_break）：瞳の力がなくなり、世界は はじまりと同じ平らな絵にもどる。自分の足で、家のうらへ まわる。
 ## ・眠らせる（end_sleep）：ふたをするのではなく、ときどき起こして、いっしょに うらを見に行く。
+## 2026-12-26（20:28 のユーザーの決定で直した）：灯りは分けられない。塔の目には、人の胸の小さな灯りを見せる（_hearts）。
+## 壊したあとも、もとからあった自分の小さな灯りは のこる。眠らせたあとの村の火は、ミナが薪で つぐ。
 ## ctx：lava（show・hide・""。溶岩の旅人に門を見せたか）・again（悪い終わりを もう見た）・got（かけらの数）・near（いちばん近い幻の橋のあるエリアの名前）
 
 const N := Vector2(0, -1)
@@ -33,6 +35,12 @@ const LINES := {
 	"wake": "……また、石を 投げて いるぞ。",
 	"seen": "……そうか。\nうらへ まわらねば、\n見えぬ ものだな。",
 	"first": "おまえを はじめて\n眠らせた 人の 記憶が、\nこの 灯りに のこって いた。",
+	"hearts": "人の 胸の ちいさな 灯りを、\n塔の目に 見せた。",
+	"many": "……こんなに、\nあったのか。",
+	"above": "上からは、\nひとつも 見えなかった。",
+	"lina": "……もう、だいじょうぶね。",
+	"own": "胸の いちばん 奥に、\nちいさな 灯りが ひとつ のこった。\nもとから あった、きみの 灯りだ。",
+	"turn": "見て！\nやっと、わたしの 番！",
 	"keeper": "もう いいよ。\nすこし、おやすみ。",
 	"keeper2": "あしたの ぶんは、\nわたしが 歩いて\n見て くるから。",
 	"lid": "……あれは、ふたでは\nなかったのか。",
@@ -141,13 +149,32 @@ static func _true() -> Array:
 	var p: Array = Story.TRUE_PRELUDE
 	return [
 		_top("open", {"bgm": "title", "air": "tower"}), ["shiver", "eye", 1.6], ["pose", "eye", "half"], ["say", "eye", p[1]], ["turn&", 0.4, 7.0], ["say", "eye", p[2]], ["wait", 0.4], ["say", "eye", p[3]], ["wait", 0.5],
-		# はじめの灯り守が、この目を眠らせた夜（おもかげ灯し。2026-12-26 夜）
+		# はじめの灯り守が、この目を眠らせた夜（灯りの奥に のこっていた記憶。2026-12-26 夜）
 		["emote&", "hero", "light", 1.4], ["pose", "hero", "raise"], ["light", "hero", 90], ["flow", "hero", "eye", GOLD, 60], ["say", "", LINES["first"]], ["flash", 0.3],
 		["stage", {"set": "tower_top", "air": "night", "tone": 0.45, "cam": Vector2(6, 4.8), "angle": 0.12, "bgm": "lullaby", "actors": {"eye": ["eye", Vector2(6, 4), S, "half", 6.0], "keeper": ["ancient", Vector2(6, 9), N]}}],
 		["shiver&", "eye", 1.4], ["light", "keeper", 60], ["walk", "keeper", Vector2(6, 6.4), 26.0], ["pose", "keeper", "reach"], ["say", "keeper", LINES["keeper"]], ["wait", 0.3], ["say", "keeper", LINES["keeper2"]], ["emote&", "keeper", "note", 2.2], ["say", "keeper", StoryScenes.SONG[0]], ["flow", "keeper", "eye", GOLD, 40], ["pose", "eye", "closed"], ["emote", "eye", "zzz", 1.8],
 		_top("half", {"bgm": "title", "air": "tower"}), ["wait", 0.5], ["say", "eye", LINES["lid"]], ["emote&", "hero", "light", 1.4], ["wait", 0.4],
+	] + _hearts() + [
+		_top("half", {"bgm": "title", "air": "tower"}), ["wait", 0.4],
 		["sfx", "crack"], ["shake", 2.0], ["pose", "eye", "crack"], ["emote&", "hero", "!"], ["say", "eye", p[4]], ["float&", "eye", 3.0, 1.6], ["walk", "hero", Vector2(6, 6.4), 24.0], ["say", "eye", p[5]], ["light", "hero", 60], ["say", "", p[6]],
 	]
+
+## 塔の目に見せる人たち（これまでに会った人と、ぬしたち） [見た目, 場所]
+const HEARTS := [["traveler", Vector2(5.4, 7.6)], ["giant", Vector2(2.6, 8.2)], ["young", Vector2(11.6, 7.6)], ["snakelet", Vector2(13.4, 7.2)], ["foreman", Vector2(13.0, 9.0)], ["miner", Vector2(11.4, 9.6)], ["roland", Vector2(14.6, 10.6)], ["smith", Vector2(9.8, 10.6)], ["granny", Vector2(7.2, 10.6)],
+	["child", Vector2(5.6, 9.6)], ["elder", Vector2(3.8, 10.6)], ["merchant0", Vector2(5.6, 12.0)], ["hunter", Vector2(8.5, 12.0)], ["mina", Vector2(9.6, 8.6)], ["raider", Vector2(11.6, 12.0)]]
+
+## こころ灯りで、人の胸の小さな灯りを見せる。上からは見えなかったもの（2026-12-26 夜）。
+static func _hearts() -> Array:
+	var actors := {"eye": ["eye", Vector2(8.5, 4.6), S, "half", 6.0], "hero": ["hero", Vector2(8.5, 6.8), N]}
+	for i in HEARTS.size():
+		actors["h%d" % i] = [HEARTS[i][0], HEARTS[i][1], N]
+	var out: Array = [["stage", {"set": "void", "air": "void", "cam": Vector2(8.5, 7.6), "angle": 0.0, "bgm": "lullaby", "dark": true, "actors": actors}]]
+	for i in HEARTS.size():
+		out.append(["hide", "h%d" % i])
+	out.append_array([["light", "hero", 60], ["ember", "hero", 1.0], ["fade", 1.0, 0.8], ["pose", "hero", "raise"], ["sfx", "seal"], ["grains", "hero", GOLD, 60, 70.0, 20.0, 2.2], ["wait", 0.6]])
+	for i in HEARTS.size():
+		out.append_array([["appear&", "h%d" % i, 0.6], ["ember", "h%d" % i, 1.0], ["sfx", "emote_up", -18.0], ["wait", 0.14]])
+	return out + [["pose", "hero", ""], ["say", "", LINES["hearts"]], ["pose", "eye", "open"], ["shiver&", "eye", 1.2], ["turn&", 0.3, 6.0], ["wait", 0.8], ["say", "eye", LINES["many"]], ["wait", 0.4], ["say", "eye", LINES["above"]], ["fade", 0.0, 0.7]]
 
 # ---------------------------------------------------------------- 目を壊す
 
@@ -166,9 +193,9 @@ static func _break() -> Array:
 		["pose", "hero", "raise"], ["wait", 0.7], ["pose", "hero", ""], ["hop", "hero"], ["sfx", "sword"], ["flash", 0.6], ["shake", 4.0], ["sfx", "break"], ["grains", "eye", GOLD, 120, 90.0, 60.0, 2.4], ["vanish&", "eye", 1.0], ["say", "", p[2]],
 		["stage", {"set": "plain", "air": "omen", "cam": Vector2(8.5, 7.5), "bgm": "title", "actors": {"b1": ["knight", Vector2(5, 7), S], "b2": ["ghost", Vector2(12, 7), S], "b3": ["wolf", Vector2(8.5, 9), S]}}],
 		["wait", 0.4], ["air", "dawn"], ["flash", 0.4], ["grains", "b1", DARK, 30, 50.0, 50.0], ["grains", "b2", DARK, 30, 50.0, 50.0], ["emote&", "b1", "?"], ["hop&", "b3", 2], ["walk&", "b2", Vector2(14, 9), 20.0], ["say", "", p[3]],
-		# 胸の灯りが消えると、世界は はじまりの日と同じ、平らな絵にもどる
-		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 9.6), "angle": 0.2, "bgm": "title", "actors": ruin}], ["light", "hero", 50], ["walk", "hero", Vector2(9.5, 10.4), 28.0], ["wait", 0.4], ["light", "hero", 0], ["grains", "hero", GOLD, 26, 12.0, 40.0, 2.0], ["emote&", "hero", "dots", 1.6], ["say", "", p[4]], ["flash", 0.5],
-		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "mina": ["mina", StoryOpening.HIDE, S], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 7.5), "bgm": "town"}), ["emote", "hero", "!", 1.0],
+		# 受け継いだ灯り（母と、昔の灯り守たち）が空へのぼる。もとからあった、自分の小さな灯りは のこる。世界は はじまりの日と同じ、平らな絵にもどる
+		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 9.6), "angle": 0.2, "bgm": "title", "actors": ruin}], ["light", "hero", 50], ["walk", "hero", Vector2(9.5, 10.4), 28.0], ["wait", 0.4]] + _rise() + [["light", "hero", 0], ["emote&", "hero", "tear", 1.6], ["say", "", p[4]], ["flash", 0.5],
+		_flat("ruin", "day", {"g1": graves["g1"], "g2": graves["g2"], "g3": graves["g3"], "gate": ["backgate_open", StoryOpening.GATE, S], "mina": ["mina", StoryOpening.HIDE, S], "hero": ["hero", Vector2(9.5, 10.4), N]}, {"cam": Vector2(9.0, 7.5), "bgm": "town"}), ["emote", "hero", "!", 1.0], ["ember", "hero", 1.0], ["wait", 0.6], ["say", "", LINES["own"]], ["ember", "hero", 0.0],
 		["walk", "hero", Vector2(9.5, 8.0), 50.0], ["spawn", "fl1", "flowers", Vector2(8, 7.7)], ["spawn", "fl2", "flowers", Vector2(11, 7.7)], ["sfx", "land", -10.0], ["pose", "hero", "kneel"], ["say", "", p[5]], ["pose", "hero", ""],
 		["say", "", p[6]], ["go", StoryOpening.HIDE + E * 1.3, "歩いて、家の うらへ まわろう", {"range": 12.0, "sec": 25.0}],
 		# 伯父さんが いつも かくれていた所に、ミナがいる
@@ -179,16 +206,25 @@ static func _break() -> Array:
 		["fade", 0.0, 1.0], ["title", p[10], 4.0],
 	]
 
+## 胸から、灯りがいくつも空へのぼっていく。さいごのひとつが母。
+static func _rise() -> Array:
+	var out: Array = [["ember", "hero", 1.0], ["wait", 0.5]]
+	for i in 7:
+		var id := "up%d" % i
+		out.append_array([["spawn", id, "mote_light", Vector2(9.5 + sin(i * 2.4) * 0.5, 10.4 + cos(i * 2.4) * 0.3)], ["float&", id, 96.0, 3.4], ["vanish&", id, 3.4], ["sfx", "emote_up", -16.0 + i], ["wait", 0.28 if i < 5 else 0.7]])
+	return out + [["say", "lina", LINES["lina"]], ["wait", 0.5]]
+
 # ---------------------------------------------------------------- 瞳で眠らせる
 
 static func _sleep() -> Array:
 	var p: Array = Story.ENDING_SLEEP
 	return [
 		_top("crack", {"bgm": "tower", "air": "tower"}), ["light", "hero", 80], ["emote", "hero", "light", 1.4], ["say", "", p[0]], ["say", "eye", p[1]],
-		["emote&", "hero", "dots", 1.4], ["flow", "hero", "eye", GOLD, 60], ["say", "", p[2]], ["emote&", "eye", "!", 1.0], ["say", "eye", p[3]], ["pose", "eye", "half"], ["say", "eye", p[4]],
+		["walk", "hero", Vector2(6, 5.8), 20.0], ["pose", "hero", "kneel"], ["emote&", "hero", "note", 1.6], ["say", "", p[2]], ["emote&", "eye", "!", 1.0], ["say", "eye", p[3]], ["pose", "eye", "half"], ["say", "eye", p[4]],
 		["wait", 0.5], ["pose", "eye", "closed"], ["sfx", "rest"], ["emote&", "eye", "zzz", 2.4], ["air", "dawn"], ["bgm", "lullaby"], ["say", "", p[5]],
-		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 8.6), "angle": 0.2, "bgm": "title", "actors": {"g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(9.5, 6.8)], "g3": ["grave", Vector2(11, 6.8)], "hero": ["hero", Vector2(9.5, 11.4), N], "mina": ["mina", Vector2(10.6, 12.2), N], "lantern": ["lantern_off", Vector2(13, 8.4)]}}],
-		["light", "hero", 60], ["walk&", "mina", Vector2(13, 9.8), 32.0], ["walk", "hero", Vector2(12, 8.6), 30.0], ["face", "hero", "lantern"], ["face", "mina", "lantern"], ["pose", "hero", "reach"], ["flow", "hero", "lantern", GOLD, 50], ["wait", 0.8], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["light", "hero", 0], ["grains", "lantern", GOLD, 40], ["hop&", "mina", 2], ["say", "", p[6]],
+		["stage", {"set": "ruin", "air": "dawn", "cam": Vector2(9.5, 8.6), "angle": 0.2, "bgm": "title", "actors": {"g1": ["grave", Vector2(8, 6.8)], "g2": ["grave", Vector2(9.5, 6.8)], "g3": ["grave", Vector2(11, 6.8)], "hero": ["hero", Vector2(9.5, 11.4), N], "mina": ["mina", Vector2(10.6, 12.2), N], "lantern": ["lantern_off", Vector2(13, 8.4)], "log": ["firewood", Vector2(14.2, 9.0)]}}],
+		# 火をつぐのは、ミナの番（灯りは分けられないが、火は 薪で つげる）
+		["walk&", "mina", Vector2(13, 9.8), 32.0], ["walk", "hero", Vector2(11.8, 8.8), 30.0], ["sync"], ["face", "hero", "lantern"], ["face", "mina", "lantern"], ["pose", "mina", "reach"], ["wait", 0.5], ["sfx", "strike", -14.0], ["wait", 0.4], ["sfx", "fire", -6.0], ["morph", "lantern", "lantern"], ["grains", "lantern", GOLD, 40], ["wait", 0.5], ["pose", "mina", ""], ["face", "mina", "hero"], ["hop&", "mina", 2], ["say", "mina", LINES["turn"]], ["emote&", "hero", "heart", 1.6], ["say", "", p[6]],
 		["pose", "hero", ""], ["walk", "hero", Vector2(9.5, 7.8), 30.0], ["spawn", "fl1", "flowers", Vector2(8, 7.6)], ["spawn", "fl2", "flowers", Vector2(11, 7.6)], ["pose", "hero", "kneel"], ["say", "", p[7]],
 		["spawn", "sena", "hunter", Vector2(9.5, 13.6), N], ["walk", "sena", "hero", 40.0], ["pose", "hero", ""], ["face", "hero", "sena"], ["emote", "hero", "!"], ["hop", "sena"], ["say", "sena", p[8]], ["emote&", "hero", "heart", 1.8], ["wait", 0.8],
 		# ある日：目を起こして、いっしょに うらを見に行く

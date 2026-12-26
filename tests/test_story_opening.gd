@@ -111,7 +111,8 @@ func test_mina_runs_away_with_the_hero():
 	for who in ["hero", "kid1"]:
 		assert_true(after.any(func(st): return String(st[0]).trim_suffix("&") == "vanish" and st[1] == who), who + " が裏口から出る")
 	var run := after.filter(func(st): return st[0] == "stage")
-	assert_eq(run.size(), 1, "走る場面は1つ。十年後は、町でそのまま始まる")
+	assert_eq(run.size(), 2, "走る場面と、灯りの中に見る昔の日。十年後は、町でそのまま始まる")
+	assert_true(run[1][1].has("flat"), "昔の日（父の肩車）は、灯りをもらう前なので平らな絵（2026-12-26 20:28 の作り直し）")
 	assert_has(run[0][1]["actors"], "hero")
 	assert_has(run[0][1]["actors"], "kid1")
 	assert_string_contains(_said(after), "ただ がむしゃらに 走った")

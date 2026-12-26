@@ -187,8 +187,10 @@ const TITLE_TURN := 0.12  ## タイトル画面でカメラが回る速さ（1�
 var _ui_layer: CanvasLayer
 ## 鉤縄（2026-11-26 独自の開発1）
 var hook := Hook.new()
-## おもかげ灯し（2026-12-26。FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
+## 胸の灯りの力（2026-12-26。FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
 var light := LightMemory.new()
+## 人の心や、大切なものの、小さな灯り（遊んでいる画面の絵）
+var heart_lights: HeartLights
 var _light_nodes: Array = []
 var hook_rope: HookRope
 var _hook_pull := {}  # 体を引き上げている間：{"from": 位置, "h0": 段, "to": マス, "t": 秒}
@@ -241,6 +243,9 @@ func _ready() -> void:
 	ball = Ball.new()
 	ball.rules_ball.landed.connect(_on_ball_landed)
 	add_child(ball)
+	heart_lights = HeartLights.new()
+	heart_lights.camera = camera
+	add_child(heart_lights)
 	add_child(OverlapSorter.new(self))
 	aim_marker = StackSprite.new()
 	aim_marker.camera = camera
@@ -3048,14 +3053,15 @@ func ui_message() -> String:
 	var talk := _talk_here()
 	if talk != "" and not shop_menu.is_open():
 		return talk
+	var recall := _k("light") + "：おもかげ灯し（昔の 日を 見る）" if FieldLight.recall_here(self) else ""
 	var who := person_here()
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
-		if not FieldLight.lamp_here(self).is_empty():
-			return _k("light") + "：おもかげ灯し（火の消えた ランプ）"
+		if not FieldLight.thing_here(self).is_empty():
+			return _k("light") + "：こころ灯り（ちいさな 灯り）"
 		if pp["name"] == "":
 			return _k("interact") + "：しらべる"
-		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]]
+		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]] + ("\n" + recall if recall != "" else "")
 	var at_shrine := FieldShrine.message(self) + FieldTrial.message(self)
 	if at_shrine != "":
 		return at_shrine
@@ -3069,7 +3075,9 @@ func ui_message() -> String:
 			if HomeArea.near_exit(area.id, hc):
 				return _k("interact") + "：外に出る"
 	if travel_menu != null and near_campfire() and not travel_menu.is_open() and travel_menu.rows().size() > 1:
-		return _k("interact") + "：たき火から移動する"
+		return _k("interact") + "：たき火から移動する" + ("\n" + recall if recall != "" else "")
+	if recall != "":
+		return recall
 	if _start_hint_time > 0.0:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
 	return ""
@@ -3369,7 +3377,7 @@ func _maybe_screenshot() -> void:
 		player.mover.place(place)
 		player.mover.pos += offset
 		camera.focus_height = player.mover.height * StackSprite.LEVEL_PX
-	if "--light" in OS.get_cmdline_user_args():  # おもかげ灯し：光の粒が行き先を教えている所（2026-12-26）
+	if "--light" in OS.get_cmdline_user_args():  # こころ灯り：光の粒が行き先を教え、まわりの人の胸に小さな灯りが見える所（2026-12-26）
 		run.flags[LightMemory.FLAG] = true
 		for b in RunState.REGION_BOSSES:
 			run.on_boss_killed(b, 0)

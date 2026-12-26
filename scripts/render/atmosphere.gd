@@ -29,6 +29,7 @@ const THEMES := {
 	"mist": {"clouds": 0.1, "ambient": 0.74, "tint": Color(0.8, 0.88, 0.96), "particles": "mist", "fog": 0.2, "fog_color": Color(0.62, 0.72, 0.78), "glow_color": Color("88e0d8")},
 	# イベントシーンの空気（2026-12-22）：夜・燃える村・昔の夕方・明るい朝・けものの荒れる空
 	"night": {"clouds": 0.0, "ambient": 0.55, "tint": Color(0.62, 0.72, 1.0), "particles": "dust", "glow_color": Color("ffb050")},
+	"void": {"clouds": 0.0, "ambient": 0.3, "tint": Color(0.6, 0.62, 1.0), "particles": "sparkles", "glow_color": Color("ffb050")},  # 灯りの奥（StoryMina の _behind）
 	"snow_night": {"clouds": 0.0, "ambient": 0.62, "tint": Color(0.70, 0.80, 1.0), "particles": "snow", "glow_color": Color("ffb050")},  # 昔の冬（StoryMina）
 	"burn": {"clouds": 0.0, "ambient": 0.6, "tint": Color(1.0, 0.66, 0.56), "particles": "embers", "glow_color": Color("ff7028"), "fog": 0.16, "fog_color": Color(0.6, 0.26, 0.16)},
 	"dusk": {"clouds": 0.18, "ambient": 0.82, "tint": Color(1.0, 0.84, 0.7), "particles": "pollen", "glow_color": Color("ffb050")},
