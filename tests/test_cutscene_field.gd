@@ -143,7 +143,10 @@ func test_first_press_shows_all_the_words_and_second_goes_on():
 	assert_false(f.cutscene.box.is_revealing())
 	assert_true(f.cutscene.box.is_open())
 	f.cutscene.press()
-	f.cutscene.step(0.05)
+	for i in 200:  # 間の動きをはさんで
+		f.cutscene.step(0.05)
+		if f.cutscene.box.is_revealing():
+			break
 	assert_true(f.cutscene.box.is_revealing(), "次の言葉を出しはじめる")
 	f.cutscene.skip_all()
 
