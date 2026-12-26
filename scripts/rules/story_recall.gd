@@ -2,13 +2,15 @@ class_name StoryRecall
 extends RefCounted
 ## 主人公が、胸の灯りの中に見る「自分の記憶」（2026-12-26 夜）。ユーザーの決定：
 ## ・主人公は、はじめから、灯りにある記憶を見ることができる（おもかげ灯し）。たまに自分の記憶を見て、なつかしんでいる。
-## ・灯りを受け継ぐ前の日まで見えるのを、ふしぎに思っていた。本当は、もとから胸にあった小さな灯りと、受け継いだ灯りが まざったから
-##   （わけが分かるのは StoryMina の mina_last）。
-## 思い出の中身と言葉は【提案】。灯りを受け継ぐ前の日なので、はじまりと同じ、上から見た2Dのドット絵で見せる。
+## ・はじめに見えるのは、灯りをもらったあとの、はじまりの町での日々（十年後のはじめの場面 town_days と recall:1）。
+##   たき火で見ているうちに、もらう前の昔の日も まざっていると気づく（recall:2。2026-12-26 22:30）。
+##   そのわけ（もとから胸にあった小さな灯りと、受け継いだ灯りが まざったから）が分かるのは StoryMina の mina_last。
+## 思い出の中身と言葉は【提案】。もらったあとの日は、灯りの瞳で見た日なので立体。もらう前の日は、はじまりと同じ、上から見た2Dのドット絵。
 ##
-## たき火のそばで使う（G）と、recall:1〜3 を順に見る。地方のぬしを倒すと増える。どれも、あとの話につながっている：
-## 1 父の「むかし、もらったからな」→ パンをぬすんだ少年（_dan）／2 母の「おやすみ、母さん」→ 灯りの中の昔の灯り守（_behind）／
-## 3 はんぶんこの おだんご → 灯りは わけられない。だから、ほかの ものを わける。
+## たき火のそばで使う（G）と、recall:1〜5 を順に見る。地方のぬしを倒すと増える。どれも、あとの話につながっている：
+## 1 毛布をなおすセナの「よく 生きてて くれた」→ 逃げた夜に ふたりが助かったわけ（_valley）／2 父の肩車。もらう前の日だと気づく／
+## 3 父の「むかし、もらったからな」→ パンをぬすんだ少年（_dan）／4 母の「おやすみ、母さん」→ 灯りの中の昔の灯り守（_behind）／
+## 5 はんぶんこの おだんご → 灯りは わけられない。だから、ほかの ものを わける。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -16,34 +18,47 @@ const E := Vector2(1, 0)
 const W := Vector2(-1, 0)
 const TONE := 0.32  ## 昔の日の色
 
-const COUNT := 3
+const COUNT := 5
 ## 何体の地方のぬしを倒したら、その思い出が増えるか
-const UNLOCK := [0, 1, 2]
+const UNLOCK := [0, 1, 1, 2, 3]
+## もらう前の日だと気づく思い出の番号
+const NOTICE := 2
 ## さいごに見た思い出の番号を覚える run.flags のキー
 const LAST := "recall_last"
 
-const NAMES := {"kid1": "ミナ"}
+const NAMES := {"kid1": "ミナ", "mina": "ミナ"}
 
 const LINES := {
-	# はじまりのおわり（十年後、町で思い出している）
+	# はじまりのおわり（十年後、町で思い出している。灯りをもらったあとの日々）
+	"town_soup": "……食え。\nからだが、あったまる。",
+	"town_mina": "……あったかいね。",
+	"town_sword": "剣を 見るな。\n相手の 足を 見ろ。",
+	"town_cheer": "がんばれー！",
+	"town_half": "はい、おだんご。\nはんぶんこ！",
+	"town_a": "胸の 灯りに 聞くと、\n昔の 日が 見える。",
+	"town_b": "灯りは、見て きた ことを\nぜんぶ おぼえて いるから。",
+	# 1 毛布
+	"quilt_sena": "……ふたりとも。\nよく、生きてて くれた。",
+	"quilt_end": "ねた ふりを して、\n聞いて いた。",
+	# 2 父の肩車（もらう前の日だと、気づく）
 	"ride_dan": "ほら、どうだ。\n塔まで 見えるだろう。",
 	"ride_mina": "いいなあ！\nつぎ、ミナの 番ね！",
 	"ride_turn": "はは。\nじゅんばん、じゅんばん。",
-	"ride_a": "胸の 灯りに 聞くと、\n昔の 日が 見える。",
-	"ride_b": "……ふしぎだった。\n灯りを もらったのは、\nあの 夜なのに。",
-	"ride_c": "その まえの 日まで、\nちゃんと 見える。",
-	# 1 父と薪
+	"ride_a": "……父さんが、いる。",
+	"ride_b": "これは、灯りを もらう\nまえの 日だ。\nいつのまにか、まざって いた。",
+	"ride_c": "……ふしぎだ。\nどうして、\n見えるんだろう。",
+	# 3 父と薪
 	"wood_next": "よし。つぎは、\nパンやの 家だ。",
 	"wood_why": "……なんで くばるのか、\nって？",
 	"wood_was": "むかし、もらったからな。",
 	"wood_what": "なにを、って？\nはは。いつか\n話して やるよ。",
 	"wood_end": "その 話は、とうとう\n聞けなかった。",
-	# 2 母のおやすみ
+	# 4 母のおやすみ
 	"night_say": "……おやすみ、母さん。",
 	"night_seen": "あら、見てたの？",
 	"night_here": "ここにね、\nおばあちゃんが\nいるのよ。",
 	"night_end": "おばあちゃんは、もう\nずっと 前に 死んで いた。",
-	# 3 はんぶんこ
+	# 5 はんぶんこ
 	"half_give": "はい、おだんご。\nふたりで はんぶんこね。",
 	"half_mina": "わけると おいしい！",
 	"half_wish": "灯りも、はんぶんこ\nできたら いいのに。",
@@ -65,14 +80,20 @@ static func open_count(region: int) -> int:
 static func next(flags: Dictionary, region: int) -> int:
 	return int(flags.get(LAST, 0)) % open_count(region) + 1
 
+## 「もらう前の日も まざっている」と気づく思い出を、まだ見ていない（ぬしを1体倒したあと、たき火のそばで ひとりでに始まる）。
+static func notice_due(flags: Dictionary, region: int) -> bool:
+	return region >= UNLOCK[NOTICE - 1] and not flags.get(LightMemory.FLAG, false) and not flags.get(StoryScenes.seen_flag("recall:%d" % NOTICE), false)
+
 ## まだ見ていない思い出があるか。
 static func fresh(flags: Dictionary, region: int) -> bool:
 	return range(1, open_count(region) + 1).any(func(n): return not flags.get(StoryScenes.seen_flag("recall:%d" % n), false))
 
 static func steps(id: String) -> Array:
 	match int(id.get_slice(":", 1)):
-		1: return _wood()
-		2: return _good_night()
+		1: return _quilt()
+		2: return _ride()
+		3: return _wood()
+		4: return _good_night()
 	return _half()
 
 static func _village(grade: String, actors: Dictionary, o := {}) -> Array:
@@ -81,8 +102,37 @@ static func _village(grade: String, actors: Dictionary, o := {}) -> Array:
 	st.merge(o, true)
 	return ["stage", st]
 
-## 父の肩車（StoryOpening のおわりで流す）。
-static func ride() -> Array:
+## はじまりの町の舞台（立体。灯りをもらったあとの日）。
+static func _town(air: String, actors: Dictionary, o := {}) -> Array:
+	var st := {"set": "hamlet", "air": air, "tone": 0.4, "cam": Vector2(8.3, 8.4), "angle": 0.1, "bgm": "lullaby", "actors": {"f": ["fire", Vector2(8.3, 7.8)]}}
+	st["actors"].merge(actors, true)
+	st.merge(o, true)
+	return ["stage", st]
+
+## 十年後、町で思い出している日々（StoryOpening のおわりで流す）：はじめての冬 → 剣のけいこ → はんぶんこ。
+static func town_days() -> Array:
+	var t := LINES
+	return [
+		_town("snow_night", {"sena": ["hunter", Vector2(10.4, 8.6), W], "hero": ["kid", Vector2(6.8, 8.9), E], "kid1": ["child", Vector2(7.7, 9.5), N]}, {"zoom": 1.6}),
+		["title&", "はじめての 冬、はじまりの町で", 2.8], ["light", "f", 100], ["wait", 0.9], ["walk", "sena", Vector2(8.3, 9.0), 34.0], ["face", "sena", "hero"], ["pose", "sena", "reach"], ["spawn", "dish", "plate", Vector2(7.5, 8.9)], ["sfx", "chest", -12.0], ["say", "sena", t["town_soup"]], ["pose", "sena", ""], ["wait", 0.3], ["face", "kid1", "sena"], ["say", "kid1", t["town_mina"]], ["emote", "hero", "tear", 1.6],
+		_town("dusk", {"sena": ["hunter", Vector2(9.8, 9.4), W], "hero": ["kid", Vector2(7.0, 9.4), E], "kid1": ["child", Vector2(11.6, 10.0), W]}, {"zoom": 1.6}),
+		["title&", "五年後", 1.8], ["wait", 0.5], ["pose", "hero", "sword"], ["sfx", "enemy_swing", -8.0], ["walk", "hero", Vector2(8.6, 9.4), 90.0], ["pose", "hero", ""], ["pose", "sena", "raise"], ["sfx", "strike", -14.0], ["shake", 0.4], ["walk", "hero", Vector2(7.4, 9.4), 60.0], ["pose", "sena", ""], ["face", "hero", "sena"], ["say", "sena", t["town_sword"]], ["hop&", "kid1", 2], ["say", "kid1", t["town_cheer"]], ["hop", "hero"],
+		_town("night", {"hero": ["hero", Vector2(7.2, 9.0), E], "mina": ["mina", Vector2(9.4, 9.0), W]}, {"zoom": 2.0}),
+		["light", "f", 100], ["wait", 0.5], ["pose", "mina", "reach"], ["spawn", "dish", "plate", Vector2(8.3, 9.1)], ["say", "mina", t["town_half"]], ["pose", "mina", ""], ["emote&", "hero", "heart", 1.8], ["emote&", "mina", "note", 1.8], ["wait", 0.9],
+		["ember", "hero", 0.9], ["say", "", t["town_a"]], ["say", "", t["town_b"]], ["wait", 0.4], ["fade", 0.0, 0.9],
+	]
+
+## はじめての冬の夜、セナが毛布をなおす。
+static func _quilt() -> Array:
+	var t := LINES
+	return [
+		_town("snow_night", {"hero": ["kid", Vector2(7.4, 9.2), S, "down"], "kid1": ["child", Vector2(9.0, 9.4), S, "down"], "sena": ["hunter", Vector2(11.6, 10.2), W]}, {"zoom": 2.0}),
+		["light", "f", 90], ["emote&", "kid1", "zzz", 2.4], ["wait", 0.9], ["walk", "sena", Vector2(9.8, 9.9), 26.0], ["face", "sena", "kid1"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "kid1", "bundle2"], ["sfx", "rest", -12.0], ["wait", 0.7],
+		["walk", "sena", Vector2(8.2, 10.2), 26.0], ["face", "sena", "hero"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "hero", "bundle"], ["sfx", "rest", -12.0], ["wait", 0.8], ["emote", "sena", "dots", 1.8], ["say", "sena", t["quilt_sena"]], ["ember", "sena", 0.7], ["wait", 1.0], ["say", "", t["quilt_end"]], ["fade", 0.0, 0.8],
+	]
+
+## 父の肩車。父がいる、ということは、灯りをもらう前の日。昔の日も まざっていると気づく。
+static func _ride() -> Array:
 	var t := LINES
 	return [
 		_village("day", {"dan": ["dan", Vector2(4.4, 8.9), E], "hero": ["kid", Vector2(4.4, 9.0), E, "", 17.0], "kid1": ["child", Vector2(3.0, 9.6), E], "lina": ["lina", Vector2(11.6, 8.8), W]}),

@@ -2,7 +2,7 @@ class_name StoryKing
 extends RefCounted
 ## 闇の王（伯父のガルド）の場面（2026-12-26 作り直し。筋はユーザーの決定「10年あけて作る」、言葉と動きは【提案】）。
 ## 正面からは、剣を振りかぶる冷たい王。うらへまわると、左手が自分の剣をつかんで はなさない。
-## 合図は、はじまりの村のかくれんぼと同じ「目をかくす」しぐさ（姿 cover）と「見えない ときは、うらへ まわれ」。
+## 合図は、はじまりの村のかくれんぼと同じ「目をかくす」しぐさ（姿 cover）と「見える ものが、すべてじゃない」。
 ## 場所（FieldScenes.points）：boss 王のいる所・before その前（主人公が立つ）・behind うら・side となり（かぶとが落ちる）。
 
 const S := Vector2(0, 1)
@@ -84,7 +84,7 @@ static func late(pts: Dictionary) -> Array:
 		["spawn", "helmet", "helmet_back", "side", _dir(pts)],
 	] + _behind(p, pts)
 
-## 「見えない ときは……」。うらへまわると、左手が剣をつかんでいる。からっぽのよろいが光になり、かぶとをセナへ。
+## 「見える ものが……」。うらへまわると、左手が剣をつかんでいる。からっぽのよろいが光になり、かぶとをセナへ。
 static func _behind(p: Array, pts: Dictionary) -> Array:
 	return [
 		["pose", "bare", ""], ["wait", 0.3], ["say", "bare", p[1]], ["pose", "bare", "cover"], ["wait", 0.4], ["say", "bare", p[2]], ["emote", "hero", "!"],

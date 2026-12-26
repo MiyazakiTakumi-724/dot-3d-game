@@ -257,7 +257,7 @@ static func _fragment(n: int, got: int) -> Array:
 		8:  # 黒いよろい
 			return [_memory("tower_top", "omen", Vector2(6, 4.7), {"eye": ["eye", Vector2(6, 4), S, "open", 6.0], "garde": ["garde", Vector2(6, 7), S, "kneel"]}, {"bgm": "last"}), title,
 				["shiver", "garde", 3.0], ["fx", "dark", Vector2(4.6, 7)], ["wait", 0.3], ["fx", "dark", Vector2(7.4, 7)], ["wait", 0.3], ["say", "voice", t.get_slice("\n", 0)],
-				["fx", "dark", "garde"], ["flash", 0.3], ["shake", 3.0], ["morph", "garde", "king"], ["grains", "garde", DARK, 60, 50.0], ["wait", 0.8], ["turn&", 0.5, 5.0], ["say", "voice", t.get_slice("\n", 1)],
+				["fx", "dark", "garde"], ["flash", 0.3], ["shake", 3.0], ["morph", "garde", "king"], ["grains", "garde", DARK, 60, 50.0], ["wait", 0.8], ["say", "voice", t.get_slice("\n", 1)], ["turn&", 0.5, 5.0], ["wait", 0.6], ["say", "voice", t.get_slice("\n", 2)],
 				["walk", "garde", Vector2(6, 9), 22.0]]
 		9:  # 村を焼いた剣と、リナの灯り
 			var a := {"king": ["king", Vector2(9.5, 11.4), N], "lina": ["lina", Vector2(8.6, 7), S], "kid": ["kid", Vector2(7.4, 7), E], "lantern": ["lantern", Vector2(9.5, 8.2)], "f1": ["fire", Vector2(4, 6)], "f2": ["fire", Vector2(15, 6)], "f3": ["fire", Vector2(3.4, 11.4)], "f4": ["fire", Vector2(16.2, 11)]}

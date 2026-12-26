@@ -48,7 +48,12 @@ func test_she_talks_about_memories_until_late():
 	var chat := ""
 	for c in m["chat"]:
 		chat += "".join(c)
-	assert_string_contains(chat, "もらう まえ", "伏線：灯りをもらう前の日まで見える、ふしぎ")
+	assert_string_contains(chat.replace("\n", " "), "もらう まえ", "伏線：灯りをもらう前の日まで見える、ふしぎ")
+	var key := Story.talk_key(m, {})
+	for n in m["chat"].size():
+		assert_false("まえの 日" in "".join(Story.next_words(m, {}, key, n)), "主人公が気づくまでは、言わない")
+		assert_false("?" in "".join(Story.next_words(m, {"old_day": true}, key, n)), "条件の名前は、画面に出さない")
+	assert_string_contains("".join(Story.next_words(m, {"old_day": true}, key, 0)), "まえの 日", "気づいたら、いちばんに話す")
 	assert_string_contains(chat, "はんぶんこ", "伏線：わける")
 
 func test_grave_does_not_have_her_name():
@@ -163,12 +168,23 @@ func test_nobody_shares_the_light():
 			for bad in ["灯りをわけた", "灯りをわけて", "わけてもへらない", "灯りをわける"]:
 				assert_false(bad in s, "%s：%s" % [k, s])
 
+## 黒い王に追われたふたりが生きていたわけ：左手が剣をおさえ、外とうで灯りをかくした（2026-12-26 22:30 のユーザーの疑問）。
+func test_why_the_two_lived():
+	var steps: Array = StoryScenes.build("mina_gate", {"pages": Story.lines({"talk": [["", ["a", "b", "c", "d", "e"]]]}, {})})["steps"]
+	var at := func(op: String, id: String, what: String) -> int: return steps.find_custom(func(s): return s[0] == op and s[1] == id and s[2] == what)
+	var hold: int = at.call("pose", "king", "hold")
+	assert_gt(hold, at.call("pose", "king", "raise"), "ふりあげた剣を、左手がおさえる")
+	assert_gt(at.call("morph", "hero", "bundle"), hold)
+	assert_gt(at.call("morph", "kid1", "bundle2"), hold)
+	assert_gt(at.call("say", "king", StoryMina.LINES["nobody"]), at.call("morph", "kid1", "bundle2"), "かくしてから、だれもいないと言う")
+	assert_true(StoryScenes.build("mina_vow")["steps"].any(func(s): return s[0] == "say" and s[2] == StoryMina.LINES["hid"]), "ミナが、生きていたわけを言う")
+
 ## 灯りをもらう前の日まで見える、ふしぎとその答えに、本編でふれる。
 func test_the_mystery_of_the_days_before_is_asked_and_answered():
-	assert_string_contains(StoryRecall.LINES["ride_b"], "ふしぎ")
+	assert_string_contains(StoryRecall.LINES["ride_c"], "ふしぎ")
 	assert_string_contains(StoryMina.LINES["last_mix"], "かさなった")
 	assert_string_contains(StoryMina.LINES["last_days"], "もらう まえ")
-	var ops: Array = StoryScenes.build("prologue")["steps"]
-	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryRecall.LINES["ride_b"]), "はじまりで、ふしぎに思う")
+	var ops: Array = StoryScenes.build("recall:%d" % StoryRecall.NOTICE)["steps"]
+	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryRecall.LINES["ride_c"]), "たき火の思い出で、ふしぎに思う")
 	ops = StoryScenes.build("mina_last")["steps"]
 	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryMina.LINES["last_mix"]), "母のさいごの記憶で、わけが分かる")

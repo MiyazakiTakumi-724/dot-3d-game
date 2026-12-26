@@ -3478,7 +3478,7 @@ func _debug_scene(id: String) -> void:
 		run.on_boss_killed(Story.DARK_KING, 0)
 		enter_area(area.id, area.bosses[0][0] + Vector2i(0, 4))
 	camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, 1.0)
-	FieldScenes.play(self, id, ctx, func(): if cutscene.auto: get_tree().quit())
+	FieldScenes.play(self, id, ctx, func(): if cutscene.auto and _screenshot_mode(): get_tree().quit())
 
 func _screenshot_mode() -> bool:
 	for a in OS.get_cmdline_user_args():

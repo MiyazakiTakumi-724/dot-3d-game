@@ -41,6 +41,12 @@ var _t := 0.0
 var stepped := false
 ## 自分で歩かせている（遊ぶ人がキーで動かす場面。2026-12-26）
 var driven := false
+## 場面が わざと決めた向きか（次に だれかが話すまで、聞く人として向きを変えない。SceneListen）
+var held := false
+## だれが話しても向きを変えない人（壁の外にいる・背中を向けて こらえている、など。場面の手 ["still", id の並び]）
+var still := false
+## 目で追っている相手（SceneListen.watch。いなければ null）
+var watching: SceneActor = null
 
 static func center(cell: Vector2) -> Vector2:
 	return (cell + Vector2(0.5, 0.5)) * HeightMap.CELL_PX

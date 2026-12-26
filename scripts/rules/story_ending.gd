@@ -33,7 +33,7 @@ const LINES := {
 	"cut": "おまえが、\n黒い王を 斬った。\n……それだけだ。",
 	"near": "いちばん 近い 幻の橋は、\n『%s』に ある。",
 	"wake": "……また、石を 投げて いるぞ。",
-	"seen": "……そうか。\nうらへ まわらねば、\n見えぬ ものだな。",
+	"seen": "……そうか。\n見える ものが、\nすべてでは なかったか。",
 	"first": "塔の目を はじめて\n眠らせた 人の 記憶が、\nこの 灯りに のこって いた。",
 	"hearts": "人の 胸の ちいさな 灯りを、\n塔の目に 見せた。",
 	"many": "……こんなに、\nあったのか。",
@@ -76,7 +76,7 @@ static func _opening(first: String, ctx: Dictionary) -> Array:
 	out.append_array([["say", "eye", t["saw"]], ["fx", "beam", "eye"], ["sfx", "seal"], ["flash", 0.3]])
 	for r: String in StoryRegions.IDS:
 		out.append_array([StoryRegions.picture(r), ["wait", 0.5]] + StoryRegions.short_front(r))
-		out.append_array([["say", "eye", t[r]], ["f_turn", BACK, StoryRegions.turn_hint()]] + _short_back(r))
+		out.append_array([["say", "eye", t[r]], ["f_turn", BACK, Story.turn_hint()]] + _short_back(r))
 		if r == "lv" and t.has("lava_" + String(ctx.get("lava", ""))):
 			out.append(["say", "eye", t["lava_" + ctx["lava"]]])
 	return out + [_top("open"), ["shiver", "eye", 1.4], ["say", "eye", t["doubt"]], ["face", "eye", S], ["wait", 0.3], ["say", "eye", t["fifth"]], ["fx", "beam", "eye"], ["sfx", "seal"], ["flash", 0.3]]
@@ -87,7 +87,7 @@ static func _short_back(r: String) -> Array:
 		"mt":
 			return [["bgm", "lullaby"], ["zoom&", 2.0, 0.8], ["cam", Vector2(4.0, 5.0), 0.8], ["pose", "kid2", "reach"], ["roll", "kid2", "beast2", "pebble", 0.9], ["wait", 1.0], ["pose", "kid2", ""], ["emote&", "kid2", "note", 1.4], ["emote", "beast2", "heart", 1.4]]
 		"gr":
-			return [["bgm", "lullaby_sad"], ["walk&", "head", Vector2(8.6, 6.8), 14.0], ["zoom&", 2.0, 0.8], ["cam", Vector2(11.4, 8.0), 0.8], ["sfx", "growl"], ["pose", "mom2", "reach"], ["walk", "son2", Vector2(11.5, 11.8), 140.0], ["face", "mom2", "head"], ["pose", "mom2", "raise"], ["wait", 1.1]]
+			return [["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.8], ["cam", Vector2(11.4, 7.6), 0.8], ["sfx", "growl"], ["morph", "head", "snake_head"], ["pose", "mom2", "reach"], ["walk", "son2", Vector2(11.5, 11.8), 140.0], ["walk", "mom2", Vector2(10.6, 5.6), 110.0], ["face", "mom2", "head"], ["pose", "mom2", "raise"], ["wait", 1.1]]
 		"lv":
 			return [["bgm", "lullaby_sad"], ["light", "l1", 90], ["light", "l2", 90], ["turn_to&", StoryRegions.SIDE, 1.4], ["zoom&", 2.0, 1.2], ["cam", Vector2(9.7, 8.0), 1.4], ["sfx", "strike", -8.0], ["pose", "foreman2", "kneel"], ["emote", "foreman2", "tear", 1.8]]
 	return [["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.8], ["cam", Vector2(9.2, 4.4), 0.8], ["walk", "roland2", Vector2(9.8, 4.4), 30.0], ["face", "roland2", "window"], ["pose", "roland2", "reach"], ["wait", 0.4], ["morph", "window", "lamp"], ["light", "window", 60], ["sfx", "seal", -6.0], ["wait", 1.3]]
@@ -114,7 +114,7 @@ static func _fifth(ctx: Dictionary) -> Array:
 	var out: Array = [
 		["stage", {"set": "hall", "air": "castle", "cam": Vector2(6.5, 4.6), "angle": 0.0, "bgm": "mist", "actors": actors, "flat": {"lens": 1.0, "tint": 0.9, "solid": ["king2"], "paint": ["king", "me"]}}],
 		["title&", FIFTH_TITLE, 2.4], ["wait", 0.7], ["pose", "me", "raise"], ["wait", 0.45], ["hop&", "me"], ["walk", "me", Vector2(6.5, 5.4), 90.0], ["sfx", "sword"], ["flash", 0.15], ["shake", 2.0], ["shiver", "king", 0.7], ["wait", 0.4],
-		["say", "eye", LINES["cut"]], ["f_turn", BACK, StoryRegions.turn_hint()], ["bgm", ""], ["cam&", Vector2(6.5, 3.4), 0.8, 5.0], ["wait", 0.5],
+		["say", "eye", LINES["cut"]], ["f_turn", BACK, Story.turn_hint()], ["bgm", ""], ["cam&", Vector2(6.5, 3.4), 0.8, 5.0], ["wait", 0.5],
 	]
 	out.append_array(frames(got, func(i: int) -> Array: return [Vector2(6.5 + (i % 6 - 2.5) * 1.5, 2.2), 40.0 if i < 6 else 12.0]))
 	if not full:
@@ -237,6 +237,6 @@ static func _sleep() -> Array:
 		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(4.6, 8.6), "cam_h": 10, "angle": 0.0, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(5, 11.4), N], "eyelet": ["eyelet", Vector2(6.1, 11.2), N, "open", 12.0],
 			"beast": ["giant", Vector2(2.6, 5.0), E], "friend": ["traveler", Vector2(5.2, 4.8), W]}}],
 		["title&", "ある日――", 2.2], ["wait", 0.8], ["pose", "beast", "raise"], ["wait", 0.4], ["throw", "beast", "friend", "pebble", 0.7], ["pose", "beast", ""], ["wait", 0.6], ["hop", "eyelet"], ["say", "eye", LINES["wake"]], ["emote", "hero", "light", 1.2],
-		["look", BACK, StoryRegions.turn_hint(), {"sec": 10.0}], ["zoom&", 2.0, 0.9], ["cam", Vector2(4.0, 5.0), 0.9], ["pose", "friend", "reach"], ["roll", "friend", "beast", "pebble", 0.9], ["wait", 1.0], ["pose", "friend", ""], ["emote&", "friend", "note"], ["emote", "beast", "heart", 1.6],
+		["look", BACK, Story.turn_hint(), {"sec": 10.0}], ["zoom&", 2.0, 0.9], ["cam", Vector2(4.0, 5.0), 0.9], ["pose", "friend", "reach"], ["roll", "friend", "beast", "pebble", 0.9], ["wait", 1.0], ["pose", "friend", ""], ["emote&", "friend", "note"], ["emote", "beast", "heart", 1.6],
 		["pose", "beast", "reach"], ["roll", "beast", "friend", "pebble", 0.9], ["say", "eye", LINES["seen"]], ["zoom&", 1.0, 2.4], ["turn&", 0.5, 5.0], ["say", "", p[9]], ["fade", 0.0, 1.0], ["title", p[10], 4.0],
 	]

@@ -190,7 +190,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 場面の中身：はじまり `StoryOpening`・四つの地方 `StoryRegions`・闇の王 `StoryKing`・塔の上と三つの終わり `StoryEnding`・そのほか `StoryScenes`。言葉は `Story`、場面だけの物の模型は `StoryProps`（scripts/game）。
 - はじまりは十年前の村（2D）。母の別れの言葉のあと灯りを受け継ぐと立体になり、カメラを回して家のうらの裏口を見つけて逃げる（2回目のかくれんぼはユーザーの決定でなくした）。父は、主人公が近づくともう息絶えている。ミナもいっしょに逃げ、ナレーションのあと、そのまま十年後の町でセナと話し始める（2026-12-26 17:49 のユーザーの決定）。
 - ミナ（`Story` の `mina`・`mina_gate`、場面は `StoryMina`）：はじまりの町にずっといる。途中までは相談と思い出話（`mina_ask:1`〜`3`、セナは `sena_ask`）、4体目のあとの子守歌の続きで目覚め、塔の門の前で決意する。続けて流す順は `StoryMina.NEXT`。
-- 灯りの決まり（20:28 のユーザーの決定。前の「灯りをわける」案は全部なくした）：灯りは分けられない。主人公は、はじめから灯りの中の記憶を見られる（「おもかげ灯し」、たき火で G。`StoryRecall` の `recall:1`〜`3`）。
+- 灯りの決まり（20:28 のユーザーの決定。前の「灯りをわける」案は全部なくした）：灯りは分けられない。主人公は、はじめから灯りの中の記憶を見られる（「おもかげ灯し」、たき火で G。`StoryRecall` の `recall:1`〜`5`）。
   大切にされたものや人の心には、もともと小さな灯りがある。灯りをもらう前の日まで見えるのは、もとからあった小さな灯りと受け継いだ灯りがまざったから。言葉を足すときは、灯りを分ける話にしない（`test_mina.gd` が確かめる）。
 - ぬしを倒したときは、ブライトの見た2Dの絵と考えだけを聞く（`<地方>_after`）。裏は、新しい力「こころ灯り」（小さな灯りが分かる。`LightMemory`・`FieldLight`・`HeartLights`、G）に目覚めたあと、ぬしの間の手前の、だれかが大切にしたもの（`clue_*`）で見る（`<地方>_memory`）。
   続きの話（`<地方>_truth`）は記憶を見てから。四つ見て決意する（`RunState.tower_resolved`）まで、塔の門は開かない。力と筋はユーザーの決定（18:18）、名前と言葉は【提案】。
@@ -199,12 +199,16 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
   塔の目がさめたのは火が消えたからではなく、見てきたことを だれも話しに来なくなったから（`StoryEnding` の `told`・`woke`）。受け継ぐ前の日は、いつも平らな絵。`tests/test_story_whole.gd` が確かめる。
 - 闇の王は、かぶとをかくすしぐさ（姿 `cover`）のあとに振りかぶり、うらから見ると左手が剣をおさえている（`hold`）。かけらがそろっていないと、かぶとが砦に残る（`helmet_left`、あとで場面 `garde_late`）。
 - 塔の上の場面に渡すことは `FieldScenes.ending_ctx`（溶岩の旅人に見せたか・悪い終わりを見たか・かけらの数・いちばん近い幻の橋）。
+- 映像を見ての直し（22:30 のユーザーの感想。設計の文書の「映像を見ての直し」）：合言葉は「見える ものが、すべてじゃない」（`Story.MOTTO`。前の「うらへ まわれ」は使わない）。闇の王が襲うのは、ガルドが旅立って数日後。
+  十年後のはじめに見る記憶は、もらったあとの町の日々（`StoryRecall.town_days`）で、昔の日がまざっていることには、たき火の `recall:2` で気づく（いまは `recall:1`〜`5`）。二人が生きていた理由は `StoryMina._valley`（左手が二人を外とうでかくした）。
+- 話していない人の向き：場面の人は、話し手のほうを ひとりでに向く（`SceneListen`）。大きなことが起きる所は `watch`（目で追う）、聞こえない所にいる人は `still`。場面を足したり変えたら `godot --headless --fixed-fps 20 -s tools/scene_audit.gd -- --only=<場面>` で、向いていない人を見る。
+- 影と長い体：影は絵として置かず、地面が暗くなる（`GroundShadows`）。体は `OverlapSorter` が、形のとどく所まで後に描き、手前の高い所だけを描き直す。大きい模型を足しても、しっぽや影は切れない。
 - 場面の間ボスを隠す `hide_bosses`、2つ目の舞台から見る `--scene=<id>@2`。
 - 場面の道具：胸の小さな灯り `ember`・自分で回す `look`・自分で歩く `go`・寄り `zoom`・`throw`・`mount`・`place`・町の人をかくす `alone`。平らな絵で歩く人は家をよける（`FlatPlay.square`）。顔の絵はなし（ユーザーの決定。同じ日になくした）。ボスには名前がある（`BossKind.NAMES`・`title()`・`bar_text()`。ムート・シルヴァ・イグナ・ローランなど、id は前のまま）。子守歌は `BgmSynth` の lullaby。
 - 人の話は進み具合で変わる（`StoryScenes.meet_scene`、`Story` の `chat_<条件>`）。舞台の高さは16進の1文字（a〜f が10〜15）。
 - 平らなドット絵の場面（`FlatPlay`・`FlatCard`・`FlatMap`、絵は `art/flat/`・`tools/flat_art/`）：灯りを受け継ぐまでとブライトの目線は、真上から見た昔のRPGのような2Dにする（ユーザーの決定）。大きい物の絵を足すときは `tools/flat_art/dump.gd`・`gen.py`・`FlatMap.BIG` の3か所に名前を足し、`godot --headless --import`。
 
-テストはGUTで1082件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
+テストはGUTで1099件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -296,12 +300,13 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   home_area.gd       主人公の家（町ごとの戸の位置・室内の7×7の地図）
   scene_timeline.gd・scene_actor.gd・scene_sets.gd・story_scenes.gd  イベントシーンの進行・人の動き・舞台の地図・場面の中身（2026-12-22）
   story_mina.gd・light_memory.gd  ミナとセナへの相談・目覚め・決意の場面と、胸の灯りの力のルール（2026-12-26。絵と時間は scripts/game/field_light.gd、小さな灯りの絵は heart_lights.gd）
-  story_recall.gd  主人公が灯りの中に見る自分の昔の日（2026-12-26。recall:1〜3 と、はじまりのおわりの肩車）
+  story_recall.gd  主人公が灯りの中に見る自分の昔の日（2026-12-26。recall:1〜5 と、十年後のはじめに見る町の日々）
   requests.gd・shrine.gd・achievements.gd  頼みごと・祠の一覧・実績（2026-12-24）
   trial.gd・trial_floor.gd・elite.gd・forge.gd・stars.gd・completion.gd・boss_rush.gd  やりこみ要素のルール（2026-12-24）
   shrine_wind.gd・shrine_lift.gd・shrine_tide.gd・shrine_twin.gd・shrines/  祠の仕掛けと、部屋のデータ（2026-12-24）
 scripts/render/  描画まわり
   scene_tone.gdshader  昔の記憶のセピア色（イベントシーン）
+  ground_shadows.gd  キャラの影を、地面の材質に渡す（2026-12-26。影が手前のマスで切れない）
   shadow_map.gd      地面に落ちる影（2026-11-26）。エリアの物のてっぺんの高さの絵（1マス8×8）と、地面の柱の材質（shadow.gdshader が日の方へたどる）。日は SUN
   atmosphere.gd      画面全体の空気（2026-11-26、CanvasLayer 1）。atmosphere.gdshader をかけ算で重ねる：雲の影・ふちの暗さ・地方の暗さと明かり（set_lights、16まで）。
                      Motes は地方ごとの舞うもの（綿毛・雪・火の粉・ほこり・きらめき）
@@ -352,7 +357,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
   compass.gd（scripts/game/）  方位の絵（画面の右上と全体マップで使う）
   title_menu.gd・pause_menu.gd・settings_panel.gd・journal_panel.gd・hook_rope.gd（scripts/game/）  タイトル画面・止める画面（Esc）・設定の欄・記録のページ・鉤縄の縄の絵
   hit_spark.gd・defeat_fx.gd・level_up_fx.gd・rune_shimmer.gd（scripts/game/）  当たりの火花・倒れた敵が飛ぶ・レベルの光・瞳の印の光の粒（2026-11-29。本当の秒で進む）
-  overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）
+  overlap_sorter.gd（scripts/game/）  すべての絵の refresh のあとに StackSprite.order_overlaps を呼ぶ（2026-11-30、process_priority 1000）。長い体が手前の地面で切れないように並べ直す（2026-12-26）
   pad_cursor.gd（scripts/game/）  ゲームパッドの右スティックでカーソル、RT で左クリック、十字キー・Start（2026-11-29）
 cutscene.gd・actor_sprite.gd・actor_models.gd・scene_overlay.gd・field_scenes.gd（scripts/game/）  イベントシーンを演じる・人の絵・人と目と灯りの模型・黒い帯と頭の上の印と光の粒・いつ始めるか（2026-12-22）
 field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）

@@ -42,9 +42,9 @@ static func scale_of(look: String) -> float:
 		return 0.8
 	if look == "eyelet":  # 起こした塔の目が、小さくなって ついてくる
 		return 0.26
-	if look == "snakelet":
-		return 0.4
-	if look == "coil":
+	if look == "snakelet":  # 人の ひざより低い、小さな蛇
+		return 0.24
+	if look in ["coil", "snake_head", "snake_head_shut", "snake_tail"]:
 		return 0.9
 	return Props.VOXEL_SCALE
 

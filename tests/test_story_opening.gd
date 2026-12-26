@@ -25,7 +25,7 @@ func test_flat_until_the_light_is_passed_on():
 			assert_true(steps[i][1].has("flat"), "平らな絵で始まる")
 	var look := _index(steps, "look")
 	assert_gt(look, rise, "立体になってから、自分で向きを変える")
-	assert_string_contains(steps[look][2], "うらへ まわれ")
+	assert_string_contains(steps[look][2], Story.MOTTO)
 
 func test_everyone_in_the_flat_part_has_a_picture():
 	var steps := StoryOpening.steps()
@@ -38,10 +38,11 @@ func test_everyone_in_the_flat_part_has_a_picture():
 		elif String(st[0]).begins_with("spawn"):
 			assert_has(known, st[2], st[1])
 
-## ガルドの合言葉は、見つけたあとに ミナが答える形で出てくる。家のうらからの呼び声は「こっちだぞ」（ユーザーの決定）
+## ガルドの合言葉「見える ものが、すべてじゃない」は、見つけたあとに出てくる。家のうらからの呼び声は「こっちだぞ」（ユーザーの決定）
 func test_the_lesson_comes_back():
 	var said := _said(StoryOpening.steps())
-	assert_string_contains(said, "うらへ まわれ")
+	assert_gt(said.split("すべてじゃない").size(), 2, "はじめに聞いて、裏口をさがすときに思い出す")
+	assert_false("うらへ まわれ" in said, "合言葉を変えた（2026-12-26 22:30 のユーザーの決定）")
 	var garde := StoryOpening.steps(1).filter(func(st): return st[0] == "say" and st[1] == "garde")
 	assert_string_contains(garde[0][2], "こっちだぞ")
 	assert_string_contains(said, "対の お守り")
@@ -62,6 +63,22 @@ func test_the_back_gate_is_found_by_turning():
 	assert_eq(gate.size(), 1)
 	assert_false(_said(steps).contains("わたしが おに"))
 	assert_false(_said(steps).contains("かくれんぼ しよ"))
+
+## 「兄さん、おそいね」から三日たって、黒い王が来る。入ってきたら、父だけでなく みんながそっちを見る（2026-12-26 22:30 のユーザーの指摘）
+func test_the_king_comes_days_later_and_everyone_turns():
+	var steps := StoryOpening.steps()
+	var late := -1
+	var king := _index(steps, "spawn", _index(steps, "f_glow"))
+	for i in steps.size():
+		if steps[i][0] == "say" and "おそいね" in steps[i][2]:
+			late = i
+		if String(steps[i][0]).begins_with("spawn") and steps[i][2] == "king" and king >= 0:
+			king = i
+			break
+	assert_gt(late, 0)
+	assert_gt(king, late)
+	assert_true(steps.slice(late, king).any(func(st): return String(st[0]).begins_with("title") and "三日" in st[1]), "あいだに三日")
+	assert_eq(steps[king + 1], ["watch", "king"], "入ってきたら、立っている人が みんな見る")
 
 ## 灯りをわたす前に、村のしきたりが分かり、母が別れを言う
 func test_the_light_is_explained_before_it_is_passed_on():
@@ -87,12 +104,10 @@ func test_everyone_reacts_when_father_falls():
 	for who in ["lina", "kid1", "granny"]:
 		assert_true(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == who), who + " が声を上げる")
 	# たおれるときに、みんなが父のほうを見ている（ユーザーの感想 18:51）
+	var watch := steps.slice(0, fall).filter(func(st): return st[0] == "watch")
+	assert_eq(watch.back()[1], "dan")
 	for who in ["lina", "kid1", "hero", "man", "granny"]:
-		var last := []
-		for st in steps.slice(0, fall):
-			if String(st[0]).trim_suffix("&") in ["face", "walk"] and st[1] == who:
-				last = st
-		assert_eq(last, ["face", who, "dan"], who + " が父を見ている")
+		assert_has(watch.back()[2], who, who + " が父を目で追っている")
 	# ユーザーの決定（2026-12-26 夜）：主人公が近づくと、もう息絶えている
 	assert_false(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == "dan"), "父は もう話さない")
 	assert_false(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == "man"), "若者の言葉はなくした（ユーザーの決定）")
@@ -111,8 +126,8 @@ func test_mina_runs_away_with_the_hero():
 	for who in ["hero", "kid1"]:
 		assert_true(after.any(func(st): return String(st[0]).trim_suffix("&") == "vanish" and st[1] == who), who + " が裏口から出る")
 	var run := after.filter(func(st): return st[0] == "stage")
-	assert_eq(run.size(), 2, "走る場面と、灯りの中に見る昔の日。十年後は、町でそのまま始まる")
-	assert_true(run[1][1].has("flat"), "昔の日（父の肩車）は、灯りをもらう前なので平らな絵（2026-12-26 20:28 の作り直し）")
+	assert_eq(run.size(), 4, "走る場面と、灯りの中に見る 町での日々（三つ）。十年後は、町でそのまま始まる")
+	assert_string_contains(_said(after), "どうして たすかったのか", "黒い王が すぐうしろにいたのに 生きている。わけは StoryMina の _valley で見せる")
 	assert_has(run[0][1]["actors"], "hero")
 	assert_has(run[0][1]["actors"], "kid1")
 	assert_string_contains(_said(after), "ただ がむしゃらに 走った")
@@ -163,5 +178,5 @@ func test_sena_tells_about_the_cloak_once():
 	assert_string_contains("".join(Story.lines(fort, {})), "ふたりとも", "ミナも いっしょに くるまれていた")
 	var again := "".join(Story.lines(fort, {"told": true}))
 	assert_false("外とう" in again)
-	assert_string_contains(again, "うらへ まわってみろ")
+	assert_string_contains(again, "すべてじゃない")
 	assert_eq(Story.lines(fort, {"told": true}).size(), Story.lines(fort, {}).size(), "場面のページの数は同じ")

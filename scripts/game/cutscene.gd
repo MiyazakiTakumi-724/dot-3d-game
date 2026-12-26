@@ -32,6 +32,10 @@ const TEXT_SPEED := 34.0  ## 1秒に出す文字の数
 const TEXT_LIFT := 24.0  ## 下の言葉の箱に隠れないように、場面の間は絵を少し上へずらす（ゲームの px）
 const AUTO_HOLD := 1.5  ## 自動で進めるとき（映像の確認）、言葉を出しきってから待つ秒
 
+signal began(step: Array)  ## 1つの手が始まった（点検の道具 tools/scene_audit.gd が聞く）
+
+var turned: Array = []  ## さいごの言葉で、話している人のほうへ向きを変えた人（点検の道具が使う）
+
 var field: Node
 var camera: StackCamera
 var mode := Mode.NONE
@@ -261,6 +265,7 @@ func step(delta: float) -> void:
 	_step_world(real)
 
 func _step_world(real: float) -> void:
+	SceneListen.watch(_actors.values().map(func(s): return s.actor))
 	for id in _actors:
 		var s: ActorSprite = _actors[id]
 		s.actor.update(real, _map)
@@ -586,6 +591,7 @@ func _spawn(id: String, look: String, pos: Vector2, facing: Vector2) -> ActorSpr
 
 ## SceneTimeline から呼ばれる。
 func begin(step: Array) -> Dictionary:
+	began.emit(step)
 	var op: String = step[0]
 	if op == "stage":
 		return _op_stage(step[1])
@@ -602,6 +608,15 @@ func begin(step: Array) -> Dictionary:
 			return {}
 		return _actor_op(op, _actors[step[1]], step)
 	match op:
+		"watch":  # 立っている人が みんな、その相手を目で追う（3つめに id の並びがあれば、その人だけ。相手が "" なら やめる）
+			var to: SceneActor = actor(step[1]) if step[1] != "" else null
+			for id in _arg(step, 2, _actors.keys()):
+				if _actors.has(id) and id != step[1]:
+					actor(id).watching = to
+					actor(id).held = false
+		"still":
+			for id in step[1]:
+				actor(id).still = _arg(step, 2, true)
 		"alone":
 			_show_bystanders(false)
 		"spawn":
@@ -712,6 +727,8 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 					a.face(actor(step[2]).pos - a.pos))
 		"face":
 			a.face(step[2] if step[2] is Vector2 else _spot(step[2]) - a.pos)
+			a.held = true
+			a.watching = null
 		"emote":
 			var sec: float = _arg(step, 3, 1.1)
 			if _skipping:
@@ -856,6 +873,16 @@ func _tone(k: float) -> void:
 	_tone_mat.set_shader_parameter("vignette", k)
 	_tone_rect.visible = k > 0.01
 
+## その人と同じ世界にいる人たち（平らな絵の場面には、絵だけに出る人と、立体だけに出る人がいる）。
+func _same_world(id: String) -> Array:
+	var side := _world_side(id)
+	return _actors.keys().filter(func(k): return (side == 0 or _world_side(k) in [0, side]) and (flat.is_on() or not _actors[k].paint_only)).map(func(k): return actor(k))
+
+func _world_side(id: String) -> int:
+	if _actors[id].paint_only:
+		return 1
+	return 2 if flat.card != null and flat.card.stage != null and id in flat.card.stage.solid_only else 0
+
 func _op_say(who: String, text: String) -> Dictionary:
 	if _skipping:
 		return {}
@@ -865,6 +892,7 @@ func _op_say(who: String, text: String) -> Dictionary:
 	_say_ready = false
 	if _actors.has(who):
 		var a := actor(who)
+		turned = SceneListen.listen(_same_world(who), a)
 		if not a.is_walking() and a.pose in ["", "raise", "reach"]:
 			a.hop()  # 話しはじめに軽くはねて、だれが話しているか分かるように
 	var held := [0.0, 0.0]
@@ -904,9 +932,9 @@ func _stop_play() -> void:
 func _show_hint(text: String) -> void:
 	_hint.text = text
 	_hint.visible = text != ""
-	var w := UiText.SMALL_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 14.0 if text != "" else 0.0  # 絵の上でも読めるように、黒い札に書く
-	_hint.size = Vector2(w, 16)
-	_hint.position = Vector2(roundf(160.0 - w * 0.5), 148)
+	var size_ := UiText.SMALL_FONT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10) + Vector2(14, 6) if text != "" else Vector2.ZERO  # 絵の上でも読めるように、黒い札に書く
+	_hint.size = size_
+	_hint.position = Vector2(roundf(160.0 - size_.x * 0.5), 164.0 - size_.y)
 
 ## いまの向きが to にどれだけ近いか（0〜1）。
 static func nearness(angle: float, to: float) -> float:

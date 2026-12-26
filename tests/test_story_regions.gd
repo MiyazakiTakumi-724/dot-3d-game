@@ -64,6 +64,24 @@ func test_the_snake_ring_stays_on_the_ground():
 		var c := Vector2i(p.round())
 		assert_true(map.in_bounds(c) and not map.is_void(c), "胴 %d %s" % [i, p])
 
+## 輪は、頭から しっぽまで つながった一ぴきの大蛇（前は、輪とは べつの小さな蛇がいるように見えた。2026-12-26 22:30 のユーザーの指摘）
+func test_the_ring_is_one_snake():
+	var around := StoryRegions.ring(StoryRegions.GAP, true)
+	assert_eq(around["head"][0], "snake_head_shut")
+	assert_eq(around["tail"][0], "snake_tail")
+	assert_false(around.values().any(func(a): return a[0] == "snake"), "ぬしの模型は まぜない")
+	for look in ["coil", "snake_head", "snake_tail"]:
+		assert_eq(ActorSprite.scale_of(look), ActorSprite.scale_of("coil"), look + " は同じ大きさ")
+	assert_lt(ActorSprite.scale_of("snakelet"), 0.3, "守り神は、小さな蛇")
+
+## つきとばす前に、前の夜のやりとりを見せる
+func test_the_night_before_comes_before_the_push():
+	var said: Array = StoryScenes.build("gr_memory")["steps"].filter(func(s): return s[0] == "say").map(func(s): return s[2])
+	var t := StoryRegions.LINES
+	assert_lt(said.find(t["gr_shut"]), said.find(t["gr_only"]))
+	assert_lt(said.find(t["gr_hate"]), said.rfind(t["gr_never"]), "きらわれると決めてから、つきとばす")
+	assert_has(said, t["gr_road"], "待っていた母親が だれかを言う")
+
 func test_scenes_play_and_can_be_skipped():
 	for row in [["mt", "mt_2", "mt_5"], ["gr", "gr_2", "gr_5"], ["lv", "lv_2", "lv_5"], ["cs", "gr_t", "cs_5"]]:
 		var r: String = row[0]

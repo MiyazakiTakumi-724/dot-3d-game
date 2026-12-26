@@ -158,6 +158,9 @@ static func step(f) -> void:
 			continue
 		if f.player.mover.pos.distance_to(HeightMap.cell_center(p["cell"])) <= StoryScenes.MEET_RANGE and meet(f, p):
 			return
+	# 灯りをもらう前の日も まざっていると気づく思い出は、だれもが見るように、たき火に着いたら ひとりでに始まる（2026-12-26 夜）
+	if f.near_campfire() and StoryRecall.notice_due(f.run.flags, Story.region_count(f.run)):
+		play_recall(f, StoryRecall.NOTICE)
 
 ## 人との場面を始める。もう見た話なら false。
 static func meet(f, p: Dictionary) -> bool:
@@ -194,8 +197,8 @@ static func meet(f, p: Dictionary) -> bool:
 	return true
 
 ## たき火のそばで、灯りの中の昔の日を1つ見る（StoryRecall。ぬしを倒すと増える）。
-static func play_recall(f) -> void:
-	var n := StoryRecall.next(f.run.flags, Story.region_count(f.run))
+static func play_recall(f, which := 0) -> void:
+	var n := which if which > 0 else StoryRecall.next(f.run.flags, Story.region_count(f.run))
 	var id := "recall:%d" % n
 	f.run.flags[StoryRecall.LAST] = n
 	f.run.flags[StoryScenes.seen_flag(id)] = true

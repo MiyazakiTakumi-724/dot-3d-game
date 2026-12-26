@@ -45,7 +45,8 @@ const PEOPLE := {
 	# 子どものころの 父ダン（つぎの当たった服）・母リナと、ダンが食べさせていた子（ミナの父）
 	"dan_kid": {"cloth": Color("8a7660"), "trim": Color("5a4a3a"), "hair": Color("4a3222"), "s": 0.8, "vest": Color("5f5040"), "pants": Color("4e463e"), "iris": Color("6a4a2a")},
 	"lina_kid": {"cloth": Color("efe6f2"), "trim": Color("e0a040"), "hair": Color("c98a34"), "s": 0.78, "skirt": true, "tail": true, "iris": Color("4a8a5a")},
-	"tot": {"cloth": Color("a08a6a"), "trim": Color("d8c8a0"), "hair": Color("7a4a2a"), "s": 0.66, "iris": Color("8a5a2a")},
+	"baker": {"cloth": Color("e6d2ac"), "trim": Color("b8743c"), "hair": Color("6a4028"), "hat": Color("f6f2ea"), "apron": Color("fbf8f0"), "beard": true, "belly": 1.15, "pants": Color("7a5a40")},  # パン屋（白い ぼうしと前かけ）
+	"tot": {"cloth": Color("6fa8cc"), "trim": Color("d8c8a0"), "hair": Color("7a4a2a"), "s": 0.66, "iris": Color("8a5a2a")},
 	"spirit": {"cloth": Color("a5c8ee"), "trim": Color("e4f2ff"), "hair": Color("d4e8ff"), "skirt": true, "long_hair": true, "skin": Color("dceeff")},
 	"merchant0": {"cloth": Color("5c9048"), "trim": Color("e8c878"), "hair": Color("6a4028"), "hat": Color("c09a54"), "pack": true, "belly": 1.14, "smile": true, "apron": Color("e8dcc0")},
 	"merchant1": {"cloth": Color("a84444"), "trim": Color("d8c090"), "hair": Color("2f2630"), "vest": Color("5a3a34"), "beard": true, "belly": 1.1, "pack": true},
