@@ -43,8 +43,14 @@ static func points(f) -> Dictionary:
 			out["boss"] = b.walker.cell()
 	if not out.has("boss") and f._last_boss_cell.x >= 0:
 		out["boss"] = f._last_boss_cell
+	var helmet := person(f, "helmet")
+	if not out.has("boss") and not helmet.is_empty():
+		out["boss"] = helmet["cell"]
 	if out.has("boss"):
 		out["step_in"] = ahead(f, here, out["boss"], 3)
+		out.merge(around(f, out["boss"]))
+		out["level"] = f.map.get_height(out["boss"])
+	out["angle"] = f.camera.angle
 	out["beside"] = beside(f, here)
 	for ex in f.area.exits:
 		var cells: Array = ex.cells(f.map.size)
@@ -61,6 +67,18 @@ static func points(f) -> Dictionary:
 static func ahead(f, from: Vector2i, to: Vector2i, n: int) -> Vector2i:
 	var path := HeightPath.find(f.map, from, to, 1, 3)
 	return path[mini(n, path.size()) - 1] if not path.is_empty() else from
+
+## 向かいあう所：before 前・behind うら（どちらも2マス先）・side となり。平らにならぶ向きを、南・東・西・北の順にさがす。
+static func around(f, c: Vector2i) -> Dictionary:
+	var flat := func(p: Vector2i) -> bool: return f._walkable(p) and f.map.get_height(p) == f.map.get_height(c)
+	for d in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]:
+		if [d, d * 2, -d, -d * 2].all(func(q): return flat.call(c + q)):
+			var out := {"before": c + d * 2, "behind": c - d * 2, "side": c}
+			for s in [Vector2i(-d.y, d.x), Vector2i(d.y, -d.x)]:
+				if flat.call(c + s):
+					out["side"] = c + s
+			return out
+	return {"before": beside(f, c), "behind": beside(f, c), "side": c}
 
 ## 主人公のとなりの、2マス離れた立てるマス（なければ1マス）。
 static func beside(f, c: Vector2i) -> Vector2i:
@@ -137,13 +155,24 @@ static func meet(f, p: Dictionary) -> bool:
 	f.run.flags[Story.heard_flag(id)] = key
 	var pages := Story.lines(who, fl)
 	var scene := StoryScenes.meet_scene(id, key)
+	f.run.flags[StoryScenes.seen_flag(scene)] = true
 	play(f, scene, {"pages": pages}, func():
+		if scene == "garde_late":  # かぶとは セナが持って帰った
+			remove_person(f, id)
 		if scene == "lv_truth":  # 門を見せるか、首をふるか
 			f._lava_ask = true
 			f.dialogue.open_choice(StoryRegions.LV_CHOICE, StoryRegions.LV_CHOICES, true)
 		else:
 			f.autosave())
 	return true
+
+static func remove_person(f, id: String) -> void:
+	var p := person(f, id)
+	if p.is_empty():
+		return
+	f._people.erase(p)
+	f.map.set_blocker(p["cell"], HeightMap.Blocker.NONE)
+	p["node"].queue_free()
 
 ## 溶岩の旅人への答え（2026-12-26）。塔の上で、ブライトがこのことを言う。
 static func lava_chosen(f, i: int) -> void:
@@ -172,7 +201,9 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 		f._story_queue.append([3.0, "@" + ("true_prelude" if Story.true_route(fl) else "bad_end"), {}])
 		return
 	if group == Story.DARK_KING:
-		f._story_queue.append([2.0, "@" + ("garde" if fl.get("all_frags", false) else "king_fall"), {}])
+		var scene := "garde" if fl.get("all_frags", false) else "king_fall"
+		f.run.flags[StoryScenes.seen_flag(scene)] = true
+		f._story_queue.append([2.0, "@" + scene, {}])
 	elif StoryRegions.after_id(group) != "":
 		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group)}])
 	elif not Story.boss_beat(group).is_empty():

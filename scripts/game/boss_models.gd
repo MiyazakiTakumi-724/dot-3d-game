@@ -18,9 +18,14 @@ const TOUCH_EXTRA := 8.0
 const GOLD := Color("e8b83a")
 const BONE := Color("efe8d2")
 const POSES := ["", "walk0", "walk1", "walk2", "walk3", "wind", "hit", "follow", "cast", "hurt"]
+## 闇の王だけの姿（2026-12-26）：目をかくす合図と、うらで左手が剣をつかむ振りかぶり（wind の代わり）
+const KING_POSES := ["cover", "hold"]
 const KNIGHTS := ["廃城の主", "闇の王"]
 
 static var _cache := {}
+
+static func poses_of(g: String) -> Array:
+	return POSES + (KING_POSES if g == "闇の王" else [])
 
 static func model(g: String, variant := "", pose := "") -> VoxelModel:
 	var key := key_of(g, variant, pose)
@@ -78,7 +83,7 @@ static func build(g: String, variant: String, pose: String) -> VoxelGrid:
 		"廃城の主":
 			return _castle_lord(pose)
 		"闇の王":
-			return _dark_king(pose)
+			return _dark_king(pose, variant == "bare")
 		"溶岩洞のぬし":
 			return _salamander(pose)
 		"双子":
@@ -564,9 +569,11 @@ static func _castle_lord(pose: String) -> VoxelGrid:
 		"glow": Color("ff5a4a"), "s": 2.1, "blade": 30.0, "blade_w": 3.2, "steel": Color("d4dae6"), "plume": Color("c8323e")})
 
 ## 闇の王：黒い鎧と紫の光、とがった冠と長い角、すそのちぎれた長いマント。
-static func _dark_king(pose: String) -> VoxelGrid:
+## bare はかぶとが割れたあと（ガルドの顔。イベントシーンだけ）。左手だけは、まだガルドのもの（手袋の色が違う）。
+static func _dark_king(pose: String, bare := false) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(116, 118, 104))
-	return EnemyModels.knight(g, pose, {"armor": Color("3b3450"), "trim": Color("8a6ac0"), "cloth": Color("4c2164"), "cloth_dark": Color("2c1440"),
+	return EnemyModels.knight(g, pose, {"bare": bare, "skin": Color("e2b48e"), "hair": Color("8a7468"), "iris": Color("3a6ab0"), "hand": Color("f2c890"),
+		"armor": Color("3b3450"), "trim": Color("8a6ac0"), "cloth": Color("4c2164"), "cloth_dark": Color("2c1440"),
 		"glow": Color("c77dff"), "s": 2.1, "blade": 31.0, "blade_w": 2.8, "steel": Color("8f86c0"), "crown": true})
 
 # ---------------------------------------------------------------- 塔の三体

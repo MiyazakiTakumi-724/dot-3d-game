@@ -28,6 +28,7 @@ const POSES := {
 	"kneel": {"foot_l": Vector2(4.5, 0.0), "foot_r": Vector2(-5.0, 0.0), "hand_l": Vector3(-0.5, 5.5, -6.0), "hand_r": Vector3(0.5, 3.0, -7.5), "sink": 4.2, "lean": 1.6, "head": Vector2(0.6, -0.8)},
 	"cast": {"hand_l": Vector3(3.0, 6.0, 1.0), "hand_r": Vector3(1.0, 6.0, 7.0), "lean": 1.5, "foot_l": Vector2(-2.0, 0.0), "foot_r": Vector2(2.0, 0.0)},
 	"dodge": {"foot_l": Vector2(-5.5, 1.5), "foot_r": Vector2(5.0, 0.0), "hand_l": Vector3(2.0, -5.0, -4.0), "hand_r": Vector3(2.5, -4.0, -5.0), "twist": 0.2, "sink": 3.0, "lean": 2.5, "head": Vector2(-0.5, 0.0)},
+	"cover": {"hand_l": Vector3(-3.2, 6.6, 5.0), "hand_r": Vector3(-3.2, 6.6, 5.0), "head": Vector2(0.3, -0.6), "lean": 0.6},  # 両手で目をかくす（かくれんぼの合図）
 	"chat": {"hand_l": Vector3(1.0, 0.5, -7.5), "hand_r": Vector3(1.5, 5.5, 0.5), "twist": 0.08},
 }
 const ALIAS := {"step_l": "walk0", "pass_l": "walk1", "step_r": "walk2", "pass_r": "walk3"}

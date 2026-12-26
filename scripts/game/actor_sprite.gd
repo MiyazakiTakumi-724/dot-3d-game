@@ -1,7 +1,7 @@
 class_name ActorSprite
 extends StackSprite
 ## イベントシーンの人物の絵（2026-12-22）。SceneActor の位置・向き・姿を描く。
-## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・bright ブライト・eye 目・lantern 灯り・
+## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・king_bare かぶとの割れた王（ガルド）・bright ブライト・eye 目・lantern 灯り・
 ## giant・snake・magma・roland 地方のぬし・boulder 大岩・pebble 小石・bread パン・plate 木の皿・cairn 積んだ石（2026-12-26）・
 ## snakelet 小さくもどった蛇・StoryProps.NAMES の物（門・大蛇の胴・かぶとなど。2026-12-26）・
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
@@ -34,7 +34,7 @@ func setup(a: SceneActor, cam: StackCamera, map: HeightMap, armor_id := "") -> v
 	sync(0.0)
 
 static func scale_of(look: String) -> float:
-	if look in ["king", "bright", "boulder"] or BOSSES.has(look):
+	if look in ["king", "king_bare", "bright", "boulder"] or BOSSES.has(look):
 		return BossModels.DRAW_SCALE
 	if ENEMIES.has(look):
 		return EnemyModels.DRAW_SCALE
@@ -53,8 +53,8 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 	if look == "hero":
 		var p: String = {"raise": "climb", "reach": "push", "sword": ""}.get(pose, pose)
 		return HeroModel.build("", armor_id, p)
-	if look == "king":
-		return BossModels.model("闇の王", "", {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
+	if look in ["king", "king_bare"]:
+		return BossModels.model("闇の王", "bare" if look == "king_bare" else "", {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
 	if BOSSES.has(look):
 		return BossModels.model(BOSSES[look], "", {"raise": "wind", "sword": "hit", "reach": "cast", "kneel": "hurt"}.get(pose, _walk4(pose)))
 	if look == "snakelet":

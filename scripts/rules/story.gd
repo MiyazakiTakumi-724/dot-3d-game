@@ -210,22 +210,23 @@ static func fragment_count(run_flags: Dictionary) -> int:
 	return n
 
 ## 闇の王を倒したあと、記憶のかけらを すべて集めていれば、ガルドが自分を取り戻す
+## 2026-12-26：うらへまわると、十年 自分の剣をおさえていた左手が見える。母の兄だということは、もう かけらで聞いている。
 const GARDE_BEAT := [
-	"黒い王は ひざをついた。かぶとが 割れて、\nやさしい目をした 男の顔が あらわれた。",
-	"「……大きく なったな。リナに よく似ている」",
-	"「わたしは ガルド。おまえの 母の 兄だ。\n目に のまれて、村を……すまない」",
-	"「塔の上の目を 閉じろ。\nおまえの 灯りなら、できる」",
-	"ガルドは ほほえんで、光の 粒になった。\n胸の灯りが、少しだけ 強くなった 気がした。",
+	"黒い王は ひざを ついた。\nかぶとが 割れて 落ちた。",
+	"……大きく なったな。",
+	"おぼえて いるか。\n見えない ときは……",
+	"左手が、自分の 剣を\nつかんだまま、はなさない。\n……十年の あいだ、ずっと。",
+	"見つかったか。\n……よく できたな。",
+	"塔の 目は、まだ ひらいている。\nおまえが、うらを 見せて やれ。",
+	"よろいの 中は、とうに\nからっぽだった。\n光だけが、空へ のぼっていく。",
+	"かぶとの うらに、割れた 木の札。\nきみの お守りと、\nぴったり 合った。",
+	"……そうか。\nおかえり、ガルド。",
 ]
 
-## 闇の王を先に倒し、あとで 12個目のかけらを拾ったとき（2026-11-27）。
-const GARDE_LATE := [
-	"12個の かけらが いっせいに 光り、\nひとりの 男の すがたが うかんだ。",
-	"「……大きく なったな。リナに よく似ている」",
-	"「わたしは ガルド。おまえの 母の 兄だ。\n目に のまれて、村を……すまない」",
-	"「塔の上の目を 閉じろ。\nおまえの 灯りなら、できる」",
-	"ガルドは ほほえんで、光の 粒になった。\n胸の灯りが、少しだけ 強くなった 気がした。",
-]
+## かぶとが割れずに残り、あとで 12個のかけらをそろえて、砦のかぶとの前に もどったとき（2026-12-26）。
+static var GARDE_LATE: Array = ["12の かけらが 光って、\nかぶとの 前に、\nひとりの 男が うかんだ。"] + GARDE_BEAT.slice(1)
+## かぶとが残っていて、最後のかけらを拾ったとき
+const HELMET_CALLS := ["12の かけらが、\nひとつに つながった。", "闇の砦の かぶとが、\nきみを 呼んでいる……。"]
 
 ## ボスを倒したあとの言葉。闇の王は、記憶のかけらを すべて集めていると変わる。
 static func boss_beat_for(group: String, f: Dictionary) -> Array:
@@ -252,10 +253,10 @@ const BOSS_BEATS := {
 	"双子": ["鏡が 割れる音が、塔に ひびいた。"],
 	"らせん塔の番人": ["歯車が 止まり、上への道が ひらいた。"],
 	"闇の王": [
-		"黒い王は ひざをついた。",
-		"かぶとの 奥で、だれかの 声が かすれた。\n「……わたしの 記憶を……灯りの子よ……」",
-		"王は 崩れて、霧に 消えた。\n黒い 光の 粒が、谷の あちこちへ 散っていった。",
-		"（記憶のかけらを すべて 集めないと、\n塔の目には 勝てないのかもしれない）",
+		"黒い王は ひざを ついた。",
+		"かぶとの 奥で、声が かすれた。\n「……うらへ……」",
+		"よろいは くずれて、霧に 消えた。\n割れなかった かぶとだけが、\nそこに 残った。",
+		"（かぶとの 主は、だれなのか。\n記憶の かけらが、まだ たりない）",
 	],
 }
 
@@ -499,6 +500,13 @@ const PEOPLE := {
 			["", ["闇の砦。\n村のお守りを 持つ者だけが 門を 通れる。", "黒い王は 魔法に 弱い。\nだが 離れると、跳んで 斬りかかってくる。"]],
 		]},
 	],
+	# 割れずに残った闇の王のかぶと（2026-12-26）。かけらがそろうと、そばへ寄るだけで場面（garde_late）になる
+	"mv_5": [
+		{"id": "helmet", "name": "黒い かぶと", "look": "helmet", "anchor": "boss", "only": "helmet_left", "talk": [
+			["all_frags", ["かぶとの 奥で、\nだれかが 呼んでいる。"]],
+			["", ["割れずに 残った、黒い かぶと。\n声は もう しない。", "……主の 心は、くだけて\nどこかに 散ったままだ。"]],
+		]},
+	],
 	# 霧見の宿場（2026-11-27、新しい町）。風車の跡の東。旅人が集まる宿場で、うわさ話をする人たちがいる
 	"gr_t": [
 		{"id": "toma", "name": "宿の主人トマ", "look": "elder", "anchor": "bonfire", "talk": [
@@ -565,6 +573,7 @@ static func flags(run: RunState) -> Dictionary:
 	var frags := fragment_count(run.flags)
 	var keep := run.inventory.count(KEEPSAKE) > 0
 	var seal := run.can_open_door(RunState.SEAL_DOOR)
+	var garde_met := dark and ["garde", "garde_late"].any(func(id): return bool(run.flags.get(StoryScenes.seen_flag(id), false)))
 	return {
 		"boss1": region >= 1,
 		# 地方のぬしを倒した（2026-12-26）
@@ -586,7 +595,9 @@ static func flags(run: RunState) -> Dictionary:
 		"frag4": frags >= 4,
 		"frag8": frags >= 8,
 		"all_frags": frags >= FRAGMENTS.size(),
-		"garde_rest": dark and frags >= FRAGMENTS.size(),
+		# ガルドを見送り、かぶとをセナにわたした・かぶとが まだ砦に残っている（2026-12-26）
+		"garde_rest": garde_met,
+		"helmet_left": dark and not garde_met,
 		"keepsake": keep,
 		"bad_end": bool(run.flags.get(BAD_END_FLAG, false)),
 		# セナが砦の前で待っている（お守りを持ち、闇の王はまだ）・塔のふもとで待っている（封印が解け、まだ終わっていない）
@@ -647,4 +658,4 @@ static func boss_beat(group: String) -> Array:
 
 ## 看板・墓・置いてある物か（読む）、人か（話す）。
 static func is_object(look: String) -> bool:
-	return look in ["sign", "grave", "monument", "cairn", "bundle", "lamp_off", "flowers"]
+	return look in ["sign", "grave", "monument", "cairn", "bundle", "lamp_off", "flowers", "helmet"]

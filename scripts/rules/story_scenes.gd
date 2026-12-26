@@ -2,7 +2,8 @@ class_name StoryScenes
 extends RefCounted
 ## イベントシーンの中身（2026-12-22、ユーザーの「ストーリーがテキストだけで進むせいで単調すぎる。ドットの映像や、
 ## ドラクエみたいに画面内でキャラクターが動いてもいい」）。言葉は Story のもの（ユーザーが決めた筋）をそのまま使い、
-## 動き・カメラ・舞台と、ボスの前の短い言葉（KING_INTRO・BRIGHT_INTRO・HOME_VISION）はClaudeが決めた【提案】。
+## 動き・カメラ・舞台と、ボスの前の短い言葉（BRIGHT_INTRO・HOME_VISION）はClaudeが決めた【提案】。
+## 闇の王（ガルド）の場面は StoryKing、地方の話は StoryRegions、はじまりは StoryOpening。
 ## 命令の一覧は scripts/game/cutscene.gd の頭。舞台は SceneSets。座標はマス。
 
 const N := Vector2(0, -1)
@@ -26,9 +27,6 @@ const SONG := [
 	"♪ ねむれ ねむれ 灯りの子\n　 うらも おもても 見ておいで",
 ]
 
-## 闇の王の間に はじめて入ったとき
-const KING_INTRO := "……灯りの においが する……。"
-const KING_INTRO_FRAGS := "……その 灯り……。\n……リ……ナ……？"
 const BRIGHT_INTRO := ["……ようやく 来たか。\nわたしの かけらを 持つ子よ。", "見せて みろ。\nおまえの 目に 映る ものを。"]
 ## 焼けた村に はじめて帰ったとき
 const HOME_VISION := "……胸の 灯りが、\nあの日の 村を 映した。"
@@ -47,7 +45,7 @@ static func on_arrive(area_id: String, seen: Dictionary, boss_alive: bool) -> St
 ## 近づくと始まる、人との場面（人の id → 場面の id）
 const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale"}
 ## 話の条件（Story.talk_key）で場面が変わる人（人の id → {条件: 場面の id}。2026-12-26）
-const MEET_BY_KEY := {"trav_mt": {"giant": "mt_truth"}, "trav_gr": {"snake": "gr_truth"}, "trav_lv": {"lava": "lv_truth"}, "gord": {"castle": "cs_truth"}}
+const MEET_BY_KEY := {"trav_mt": {"giant": "mt_truth"}, "trav_gr": {"snake": "gr_truth"}, "trav_lv": {"lava": "lv_truth"}, "gord": {"castle": "cs_truth"}, "helmet": {"all_frags": "garde_late"}}
 
 static func meet_scene(id: String, key: String) -> String:
 	return MEET_BY_KEY.get(id, {}).get(key, MEET.get(id, ""))
@@ -67,6 +65,7 @@ static func all_ids() -> Array:
 ## 場面を作る。ctx：pages（人の言葉）・got（かけらの数）・frags（かけらを8つ以上持っている）・points（場所）
 static func build(id: String, ctx := {}) -> Dictionary:
 	var out := {}
+	var pts: Dictionary = ctx.get("points", {})
 	if id.begins_with("frag:"):
 		out = {"steps": _fragment(int(id.trim_prefix("frag:")), int(ctx.get("got", 1)))}
 	elif id.begins_with("voice:"):
@@ -81,11 +80,11 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"home": out = {"steps": _home()}
 			"sena_fort": out = {"steps": _sena_fort(ctx["pages"]), "people": ["sena_fort"]}
 			"sena_tower": out = {"steps": _sena_tower(ctx["pages"]), "people": ["sena_tower"]}
-			"king_intro": out = {"steps": _king_intro(ctx.get("frags", false))}
+			"king_intro": out = {"steps": StoryKing.intro(ctx.get("frags", false), pts), "hide_bosses": true}
 			"bright_intro": out = {"steps": _bright_intro()}
-			"king_fall": out = {"steps": _king_fall()}
-			"garde": out = {"steps": _garde()}
-			"garde_late": out = {"steps": _garde_late()}
+			"king_fall": out = {"steps": StoryKing.fall(pts), "names": {}}
+			"garde": out = {"steps": StoryKing.garde(pts), "names": StoryKing.NAMES.duplicate()}
+			"garde_late": out = {"steps": StoryKing.late(pts), "people": ["helmet"], "names": StoryKing.NAMES.duplicate()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}
 			"bad_end": out = {"steps": _bad_end()}
 			"true_prelude": out = {"steps": _true_prelude(), "hold": true}
@@ -176,15 +175,6 @@ static func _sena_tower(p: Array) -> Array:
 		["face", id, "hero"], ["say", id, p[5]], ["emote", "hero", "light"], ["hop", id],
 	]
 
-static func _king_intro(frags: bool) -> Array:
-	return [
-		["bgm", ""], ["walk", "hero", "step_in", 34.0], ["emote", "hero", "!"], ["cam", "boss", 1.3], ["wait", 0.4],
-		["sfx", "growl"], ["shake", 2.0], ["grains", "boss", DARK, 36, 34.0, 26.0], ["turn&", 0.4, 4.0],
-		["say", "boss_voice", KING_INTRO_FRAGS if frags else KING_INTRO],
-		["light", "hero", 46], ["bgm", "last"], ["sfx", "roar"], ["fx", "ring", "boss"], ["shake", 3.5], ["wait", 0.7],
-		["cam", "hero", 0.6], ["hop", "hero"],
-	]
-
 static func _bright_intro() -> Array:
 	return [
 		["bgm", ""], ["walk", "hero", "step_in", 34.0], ["emote", "hero", "!"], ["cam", "boss", 1.4],
@@ -206,43 +196,6 @@ static func _boss_beat(p: Array, dark: bool) -> Array:
 			out.append_array([["grains", "boss", c, 24, 40.0, 60.0, 1.8], ["emote&", "hero", "dots", 1.6]])
 		out.append(["say", "", p[i]])
 	return out
-
-static func _king_fall() -> Array:
-	var p: Array = Story.BOSS_BEATS[Story.DARK_KING]
-	return [
-		["spawn", "king", "king", "boss", S], ["cam", "boss", 0.7], ["face", "king", "hero"], ["shake", 2.5], ["pose", "king", "kneel"], ["sfx", "stomp"],
-		["say", "", p[0]], ["walk", "hero", "king", 34.0], ["shiver", "king", 2.5], ["emote&", "king", "dots", 2.0],
-		["say", "", p[1]], ["emote", "hero", "!"],
-		["grains", "king", DARK, 70, 70.0, 34.0, 2.2], ["sfx", "boss_die"], ["vanish&", "king", 1.8], ["shake", 2.0], ["turn&", 0.5, 5.0],
-		["say", "", p[2]], ["emote&", "hero", "dots", 1.6], ["say", "", p[3]],
-	]
-
-static func _garde_words(p: Array) -> Array:
-	return [
-		["walk", "hero", "garde", 34.0], ["emote", "garde", "heart", 1.4], ["say", "garde", p[1]],
-		["emote", "hero", "!"], ["pose", "garde", "kneel"], ["say", "garde", p[2]],
-		["pose", "garde", ""], ["face", "garde", N], ["say", "garde", p[3]],
-		["face", "garde", "hero"], ["pose", "garde", "reach"], ["hop", "garde"], ["light", "hero", 60],
-		["flow", "garde", "hero", GOLD, 70], ["sfx", "seal"], ["vanish&", "garde", 2.0], ["say", "", p[4]],
-		["light", "hero", 0], ["emote", "hero", "tear", 1.4],
-	]
-
-static func _garde() -> Array:
-	var p: Array = Story.GARDE_BEAT
-	return [
-		["spawn", "king", "king", "boss", S], ["cam", "boss", 0.7], ["face", "king", "hero"], ["shake", 2.5], ["pose", "king", "kneel"], ["sfx", "stomp"],
-		["shiver", "king", 1.4], ["wait", 0.9], ["sfx", "crack"], ["grains", "king", DARK, 60, 60.0, 34.0], ["flash", 0.35],
-		["hide", "king"], ["spawn", "garde", "garde", "boss", S], ["face", "garde", "hero"], ["pose", "garde", "kneel"], ["bgm", "lullaby_sad"],
-		["say", "", p[0]], ["pose", "garde", ""],
-	] + _garde_words(p)
-
-static func _garde_late() -> Array:
-	var p: Array = Story.GARDE_LATE
-	return [
-		["cam", "hero", 0.3], ["light", "hero", 70], ["pose", "hero", "raise"], ["sfx", "seal"], ["grains", "hero", GOLD, 60, 40.0, 40.0, 1.8], ["wait", 0.8], ["flash", 0.3],
-		["pose", "hero", ""], ["spawn", "garde", "garde", "beside", S], ["face", "garde", "hero"], ["bgm", "lullaby_sad"], ["appear", "garde", 1.0], ["face", "hero", "garde"],
-		["say", "", p[0]],
-	] + _garde_words(p)
 
 # ---------------------------------------------------------------- 記憶のかけら（ガルドの記憶。セピア色）
 

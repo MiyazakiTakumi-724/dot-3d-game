@@ -506,7 +506,7 @@ func _queue_warm() -> void:
 		var a := world.area(id)
 		for b in a.bosses:
 			var g := BossKind.group(b[1])
-			var made := [["", BossModels.POSES]] if g != "宝箱の王" else [["open", BossModels.POSES], ["", [""]], ["decoy", [""]]]
+			var made := [["", BossModels.poses_of(g)]] if g != "宝箱の王" else [["open", BossModels.POSES], ["", [""]], ["decoy", [""]]]
 			if g == "岩窟のぬし":
 				made.append(["curl", [""]])
 			for v in made:
@@ -3399,11 +3399,14 @@ func _debug_scene(id: String) -> void:
 		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
 	if id in ["king_intro", "bright_intro"]:  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_fall", "garde", "garde_late", "boss_beat"] or id.ends_with("_after"):
+	if id in ["king_fall", "garde", "boss_beat"] or id.ends_with("_after"):
 		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id.ends_with("_after") else -3)
 		for b in bosses:
 			b.queue_free()
 		bosses.clear()
+	if id == "garde_late":  # 砦のかぶとの前（2026-12-26）
+		run.on_boss_killed(Story.DARK_KING, 0)
+		enter_area(area.id, area.bosses[0][0] + Vector2i(0, 4))
 	FieldScenes.play(self, id, ctx, func(): if cutscene.auto: get_tree().quit())
 
 func _screenshot_mode() -> bool:

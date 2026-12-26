@@ -382,6 +382,7 @@ func _process(delta: float) -> void:
 	_vis_t += delta
 	_atk_t = maxf(0.0, _atk_t - delta)
 	_follow_t = maxf(0.0, _follow_t - delta)
+	_ready_t = _ready_t + delta if _wind >= 0.0 or _tele > 0.0 else 0.0
 	if _atk_t <= 0.0:
 		_atk_kind = ""
 	stunned = maxf(0.0, stunned - delta)
@@ -510,7 +511,9 @@ func _look() -> void:
 
 const HIT_PART := 0.4  ## 攻撃の動きのうち、当てる姿の割合（残りは振り抜いた姿）
 const FOLLOW_TIME := 0.22  ## 攻撃が終わったあとも、振り抜いた姿で止まっている時間
+const COVER_TIME := 0.28  ## 闇の王が、攻撃の前に目をかくしている時間（ための長さは変わらない）
 var _follow_t := 0.0
+var _ready_t := 0.0  ## ためはじめてからの秒
 var _shown := "?"
 
 ## 今の形（variant）。
@@ -526,6 +529,8 @@ func pose_name() -> String:
 	if stunned > 0.0:
 		return "hurt"
 	if _wind >= 0.0 or _tele > 0.0:
+		if group == Story.DARK_KING:  # かくれんぼの合図のあと、振りかぶる。うらから見ると、左手が剣をつかんでいる（2026-12-26）
+			return "cover" if _ready_t < COVER_TIME else "hold"
 		return "wind"
 	if _leap_time > 0.0 or _wind_kind == "leaping" and _dash_time > 0.0:
 		return "hit"

@@ -179,6 +179,8 @@ func play(id: String, scene: Dictionary, done := Callable()) -> void:
 		_t = FADE if chained else 0.0  # 黒くしてから舞台へ
 	else:
 		_enter_place(scene.get("people", []))
+		if scene.get("hide_bosses", false):  # 本物のボスの代わりに、場面の役者を立てる
+			_show_bosses(false)
 		if scene.get("black", false) or chained:
 			_fade_rect.color.a = 1.0
 		_t = FADE
@@ -376,6 +378,7 @@ func _teardown() -> void:
 		p.mover.facing = h.facing
 		p.mover.edge_push = Vector2i.ZERO
 		_return_people()
+	_show_bosses(true)
 	field.player.force_hidden = false
 	field.ball.force_hidden = false
 	camera.angle = _home_angle
@@ -408,6 +411,12 @@ func _clear_world() -> void:
 	if _set_root != null:
 		_set_root.queue_free()
 		_set_root = null
+
+func _show_bosses(on: bool) -> void:
+	for b in field.bosses:
+		if is_instance_valid(b):
+			b.force_hidden = not on
+			b.queue_redraw()
 
 func _return_people() -> void:
 	for id in _people:

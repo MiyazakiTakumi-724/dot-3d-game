@@ -203,7 +203,7 @@ static func place_story(f, info: Dictionary) -> void:
 	var avoid := story_avoid(f, info)
 	for p in people:
 		var anchor := story_anchor(f, p, info)
-		var c := story_cell(f, anchor, reach, used, avoid)
+		var c: Vector2i = anchor if p.get("anchor", "") == "boss" else story_cell(f, anchor, reach, used, avoid)
 		if c.x < 0:
 			continue
 		for dy in range(-1, 2):
@@ -314,6 +314,8 @@ static func story_anchor(f, p: Dictionary, info: Dictionary) -> Vector2i:
 	var center: Vector2i = f.map.size / 2
 	if a == "bonfire":
 		return info.get("checkpoint", center)
+	if a == "boss" and not f.area.bosses.is_empty():
+		return f.area.bosses[0][0]
 	if a == "gimmick":
 		return p.get("at", center)
 	if a.begins_with("shop:"):
@@ -554,7 +556,7 @@ static func open_phantom_chest(f) -> bool:
 			var got := Story.fragment_count(f.run.flags)
 			FieldScenes.fragment(f, n, got)
 			if got == Story.FRAGMENTS.size() and f.run.is_boss_defeated(Story.DARK_KING):
-				f._story_queue.append([0.4, "@garde_late", {}])
+				f._story_queue.append([0.4, "", Story.HELMET_CALLS, false])
 	elif reward != "":
 		f.run.inventory.add(reward, 1)
 		f.apply_stats()

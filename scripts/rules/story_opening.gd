@@ -85,7 +85,7 @@ static func _day() -> Array:
 		["face", "hero", W], ["emote&", "hero", "!"], ["emote", "garde", "!"], ["say", "garde", t["garde_found"]],
 		# 出てきて、合言葉とお守り
 		["cam&", Vector2(9, 7.5), 1.6], ["walk&", "hero", Vector2(8, 6), 76.0], ["wait", 0.35], ["walk", "garde", Vector2(8, 5), 76.0], ["walk&", "hero", Vector2(6, 9), 76.0], ["walk", "garde", Vector2(8, 9), 76.0], ["walk", "kid1", Vector2(6, 8), 72.0],
-		["face", "kid1", E], ["face", "hero", E], ["face", "garde", W], ["say", "garde", t["garde_quiz"]], ["hop&", "hero"], ["hop&", "kid1", 2], ["say", "kid1", t["mina_quiz"]], ["hop", "garde"],
+		["face", "kid1", E], ["face", "hero", E], ["face", "garde", S], ["pose", "garde", "cover"], ["wait", 0.4], ["say", "garde", t["garde_quiz"]], ["pose", "garde", ""], ["face", "garde", W], ["hop&", "hero"], ["hop&", "kid1", 2], ["say", "kid1", t["mina_quiz"]], ["hop", "garde"],
 		["spawn", "sena", "hunter", Vector2(9, 15), N], ["walk", "sena", Vector2(9, 11), 70.0], ["say", "sena", t["sena_go"]],
 		["face", "garde", S], ["wait", 0.3], ["walk", "garde", Vector2(7, 9), 40.0], ["pose", "hero", "raise"], ["sfx", "chest"], ["emote&", "hero", "light", 1.6], ["say", "garde", t["garde_charm"]],
 		["pose", "hero", ""], ["walk&", "lina", Vector2(8, 8), 50.0], ["face", "garde", N], ["say", "garde", t["garde_fire"]], ["emote", "lina", "dots", 1.2],

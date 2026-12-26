@@ -197,6 +197,9 @@ func _draw_person(s: ActorSprite) -> void:
 	if a.pose in ["raise", "reach", "sword"] and not a.is_walking():
 		frame = 6
 		flip = false
+	if a.pose == "cover" and not a.is_walking():
+		frame = 8
+		flip = false
 	var src := Rect2(frame * FRAME.x, 0, FRAME.x, FRAME.y)
 	if a.pose == "down" and not a.is_walking():
 		draw_set_transform(foot - Vector2(0, 5), -PI / 2)

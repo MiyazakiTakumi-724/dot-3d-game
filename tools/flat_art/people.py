@@ -115,6 +115,13 @@ ARMS_UP = [
     ".occco....occdo.",
     "..occcccccccdo..",
 ]
+COVER = [  # 両手で目をかくす（かくれんぼの合図）
+    "....ooo..ooo....",
+    "...osssoossso...",
+    "...osSsoosSso...",
+    "...ooooooooooo..",
+    "..occo....ocdo..",
+]
 SKIRT_F = [
     "....octaatco....",
     "...occaaaacdo...",
@@ -183,11 +190,14 @@ HAT_F = ["......tttt......", "....ttttttTT....", "...tttttttTTT...", "oooooooooo
 
 
 def person(o, facing, frame):
-    """facing: f 下 b 上 s 左 r 手を上げる"""
+    """facing: f 下 b 上 s 左 r 手を上げる c 両手で目をかくす"""
     g = canvas()
     skirt, kid = o.get("skirt"), o.get("kid")
     hy = 3 if kid else 0
     by = 11
+    cover = facing == "c"
+    if cover:
+        facing = "r"
     if facing == "f" or facing == "r":
         body = RAISE_F if facing == "r" else (SKIRT_F if skirt else BODY_F[0])
         if facing == "r" and skirt:
@@ -206,7 +216,7 @@ def person(o, facing, frame):
     if frame == 1 and facing in "fb":
         body = mirror(body)
     put(g, body, by)
-    if facing == "r":
+    if facing == "r" and not cover:
         put(g, fix(ARMS_UP), by - 5 + (1 if kid else 0))
     if o.get("long") and facing in "fr":
         put(g, fix(LONG_F)[: (3 if kid else 4)], hy + 9, over=False)
@@ -230,6 +240,8 @@ def person(o, facing, frame):
             for x in range(16):
                 if g[y][x] in "hHj" and y < hy + 5:
                     g[y][x] = {"h": "s", "H": "s", "j": "S"}[g[y][x]]
+    if cover:
+        put(g, fix(COVER), hy + 6)
     if o.get("hat"):
         put(g, [r.replace("t", "k").replace("T", "K") for r in fix(HAT_F)], hy)
     return g
@@ -291,7 +303,7 @@ def palette(o):
     return p
 
 
-ORDER = [("f", 0), ("f", 1), ("b", 0), ("b", 1), ("s", 0), ("s", 1), ("r", 0), ("r", 1)]
+ORDER = [("f", 0), ("f", 1), ("b", 0), ("b", 1), ("s", 0), ("s", 1), ("r", 0), ("r", 1), ("c", 0)]
 
 
 def sheet(name):

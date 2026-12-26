@@ -602,6 +602,12 @@ static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 		"kneel":
 			over = {"hand_r": Vector3(-3.0, 7.0, -3.0), "hand_l": Vector3(0.0, 4.0, -7.0), "lean": 4.0, "head": Vector2(1.5, -1.0)}
 			d = Vector3(0, 0.05, -1.0)
+		"cover":  # かくれんぼの合図：左手で目をかくす（闇の王。2026-12-26）
+			over = {"hand_l": Vector3(-5.4, 7.6, 5.2), "head": Vector2(0.4, -0.8), "lean": 0.8}
+		"hold":  # 振りかぶった剣を、背中がわで左手がつかんで はなさない（闇の王。うらから見ると分かる）
+			over = {"foot_l": Vector2(4.0, 0.0), "foot_r": Vector2(-4.0, 0.0), "sink": 2.0, "twist": -0.25, "lean": -1.0,
+				"hand_r": Vector3(1.0, -4.6, 6.6), "hand_l": Vector3(-5.2, -7.6, 5.4)}
+			d = Vector3(-0.96, -0.28, -0.08)
 	var fg := Figure.new(g, {"pants": armor.darkened(0.2), "boots": armor, "leg": 9.0, "torso": 12.0, "width": 6.6, "depth": 4.8, "head_r": 6.0,
 		"leg_r": 2.5, "arm_r": 2.2, "s": s, "back": -1.0}, pose, over)
 	fg.legs()
@@ -623,7 +629,22 @@ static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 		var a := fg.shoulder_l if side == 0 else fg.shoulder_r
 		var o := -1.0 if side == 0 else 1.0
 		g.limb(a + Vector3(o * 2.5, 0, 2.5) * s, a + Vector3(o * 5.0, -1.0, 7.0) * s, 1.3 * s, 0.5, trim)
-	# かぶと：目のすき間が光る。後ろへ反る角
+	if c.get("bare", false):  # かぶとが割れたあとの顔（ガルド。十年ぶん、白いものがまじる）
+		_bare_head(fg, c)
+	else:
+		_helm(g, fg, c)
+	fg.blade(fg.hand_r, d, c["blade"], c["blade_w"], c["steel"], trim, Color("3a2430"))
+	fg.upper()
+	g.ell(fg.hand_r, Vector3.ONE * 2.4 * s, trim.darkened(0.1))
+	if pose in ["hold", "cover"]:  # 左手は、よろいの色でなく地の色が見える（まだガルドのもの）
+		g.ell(fg.hand_l, Vector3.ONE * 2.6 * s, c.get("hand", trim))
+	return g
+
+## かぶと：目のすき間が光る。後ろへ反る角
+static func _helm(g: VoxelGrid, fg: Figure, c: Dictionary) -> void:
+	var armor: Color = c["armor"]
+	var trim: Color = c["trim"]
+	var s: float = c["s"]
 	var hd := fg.head
 	var r := fg.head_radius()
 	for side: int in ([-1, 1] if not c.has("plume") else []):
@@ -651,10 +672,12 @@ static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 		g.front_rect(x - 1, x + 1, z, z, VoxelGrid.glow(c["glow"]), lim)
 		g.front(x + side, z + 1, VoxelGrid.glow(c["glow"]), lim)
 		g.front(x, z, VoxelGrid.glow(Color("fff4ff")), lim)
-	fg.blade(fg.hand_r, d, c["blade"], c["blade_w"], c["steel"], trim, Color("3a2430"))
-	fg.upper()
-	g.ell(fg.hand_r, Vector3.ONE * 2.4 * s, trim.darkened(0.1))
-	return g
+
+static func _bare_head(fg: Figure, c: Dictionary) -> void:
+	fg.face(c["skin"])
+	fg.hair(c["hair"], c["hair"].darkened(0.3), 4.6)
+	fg.eyes(Color("2b2140"), c["iris"], 0.4, 0.42, 5)
+	fg.mouth(Color("9a5a4c"), 2, -3.4)
 
 # ---------------------------------------------------------------- 獣と虫
 
