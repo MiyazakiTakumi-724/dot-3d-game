@@ -148,6 +148,9 @@ func is_playing() -> bool:
 func on_set() -> bool:
 	return _on_set
 
+func stage_map() -> HeightMap:
+	return _map
+
 func actor(id: String) -> SceneActor:
 	return _actors[id].actor if _actors.has(id) else null
 

@@ -233,3 +233,112 @@ func test_flash_clears_material_and_set_model_is_idempotent():
 	assert_not_null(s.material)
 	s.white_flash = 0.0
 	assert_null(s.material)
+
+## ---- 体や影が、手前のマスの地面に塗りつぶされない（2026-12-26、ユーザーの指摘） ----
+
+## 足元の輪切りが front px 前（+y）へのびた、しっぽのある体。
+func _tailed(front: int) -> VoxelModel:
+	var g := VoxelGrid.new(Vector3i(8, front * 2, 12))
+	g.box(Vector3(3.5, front * 1.5 - 1.0, 1.0), Vector3(3.0, front * 0.5 - 1.0, 1.0), Color.GREEN)
+	g.box(Vector3(3.5, front * 1.0, 6.0), Vector3(3.0, 3.0, 5.0), Color.GREEN)
+	return g.model()
+
+func _body(cam: StackCamera, m: HeightMap, model: VoxelModel, cell: Vector2i) -> StackSprite:
+	var s: StackSprite = autofree(StackSprite.new())
+	s.camera = cam
+	s.sort_by_cell = true
+	s.sort_map = m
+	s.draw_bias = 1
+	s.base_height = m.get_height(cell)
+	s.world_pos = HeightMap.cell_center(cell)
+	s.set_model(model)
+	return s
+
+func test_reach_follows_the_shape():
+	var r := _tailed(28).reach()
+	var front: float = r[VoxelModel.REACH_DIRS / 4]
+	var side: float = r[0]
+	assert_gt(front, 20.0, "しっぽののびた向きは長い")
+	assert_lt(side, 8.0, "横は短い")
+
+func test_tail_draws_after_the_ground_in_front():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _flat_map()
+	var s := _body(cam, m, _tailed(28), Vector2i(2, 2))
+	s.refresh()
+	assert_almost_eq(float(s._sort_band) / StackSprite.Z_PER_PX, floorf(cam.depth_key(HeightMap.cell_center(Vector2i(2, 4)))), 0.01, "2マス先の地面より後に描く")
+	assert_true(s.raised)
+	s._drawn_rot = PI  # うしろを向けば、しっぽは奥にある
+	s.refresh()
+	assert_almost_eq(float(s._sort_band) / StackSprite.Z_PER_PX, floorf(cam.depth_key(HeightMap.cell_center(Vector2i(2, 2)))), 0.01)
+
+func test_tail_hangs_over_a_cliff_edge():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _flat_map()
+	for x in 6:
+		for y in 3:
+			m.set_height(Vector2i(x, y), 1)
+	var s := _body(cam, m, _tailed(28), Vector2i(2, 2))
+	s.refresh()
+	assert_gt(s._sort_band, floori(cam.depth_key(HeightMap.cell_center(Vector2i(2, 3)))) * StackSprite.Z_PER_PX - 1, "崖の下の地面に、しっぽが消えない")
+
+## 手前の高い段は、体を隠す。体が手前の低い地面より後に描かれても、段だけは体の上に描き直す。
+func test_high_step_in_front_still_hides_the_body():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _flat_map()
+	m.set_height(Vector2i(3, 3), 3)
+	var root: Node2D = add_child_autofree(Node2D.new())
+	cam.focus = HeightMap.cell_center(Vector2i(2, 2))
+	Terrain.build(m, cam, root, {"theme": "grass"})
+	for n in root.get_children():
+		n.refresh()
+	var s := _body(cam, m, _tailed(28), Vector2i(2, 2))
+	s.world_pos += Vector2(4, 0)
+	s.refresh()
+	var found := OverlapSorter.fronts(s, cam).map(func(f): return HeightMap.world_to_cell(f[0].world_pos))
+	assert_has(found, Vector2i(3, 3), "手前の高い段は描き直す")
+	assert_does_not_have(found, Vector2i(2, 3), "平らな地面は描き直さない")
+	assert_does_not_have(found, Vector2i(3, 1), "うしろの段は描き直さない")
+
+func test_shadow_is_painted_by_the_ground():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _flat_map()
+	var root: Node2D = add_child_autofree(Node2D.new())
+	cam.focus = HeightMap.cell_center(Vector2i(2, 2))
+	Terrain.build(m, cam, root, {"theme": "grass"})
+	var s := _body(cam, m, _tailed(28), Vector2i(2, 2))
+	s.shadow_radius = 16.0
+	add_child(s)
+	s.refresh()
+	assert_false(s.ground_shadow, "地面に渡す係がいない所では、自分で描く")
+	var keep: Object = GroundShadows.painter
+	GroundShadows.painter = self
+	s.refresh()
+	assert_true(s.ground_shadow)
+	GroundShadows.flush(cam, [m])
+	var mat: ShaderMaterial = m.get_meta("shade")
+	assert_eq(mat.get_shader_parameter("caster_n"), 1)
+	var e: Vector4 = mat.get_shader_parameter("casters")[0]
+	assert_almost_eq(e.x, 2.5, 0.01)
+	assert_almost_eq(e.z, 1.0, 0.01, "半径はマスで渡す")
+	assert_almost_eq(fposmod(e.w, 1.0), s.shadow_alpha, 0.01)
+	s.force_hidden = true
+	s.refresh()
+	GroundShadows.flush(cam, [m])
+	assert_eq(mat.get_shader_parameter("caster_n"), 0, "見えないものの影は残らない")
+	GroundShadows.painter = keep
+
+## 攻撃が落ちる所の輪は手前のマスまで切れずに描き、輪の中に立つ人は、奥にいても輪の上に描く。
+func test_people_stand_on_top_of_flat_marks():
+	var cam: StackCamera = autofree(StackCamera.new())
+	var m := _flat_map()
+	var mark := _body(cam, m, Props.warn_mark(20.0, 2), Vector2i(2, 3))
+	mark.voxel_scale = Props.VOXEL_SCALE
+	mark.refresh()
+	assert_true(mark.is_flat_mark())
+	assert_true(mark.raised, "手前のマスに切られない")
+	var man := _body(cam, m, _tailed(8), Vector2i(2, 2))
+	man.refresh()
+	assert_false(man.is_flat_mark())
+	OverlapSorter._stand_on_marks([man], [mark])
+	assert_gt(man.z_index, mark.z_index)

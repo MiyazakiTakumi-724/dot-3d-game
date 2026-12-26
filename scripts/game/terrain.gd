@@ -187,6 +187,19 @@ static func build(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dic
 			_build_cell(map, camera, parent, deco, shade, Vector2i(x, y), cells_map)
 	parent.set_meta("shade", shade)
 	parent.set_meta("cells", cells_map)
+	map.set_meta("shade", shade)
+	map.set_meta("cells", cells_map)
+
+## 上の面が get_height の高さにある地面（立てるマス・木や家の下の地面・水・橋）か。壁の柱と、描かないマスは入らない。
+## 地図の "tops" に覚える（描く順（StackSprite.sort_depth_of）と、動くものの影（GroundShadows）が使う）。
+static func _note_top(map: HeightMap, cell: Vector2i, has_top: bool) -> void:
+	if not map.has_meta("tops"):
+		map.set_meta("tops", {})
+	var tops: Dictionary = map.get_meta("tops")
+	if has_top:
+		tops[cell] = true
+	else:
+		tops.erase(cell)
 
 ## 仕掛けなどで一部のマスだけ高さ・床が変わったとき、そのマスと隣だけを差し替える。
 static func update_cells(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dictionary, changed: Array) -> void:
@@ -219,6 +232,7 @@ static func update_cells(map: HeightMap, camera: StackCamera, parent: Node2D, de
 
 static func _build_cell(map: HeightMap, camera: StackCamera, parent: Node2D, deco: Dictionary, shade: ShaderMaterial, cell: Vector2i, cells_map: Dictionary) -> void:
 	var keys := _cell_keys(map, cell, deco)
+	_note_top(map, cell, not keys.is_empty() and keys[0] != "wall")
 	if keys.is_empty():
 		return
 	var nodes := []
@@ -227,13 +241,14 @@ static func _build_cell(map: HeightMap, camera: StackCamera, parent: Node2D, dec
 	var s := _place(parent, camera, cell, bottom, 0, _cached(keys[0]))
 	nodes.append(s)
 	var ground := keys[0].begins_with("ground/")
-	if ground or keys[0].begins_with("water/") or keys[0].begins_with("lava/"):
+	var bridge := keys[0].begins_with("bridge/")
+	if ground or bridge or keys[0].begins_with("water/") or keys[0].begins_with("lava/"):
 		# 上の面の模様と影（ShadowMap・shadow.gdshader）。水と溶岩の面は WATER_DROP_PX 低い
 		s.material = shade
 		s.shade_on = true
 		s.shade_cell = cell
 		s.shade_height = h
-		s.shade_layer = (h - bottom) * StackSprite.LEVEL_PX - (0 if ground else WATER_DROP_PX)
+		s.shade_layer = (h - bottom) * StackSprite.LEVEL_PX - (0 if ground or bridge else WATER_DROP_PX)
 		s.bleed_sides = bleed_sides(map, cell, deco)
 	if ground:
 		# 段のふちの明るい線は、モデルを増やさずにスプライトが上の面に描く

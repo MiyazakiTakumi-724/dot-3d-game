@@ -249,6 +249,9 @@ func facing() -> Vector2:
 func _sort_map() -> HeightMap:
 	return walker.map if walker != null else null
 
+func casts_shadow() -> bool:
+	return shadow_radius > 0.0 and burrow <= 0.0  # もぐっている間は、足元の印だけ
+
 func flash() -> void:
 	_hit_flash = 0.2
 
@@ -576,6 +579,7 @@ func pose_name() -> String:
 	return EnemyModels.WALK[int(_walk_dist / BossModels.stride(group)) % 4]
 
 func _show_pose() -> void:
+	fx_reach = 30.0 if _atk_t > 0.0 and _atk_kind == "slam" else 0.0  # たたきつけの輪が、手前の地面に切られないように
 	var v := variant_name()
 	var pose := pose_name() if v != "curl" and not (group == "宝箱の王" and v == "") else ""
 	var key := v + "/" + pose

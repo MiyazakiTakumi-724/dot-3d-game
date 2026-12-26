@@ -213,6 +213,39 @@ func _pack(whole: Image) -> Dictionary:
 			sheet.blit_rect(whole, cuts[z], spots[z])
 	return {"tex": ImageTexture.create_from_image(sheet), "slice": Vector2i(size.x, size.y), "count": n, "rects": rects, "offs": offs}
 
+## 足元から見て、16の向き（模型の +x から時計まわり）へ、体が地面の上をどこまで のびているか（ボクセル。2026-12-26）。
+## 高い所ほど、画面では上に描かれて手前の地面にかからないので、その高さの分を引く。
+## 蛇のしっぽや、大きなぬしの足が、手前のマスの地面に塗りつぶされないように、描く順（StackSprite.sort_depth_of）で使う。
+const REACH_DIRS := 16
+var _reach := PackedFloat32Array()
+
+func reach() -> PackedFloat32Array:
+	if not _reach.is_empty():
+		return _reach
+	var a := atlas()
+	var rects: Array = a.get("rects", [])
+	var offs: Array = a.get("offs", [])
+	var half := Vector2(size.x, size.y) * 0.5
+	var out := PackedFloat32Array()
+	out.resize(REACH_DIRS)
+	var boxes := []  # [中心, 半分の大きさ, 高さ]
+	if rects.is_empty():
+		boxes.append([Vector2.ZERO, half, 0.0])
+	for z in rects.size():
+		var sz: Vector2 = rects[z].size
+		if sz.x > 0.0:
+			boxes.append([offs[z] + sz * 0.5 - half, sz * 0.5, float(z)])
+	for k in REACH_DIRS:
+		var d := Vector2.from_angle(TAU * k / REACH_DIRS)
+		var best := 0.0
+		for b in boxes:
+			var c: Vector2 = b[0]
+			var h: Vector2 = b[1]
+			best = maxf(best, c.dot(d) + minf(absf(d.x) * h.x + absf(d.y) * h.y, maxf(h.x, h.y)) - b[2])
+		out[k] = best
+	_reach = out
+	return _reach
+
 func slices() -> Array[Image]:
 	_unzip()
 	if not _images.is_empty():

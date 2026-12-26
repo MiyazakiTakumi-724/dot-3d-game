@@ -97,17 +97,54 @@ const Z_PER_PX := 8
 ## 高いマスや壁は、手前にあればキャラを隠すのが正しいので数えない。低いマスは上の面がキャラにかからないので
 ## 数えなくてよく、数えると崖の上の鉄球が下に立つプレイヤーより後に描かれてしまう。
 static func sort_depth(cam: StackCamera, map: HeightMap, pos: Vector2, h: int, radius: float) -> float:
+	return sort_depth_of(cam, map, pos, h, radius)
+
+## sort_depth の、体の形も見る形（2026-12-26）。reach は模型が16の向きへ地面の上をどこまでのびているか（VoxelModel.reach）、
+## rot は模型の向き（ワールド）、size はボクセルの大きさ、lift は浮いている高さ。
+## 前は足元の小さな円だけを見ていたので、蛇のしっぽ・ぬしの足・大きな体が、手前のマスの地面に塗りつぶされていた。
+## ・同じ高さの地面：体がのびている所まで、後に描く。
+## ・低い地面：崖のふちから、段の高さより先まで はみ出しているときだけ（しっぽが崖の下の地面に消えないように）。
+## ・高い地面：ふつうは数えない（手前の高い所は、体を隠すのが正しい）。体が中まで入りこんでいるときだけ、上に描く（steps_over）。
+static func sort_depth_of(cam: StackCamera, map: HeightMap, pos: Vector2, h: int, radius: float, reach := PackedFloat32Array(), rot := 0.0, size := 1.0, lift := 0.0) -> float:
 	var own := HeightMap.world_to_cell(pos)
 	var best := cam.depth_key(HeightMap.cell_center(own))
-	var radii := [radius] if radius <= 8.0 else ([8.0, radius] if radius <= 16.0 else [8.0, 16.0, radius])
-	var dirs := [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]
-	for r in radii:
-		for dir in dirs:
-			var c := HeightMap.world_to_cell(pos + dir * r)
-			if c == own or not map.in_bounds(c) or map.is_wall(c) or map.get_height(c) != h:
+	var far := radius
+	for r in reach:
+		far = maxf(far, r * size - lift)
+	var n := ceili(far / HeightMap.CELL_PX)
+	var tops: Dictionary = map.get_meta("tops", {}) if map.has_meta("tops") else {}
+	var known := not tops.is_empty()
+	for dy in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var c := own + Vector2i(dx, dy)
+			if c == own or not map.in_bounds(c):
 				continue
-			best = maxf(best, cam.depth_key(HeightMap.cell_center(c)))
+			if known and not tops.has(c) or not known and map.is_wall(c):
+				continue
+			var center := HeightMap.cell_center(c)
+			var d := cam.depth_key(center)
+			if d <= best:
+				continue
+			var near := (pos - center).clamp(Vector2(-8, -8), Vector2(8, 8)) + center - pos
+			var dist := near.length()
+			if dist >= far:
+				continue
+			var body := _reach_to(reach, near.angle() - rot, size) - lift
+			var up := map.get_height(c) - h
+			if up == 0 and dist < maxf(radius, body) or up < 0 and dist < body + up * LEVEL_PX or up > 0 and steps_over(body - dist, up, (center - pos).rotated(-cam.angle)):
+				best = d
 	return best
+
+static func _reach_to(reach: PackedFloat32Array, a: float, size: float) -> float:
+	if reach.is_empty():
+		return 0.0
+	return reach[posmod(roundi(a * reach.size() / TAU), reach.size())] * size
+
+## 高い地面（up 段上）の中へ体が inside px 入りこんでいるとき、体を上に描くか。away は画面で見た、そのマスの方向。
+## 1段なら乗り上げて見せ、それより高い所は、真横にあるときだけ（手前の壁のうしろに立つ体は、隠れるのが正しい）。
+const STEP_INSIDE := 7.0
+static func steps_over(inside: float, up: int, away: Vector2) -> bool:
+	return inside > STEP_INSIDE and (up == 1 or absf(away.x) > away.y)
 
 ## そばにいる動くもの（プレイヤー・敵・村人・鉄球）どうしの描く順を、本当の足元の奥行きでそろえる（2026-11-30）。
 ## sort_depth は足元がかかる手前のマスまで奥行きを進めるので、奥のマスのふちに立つ主人公が、
@@ -138,6 +175,7 @@ static func order_overlaps(sprites: Array) -> void:
 				if want > front.z_index:
 					front._sort_band = band
 					front.z_index = want
+					front.raised = true
 
 ## 奥行きを決めるのに使う地図。動くもの（プレイヤー・敵・鉄球）は自分の地図を返すよう上書きする。
 func _sort_map() -> HeightMap:
@@ -223,17 +261,56 @@ func refresh() -> void:
 	visible = not force_hidden and _on_screen()
 	if not visible:
 		return
+	if shadow_radius > 0.0 or ground_shadow:
+		_update_ground_shadow()
 	var depth := camera.depth_key(world_pos)
 	if sort_by_cell:
 		var m := _sort_map()
-		if m != null:
-			depth = sort_depth(camera, m, world_pos, base_height, sort_radius)
-		else:
-			depth = camera.depth_key(HeightMap.cell_center(HeightMap.world_to_cell(world_pos)))
+		var own := camera.depth_key(HeightMap.cell_center(HeightMap.world_to_cell(world_pos)))
+		depth = _sort_depth_now(m) if m != null else own
+		raised = depth > own
 	_sort_band = clampi(floori(depth) * Z_PER_PX, -4000, 4000)
 	z_index = z_index_override if z_index_override >= 0 else clampi(_sort_band + draw_bias, -4000, 4000)
 	if needs_redraw() or not was_visible:
 		queue_redraw()
+
+## 足元より手前のマスの地面より後に描いているか（そのとき、手前の高い所はこの絵の上に描き直す。OverlapSorter）
+var raised := false
+## 絵のまわりに出す演出（たたきつけの輪など）の半径。模型より広いとき、地面に切られないように
+var fx_reach := 0.0
+## さいごに描いたときの、模型の向き（画面での回転）
+var _drawn_rot := 0.0
+
+func _sort_depth_now(m: HeightMap) -> float:
+	var reach := _model.reach() if _model != null and _count > 0 else PackedFloat32Array()
+	var foot := sort_radius if reach.is_empty() else minf(sort_radius, 8.0)
+	return sort_depth_of(camera, m, world_pos, base_height, maxf(foot, fx_reach), reach, _drawn_rot + camera.angle, voxel_scale, lift_px)
+
+## 足元の影を落とすか（ボスがもぐっている間などは落とさない）。
+func casts_shadow() -> bool:
+	return shadow_radius > 0.0
+
+## 地面に置いた、うすい印（攻撃が落ちる所の輪など）か。上に立つものは、いつも印の上に描く（OverlapSorter）。
+func is_flat_mark() -> bool:
+	return _count > 0 and _count <= 2
+
+## いま、影を地面の側に描いているか（GroundShadows）。false なら _draw_shadow が自分で描く
+var ground_shadow := false
+
+func _update_ground_shadow() -> void:
+	var on := casts_shadow() and GroundShadows.active() and GroundShadows.can_paint(_sort_map(), world_pos)
+	if on != ground_shadow:
+		ground_shadow = on
+		queue_redraw()
+		if on:
+			GroundShadows.add(self)
+		else:
+			GroundShadows.remove(self)
+
+func _exit_tree() -> void:
+	if ground_shadow:
+		ground_shadow = false
+		GroundShadows.remove(self)
 
 ## 一番下の輪切り（position）から一番上（輪切りの枚数だけ上）までのどこかが、画面に入っているか。
 func _on_screen() -> bool:
@@ -245,8 +322,9 @@ func _on_screen() -> bool:
 
 ## 足元の影。横長の楕円（ドット絵らしく、少ない色の半透明の黒）。
 ## 2026-11-26：日の向き（ShadowMap.SUN）の逆へのびる、青みのある長い影も重ねる（地面の木や崖の影と同じ向き）。
+## 地面の側に描いているとき（GroundShadows）は、ここでは描かない。
 func _draw_shadow() -> void:
-	if shadow_radius <= 0.0:
+	if shadow_radius <= 0.0 or ground_shadow:
 		return
 	var dir := (-ShadowMap.SUN).normalized().rotated(-camera.angle)
 	var cast := ShadowMap.SHADE_COLOR
@@ -259,6 +337,9 @@ func _draw_shadow() -> void:
 func needs_redraw() -> bool:
 	return always_redraw or camera == null or camera.angle != _drawn_angle
 
+## 手前の高い所を、raised の絵の上に描き直すときの、描き始める輪切り（OverlapSorter の写し。0 なら全部）
+var from_layer := 0
+
 func _draw() -> void:
 	if camera == null:
 		return
@@ -267,12 +348,14 @@ func _draw() -> void:
 	if shade_on:
 		# 地面の柱：上の面までの輪切り → 上の面の模様と影 → ふちの線 → 上の面の上に立つもの（花）→ 草の葉
 		_bleed_active = bleed_sides != 0
-		_draw_layers(turn - camera.angle, 0, mini(shade_layer + 1, _count))
+		_draw_layers(turn - camera.angle, from_layer, mini(shade_layer + 1, _count))
 		_draw_shade()
 		_bleed_active = false
 		_draw_rim()
 		_draw_layers(turn - camera.angle, shade_layer + 1, _count)
 		_draw_tufts()
+	elif from_layer > 0:
+		_draw_layers(turn - camera.angle, from_layer, _count)
 	else:
 		_draw_stack(turn - camera.angle)
 		_draw_rim()
@@ -316,6 +399,7 @@ func _draw_tufts() -> void:
 ## stretch は輪切りの間の詰め方（1でそのまま。小さいと縦に縮む）、offset は全体をずらす量（歩くときの上下のゆれなど）。
 ## outline_color があれば、先に全部の輪切りを上下左右へ本当の画面の1pxずらして描き、ふちにする。
 func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, flip_z := false) -> void:
+	_drawn_rot = rot
 	var s := Vector2.ONE * voxel_scale
 	var indices: PackedInt32Array = _non_empty
 	var draw_indices: PackedInt32Array = indices

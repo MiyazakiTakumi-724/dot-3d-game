@@ -1933,6 +1933,8 @@ func _effect_sprite(model: VoxelModel, pos: Vector2, h: int, lift: float, second
 	s.set_model(model)
 	s.refresh()
 	_area_root.add_child(s)
+	if s.is_flat_mark():
+		s.add_to_group(OverlapSorter.FLAT_MARKS)
 	_effects.append([s, seconds])
 	return s
 
@@ -2247,6 +2249,7 @@ func _marker(cell: Vector2i, model: VoxelModel, bias: int, outline := true) -> S
 	s.world_pos = HeightMap.cell_center(cell)
 	s.base_height = map.get_height(cell)
 	s.sort_by_cell = true
+	s.sort_map = map
 	s.draw_bias = bias
 	s.voxel_scale = Props.VOXEL_SCALE
 	if outline:
@@ -2254,6 +2257,8 @@ func _marker(cell: Vector2i, model: VoxelModel, bias: int, outline := true) -> S
 	s.set_model(model)
 	s.refresh()
 	_area_root.add_child(s)
+	if s.is_flat_mark():
+		s.add_to_group(OverlapSorter.FLAT_MARKS)
 	return s
 
 # ---------------------------------------------------------------- 仕掛け・商人・ボスの像・全体マップ（2026-11-25）
@@ -3537,6 +3542,13 @@ func overlap_sprites() -> Array:
 			out.append(br[1])
 	for pp in _people:
 		out.append(pp["node"])
+	return out
+
+## 動くものの影を描く地面の地図（OverlapSorter が GroundShadows に渡す）。場面の舞台があれば、その地図も。
+func shaded_maps() -> Array:
+	var out: Array = [map]
+	if cutscene != null and cutscene.on_set():
+		out.append(cutscene.stage_map())
 	return out
 
 ## 仕掛けのヒントの看板を置いたエリアを覚える flags のキー。

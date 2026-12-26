@@ -254,6 +254,9 @@ func make_small() -> void:
 func _sort_map() -> HeightMap:
 	return walker.map if walker != null else null
 
+func casts_shadow() -> bool:
+	return shadow_radius > 0.0 and kind != EnemyKind.Kind.SHADOW  # 影の敵は、自分が影
+
 ## 当たった（赤く光る。影の敵は少しの間だけ姿を見せる）。
 func flash() -> void:
 	_hurt_flash = 0.25

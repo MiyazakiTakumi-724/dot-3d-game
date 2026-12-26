@@ -19,6 +19,10 @@ uniform vec4 shade_color : source_color = vec4(0.10, 0.07, 0.28, 0.42);
 uniform int res = 8;
 uniform int detail_level = 1;
 uniform float cam_angle = 0.0;
+// 動くものの足元の影（GroundShadows）：場所 x・y（マス）、半径（マス）、立っている高さ（段）＋濃さ（小数）
+uniform int caster_n = 0;
+uniform vec4 casters[48];
+uniform float view_angle = 0.0;
 
 const int S_GRASS = 1;
 const int S_ALPINE = 2;
@@ -378,6 +382,36 @@ float occlusion(vec2 cell, vec2 local, float ground) {
 	return ao;
 }
 
+// 動くものの影。x は日の逆へのびる長い影、y は足元の丸い影の濃さ。自分の立つ高さより低い地面にも落ちる
+vec2 cast_shade(vec2 p, float h) {
+	vec2 a = vec2(0.0);
+	vec2 dir = normalize(-sun);
+	vec2 side = vec2(-dir.y, dir.x);
+	vec2 across = vec2(cos(view_angle), sin(view_angle));  // 画面の横向き
+	vec2 depth = vec2(-across.y, across.x);
+	for (int i = 0; i < caster_n; i++) {
+		float level = floor(casters[i].w);
+		if (h > level + 0.3) {
+			continue;
+		}
+		vec2 q = p - casters[i].xy;
+		float r = casters[i].z;
+		float drop = max(0.0, level - h);
+		if (dot(q, q) > (r * 2.6 + drop) * (r * 2.6 + drop)) {
+			continue;
+		}
+		float dark = fract(casters[i].w);
+		vec2 c = q - dir * (r * 0.8 + drop * cells_per_level);
+		if (length(vec2(dot(c, dir) / 1.6, dot(c, side) / 0.7)) < r) {
+			a.x = max(a.x, dark);
+		}
+		if (length(vec2(dot(q, across), dot(q, depth) / 0.6)) < r) {
+			a.y = max(a.y, dark);
+		}
+	}
+	return a;
+}
+
 void vertex() {
 	bool tip = abs(COLOR.a - 0.75) < 0.015;
 	if (tip || abs(COLOR.a - 0.7) < 0.015) {
@@ -437,7 +471,9 @@ void fragment() {
 				}
 			}
 		}
-		COLOR = over(d, vec4(shade_color.rgb, shade_color.a * shade));
+		vec2 cast = cast_shade(p, h);
+		d = over(d, vec4(shade_color.rgb, max(shade_color.a * shade, cast.x)));
+		COLOR = over(d, vec4(0.0, 0.0, 0.0, cast.y));
 	} else {
 		COLOR = texture(TEXTURE, UV) * COLOR;
 	}
