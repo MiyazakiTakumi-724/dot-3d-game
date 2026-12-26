@@ -36,7 +36,7 @@ func test_mist_gate_and_keepsake_door() -> void:
 	assert_true(r.can_open_door(Story.MIST_DOOR))
 	assert_false(r.can_open_door(Story.KEEP_DOOR))
 	r.inventory.add(Story.KEEPSAKE)
-	assert_true(r.can_open_door(Story.KEEP_DOOR), "村のお守りで闇の砦の門が開く")
+	assert_true(r.can_open_door(Story.KEEP_DOOR), "対のお守りで闇の砦の門が開く")
 	assert_true(ItemCatalog.is_key(Story.KEEPSAKE), "お守りは売れない")
 
 func test_every_person_has_words_that_fit() -> void:

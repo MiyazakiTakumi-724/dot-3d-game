@@ -145,12 +145,12 @@ static func _wake(pages: Array, gift: bool) -> Array:
 
 static func _home() -> Array:
 	return [
-		_village("dusk", {
-			"dan": ["dan", Vector2(13, 6.6), S], "lina": ["lina", Vector2(9.5, 9.6), S], "kid": ["kid", Vector2(7.5, 11), E],
-			"kid1": ["child", Vector2(8.6, 11), W], "elder": ["elder", Vector2(5, 7), S], "granny": ["granny", Vector2(6, 7), W],
-		}, {"tone": 0.7, "bgm": "lullaby", "cam": Vector2(9.5, 9.0)}),
+		StoryRecall._village("eve3", {  # 受け継ぐ前の日なので、平らな絵で見せる
+			"dan": ["dan", Vector2(13, 6.6), S], "lina": ["lina", Vector2(9.5, 9.6), S], "kid": ["kid", Vector2(7.5, 10.4), E],
+			"kid1": ["child", Vector2(8.6, 10.4), W], "elder": ["elder", Vector2(5, 7), S], "granny": ["granny", Vector2(6, 7), W],
+		}),
 		["emote&", "kid1", "note"], ["walk&", "kid1", Vector2(12, 9.6), 50.0], ["walk&", "kid", Vector2(11, 9.8), 46.0],
-		["turn&", 0.25, 7.0], ["say", "", HOME_VISION],
+		["say", "", HOME_VISION],
 		["emote&", "kid", "note"], ["walk", "dan", Vector2(10.6, 8.6)], ["face", "dan", "lina"], ["face", "lina", "dan"], ["emote", "lina", "heart"],
 		["walk", "kid", "lina", 60.0], ["emote", "kid", "heart"], ["wait", 0.6],
 		["grains", "lina", GOLD, 24], ["vanish&", "lina", 1.0], ["vanish&", "dan", 1.0], ["vanish&", "elder", 1.0], ["vanish&", "granny", 1.0],

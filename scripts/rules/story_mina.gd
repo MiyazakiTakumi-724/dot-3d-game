@@ -31,7 +31,7 @@ const PALE := StoryScenes.PALE
 const BACK := StoryRegions.BACK
 
 const NAMES := {"kid1": "ミナ", "mina": "ミナ", "lina": "母 リナ", "eye": "塔の目", "keeper": "むかしの 灯り守", "r1": "となり村の 人", "v1": "村の 男",
-	"boy": "少年", "boy2": "少年", "lina_kid": "おさない リナ", "baker": "パン屋", "baker2": "パン屋", "elder2": "村の 長老", "voices": "村の 人たち"}
+	"boy": "少年", "boy2": "少年", "tot2": "ちいさい 子", "lina_kid": "おさない リナ", "baker": "パン屋", "baker2": "パン屋", "elder2": "村の 長老", "voices": "村の 人たち"}
 ## 塔の門の前で待っているミナ（Story.PEOPLE の id）
 const WHO := "mina_gate"
 ## 相談できるのは、地方のぬしを1〜3体倒したとき（4体目のあとは song）
@@ -68,7 +68,7 @@ const LINES := {
 	"song_d": "ねむれない ときは、これ。\nリナおばさんの 子守歌。",
 	"song_e": "へんな 歌だよね。\nねる まえの 子に、\n『見ておいで』だって。",
 	"song_f": "この つづき、なんだっけ。\nいつも ここで、\nねちゃうんだよね。",
-	"song_g": "ねえ。灯りに 聞いてみてよ。\nあの夜の こと。",
+	"song_g": "ねえ。灯りに 聞いてみてよ。\nつづきを 歌って くれた\n夜の こと。",
 	# 子守歌の夜（母が、続きを歌う）
 	"lull_a": "ミナは、もう ねて いた。\nじぶんも、ねむくて\nたまらなかった。",
 	"lull_awake": "……あら。\nまだ、おきてたの？",
@@ -91,7 +91,8 @@ const LINES := {
 	"old_now": "その 町が、十年前、\n谷の 入口で 見つかった\nふたりの 子を あたためた。",
 	# 母の子どものころ
 	"dan_thief": "どろぼう！\nパンを かえせ！",
-	"dan_like": "塔の目が 見せた 絵に、\nよく にて いた。",
+	"dan_like": "塔の目が 見るのは、\nきっと、ここまでだ。",
+	"dan_tot": "……いいの？",
 	"dan_eat": "……食え。\nおれは、もう 食った。",
 	"dan_lie": "うそ。\nおなか、鳴ってるよ。",
 	"dan_call": "おじさん、こっち！\nうらに まわって！",
@@ -116,7 +117,7 @@ const LINES := {
 	# 裏を探しに
 	"seek_told": "見て きた ことを、\nミナに 話した。",
 	"seek_dan": "……ダンおじさん、\nだったんだ。",
-	"seek_tot": "じゃあ、あの ちいさい 子……\nわたしの おとうさんだ。\n拾われた 子だって、聞いた。",
+	"seek_tot": "パンを もらった ちいさい子、\nわたしの おとうさんだ。\n拾われた 子だって、聞いた。",
 	"seek_me": "おじさんが パンを\nぬすんで なかったら、\nわたし、ここに いないんだ。",
 	"seek_face": "……なあに？\nわたしの かお、\nなにか ついてる？",
 	"seek_ask": "……ねえ。\n塔の目が 見せた 四つの 絵、\nうらからも 見た？",
@@ -266,7 +267,7 @@ static func _dan() -> Array:
 			"flat": {"grade": "dusk", "solid": ["boy2", "tot2", "lina_kid", "baker2", "elder2"], "paint": ["boy", "baker", "elder", "lina_a"]}}],
 		["title&", "母 リナの、子どもの ころ", 3.0], ["wait", 1.2], ["pose", "boy", "raise"], ["sfx", "land", -10.0], ["wait", 0.4], ["pose", "boy", ""], ["emote&", "baker", "!"], ["say", "baker", t["dan_thief"]], ["walk&", "boy", Vector2(2.2, 7.0), 110.0], ["walk&", "elder", Vector2(8.0, 9.0), 60.0], ["wait", 0.3], ["walk", "baker", Vector2(5.6, 7.0), 84.0], ["emote&", "baker", "anger", 1.6], ["walk", "boy", Vector2(2.0, 4.6), 90.0], ["emote", "lina_a", "?", 1.0], ["walk&", "lina_a", Vector2(8.0, 6.0), 60.0], ["wait", 0.6],
 		["say", "", t["dan_like"]], ["f_turn", BACK, StoryRegions.turn_hint()],
-		["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.9], ["cam", Vector2(5.2, 2.2), 0.9], ["pose", "boy2", "reach"], ["spawn", "bread", "bread", Vector2(4.85, 2.0), S], ["wait", 0.5], ["say", "boy2", t["dan_eat"]], ["ember", "boy2", 0.8], ["pose", "boy2", ""], ["pose", "tot2", "reach"], ["wait", 0.4], ["hide", "bread"], ["pose", "tot2", ""], ["emote", "tot2", "heart", 1.4], ["face", "boy2", N], ["emote", "boy2", "dots", 1.4],
+		["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.9], ["cam", Vector2(5.2, 2.2), 0.9], ["pose", "boy2", "reach"], ["spawn", "bread", "bread", Vector2(4.85, 2.0), S], ["wait", 0.5], ["say", "tot2", t["dan_tot"]], ["say", "boy2", t["dan_eat"]], ["ember", "boy2", 0.8], ["pose", "boy2", ""], ["pose", "tot2", "reach"], ["wait", 0.4], ["hide", "bread"], ["pose", "tot2", ""], ["emote", "tot2", "heart", 1.4], ["face", "boy2", N], ["emote", "boy2", "dots", 1.4],
 		["walk", "lina_kid", Vector2(7.4, 2.2), 50.0], ["face", "lina_kid", "boy2"], ["emote", "boy2", "!"], ["walk&", "boy2", Vector2(5.9, 2.1), 90.0], ["say", "lina_kid", t["dan_lie"]], ["wait", 0.3], ["face", "lina_kid", E], ["pose", "lina_kid", "raise"], ["ember", "lina_kid", 0.8], ["say", "lina_kid", t["dan_call"]], ["pose", "lina_kid", ""],
 		["zoom&", 1.0, 0.8], ["cam&", Vector2(6.8, 2.8), 0.8], ["walk&", "elder2", Vector2(9.6, 2.8), 80.0], ["walk", "baker2", Vector2(8.6, 2.2), 80.0], ["face", "baker2", "boy2"], ["pose", "baker2", "raise"], ["wait", 0.5], ["emote", "baker2", "dots", 1.4], ["pose", "baker2", ""], ["zoom&", 2.0, 0.8], ["cam&", Vector2(6.8, 2.4), 0.8], ["say", "baker2", t["dan_say"]], ["ember", "baker2", 0.8], ["walk", "baker2", Vector2(7.0, 1.8), 40.0], ["pose", "baker2", "reach"], ["spawn", "bread", "bread", Vector2(6.4, 2.0), S], ["emote&", "tot2", "note", 1.6], ["wait", 0.6],
 		["pose", "baker2", ""], ["say", "elder2", t["dan_fire"]], ["emote", "boy2", "tear", 1.8], ["wait", 0.4],
@@ -359,7 +360,7 @@ static func _vow() -> Array:
 	return [
 		["air", "dusk"], ["walk", WHO, "hero", 240.0], ["cam", "hero", 0.01], ["zoom", 2.0, 0.01], ["face", "hero", WHO], ["face", WHO, "hero"], ["bgm", "lullaby"], ["fade", 1.0, 0.9], ["light", "hero", 34], ["light", WHO, 34], ["ember", WHO, 1.0, true], ["emote&", "hero", "tear", 1.8], ["wait", 0.8],
 		["say", WHO, t["nothing"]], ["emote", WHO, "tear", 1.6], ["say", WHO, t["envy"]], ["wait", 0.4], ["say", WHO, t["mine"]], ["emote&", "hero", "heart", 1.6], ["say", WHO, t["see"]], ["wait", 0.4],
-		["bgm", ""], ["face", "hero", "gate"], ["zoom&", 1.0, 0.9], ["wait", 0.6], ["say", "eye", t["vow_ask"]], ["emote", "hero", "dots", 1.4], ["face", "hero", W], ["wait", 0.25], ["face", "hero", E], ["wait", 0.25], ["face", "hero", W], ["wait", 0.25], ["face", "hero", "gate"],
+		["bgm", ""], ["face", "hero", "gate"], ["zoom&", 1.0, 0.9], ["wait", 0.6], ["say", "", t["vow_ask"]], ["emote", "hero", "dots", 1.4], ["face", "hero", W], ["wait", 0.25], ["face", "hero", E], ["wait", 0.25], ["face", "hero", W], ["wait", 0.25], ["face", "hero", "gate"],
 		["bgm", "title"], ["pose", "hero", "raise"], ["fx", "ring", "hero"], ["sfx", "flash", -4.0], ["flash", 0.25], ["light", "hero", 120], ["grains", "hero", GOLD, 60, 40.0, 40.0, 2.2], ["say", "", t["vow"]], ["pose", "hero", ""], ["light", "hero", 60],
 		["face", "hero", WHO], ["hop&", WHO, 2], ["say", WHO, t["go"]], ["emote", "hero", "heart", 1.6],
 	]

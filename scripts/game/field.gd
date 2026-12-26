@@ -2019,6 +2019,8 @@ func _on_picked(id: String, amount: int) -> void:
 		if run.goal_ready():
 			text += "\n%sの材料がそろった！" % ItemCatalog.name_of(run.goal)
 		notice(text, 1.5)
+	if id == Story.KEEPSAKE:
+		_story_queue.append([0.8, "", Story.CHARM_FOUND, false])
 
 ## 手に持つ道具（5番、ホイールで替える）を使う。
 func use_tool() -> bool:
@@ -2152,6 +2154,8 @@ func try_open_door() -> bool:
 		s.queue_free()
 	_gate_nodes.erase(ex.door_id)
 	_add_arrows(ex)
+	if ex.door_id == Story.KEEP_DOOR:
+		_story_queue.append([0.6, "", Story.CHARM_ANSWERS, false])
 	return true
 
 func _gate_here() -> ExitDef:
@@ -2996,7 +3000,7 @@ func door_hint(door_id: String) -> String:
 	if door_id == Story.MIST_DOOR:
 		return "霧が濃くて進めない\n地方のぬしをあと%d体倒すと霧が薄くなる" % run.mist_bosses_left()
 	if door_id == Story.KEEP_DOOR:
-		return "闇の砦の門。紋章が刻まれている\n村のお守りが必要そうだ"
+		return "闇の砦の門。固く 閉じている\n対の お守りに こたえるらしい"
 	if run.seal_broken():  # 封印は解けたが、まだ塔に挑むと決めていない（2026-12-26 夜。StoryMina）
 		if not LightMemory.awake(run.flags):
 			return "封印は 解けている。\n……なのに、足が 前へ 出ない。\n（町の ミナと 話そう）"

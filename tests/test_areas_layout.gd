@@ -344,7 +344,7 @@ func test_gimmick_rewards_locked_until_opened():
 				assert_true(opened.has(p[0]), "%s %s" % [id, p[0]])
 	assert_gt(locked, 8)
 
-## 霧の谷（2026-11-26）：沼の小道の南の霧の門の先。村跡（たき火）に村のお守りがあり、闇の砦の門の鍵になる
+## 霧の谷（2026-11-26）：沼の小道の南の霧の門の先。村跡（たき火）に対のお守りがあり、闇の砦の門の鍵になる
 func test_mist_valley():
 	var mv := []
 	for id in world.ids():

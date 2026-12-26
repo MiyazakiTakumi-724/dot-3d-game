@@ -22,7 +22,7 @@ const BACK := StoryRegions.BACK
 const LINES := {
 	"saw": "わたしは、見た。\n人が 人に した ことを、\nぜんぶ。",
 	"mt": "人は、友に\n石を 投げた。",
-	"gr": "母は、子を 打った。",
+	"gr": "母は、子を\n捨てた。",
 	"lv": "かしらは、\n七人を 見すてた。",
 	"cs": "騎士は、民に\n剣を ふった。",
 	"lava_show": "……あの 旅人は、泣いたぞ。\nなぜ、見せた。",
@@ -34,7 +34,7 @@ const LINES := {
 	"near": "いちばん 近い 幻の橋は、\n『%s』に ある。",
 	"wake": "……また、石を 投げて いるぞ。",
 	"seen": "……そうか。\nうらへ まわらねば、\n見えぬ ものだな。",
-	"first": "おまえを はじめて\n眠らせた 人の 記憶が、\nこの 灯りに のこって いた。",
+	"first": "塔の目を はじめて\n眠らせた 人の 記憶が、\nこの 灯りに のこって いた。",
 	"hearts": "人の 胸の ちいさな 灯りを、\n塔の目に 見せた。",
 	"many": "……こんなに、\nあったのか。",
 	"above": "上からは、\nひとつも 見えなかった。",
@@ -44,6 +44,9 @@ const LINES := {
 	"keeper": "もう いいよ。\nすこし、おやすみ。",
 	"keeper2": "あしたの ぶんは、\nわたしが 歩いて\n見て くるから。",
 	"lid": "……あれは、ふたでは\nなかったのか。",
+	# 目がさめたわけ（2026-12-26 夜の見直し）：火は消えていなかった。見てきたことを、だれも話しに来なくなった
+	"told": "むかしは、歌と いっしょに\n見て きた ことを\n話して くれた。",
+	"woke": "いつからか、火と 歌だけに\nなった。……それで、\n目が さめた。",
 }
 const FIFTH_TITLE := "塔の目が 見た 闇の砦"
 
@@ -154,6 +157,9 @@ static func _true() -> Array:
 		["stage", {"set": "tower_top", "air": "night", "tone": 0.45, "cam": Vector2(6, 4.8), "angle": 0.12, "bgm": "lullaby", "actors": {"eye": ["eye", Vector2(6, 4), S, "half", 6.0], "keeper": ["ancient", Vector2(6, 9), N]}}],
 		["shiver&", "eye", 1.4], ["light", "keeper", 60], ["walk", "keeper", Vector2(6, 6.4), 26.0], ["pose", "keeper", "reach"], ["say", "keeper", LINES["keeper"]], ["wait", 0.3], ["say", "keeper", LINES["keeper2"]], ["emote&", "keeper", "note", 2.2], ["say", "keeper", StoryScenes.SONG[0]], ["flow", "keeper", "eye", GOLD, 40], ["pose", "eye", "closed"], ["emote", "eye", "zzz", 1.8],
 		_top("half", {"bgm": "title", "air": "tower"}), ["wait", 0.5], ["say", "eye", LINES["lid"]], ["emote&", "hero", "light", 1.4], ["wait", 0.4],
+		# むかしは、だれかが となりで話してくれた。いつからか来なくなって、火だけが のこり、目がさめた
+		["stage", {"set": "tower_top", "air": "night", "tone": 0.45, "cam": Vector2(6, 4.8), "angle": -0.12, "bgm": "lullaby", "actors": {"eye": ["eye", Vector2(6, 4), S, "closed", 6.0], "keeper": ["ancient", Vector2(6, 6.4), N, "kneel"], "fire": ["lantern", Vector2(8.2, 6.2)]}}],
+		["light", "keeper", 50], ["light", "fire", 44], ["emote&", "keeper", "note", 2.4], ["say", "eye", LINES["told"]], ["light", "keeper", 0], ["vanish", "keeper", 1.4], ["bgm", ""], ["wait", 1.0], ["say", "eye", LINES["woke"]], ["pose", "eye", "half"], ["wait", 0.5], ["pose", "eye", "open"], ["shiver", "eye", 0.8], ["wait", 0.6],
 	] + _hearts() + [
 		_top("half", {"bgm": "title", "air": "tower"}), ["wait", 0.4],
 		["sfx", "crack"], ["shake", 2.0], ["pose", "eye", "crack"], ["emote&", "hero", "!"], ["say", "eye", p[4]], ["float&", "eye", 3.0, 1.6], ["walk", "hero", Vector2(6, 6.4), 24.0], ["say", "eye", p[5]], ["light", "hero", 60], ["say", "", p[6]],

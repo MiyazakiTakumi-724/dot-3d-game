@@ -41,7 +41,7 @@ const LINES := {
 	"garde_quiz": "おぼえておけよ。\n見えない ときは、\nどうする？",
 	"mina_quiz": "うらへ まわれ！",
 	"sena_go": "ガルド、日が くれる。\nそろそろ 行くぞ。",
-	"garde_charm": "ほら、対の お守りだ。\nひとつは おまえが、\nひとつは 伯父さんが 持っていく。",
+	"garde_charm": "ほら、対の お守りだ。\nはんぶんは おまえが、\nはんぶんは 伯父さんが 持つ。",
 	"garde_fire": "リナ、火を たのむ。\n塔を 見て、あしたには もどる。",
 	"mina_bye": "おみやげ、わすれないでね！",
 	"mina_star": "あっ、ながれぼし！",
@@ -60,7 +60,7 @@ const LINES := {
 	"lina_one": "ごめんね。これだけは、\nわけて あげられないの。",
 	"lina_only": "ひとりから、ひとりへ。\nわたせるのは、\nそれだけなのよ。",
 	"mina_pout": "……ちぇっ。",
-	"dan_later": "はは、まだ 先の 話だ。\nおまえが、父さんより\n大きく なったらな。",
+	"dan_later": "はは、つぐのは まだ 先だ。\nおまえが、父さんより\n大きく なったらな。",
 	"lina_worry": "……兄さん、おそいね。",
 	# 黒い王が来る
 	"granny_eye": "と、塔の 目が……\nひらいて おる！",
@@ -153,7 +153,7 @@ static func _evening() -> Array:
 			"hero": ["kid", Vector2(5, 9), E], "lina": ["lina", Vector2(8, 8), W], "kid1": ["child", Vector2(11.5, 10), W],
 			"dan": ["dan", Vector2(14, 7), S], "granny": ["granny", Vector2(11.4, 8.2), W], "man": ["smith", Vector2(13, 12), N],
 		}, {"set": "village_back", "bgm": "lullaby", "air": "dusk", "cam": Vector2(9, 7.5)}),
-		["wait", 0.5], ["say", "lina", t["lina_turn"]], ["go", Vector2(9.5, 9.4), "火の そばへ", {"range": 12.0, "sec": 25.0}],
+		["title&", "つぎの 日の 夕ぐれ", 2.2], ["wait", 1.6], ["say", "lina", t["lina_turn"]], ["go", Vector2(9.5, 9.4), "火の そばへ", {"range": 12.0, "sec": 25.0}],
 		["walk&", "lina", Vector2(8, 9), 40.0], ["face", "hero", N], ["wait", 0.3], ["pose", "hero", "raise"], ["f_glow", "lantern", 1.0], ["sfx", "seal"], ["grains", "lantern", GOLD, 30], ["wait", 0.7], ["pose", "hero", ""],
 		["hop&", "kid1", 2], ["emote&", "granny", "heart", 1.6], ["say", "granny", t["granny_fire"]], ["face", "lina", N], ["say", "lina", t["lina_fire"]], ["f_glow", "lantern", 0.0],
 		["face", "lina", E], ["face", "hero", W], ["f_glow", "lina", 0.8], ["say", "lina", t["lina_chest"]], ["emote", "hero", "!", 0.9], ["say", "lina", t["lina_heir"]], ["say", "lina", t["lina_eye"]], ["say", "lina", t["lina_keep"]], ["f_glow", "lina", 0.0],
@@ -209,6 +209,8 @@ static func _inherit() -> Array:
 		["sfx", "howl", -4.0], ["emote&", "kid1", "!"], ["emote", "hero", "!"], ["zoom&", 2.0, 0.9], ["cam", Vector2(6.6, 2.4), 0.9], ["face", "hero", S], ["face", "kid1", S], ["emote&", "hero", "tear", 2.0], ["say", "kid1", t["mina_lina"]], ["wait", 0.7],
 		["face", "kid1", "hero"], ["emote", "kid1", "tear", 1.4], ["walk", "kid1", GATE + Vector2(0.7, 0.9), 50.0], ["face", "hero", "kid1"], ["pose", "kid1", "reach"], ["wait", 0.3], ["pose", "hero", "reach"], ["say", "kid1", t["mina_hand"]], ["pose", "kid1", ""], ["pose", "hero", ""],
 		["walk", "kid1", GATE, 50.0], ["walk&", "kid1", Vector2(6, 0.3), 50.0], ["walk", "hero", GATE, 44.0], ["vanish&", "kid1", 0.5], ["walk&", "hero", Vector2(6, 0.3), 50.0], ["vanish", "hero", 0.5], ["light", "hero", 0],
+		# 対のお守りが落ちて、裏口に のこる（十年後、焼けた村で見つける。Story.KEEPSAKE）
+		["spawn", "charm", "charm", GATE + Vector2(0, -0.4), S], ["float", "charm", 9.0, 0.01], ["float", "charm", 0.0, 0.3], ["sfx", "land", -12.0], ["light", "gate", 0], ["light", "charm", 30], ["grains", "charm", GOLD, 14], ["wait", 1.8], ["light", "charm", 0],
 		# 母が、子どもたちの出ていった裏口を ふりかえる（うらから見ているので、顔が見える。ユーザーの決定）
 		["zoom&", 2.0, 1.2], ["cam", "lina", 1.4], ["light", "lina", 40], ["wait", 0.4], ["pose", "lina", ""], ["wait", 0.3], ["face", "lina", "gate"], ["wait", 0.9], ["emote&", "lina", "heart", 2.0], ["wait", 1.9],
 		["face", "lina", "king"], ["wait", 0.3], ["pose", "lina", "raise"], ["wait", 0.3], ["light", "lina", 0],

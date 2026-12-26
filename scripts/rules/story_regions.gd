@@ -70,6 +70,9 @@ const LINES := {
 	"cs_window": "見ろ、王さまの 窓だ！\nまだ 起きて おられるぞ！",
 	"cs_crown": "小さな 墓に、小さな 王冠。\n窓の 灯りは、まだ ついていた。",
 	# だれかが 大切に したもの（memory のはじめ）
+	# 裏の話を、まだ知らない人に聞かせる（主人公は話さないので、地の文で。2026-12-26 夜の見直し）
+	"told_trav": "見て きた ことを、\n旅人に 話した。",
+	"told_gord": "見て きた ことを、\nゴードに 話した。",
 	"mt_thing": "つるつるの 小石に、\nちいさな 灯りが\nのこって いた。",
 	"gr_thing": "何度も つくろった\n着がえに、ちいさな\n灯りが のこって いた。",
 	"lv_thing": "ひざの 形の 石に、\nちいさな 灯りが\nのこって いた。",
@@ -338,22 +341,26 @@ static func now(r: String) -> Array:
 			return [
 				["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(7.4, 4.6), "angle": PI * 0.66, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(2.4, 5), E], "beast": ["giant", Vector2(9.8, 5.0), W, "kneel"],
 					"s1": ["pebble", Vector2(7.6, 4.3)], "s2": ["pebble", Vector2(8.1, 4.6)], "s3": ["pebble", Vector2(8.5, 4.2)], "s4": ["cairn", Vector2(8.0, 4.1)], "s5": ["pebble", Vector2(7.8, 4.9)], "s6": ["cairn", Vector2(8.4, 4.5)], "s7": ["pebble", Vector2(8.7, 4.8)]}}],
+				["title&", "いま――", 1.8],
 				["walk", "hero", Vector2(6.4, 5.0), 40.0], ["wait", 0.5], ["zoom&", 2.0, 1.0], ["cam", Vector2(8.6, 4.8), 1.0], ["say", "", t["mt_stones"]], ["cam", Vector2(9.9, 4.8), 1.0], ["pose", "beast", "reach"], ["roll", "beast", Vector2(7.6, 5.4), "pebble", 1.0], ["wait", 1.0], ["spawn", "s8", "pebble", Vector2(7.6, 5.4)], ["pose", "beast", "kneel"], ["wait", 1.2], ["emote", "beast", "dots", 1.6], ["ember", "beast", 0.8], ["say", "", t["mt_years"]],
 				["zoom&", 1.0, 2.0], ["turn", 0.35, 2.4],
 			]
 		"gr":
 			return [
 				["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 6.4), "angle": BACK, "bgm": "title", "actors": {"hero": ["hero", Vector2(11.5, 12), N], "god": ["snakelet", Vector2(16.6, 5.4), W], "villager": ["smith", Vector2(10.4, 8.6), S], "elder": ["elder", Vector2(8.6, 7.6), E], "old_mom": ["granny", Vector2(15.4, 6.2), S], "g2": ["miner", Vector2(12.8, 9.6), S]}}],
+				["title&", "いま――", 1.8],
 				["emote&", "villager", "note"], ["walk&", "g2", Vector2(13.4, 13.4), 34.0], ["hop&", "elder"], ["walk", "hero", Vector2(11.5, 9.8), 40.0], ["face", "villager", "hero"], ["say", "villager", t["gr_open"]], ["walk&", "villager", Vector2(9.6, 13.4), 40.0], ["wait", 0.5],
 				["zoom&", 2.0, 1.2], ["cam", "old_mom", 1.2], ["face", "old_mom", S], ["emote", "old_mom", "dots", 2.0], ["ember", "old_mom", 0.8], ["say", "", t["gr_road"]], ["emote&", "god", "dots", 1.6], ["wait", 0.8], ["zoom", 1.0, 1.2],
 			]
 		"lv":
 			return [
 				["stage", {"set": "mine_gate_cold", "air": "dusk", "cam": Vector2(9.5, 5.8), "angle": BACK, "bgm": "", "actors": {"hero": ["hero", Vector2(5, 3.6), E], "gate": ["irongate_hands", Vector2(9.5, 7.6)]}}],
+				["title&", "いま――", 1.8],
 				["walk", "hero", Vector2(9.4, 5.2), 40.0], ["face", "hero", "gate"], ["light", "hero", 46], ["emote", "hero", "!"], ["zoom&", 2.0, 1.2], ["cam", Vector2(9.5, 7.6), 1.2], ["bgm", "lullaby_sad"], ["say", "", t["lv_hands"]], ["walk", "hero", Vector2(10.2, 6.6), 26.0], ["face", "hero", S], ["pose", "hero", "reach"], ["wait", 1.6],
 			]
 	return [
 		["stage", {"set": "king_room", "air": "castle", "cam": Vector2(9.0, 5.0), "angle": BACK, "bgm": "lullaby_sad", "actors": {"door2": ["door", Vector2(8.5, 6.4)], "grave": ["grave", Vector2(6, 3.4)], "crown": ["crown", Vector2(6, 3.45), S, "", 22.0], "window": ["lamp", Vector2(10.8, 5.2)], "roland2": ["roland", Vector2(9.9, 4.0), Vector2(0.6, 1), "kneel"], "hero": ["hero", Vector2(8.5, 5.4), N]}}],
+		["title&", "いま――", 1.8],
 		["light", "window", 64], ["walk", "hero", Vector2(7.4, 4.6), 30.0], ["face", "hero", "grave"], ["zoom&", 2.0, 1.2], ["cam", Vector2(8.4, 4.8), 1.2], ["say", "", t["cs_crown"]], ["face", "hero", "roland2"], ["ember", "roland2", 0.8], ["wait", 0.8], ["emote", "roland2", "dots", 1.6],
 	]
 
@@ -375,7 +382,7 @@ static func _mt_tale(p: Array) -> Array:
 static func _mt_truth(p: Array) -> Array:
 	var id := "trav_mt"
 	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["say", id, p[0]], ["bgm", "lullaby_sad"], ["emote&", "hero", "light", 1.6], ["face", id, S],
+		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["emote&", "hero", "light", 1.6], ["say", "", LINES["told_trav"]], ["bgm", "lullaby_sad"], ["emote", id, "!"], ["say", id, p[0]], ["face", id, S],
 		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["say", id, p[1]], ["emote", id, "dots", 1.4], ["say", id, p[2]], ["say", id, p[3]], ["face", id, "hero"], ["emote", id, "tear", 1.6], ["say", id, p[4]],
 		# 子どものころと同じ向き、同じ場所で
 		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(5.6, 5.4), "angle": BACK, "bgm": "", "actors": {"giant": ["giant", Vector2(2.6, 4.8), W, "kneel"], id: ["traveler", Vector2(12, 5), W], "hero": ["hero", Vector2(13, 5), W],
@@ -390,7 +397,7 @@ static func _mt_truth(p: Array) -> Array:
 static func _gr_truth(p: Array) -> Array:
 	var id := "trav_gr"
 	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["say", id, p[0]], ["emote&", "hero", "light", 1.6], ["say", id, p[1]], ["bgm", "lullaby_sad"], ["face", id, S], ["emote", id, "dots", 1.6],
+		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["emote&", "hero", "light", 1.6], ["say", "", LINES["told_trav"]], ["bgm", "lullaby_sad"], ["emote", id, "!"], ["say", id, p[0]], ["say", id, p[1]], ["face", id, S], ["emote", id, "dots", 1.6],
 		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["say", id, p[2]], ["say", id, p[3]], ["wait", 0.3],
 		["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 10), "angle": 0.35, "bgm": "", "actors": {id: ["traveler", Vector2(11.5, 14.6), N], "hero": ["hero", Vector2(12.6, 15.4), N], "old_mom": ["granny", Vector2(12.4, 5.6), E], "elder": ["elder", Vector2(8, 6), E], "g2": ["miner", Vector2(15, 5), W], "god": ["snakelet", Vector2(14, 7), W]}}],
 		["walk&", "hero", Vector2(12.6, 12.4), 34.0], ["walk", id, Vector2(11.5, 11), 34.0], ["emote", id, "dots", 1.4], ["pose", id, "reach"], ["bgm", "lullaby"], ["emote&", id, "note", 2.0], ["wait", 1.2], ["cam&", Vector2(11.8, 6.8), 1.6], ["wait", 0.6], ["emote", "old_mom", "!"], ["face", "old_mom", S], ["pose", id, ""],
@@ -432,7 +439,7 @@ static func _lv_hide(p: Array) -> Array:
 static func _cs_truth(p: Array) -> Array:
 	var id := "gord"
 	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["say", id, p[0]], ["emote", "hero", "light", 1.4], ["bgm", "lullaby_sad"], ["emote", id, "?"], ["say", id, p[1]],
+		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["emote&", "hero", "light", 1.4], ["say", "", LINES["told_gord"]], ["bgm", "lullaby_sad"], ["emote", id, "?"], ["say", id, p[0]], ["say", id, p[1]],
 		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["face", id, S], ["emote", id, "dots", 1.6], ["say", id, p[2]], ["say", id, p[3]], ["wait", 0.3],
 		["stage", {"set": "king_room", "air": "night", "cam": Vector2(9.0, 5.2), "angle": BACK, "bgm": "", "actors": {"grave": ["grave", Vector2(6, 3.4)], "crown": ["crown", Vector2(6, 3.45), S, "", 22.0], "window": ["lamp", Vector2(10.8, 5.2)], "roland": ["roland", Vector2(9.9, 4.0), Vector2(0.6, 1), "kneel"], id: ["smith", Vector2(8.5, 9.4), N], "hero": ["hero", Vector2(8.5, 10.6), N]}}],
 		["light", "window", 70], ["walk&", "hero", Vector2(7.2, 5.4), 30.0], ["walk", id, Vector2(8.4, 5.0), 34.0], ["face", id, "roland"], ["wait", 0.5], ["zoom&", 2.0, 1.2], ["cam", Vector2(9.2, 5.0), 1.2], ["say", id, p[4]], ["emote", "roland", "!"], ["wait", 0.5], ["pose", "roland", ""], ["face", "roland", id], ["wait", 0.6], ["say", id, p[5]],
