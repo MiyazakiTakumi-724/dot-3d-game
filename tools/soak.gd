@@ -180,9 +180,13 @@ func _visit() -> void:
 		spots.append_array(g.cells)
 	if f._campfire_cell.x >= 0:
 		spots.append(f._campfire_cell)
-	if not Shrine.is_shrine(f.area.id) or f._closed_gimmicks().is_empty():  # 閉じた格子の向こうの出口には立たない
-		for ex in f.area.exits:
-			spots.append_array(ex.cells(f.map.size))
+	# 閉じた格子の向こうの出口には立たない（遊んでいて行けない所。となりへ出て戻ると、格子のマスに着いてしまう）
+	var shut: bool = Shrine.is_shrine(f.area.id) and not f._closed_gimmicks().is_empty()
+	var ways: Array = []
+	for ex in f.area.exits:
+		ways.append_array(ex.cells(f.map.size))
+	if not shut:
+		spots.append_array(ways)
 	for b in f.bosses:
 		if is_instance_valid(b) and b.walker.alive:
 			spots.append(b.walker.cell())
@@ -193,6 +197,8 @@ func _visit() -> void:
 	for y in range(-1, 2):
 		for x in range(-1, 2):
 			var c := at + Vector2i(x, y)
+			if shut and ways.has(c):
+				continue
 			if f.map.in_bounds(c) and not f.map.is_wall(c) and not f.map.is_water(c) and not f.map.is_pit(c):
 				near.append(c)
 	if near.is_empty():
