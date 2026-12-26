@@ -34,6 +34,8 @@ extends StackSprite
 ## 大技の前は体が光る（_tele）。連続技は _later で少しあとに動きを入れる）。離れたまま FAR_LIMIT 秒たつと、詰めてくる技（_punish_far）を使う。
 ## 構え（BossGuard）を剣・鉄球・爆弾で削りきると崩れて目を回す（弓で逃げながら撃ち続けるだけでは勝てない）。
 
+## 2026-12-26：寄ってこないボス（番人・溶岩・宝箱の王）は、主人公が高い所に居座ると、山なりの技を使い、足場か居場所を取りに来る（BossHigh）。
+
 const WAKE_RANGE := 120.0
 const SNAKE_VIEW := 1.1  ## 大蛇が見えるカメラの角度の幅（ラジアン、片側）
 const LAVA_CYCLE := 10.0
@@ -124,6 +126,11 @@ const SPECIAL_MIN := 3.0
 const SPECIAL_MAX := 5.0
 var _far_t := 0.0
 var _special := 4.0
+var _perch := 0.0  ## 主人公が自分より高い所にいる秒（BossHigh）
+var _lob_cd := 1.0
+var _lobs_done := 0
+var _perched := false  ## 宝箱の王が高い所へ跳び乗っている
+var _perch_told := false
 var _last_special := ""
 var _tele := 0.0  ## 大技の前に光っている残り秒（その間は動かない）
 var _plan: Array = []  ## [残り秒, Callable]：少しあとにする動き（連続技）
@@ -416,6 +423,7 @@ func _process(delta: float) -> void:
 		if not _generic_motion(delta, p):
 			_far_t = _far_t + delta if _dist(p) > FAR_RANGE else maxf(0.0, _far_t - delta * 2.0)
 			_special -= delta * (1.35 if phase == 2 else 1.0)
+			_step_perch(delta, p)
 			if _free():
 				if _far_t >= FAR_LIMIT:
 					_far_t = 0.0
@@ -433,6 +441,23 @@ func _process(delta: float) -> void:
 	_step_rocks(delta)
 	_look()
 	super._process(delta)
+
+## 主人公が高い所に居座っているか数え、山なりの技と、足場か居場所を取る技を使う（2026-12-26、BossHigh）。
+func _step_perch(delta: float, p: Player) -> void:
+	if not BossHigh.LIMIT.has(group):
+		return
+	var above: bool = p.mover.height > walker.height and _dist(p) < BossHigh.RANGE
+	_perch = BossHigh.perch(_perch, delta, above)
+	_lob_cd -= delta
+	if not above or not _free():
+		return
+	if _perch >= BossHigh.LIMIT[group]:
+		_perch = 0.0
+		_special = maxf(_special, 1.5)
+		BossSpecials.high_reach(self, p)
+	elif BossHigh.LOB_EVERY.has(group) and _lob_cd <= 0.0:
+		_lob_cd = BossHigh.LOB_EVERY[group][phase - 1]
+		BossSpecials.high_lob(self, p)
 
 ## らせん塔の番人の持ち場（BossPosts、下から順）。いのちが減ると、塔の外周を次の持ち場へ跳んで登る（2026-12-22）。
 var posts: Array[Vector2i] = []
@@ -1173,7 +1198,14 @@ func _chest_spots() -> Array:
 ## 本物とにせものが場所を入れ替える（煙が出る）。壊れたにせものは足りない分だけ戻る。
 func _shuffle_places() -> void:
 	_refill_decoys()
-	var cells := [walker.cell()]
+	var here := walker.cell()
+	if _perched:  # 高い所から、にせもののいる床へ戻る
+		_perched = false
+		for c in _chest_spots():
+			if not decoys.any(func(d) -> bool: return d.walker.cell() == c):
+				here = c
+				break
+	var cells := [here]
 	for d in decoys:
 		cells.append(d.walker.cell())
 	cells.shuffle()
@@ -1316,6 +1348,10 @@ func _land(p: Player) -> void:
 				field.boss_fire(walker.pos + Vector2.from_angle(i * TAU / 8.0) * 18.0, walker.height, 2.5, maxi(1, attack / 2))
 		"ring":
 			_ring(8, 60.0, randf() * TAU)
+		"bite":  # 宝箱の王：跳び乗って噛みつく。口が開いたままなので、反撃できる
+			_perched = true
+			open_time = 1.8
+			_shuffle = maxf(_shuffle, 2.2)
 		"quake":
 			var cells: Array = []
 			var c0 := walker.cell()

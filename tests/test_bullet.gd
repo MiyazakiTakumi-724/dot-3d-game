@@ -56,13 +56,14 @@ func test_bullet_flies_over_lower_ground():
 	assert_true(b.alive)
 	assert_almost_eq(b.pos.x, 48.0, 0.01)
 
-## 同じ段に立っているときだけ当たる
-func test_bullet_hits_only_same_height():
+## 同じ段と、撃った所より低い段に当たる（2026-12-26 ユーザーの決定：高台から下への弾は全て当たる）
+func test_bullet_hits_same_height_and_below():
 	var b := Bullet.new()
 	b.pos = Vector2(8, 8)
 	b.height = 2
 	assert_true(b.hits(Vector2(10, 8), 2, 6.0))
-	assert_false(b.hits(Vector2(10, 8), 0, 6.0))
+	assert_true(b.hits(Vector2(10, 8), 0, 6.0))
+	assert_false(b.hits(Vector2(20, 8), 0, 6.0))
 	assert_false(b.hits(Vector2(20, 8), 2, 6.0))
 
 func test_dead_bullet_hits_nothing():
@@ -118,13 +119,14 @@ func test_aimed_bullet_from_below_hits_cliff():
 	assert_false(b.alive)
 	assert_lt(b.pos.x, 40.0)
 
-## 弾は自分の高さ（z）で当たりを決める。体の高さの外を通る弾は当たらない
+## 同じ段の相手には、弾の高さ（z）が体の外なら当たらない
 func test_bullet_hits_by_z():
 	var b := Bullet.new()
 	b.pos = Vector2(8, 8)
 	b.height = 2
-	b.z = 20.0  # 2段の高さ（地面0に立つ相手の頭の上）
-	assert_false(b.hits(Vector2(8, 8), 0, 6.0))
+	b.z = 30.0  # 2段の地面に立つ相手の頭の上
+	assert_false(b.hits(Vector2(8, 8), 2, 6.0))
+	b.z = 20.0
 	assert_true(b.hits(Vector2(8, 8), 2, 6.0))
 
 ## 下から撃った弾は、上に立つ相手には当たらない（1段でも）
@@ -134,3 +136,32 @@ func test_bullet_cannot_hit_upward():
 	b.height = 0
 	b.z = 12.0  # 1段上に立つ相手の体の高さ
 	assert_false(b.hits(Vector2(8, 8), 1, 6.0))
+
+## 高い所の奥から撃っても、自分の台地のふちで止まらずに、下の相手へ届く
+func test_bullet_passes_the_lip_of_its_own_plateau():
+	var map := HeightMap.new(Vector2i(12, 3))
+	for x in 4:
+		map.set_height(Vector2i(x, 1), 5)
+	map.set_height(Vector2i(6, 1), 3)  # 途中の、撃った所より低い段も越える
+	var target := HeightMap.cell_center(Vector2i(9, 1))
+	var b := Bullet.new()
+	b.aim(HeightMap.cell_center(Vector2i(0, 1)), 5, target, 0, 80.0)
+	var hit := false
+	for i in 200:
+		b.guide(target, 0)
+		b.step(0.016, map)
+		if b.hits(target, 0, 6.0):
+			hit = true
+			break
+	assert_true(hit)
+	assert_lt(b.get_z(), 14.0, "当たるときは、体の高さまで下りて見える")
+
+## 下りてくるのは高さだけ。横へは曲がらないので、歩いてよけられる
+func test_guide_does_not_home_sideways():
+	var b := Bullet.new()
+	b.aim(Vector2(0, 8), 3, Vector2(80, 8), 0, 80.0)
+	var v := b.vel
+	b.guide(Vector2(60, 40), 0)
+	assert_eq(b.vel, v)
+	b.guide(Vector2(60, 8), 5)
+	assert_eq(b.vel, v)

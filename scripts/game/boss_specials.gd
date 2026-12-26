@@ -52,6 +52,38 @@ static func punish_far(b, p: Player) -> void:
 			coin_rain(b, p)
 			b._later(0.3, func(): chest_dash(b, p))
 
+# ---------------------------------------------------------------- 高い所の主人公への技（2026-12-26、BossHigh）
+
+## 山なりに投げる。今いる所と、進む先を交互に狙う。
+static func high_lob(b, p: Player) -> void:
+	b._lobs_done += 1
+	var at: Vector2 = p.mover.pos if b._lobs_done % 2 == 1 else b._lead(p, BossHigh.LOB_TIME * 0.8)
+	var model := Props.gear() if b.group == "らせん塔の番人" else Props.flame(b._lobs_done % 3)
+	b._play_atk("cast", 0.3, p.mover.pos - b.walker.pos)
+	b.field.boss_lob(b.walker.pos, b.walker.height, at, BossHigh.LOB_TIME, BossHigh.LOB_RADIUS, b.attack, model)
+
+## 居座られた：足場か居場所を取る。
+static func high_reach(b, p: Player) -> void:
+	match b.group:
+		"満ち引きする溶岩":
+			b.specials_used.append("sink")
+			_tell(b, "足場がひび割れて沈む！\n別の高い所へ移ろう")
+			b._play_atk("cast", 0.4, p.mover.pos - b.walker.pos)
+			b.field.boss_sink(p.mover.cell(), b.walker.height, b.attack)
+		"らせん塔の番人", "宝箱の王":
+			var chest: bool = b.group == "宝箱の王"
+			var c := BossHigh.hop_cell(b.walker.map, p.mover.cell(), b.walker.forbidden, 1 if chest else BossHigh.HOP_NEAR)
+			if c.x == -9999:
+				return
+			b.specials_used.append("hop_up")
+			b.open_time = maxf(b.open_time, 1.4) if chest else 0.0
+			b._telegraph(0.5, b._leap.bind(HeightMap.cell_center(c), 0.7, "bite" if chest else "slam"))
+
+static func _tell(b, text: String) -> void:
+	if not b._perch_told and b.field._notice_time <= 0.0:
+		b._perch_told = true
+		b.field.notice(text, 2.5)
+
 static func quake_at(b, p: Player) -> void:
 	b._boom(3.0)
 	b.field.boss_pits(b._quake_cells(p), b.PIT_WARN, b.PIT_OPEN - 1.0)

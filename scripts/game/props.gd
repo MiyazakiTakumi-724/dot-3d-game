@@ -543,6 +543,23 @@ static func dark_pillar() -> VoxelModel:
 		_cache["dark_pillar"] = m
 	return _cache["dark_pillar"]
 
+## らせん塔の番人が山なりに投げる歯車（立てた輪。歯が8つ、真ん中に穴）。2026-12-26。
+static func gear() -> VoxelModel:
+	if not _cache.has("gear"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(24, 24, 24)
+		for z in 24:
+			for x in 24:
+				var d := Vector2(x - 11.5, z - 11.5)
+				var r := d.length()
+				var tooth := cos(d.angle() * 8.0) > 0.0
+				if r < 3.0 or r > (11.5 if tooth else 8.5):
+					continue
+				for y in range(9, 15):
+					m.set_voxel(Vector3i(x, y, z), Color("d2a24a") if r > 7.0 else Color("9a7434"))
+		_cache["gear"] = VoxelShade.apply(m)
+	return _cache["gear"]
+
 ## ボスが開ける奈落の、先に出るひび（地面の上に、明るい割れ目の線）。2026-11-25 夜の2回目の直し。
 static func crack_mark() -> VoxelModel:
 	if not _cache.has("crack_mark"):
@@ -564,6 +581,21 @@ static func crack_mark() -> VoxelModel:
 				p += dir
 		_cache["crack_mark"] = m
 	return _cache["crack_mark"]
+
+## 沈む高台の印：マスいっぱいの赤い光に、明るいひび（溶岩の地方は地面も赤黒いので、ひびだけでは見えない）。2026-12-26。
+static func sink_mark() -> VoxelModel:
+	if not _cache.has("sink_mark"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(32, 32, 1)
+		for y in 32:
+			for x in 32:
+				var edge := mini(mini(x, y), mini(31 - x, 31 - y))
+				m.set_voxel(Vector3i(x, y, 0), Color(1.0, 0.35, 0.2, 0.95) if edge < 1 else Color(1.0, 0.28, 0.16, 0.42))
+		var cracks := crack_mark()
+		for p: Vector3i in cracks.voxels().keys():
+			m.set_voxel(p, cracks.get_voxel(p))
+		_cache["sink_mark"] = m
+	return _cache["sink_mark"]
 
 ## ボスが開けた奈落（マスいっぱいの、深い黒い穴。ふちは割れた土）。
 static func hole() -> VoxelModel:

@@ -73,6 +73,109 @@ static func strike_landed(f, model: VoxelModel, at: Vector2, h: int, radius: flo
 			dust.setup(f.camera, at, h, 2)
 			f._area_root.add_child(dust)
 
+# ---------------------------------------------------------------- 高い所に居座らせない技（2026-12-26、BossHigh）
+
+const ARC_PX := 46.0  ## 山なりの高さ
+
+## from（段 from_h）から at へ、delay 秒で山なりに投げる。落ちる所に印が出て、落ちたときの当たりは boss_strike と同じ。
+static func boss_lob(f, from: Vector2, from_h: int, at: Vector2, delay: float, radius: float, dmg: int, model: VoxelModel) -> void:
+	var c := HeightMap.world_to_cell(at)
+	if not f.map.in_bounds(c) or f.map.is_wall(c) or f.map.is_void(c):
+		return
+	boss_strike(f, at, delay, radius, dmg, model)
+	var s: StackSprite = f._effect_sprite(model, from, from_h, 8.0, delay + 0.05)
+	s.set_meta("steady", true)
+	s.set_meta("hold", true)
+	f._arcs.append([s, from, from_h * StackSprite.LEVEL_PX + 8.0, at, float(f.map.get_height(c) * StackSprite.LEVEL_PX), delay, delay])
+	Sfx.play("throw", from)
+
+static func step_arcs(f, delta: float) -> void:
+	for i in range(f._arcs.size() - 1, -1, -1):
+		var a = f._arcs[i]
+		a[5] -= delta
+		var s = a[0]
+		if a[5] <= 0.0 or not is_instance_valid(s):
+			if is_instance_valid(s):
+				s.queue_free()
+			f._arcs.remove_at(i)
+			continue
+		var k: float = 1.0 - a[5] / a[6]
+		s.world_pos = (a[1] as Vector2).lerp(a[3], k)
+		var z := lerpf(a[2], a[4], k) + sin(k * PI) * ARC_PX
+		s.base_height = maxi(0, floori(z / StackSprite.LEVEL_PX))
+		s.lift_px = z - s.base_height * StackSprite.LEVEL_PX
+
+## center のまわりの高台にひびを入れ、少しあとに1段沈めて溶岩を噴かせる。しばらくすると戻る。
+## 沈められるマスがなければ（もう沈んでいる所など）、足もとに噴くだけで false。
+static func boss_sink(f, center: Vector2i, floor_h: int, dmg: int) -> bool:
+	var sunk := {}
+	for s in f._sinks:
+		for c in s["cells"]:
+			sunk[c] = true
+	var cells := BossHigh.sink_cells(f.map, center, floor_h, sunk, f.area.entry_safe_cells())
+	if cells.is_empty():
+		boss_strike(f, HeightMap.cell_center(center), BossHigh.SINK_WARN, 16.0, dmg, Props.flame(0))
+		return false
+	var marks: Array = []
+	for c in cells:
+		var m: StackSprite = f._effect_sprite(Props.sink_mark(), HeightMap.cell_center(c), f.map.get_height(c), 0.3, BossHigh.SINK_WARN + 0.1)
+		m.set_meta("custom_alpha", true)
+		marks.append(m)
+	f._sinks.append({"cells": cells, "warn": BossHigh.SINK_WARN, "left": BossHigh.SINK_FOR, "marks": marks, "dmg": dmg})
+	Sfx.play("crack", HeightMap.cell_center(center))
+	return true
+
+static func step_sinks(f, delta: float) -> void:
+	for i in range(f._sinks.size() - 1, -1, -1):
+		var s: Dictionary = f._sinks[i]
+		if s["warn"] > 0.0:
+			s["warn"] -= delta
+			for m in s["marks"]:
+				if is_instance_valid(m):
+					m.modulate.a = 0.75 + 0.25 * sin(f._arrow_blink * 14.0)
+			if s["warn"] > 0.0:
+				continue
+			for m in s["marks"]:
+				if is_instance_valid(m):
+					m.queue_free()
+			var on_it: bool = s["cells"].has(f.player.mover.cell())
+			shift_cells(f, s["cells"], -1)
+			f.camera.shake(2.5)
+			Sfx.play("break", HeightMap.cell_center(s["cells"][0]))
+			for j in range(0, s["cells"].size(), 2):
+				var c: Vector2i = s["cells"][j]
+				strike_landed(f, Props.flame(j % 3), HeightMap.cell_center(c), f.map.get_height(c), 8.0)
+			if on_it and f.area_state.result == AreaState.Result.PLAYING:
+				f.hurt_player(s["dmg"])
+			continue
+		s["left"] -= delta
+		if s["left"] <= 0.0:
+			f._sinks.remove_at(i)
+			shift_cells(f, s["cells"], 1)
+			Sfx.play("rumble", HeightMap.cell_center(s["cells"][0]))
+
+## マスの高さを dh 段動かす。上に乗っている主人公・鉄球・敵・小物も一緒に動く。
+static func shift_cells(f, cells: Array, dh: int) -> void:
+	var on := {}
+	for c in cells:
+		on[c] = true
+		f.map.set_height(c, f.map.get_height(c) + dh)
+	Terrain.update_cells(f.map, f.camera, f._terrain_root, f._deco, cells)
+	f._sync_occluder_map()
+	if on.has(f.player.mover.cell()):
+		f.player.mover.height += dh
+	var rb: IronBall = f.ball.rules_ball
+	if rb.state == IronBall.State.ON_GROUND and on.has(rb.cell()):
+		rb.height += dh
+	for e in f.enemies + f.bosses:
+		if is_instance_valid(e) and e.walker.alive and not e.airborne() and on.has(e.walker.cell()):
+			e.walker.height += dh
+	for d in f._drops:
+		if on.has(d[0]):
+			for s in [d[3], d[4]]:
+				if s != null and is_instance_valid(s):
+					s.base_height += dh
+
 static func boss_roll(f, from: Vector2, dir: Vector2, dmg: int, model: VoxelModel = null) -> void:
 	if dir.length_squared() < 0.01:
 		return
