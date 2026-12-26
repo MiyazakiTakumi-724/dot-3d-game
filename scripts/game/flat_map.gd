@@ -6,8 +6,8 @@ extends Node2D
 
 const CELL := 16
 const DIR := "res://art/flat/"
-const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid"]
-const BIG := ["king", "giant", "wolf", "lantern", "lantern_off", "boulder"]
+const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter"]
+const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder"]
 const FRAME := Vector2(16, 20)
 const MARCH := 0.28  ## 足ぶみの速さ（止まっていても足ぶみする）
 
@@ -20,6 +20,7 @@ var theme := "grass"
 ## 立体だけに出る人（平らな絵には写っていない）と、平らな絵だけに出る人
 var solid_only: Array = []
 var orbs: Array = []  ## 人から人へわたる光 [元の id, 先の id, 経った秒, 全体の秒]
+var stars: Array = []  ## 流れ星 [始まり, 終わり（画面の点）, 経った秒, 全体の秒]
 var glow := {}  ## 光っている人 id → 強さ（0〜1）
 var _houses: Array = []  ## [左の列, 下の行, 幅, 奥行き]
 var _t := 0.0
@@ -59,6 +60,10 @@ func update(delta: float) -> void:
 		o[2] += delta
 		if o[2] >= o[3]:
 			orbs.erase(o)
+	for s in stars.duplicate():
+		s[2] += delta
+		if s[2] >= s[3]:
+			stars.erase(s)
 	queue_redraw()
 
 ## ワールドの点が、画面（320×180）のどこに写るか。平らな絵は回らない。
@@ -197,7 +202,9 @@ func _draw_person(s: ActorSprite) -> void:
 	draw_texture_rect_region(sheet, dst, src, mod)
 
 func _draw_big(a: SceneActor, foot: Vector2, side: bool, mod: Color) -> void:
-	var t := tex("big_%s_%s" % [a.look, "r" if a.pose in ["raise", "sword"] else ("s" if side else "f")])
+	var back := not side and a.facing.y < 0.0
+	var up := a.pose in ["raise", "sword"] and not a.is_walking()
+	var t := tex("big_%s_%s" % [a.look, ("rb" if back else "r") if up else ("s" if side else ("b" if back else "f"))])
 	if t == null:
 		t = tex("big_%s_f" % a.look)
 	var bob := float(int(_t / MARCH) % 2) if a.is_walking() else 0.0
@@ -229,6 +236,20 @@ func _draw_fx() -> void:
 		var b := _feet(scene.actor(o[1])) - Vector2(0, 8)
 		var p := (a.lerp(b, k) - Vector2(0, 14.0 * sin(PI * k))).round()
 		_star(p, 9 if int(o[2] / 0.1) % 2 == 0 else 6)
+	for s in stars:
+		_draw_shooting_star(s)
+
+## 流れ星：先が光り、うしろに点の尾を引く。
+func _draw_shooting_star(s: Array) -> void:
+	var k := float(s[2]) / float(s[3])
+	var from: Vector2 = s[0]
+	var to: Vector2 = s[1]
+	for i in 26:
+		var q := k - i * 0.018
+		if q > 0.0 and i % 2 == int(_t / 0.05) % 2:
+			var w := 3 if i < 6 else (2 if i < 14 else 1)
+			draw_rect(Rect2(from.lerp(to, q).round() - Vector2(w, w) * 0.5, Vector2(w, w)), Color("fff0a0") if i < 9 else Color("b8c8ff"))
+	_star(from.lerp(to, k).round(), 7 if int(float(s[2]) / 0.08) % 2 == 0 else 5)
 
 ## 十字のきらめき。
 func _star(p: Vector2, r: int) -> void:

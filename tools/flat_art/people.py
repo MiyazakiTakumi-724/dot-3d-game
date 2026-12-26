@@ -223,6 +223,8 @@ def person(o, facing, frame):
         put(g, fix(BEARD_F), hy + 9)
     if o.get("beard") and facing == "s":
         put(g, fix(BEARD_S), hy + 9)
+    if o.get("cape"):
+        cape(g, facing, by)
     if o.get("bald"):
         for y in range(hy, hy + 6):
             for x in range(16):
@@ -231,6 +233,18 @@ def person(o, facing, frame):
     if o.get("hat"):
         put(g, [r.replace("t", "k").replace("T", "K") for r in fix(HAT_F)], hy)
     return g
+
+
+def cape(g, facing, top):
+    """背中のマント：前からは体の両わき、横からは背中側、うしろからは体じゅうに見える"""
+    to = {"c": "m", "C": "M", "d": "n", "t": "m", "a": "m"}
+    for y in range(top + 1, 19):
+        xs = [x for x in range(16) if g[y][x] not in ".bo" and g[y][x] in to]
+        if not xs:
+            continue
+        for x in xs:
+            if facing == "b" or (facing == "s" and x >= 9) or (facing in "fr" and x in (min(xs), max(xs)) and y > top + 1):
+                g[y][x] = to[g[y][x]]
 
 
 def rgb(h):
@@ -253,6 +267,8 @@ PEOPLE = {
     "elder": {"hair": "#e0e0e8", "cloth": "#7858b0", "trim": "#e0c860", "beard": True, "bald": True},
     "smith": {"hair": "#403030", "cloth": "#a83830", "trim": "#c8a070"},
     "traveler": {"hair": "#604028", "cloth": "#488858", "trim": "#d8c080", "hat": "#d8b868"},
+    "garde": {"hair": "#94602c", "cloth": "#5880d0", "trim": "#f8d050", "cape": "#c83c3c"},
+    "hunter": {"hair": "#7a3e26", "cloth": "#68a050", "trim": "#e0b860", "cape": "#2f6840"},
     "mt_kid": {"hair": "#5a3828", "cloth": "#5878b0", "trim": "#e0c078", "kid": True},
 }
 
@@ -262,6 +278,9 @@ def palette(o):
     h, c, t = rgb(o["hair"]), rgb(o["cloth"]), rgb(o["trim"])
     a = rgb(o.get("apron", o["cloth"]))
     p.update({"h": h, "H": mul(h, 1.28), "j": mul(h, .66), "c": c, "C": mul(c, 1.25), "d": mul(c, .68), "t": t, "a": a})
+    if "cape" in o:
+        m = rgb(o["cape"])
+        p.update({"m": m, "M": mul(m, 1.2), "n": mul(m, .7)})
     if "hat" in o:
         p.update({"k": rgb(o["hat"]), "K": mul(rgb(o["hat"]), .75)})
     return p

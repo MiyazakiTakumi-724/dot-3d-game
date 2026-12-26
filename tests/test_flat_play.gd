@@ -38,6 +38,9 @@ func test_every_picture_exists():
 		assert_eq(FlatMap.tex("who_" + look).get_size(), Vector2(FlatMap.FRAME.x * 8, FlatMap.FRAME.y), look)
 	for look in FlatMap.BIG:
 		assert_not_null(FlatMap.tex("big_%s_f" % look), look)
+	for look in ["king", "giant", "snake", "magma", "roland", "knight"]:  # 横・うしろ・手を上げる
+		for side in ["s", "b", "r", "rb"]:
+			assert_not_null(FlatMap.tex("big_%s_%s" % [look, side]), look + side)
 	for th in ["grass", "snow"]:
 		for n in [th + "0", th + "1", th + "2", "out_" + th, "face_" + th]:
 			assert_not_null(FlatMap.tex("tile_" + n), n)
@@ -46,25 +49,25 @@ func test_every_picture_exists():
 
 ## 平らな絵と立体の世界は、カメラの向き0でぴったり重なる（だから、その場で立体に変われる）
 func test_flat_map_lines_up_with_the_world():
-	FieldScenes.play(f, "flat_sample")
+	FieldScenes.play(f, "prologue")
 	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))
 	f.cutscene.step(0.1)
 	var cam: StackCamera = f.cutscene.camera
 	for p in [Vector2(40, 60), Vector2(160, 128)]:
 		assert_almost_eq(f.cutscene.flat.card.stage.at(p, 16.0), cam.world_to_screen(p, 16.0), Vector2.ONE * 0.6)
 
-func test_sample_plays_to_the_end():
-	FieldScenes.play(f, "flat_sample")
+func test_opening_plays_to_the_end():
+	FieldScenes.play(f, "prologue")
 	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))
 	assert_true(f.cutscene.box.retro)
-	assert_true(_run(3000, _ended))
+	assert_true(_run(5000, _ended))
 	assert_false(f.cutscene.flat.is_on())
 	assert_false(f.cutscene.box.retro)
 	assert_eq(f.camera.rise_r, INF)
 	assert_true(f.player.controllable)
 
-func test_sample_can_be_skipped():
-	FieldScenes.play(f, "flat_sample")
+func test_opening_can_be_skipped():
+	FieldScenes.play(f, "prologue")
 	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))
 	f.cutscene.skip_all()
 	assert_true(_run(200, _ended))

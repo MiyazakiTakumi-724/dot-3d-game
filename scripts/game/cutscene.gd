@@ -10,7 +10,7 @@ extends Node
 ## F・Space・Enter・クリックで次の言葉、Esc を2回で場面をとばす。とばしても、最後の形と done の中身は同じになる。
 ##
 ## 命令（steps。名前の終わりに & で待たない）：
-## stage {set, air, actors, cam, angle, tone, bgm}／walk 人 先 [速さ]／face 人 先／say 人 言葉／emote 人 印 [秒]／hop 人 [回]／
+## stage {set, air, actors, cam, angle, tone, bgm, dark（黒いまま始める）}／walk 人 先 [速さ]／face 人 先／say 人 言葉／emote 人 印 [秒]／hop 人 [回]／
 ## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／mount 人 乗る相手／place 人 先／
 ## throw 元 先 [boulder か pebble] [秒]（物を投げる）／
 ## zoom 倍率 [秒]（寄り。止めるのは 1 か 2 にすると、ドットがそろう。2026-12-26）／
@@ -115,6 +115,11 @@ func setup(f: Node) -> void:
 	_hint.size = Vector2(300, 12)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_color_override("font_color", Color("ffe9a8"))
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0, 0, 0, 0.82)
+	plate.set_corner_radius_all(2)
+	_hint.add_theme_stylebox_override("normal", plate)
 	_hint.visible = false
 	low.add_child(_hint)
 	box = DialogueBox.new()
@@ -737,6 +742,7 @@ func _op_stage(o: Dictionary) -> Dictionary:
 		_fade_rect.color.a = 0.0
 		return {}
 	var phase := [0, 0.0]
+	var dark: bool = o.get("dark", false)  # 黒いまま始める（fade で明るくする）
 	return _task(func(d: float) -> bool:
 		phase[1] += minf(d, 0.05)
 		if phase[0] == 0:
@@ -746,11 +752,13 @@ func _op_stage(o: Dictionary) -> Dictionary:
 				phase[0] = 1
 				phase[1] = 0.0
 			return false
+		if dark:
+			return true
 		_fade_rect.color.a = 1.0 - clampf(phase[1] / FADE, 0.0, 1.0)
 		return phase[1] >= FADE, func():
 			if phase[0] == 0:
 				_build_stage(o)
-			_fade_rect.color.a = 0.0)
+			_fade_rect.color.a = 1.0 if dark else 0.0)
 
 func _build_stage(o: Dictionary) -> void:
 	if not _on_set and _actors.has("hero"):  # その場の場面から舞台へ移る（2026-12-26）：立てた町の人は、先に元へ戻す
@@ -849,6 +857,9 @@ func _stop_play() -> void:
 func _show_hint(text: String) -> void:
 	_hint.text = text
 	_hint.visible = text != ""
+	var w := UiText.SMALL_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 14.0 if text != "" else 0.0  # 絵の上でも読めるように、黒い札に書く
+	_hint.size = Vector2(w, 16)
+	_hint.position = Vector2(roundf(160.0 - w * 0.5), 148)
 
 ## いまの向きが to にどれだけ近いか（0〜1）。
 static func nearness(angle: float, to: float) -> float:
@@ -911,7 +922,7 @@ func _op_go(target, hint: String, o: Dictionary) -> Dictionary:
 	var mover := PlayerMover.new(_map, MovementRules.new())
 	mover.pos = hero.pos
 	mover.height = hero.height
-	free_camera = true
+	free_camera = not flat.is_on()  # 平らな絵は回らない
 	_cam_actor = "hero"
 	_show_hint(hint)
 	var st := {"t": 0.0, "self": auto}

@@ -34,8 +34,12 @@ def small(path, n=12):
     return tiles.outline_pad(out)
 
 
-BIG = {"king_f": "king-stand-f", "king_s": "king-stand-s", "king_r": "king-raise-f", "giant_f": "giant-stand-f", "giant_s": "giant-stand-s", "giant_r": "giant-raise-f",
-       "wolf_s": "wolf-stand-s", "wolf_f": "wolf-stand-f", "lantern_f": "lantern-stand-f", "lantern_off_f": "lantern_off-stand-f", "boulder_f": "boulder-stand-f"}
+BIG = {"wolf_s": "wolf-stand-s", "wolf_f": "wolf-stand-f", "wolf_b": "wolf-stand-b", "lantern_f": "lantern-stand-f", "lantern_off_f": "lantern_off-stand-f", "boulder_f": "boulder-stand-f"}
+for who in ("king", "giant", "snake", "magma", "roland", "knight"):
+    for side in "fsb":
+        BIG["%s_%s" % (who, side)] = "%s-stand-%s" % (who, side)
+    BIG[who + "_r"] = who + "-raise-f"
+    BIG[who + "_rb"] = who + "-raise-b"
 
 
 def main():
