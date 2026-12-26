@@ -53,7 +53,7 @@ func test_she_talks_about_memories_until_late():
 	for n in m["chat"].size():
 		assert_false("まえの 日" in "".join(Story.next_words(m, {}, key, n)), "主人公が気づくまでは、言わない")
 		assert_false("?" in "".join(Story.next_words(m, {"old_day": true}, key, n)), "条件の名前は、画面に出さない")
-	assert_string_contains("".join(Story.next_words(m, {"old_day": true}, key, 0)), "まえの 日", "気づいたら、いちばんに話す")
+	assert_string_contains("".join(Story.next_words(m, {"old_day": true}, key, 0)), "わすれちゃう", "気づいたら、いちばんに話す")
 	assert_string_contains(chat, "はんぶんこ", "伏線：わける")
 
 func test_grave_does_not_have_her_name():
@@ -179,12 +179,52 @@ func test_why_the_two_lived():
 	assert_gt(at.call("say", "king", StoryMina.LINES["nobody"]), at.call("morph", "kid1", "bundle2"), "かくしてから、だれもいないと言う")
 	assert_true(StoryScenes.build("mina_vow")["steps"].any(func(s): return s[0] == "say" and s[2] == StoryMina.LINES["hid"]), "ミナが、生きていたわけを言う")
 
-## 灯りをもらう前の日まで見える、ふしぎとその答えに、本編でふれる。
+## 灯りをもらう前の日まで見える、ふしぎとその答えに、本編でふれる。答えは、自分の小さな灯りを見つけるときに出す（2026-12-27）。
 func test_the_mystery_of_the_days_before_is_asked_and_answered():
-	assert_string_contains(StoryRecall.LINES["ride_c"], "ふしぎ")
-	assert_string_contains(StoryMina.LINES["last_mix"], "かさなった")
-	assert_string_contains(StoryMina.LINES["last_days"], "もらう まえ")
-	var ops: Array = StoryScenes.build("recall:%d" % StoryRecall.NOTICE)["steps"]
-	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryRecall.LINES["ride_c"]), "たき火の思い出で、ふしぎに思う")
-	ops = StoryScenes.build("mina_last")["steps"]
-	assert_true(ops.any(func(o): return o[0] == "say" and o[2] == StoryMina.LINES["last_mix"]), "母のさいごの記憶で、わけが分かる")
+	assert_string_contains(StoryRecall.LINES["ride_c"], "どうして")
+	var said := func(id: String) -> Array: return StoryScenes.build(id)["steps"].filter(func(o): return o[0] == "say").map(func(o): return o[2])
+	assert_has(said.call("recall:%d" % StoryRecall.NOTICE), StoryRecall.LINES["ride_c"], "たき火の思い出で、ふしぎに思う")
+	var last: Array = said.call("mina_last")
+	for k in ["last_mix", "last_days", "last_why"]:
+		assert_has(last, StoryMina.LINES[k])
+		assert_gt(last.find(StoryMina.LINES[k]), last.find(StoryMina.LINES["behind_own"]), "自分の小さな灯りを見つけてから、わけが分かる")
+
+## 目覚めの順番（2026-12-27 02:13 のユーザーの決定）：昔の冬 → 母の子どものころ（「これは母の記憶……なのか？」）→ 母のさいごの日 → 再会・目覚め。
+func test_he_doubts_when_he_sees_his_mothers_memory():
+	var titles := []
+	for id in ["mina_song", "mina_light", "mina_last"]:
+		for o in StoryScenes.build(id)["steps"]:
+			if o[0] in ["title", "title&"]:
+				titles.append(o[1])
+	assert_eq(titles.size(), 4, str(titles))
+	assert_string_contains(titles[0], "冬")
+	assert_eq(StoryMina.LINES["dan_doubt"].replace("\n", "").replace(" ", ""), "これは母の記憶……なのか？")
+	var ops: Array = StoryScenes.build("mina_light")["steps"]
+	var at := func(k: String) -> int: return ops.find_custom(func(o): return o[0] == "say" and o[2] == StoryMina.LINES[k])
+	assert_gt(at.call("dan_doubt"), at.call("dan_her"), "母だと分かってから、うたがう")
+	assert_gt(at.call("dan_him"), at.call("dan_doubt"))
+
+## 歴代の灯り守は、だれも新しい力に目覚めなかった（リナも）。歌の意味も、灯りの奥に人がいることも知らない。母との再会は、母にも予想外で、涙が出るほどうれしい。
+func test_no_keeper_knew_and_lina_is_surprised():
+	assert_string_contains(StoryMina.LINES["lull_why"], "知らない")
+	assert_string_contains(StoryMina.LINES["behind_odd"], "見えなかった")
+	assert_string_contains(StoryMina.LINES["last_forget"], "わすれて")
+	var ops: Array = StoryScenes.build("mina_last")["steps"]
+	var at := func(k: String) -> int: return ops.find_custom(func(o): return o[0] == "say" and o[2] == StoryMina.LINES[k])
+	assert_true(ops.slice(at.call("meet_b"), at.call("meet_d")).any(func(o): return o[0] == "emote" and o[1] == "lina" and o[2] == "tear"), "母は泣く")
+	assert_gt(at.call("power"), at.call("behind_own"))
+
+## 絵に見えていた人は、立体になっても同じ人が同じ場所にいる。ダンは、絵の中でパン屋のうらへ走りこんだ その場で見つかる（2026-12-27 01:32 のユーザーの指摘）。
+func test_dan_is_found_where_he_ran():
+	var ops: Array = StoryScenes.build("mina_light")["steps"]
+	var st: Dictionary = ops.filter(func(o): return o[0] == "stage" and o[1].has("flat"))[0][1]
+	assert_false(st["flat"].has("paint"), "絵だけに出る人は、いない")
+	assert_eq(st["flat"]["solid"], ["tot"], "新しく見えるのは、家のうらに かくれていた子だけ")
+	var turn: int = ops.find_custom(func(o): return o[0] == "f_turn")
+	var last := {}
+	for o in ops.slice(0, turn):
+		if o[0] in ["walk", "walk&"] and o[2] is Vector2:
+			last[o[1]] = o[2]
+	assert_eq(last["boy"], StoryMina.BREAD_BACK)
+	assert_lt(last["boy"].distance_to(st["actors"]["tot"][1]), 1.5)
+	assert_string_contains(StoryMina.LINES["dan_who"], "谷", "まいごの子は、村の外の霧の谷で 親とはぐれた子")
