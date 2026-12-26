@@ -290,7 +290,7 @@ static func _fragment(n: int, got: int) -> Array:
 		11:  # 追いついた王の左手。外とうでくるんで、谷の入口へ（セナが見つけた朝。StoryValley と同じ立ち位置）
 			return StoryValley.fragment(t, title)
 		_:  # 墓と霧。わたしを止めてくれ
-			var graves := Vector2(VillagePlaces.GRAVE_LINA) + Vector2(0, 1.9)
+			var graves := Vector2(VillagePlaces.GRAVE_DAN) + Vector2(0.3, 1.5)  # 広場の火と重ならない所
 			return [_memory("ruin", "dusk", Vector2(14.5, 6.4), ruin_actors({"king": ["king", graves, N, "sword"]}), {"bgm": "lullaby_sad"}), title,
 				["sfx", "land", -8.0], ["shiver", "king", 1.2], ["wait", 0.7], ["pose", "king", "kneel"], ["say", "voice", t.get_slice("\n", 0)], ["air", "mist"], ["grains", "king", PALE, 90, 90.0, 14.0, 2.8], ["sfx", "magic", -8.0], ["wait", 1.0],
 				["pose", "king", ""], ["cam&", Vector2(16.4, 8.6), 2.4], ["walk", "king", Vector2(VillagePlaces.KING), 24.0], ["face", "king", N], ["shiver", "king", 2.0], ["say", "voice", t.get_slice("\n", 1)],

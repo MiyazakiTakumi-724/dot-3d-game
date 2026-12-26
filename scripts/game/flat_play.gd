@@ -1,7 +1,7 @@
 class_name FlatPlay
 extends RefCounted
 ## 場面を、昔のRPGのような平らなドット絵で見せる（2026-12-26 の見本）。人の動きや言葉は、立体の場面と同じ命令がそのまま使える。
-## 舞台の "flat" に {solid 立体だけに出る人の列, paint 絵だけに出る人の列, grade 色, tint, lens, carpet 城の石畳を赤いじゅうたんにする列} を入れると、平らな絵で始まる。足した命令：
+## 舞台の "flat" に {solid 立体だけに出る人の列, paint 絵だけに出る人の列, grade 色, tint, lens, carpet 城の石畳を赤いじゅうたんにする列, unseen 絵では まっくらな所（Rect2i の列）} を入れると、平らな絵で始まる。足した命令：
 ## f_grade 色の名前 [秒]／f_orb 人 人 [秒]（光がわたる）／f_glow 人 強さ／
 ## f_star 始まり 終わり [秒]（画面の点から点へ、流れ星）／
 ## f_sky 1か0（村から見上げた夜の塔の絵を出す・消す。暗くしている間に使う）／f_torch 窓 [秒]（ガルドのたいまつが、塔の窓に見える。0〜4 は窓、5 はてっぺん、-1 は消える）／
@@ -33,6 +33,7 @@ func open(o: Dictionary, map: HeightMap, deco: Dictionary) -> void:
 	card.stage.setup(scene, map, deco)
 	card.stage.carpet = o.get("carpet", [])
 	card.stage.solid_only = o.get("solid", [])
+	card.stage.unseen = o.get("unseen", [])
 	for id in o.get("paint", []):
 		if scene._actors.has(id):
 			scene._actors[id].paint_only = true

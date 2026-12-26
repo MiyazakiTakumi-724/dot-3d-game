@@ -68,6 +68,21 @@ def dots(rows, colors):
     return im
 
 
+# ミナが十年しまっていた、黒い外とう（たたんで お墓の前に おいた所。二つの終わり）
+CLOAK = """
+..KKKKKKKKKKKK..
+.KddddddddddddK.
+KdmmmmmmmmmmmmdK
+KmmdmmmdmmmdmmmK
+KKKKKKKKKKKKKKKK
+KvmmvmmmvmmmvmvK
+KmvmmmvmmmvmmmmK
+KKmmKKmmmKKmmKKK
+..KK..KKK..KK...
+""".split()
+CLOAK_COLORS = {"K": "15101e", "d": "5a4a72", "m": "3a3050", "v": "7a5cb0"}
+
+
 # 対のお守り：灯りの印の木の札。ぎざぎざに割って、ふたりで はんぶんずつ持つ（はじまりの場面で、割れる所を見せる）
 CHARM = """
 ......KK..KK......
@@ -110,6 +125,7 @@ def main():
     for name in people.PEOPLE:
         people.sheet(name).save(os.path.join(OUT, "who_%s.png" % name))
     dots(PLATE, PLATE_COLORS).save(os.path.join(OUT, "big_plate_f.png"))
+    dots(CLOAK, CLOAK_COLORS).save(os.path.join(OUT, "big_cloak_f.png"))
     dots(CHARM, CHARM_COLORS).save(os.path.join(OUT, "big_charm_whole_f.png"))
     charm_half(False).save(os.path.join(OUT, "big_charm_f.png"))
     charm_half(True).save(os.path.join(OUT, "big_charm_b_f.png"))

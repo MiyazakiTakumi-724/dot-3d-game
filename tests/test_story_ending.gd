@@ -55,7 +55,7 @@ func test_bad_end_names_the_nearest_bridge():
 
 func test_only_the_full_set_shows_the_left_hand():
 	var held := func(id: String) -> bool:
-		return _steps(id, {"got": 12}).any(func(s): return s[0] == "pose" and s[1] == "king2" and s[2] == "hold")
+		return _steps(id, {"got": 12}).any(func(s): return s[0] == "pose" and s[1] == "king" and s[2] == "hold")
 	assert_true(held.call("true_prelude"))
 	assert_false(held.call("bad_end"), "欠けていると、左手は見えない")
 
@@ -87,3 +87,31 @@ func test_nearest_fragment_follows_what_is_left():
 	for id in Story.PHANTOM_REWARDS:
 		f.run.flags["phantom:" + id] = true
 	assert_eq(FieldScenes.near_fragment(f), "")
+
+## 五枚目の絵は、灯りの村の跡の広場。戦った所・たき火・お墓と同じ場所（2026-12-27）
+func test_the_fifth_picture_is_the_village_plaza():
+	var st: Dictionary = _steps("true_prelude").filter(func(s): return s[0] == "stage" and s[1]["actors"].has("me"))[0][1]
+	assert_eq(st["set"], "ruin")
+	assert_eq(st["actors"]["king"][1], Vector2(VillagePlaces.KING))
+	assert_eq(st["actors"]["lantern"][1], VillagePlaces.FIRE)
+
+## 塔の門の前で約束した「外とうを 返しに 行こうね」は、どちらの終わりでも はたす
+func test_both_endings_give_the_cloak_back():
+	for id in ["end_break", "end_sleep"]:
+		var steps := _steps(id)
+		var at := steps.find_custom(func(s): return s[0] == "spawn" and s[2] == "cloak")
+		assert_gt(at, 0, id)
+		assert_eq(StoryEnding.LINES["cloak"], steps.slice(at).filter(func(s): return s[0] == "say")[0][2], id)
+
+## 二つの終わりの ちがい：壊すと、わすれた日が もどる。眠らせると、わすれていく分を ミナが話す
+func test_the_two_endings_answer_the_forgetting():
+	var t := StoryEnding.LINES
+	var broke := _says("end_break")
+	assert_string_contains(broke, t["face"])
+	assert_string_contains(broke, t["lina_ok"])
+	assert_false(broke.contains(t["forget"]))
+	var slept := _says("end_sleep")
+	assert_string_contains(slept, t["dim"])
+	assert_lt(slept.find(t["dim"]), slept.find(t["forget"]), "わけを言ってから")
+	assert_eq(_steps("end_sleep").filter(func(s): return s[0] == "say").back()[2], t["tell"], "さいごは、ミナが話しはじめる")
+	assert_false(slept.contains(t["face"]))

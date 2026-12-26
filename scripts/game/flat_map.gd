@@ -7,9 +7,10 @@ extends Node2D
 const CELL := 16
 const DIR := "res://art/flat/"
 const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid", "lina_kid", "baker"]
-const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole"]
+const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole", "cloak"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
+const UNSEEN := Color("0b0912")
 const FRAME := Vector2(16, 20)
 const MARCH := 0.28  ## 足ぶみの速さ（止まっていても足ぶみする）
 
@@ -21,6 +22,7 @@ var deco := {}
 var theme := "grass"
 ## 立体だけに出る人（平らな絵には写っていない）と、平らな絵だけに出る人
 var solid_only: Array = []
+var unseen: Array = []  ## 塔の目から見えない所（Rect2i の列）。絵では まっくらで、そこにいる人も かかない（2026-12-27）
 var orbs: Array = []  ## 人から人へわたる光 [元の id, 先の id, 経った秒, 全体の秒]
 var stars: Array = []  ## 流れ星 [始まり, 終わり（画面の点）, 経った秒, 全体の秒]
 var glow := {}  ## 光っている人 id → 強さ（0〜1）
@@ -109,16 +111,29 @@ func _draw() -> void:
 		for x in range(x0, x0 + 23):
 			_draw_thing(Vector2i(x, y), zero)
 		for h in _houses:
-			if h[1] == y:
+			if h[1] == y and not is_unseen(Vector2i(h[0], h[1])):
 				_draw_house(h, zero)
 		for s: ActorSprite in people.get(y, []):
 			_draw_person(s)
 	_draw_fx()
 
+func is_unseen(c: Vector2i) -> bool:
+	return unseen.any(func(r: Rect2i) -> bool: return r.has_point(c))
+
+## 見える所との さかいは、あらい点々でぼかす（c は、見えない所の すぐ手前のマス）。
+func _draw_unseen_edge(p: Vector2) -> void:
+	for y in 4:
+		for x in 8:
+			if (x + y) % 2 == 0 and (y < 2 or x % 4 == y % 4):
+				draw_rect(Rect2(p + Vector2(x * 2, y * 2), Vector2(2, 2)), UNSEEN)
+
 func _draw_ground(c: Vector2i, zero: Vector2) -> void:
 	var h := _level(c)
 	var p := zero + Vector2(c * CELL) - Vector2(0, h * 8)
 	if p.x < -16 or p.x > 320:
+		return
+	if is_unseen(c):
+		draw_rect(Rect2(p - Vector2(0, 16), Vector2(16, 48)), UNSEEN)
 		return
 	var k := absi(c.x * 7 + c.y * 13 + c.x * c.y * 3) % 7
 	var name_ := "%s%d" % [theme, 0 if k < 4 else (1 if k < 6 else 2)]
@@ -144,8 +159,12 @@ func _draw_ground(c: Vector2i, zero: Vector2) -> void:
 		draw_rect(Rect2(p + Vector2(15, 0), Vector2(1, 16 + maxi(drop, 0))), dark)
 	if _level(c + Vector2i.UP) < h:
 		draw_rect(Rect2(p, Vector2(16, 1)), dark)
+	if is_unseen(c + Vector2i.UP):
+		_draw_unseen_edge(p)
 
 func _draw_thing(c: Vector2i, zero: Vector2) -> void:
+	if is_unseen(c):
+		return
 	var name_: String = deco.get(c, "")
 	if name_ == "pine" and theme == "snow":
 		name_ = "pine_snow"
@@ -168,7 +187,7 @@ func _people_by_row() -> Dictionary:
 	var out := {}
 	for id in scene._actors:
 		var s: ActorSprite = scene._actors[id]
-		if id in solid_only or s.actor.hidden or s.actor.alpha <= 0.01:
+		if id in solid_only or s.actor.hidden or s.actor.alpha <= 0.01 or is_unseen(Vector2i((s.actor.pos / CELL).floor())):
 			continue
 		var row := floori((s.actor.pos.y + 5.0) / CELL)
 		if s.actor.look in BIG and s.actor.height > 0:

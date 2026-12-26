@@ -38,17 +38,42 @@ func test_every_memory_shows_the_front_then_the_back():
 		assert_eq(steps[turn - 1], ["say", "eye", StoryRegions.LINES[r + "_eye"]], r + "：塔の目の言葉のあとで回す")
 		assert_true(String(steps[turn - 1][2]).ends_with("それだけだ。"), r)
 
-func test_front_people_are_only_in_the_picture():
+## 絵の中の人は、立体になっても 同じ場所にいる。新しく見えるのは、塔の目から見えない所（絵では まっくら）に いた人だけ
+## （2026-12-27 01:32 のユーザーの指摘「3Dに遷移したタイミングと立ち位置が違いすぎて分かりにくい」）
+func test_people_in_the_picture_stay_where_they_are():
 	for r in StoryRegions.IDS:
 		var st: Dictionary = StoryRegions.picture(r)[1]
-		var paint: Array = st["flat"]["paint"]
-		var solid: Array = st["flat"]["solid"]
-		assert_eq(paint.size() + solid.size(), st["actors"].size(), r + "：同じ名前の人がいない")
-		for step in StoryRegions.front(r).slice(1):
+		var flat: Dictionary = st["flat"]
+		assert_false(flat.has("paint"), r + "：絵だけに出る人は いない")
+		for id in st["actors"]:
+			var c := Vector2i((st["actors"][id][1] as Vector2).round())
+			var dark: bool = flat["unseen"].any(func(u: Rect2i) -> bool: return u.has_point(c))
+			assert_eq(id in flat["solid"], dark, "%s：%s は、見えない所にいるときだけ かくれる" % [r, id])
+			if not dark:
+				assert_true(st["actors"][id][0] in FlatMap.PEOPLE or st["actors"][id][0] in FlatMap.BIG, "%s：絵がある %s" % [r, id])
+		for step in StoryRegions.front(r).slice(1) + StoryRegions.short_front(r):
 			if step.size() > 1 and String(step[0]).trim_suffix("&") in ["walk", "pose", "emote", "hop", "face"]:
-				assert_has(paint, step[1], "%s：表の %s" % [r, step])
-		for id in paint:
-			assert_true(st["actors"][id][0] in FlatMap.PEOPLE or st["actors"][id][0] in FlatMap.BIG, "%s：絵がある %s" % [r, id])
+				assert_does_not_have(flat["solid"], step[1], "%s：表の %s" % [r, step])
+
+## 回したあと、いなかった人が 見える所に とつぜん あらわれない。日が変わるときは、いちど暗くして 題を出す
+func test_nobody_pops_up_after_the_turn():
+	for r in StoryRegions.IDS:
+		for step in StoryRegions.back(r):
+			if step[0] == "stage":
+				break
+			if step[0] == "spawn" and step[2] in FlatMap.PEOPLE:
+				assert_gt((step[3] as Vector2).y, 15.0, "%s：%s は、村のほうから歩いてくる" % [r, step[1]])
+
+func test_the_same_day_is_seen_from_the_same_places():
+	for row in [["mt", "そして、あの日――"], ["gr", "そして、あの朝――"]]:
+		var steps: Array = StoryRegions.back(row[0])
+		var at := steps.find_custom(func(s): return s[0] == "title&" and s[1] == row[1])
+		assert_gt(at, 0, row[0])
+		var actors: Dictionary = steps.slice(0, at).filter(func(s): return s[0] == "stage").back()[1]["actors"]
+		var pic: Dictionary = StoryRegions.picture(row[0])[1]
+		for id in pic["actors"]:
+			if not id in pic["flat"]["solid"]:
+				assert_eq(actors[id][1], pic["actors"][id][1], "%s：%s は、絵と同じ所" % [row[0], id])
 
 func test_words_fit_the_box():
 	for id in StoryRegions.LINES:

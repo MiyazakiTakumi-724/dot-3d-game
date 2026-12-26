@@ -72,10 +72,15 @@ static func _wrap() -> Array:
 	return [["bgm", "lullaby_sad"], ["pose", "king", ""], ["walk", "king", SIDE, 20.0], ["face", "king", "hero"], ["pose", "king", "kneel"], ["wait", 0.6], ["morph", "hero", "bundle"], ["face", "hero", S], ["sfx", "rest", -8.0], ["light", "hero", 0], ["ember", "hero", 0.0], ["wait", 0.5],
 		["morph", "kid1", "bundle2"], ["face", "kid1", S], ["sfx", "rest", -8.0], ["light", "kid1", 0], ["ember", "kid1", 0.0], ["wait", 0.7]]
 
-## 夜明け。谷の入口まで はこんで、王は もどっていく。セナが見つける
+## 夜明け前の、谷の入口。王が、二人を そっと おろした所（塔の上の五枚目の絵でも使う）
+static func door_stage(o := {}) -> Array:
+	var st := {"air": "mist", "cam": Vector2(6.4, 5.0), "bgm": "lullaby_sad", "angle": 0.1}
+	st.merge(o, true)
+	return _stage({"king": ["king", Vector2(6.8, 5.6), W, "kneel"], "a": ["bundle", DOOR_A, S], "b": ["bundle2", DOOR_B, S]}, st)
+
+## 谷の入口まで はこんで、王は もどっていく。夜が明けて、セナが見つける
 static func _carry() -> Array:
-	return [["zoom&", 1.0, 0.8], ["fade", 0.0, 0.9],
-		_stage({"king": ["king", Vector2(6.8, 5.6), W, "kneel"], "a": ["bundle", DOOR_A, S], "b": ["bundle2", DOOR_B, S]}, {"air": "mist", "cam": Vector2(6.4, 5.0), "bgm": "lullaby_sad", "angle": 0.1}),
+	return [["zoom&", 1.0, 0.8], ["fade", 0.0, 0.9], door_stage(),
 		["wait", 0.9], ["pose", "king", ""], ["face", "king", E], ["wait", 0.4], ["walk", "king", Vector2(10.4, 5.4), 30.0], ["face", "king", W], ["wait", 0.7], ["face", "king", E], ["walk", "king", Vector2(14, 5.2), 34.0], ["vanish&", "king", 0.8],
 		["air", "dawn"], ["spawn", "sena", "hunter", Vector2(0.8, 5.6), E], ["walk", "sena", Vector2(3.6, 5.6), 56.0], ["emote", "sena", "!"], ["walk", "sena", Vector2(4.4, 5.6), 70.0], ["pose", "sena", "kneel"], ["emote&", "sena", "tear", 1.6], ["wait", 1.4]]
 
