@@ -202,7 +202,18 @@ func test_he_doubts_when_he_sees_his_mothers_memory():
 	var ops: Array = StoryScenes.build("mina_light")["steps"]
 	var at := func(k: String) -> int: return ops.find_custom(func(o): return o[0] == "say" and o[2] == StoryMina.LINES[k])
 	assert_gt(at.call("dan_doubt"), at.call("dan_her"), "母だと分かってから、うたがう")
-	assert_gt(at.call("dan_him"), at.call("dan_doubt"))
+
+## 男の子がだれなのかは、先に言わない（2026-12-27 05:18 のユーザーの決定「この男の子はダン、のあたりの紹介いらない」）。つぎの朝、自分で名のってから、父だと分かる。
+func test_the_boy_is_not_introduced_before_he_says_his_name():
+	var scene := StoryScenes.build("mina_light")
+	assert_false("ダン" in scene["names"]["boy"], "札の名前でも、先に言わない")
+	var ops: Array = scene["steps"]
+	var named: int = ops.find_custom(func(o): return o[0] == "say" and o[2] == StoryMina.LINES["dan_dan"])
+	assert_gt(named, 0)
+	for o in ops.slice(0, named):
+		if o[0] == "say":
+			assert_false("ダン" in o[2] or "じぶんの 父" in o[2], o[2])
+	assert_string_contains(ops[named + 1 + ops.slice(named + 1).find_custom(func(o): return o[0] == "say")][2], "父と 母に なる")
 
 ## 歴代の灯り守は、だれも新しい力に目覚めなかった（リナも）。歌の意味も、灯りの奥に人がいることも知らない。母との再会は、母にも予想外で、涙が出るほどうれしい。
 func test_no_keeper_knew_and_lina_is_surprised():

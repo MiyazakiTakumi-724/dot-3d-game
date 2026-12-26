@@ -202,6 +202,13 @@ func _people_by_row() -> Dictionary:
 func _feet(a: SceneActor) -> Vector2:
 	return at(a.pos, a.height * 8.0 + a.lift()) + Vector2(roundf(a.jitter() * 1.4), 6)
 
+## 絵の背の高さ（場面の人が見切れていないか見るのに使う）。
+func tall(a: SceneActor) -> float:
+	if a.pose == "down":
+		return 12.0
+	var t := tex("big_%s_f" % a.look) if a.look in BIG else null
+	return t.get_height() - 2.0 if t != null else FRAME.y
+
 ## 胸のあたり（小さな灯りを出す所）。
 func chest(a: SceneActor) -> Vector2:
 	return _feet(a) - Vector2(0, 4.0 if a.pose == "down" else (6.0 if a.pose == "kneel" else 8.0))

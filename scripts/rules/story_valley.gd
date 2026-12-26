@@ -54,7 +54,7 @@ static func truth() -> Array:
 		["pose", "hero", "down"], ["sfx", "land", -8.0], ["grains", "hero", DARK, 50, 22.0, 20.0, 2.6], ["light", "hero", 10], ["say", "", t["dim"]],
 		# にげられたのに、かけもどる
 		["emote", "kid1", "!"], ["shiver", "kid1", 1.0], ["watch", "", ["kid1"]], ["still", ["kid1"]], ["cam&", Vector2(9.6, 5.5), 0.9], ["face", "kid1", E], ["say", "", t["alone"]], ["emote", "kid1", "tear", 1.4], ["face", "kid1", "hero"], ["wait", 0.3],
-		["zoom&", 2.0, 0.9], ["cam&", FALL + Vector2(0.2, 0.0), 0.9], ["walk", "kid1", COVER, 96.0], ["pose", "kid1", "reach"], ["say", "kid1", t["stay"]], ["face", "kid1", "hero"], ["pose", "kid1", "kneel"], ["shiver&", "kid1", 2.4], ["say", "", t["shut"]],
+		["zoom&", 1.6, 0.9], ["cam&", FALL + Vector2(0.0, -0.5), 0.9], ["walk", "kid1", COVER, 96.0], ["pose", "kid1", "reach"], ["say", "kid1", t["stay"]], ["face", "kid1", "hero"], ["pose", "kid1", "kneel"], ["shiver&", "kid1", 2.4], ["say", "", t["shut"]],
 		# 胸に、小さな灯り。黒い光が しりぞく
 		["bgm", "lullaby"], ["ember", "kid1", 1.0], ["sfx", "seal"], ["light", "kid1", 50], ["wait", 0.9], ["flash", 0.15], ["grains", "hero", DARK, 50, 70.0, 40.0, 1.3], ["light", "hero", 34], ["ember", "hero", 0.7], ["wait", 0.8], ["say", "", t["small"]],
 		# すぐ そこにいる黒い王に、塔の目が、消せと言う

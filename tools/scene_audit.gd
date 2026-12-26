@@ -4,6 +4,8 @@ extends SceneTree
 ## --turned を付けると、聞く決まり（SceneListen）で向きを変えた人も出す。
 ##   godot --headless --fixed-fps 20 -s tools/scene_audit.gd [-- --only=prologue,mt_after] [--part=1/4]
 ## --hidden を付けると、手前の高い地面に足もとがかくれている人・物も出す（「かくれた: id(px)」。舞台の立つ所か、カメラの向きを直す）。
+## --cut を付けると、話している人・感情の印が 画面から見切れている所だけを出す（「見切れ: id(px)」。2026-12-27）。
+## --buried を付けると、体が高い地面・壁・家にめりこんでいる所だけを出す（「めりこみ: id(px)」。2026-12-27）。
 ## 出る行：「場面 手の番号 できごと → 向いていない人」。
 
 ## 場面 → 流すエリア（書いていない場面は町）
@@ -19,6 +21,10 @@ var last := []
 var n := 0
 var show_turned := "--turned" in OS.get_cmdline_user_args()
 var show_hidden := "--hidden" in OS.get_cmdline_user_args()
+var show_cut := "--cut" in OS.get_cmdline_user_args()
+var show_buried := "--buried" in OS.get_cmdline_user_args()
+var _cut := {}  # 手の番号と人 → [秒, 見切れた px, 言葉]
+var _seen_buried := {}
 
 func _init() -> void:
 	_run()
@@ -52,6 +58,8 @@ func _one(id: String) -> void:
 	scene = id
 	last = []
 	n = 0
+	_cut = {}
+	_seen_buried = {}
 	f = load("res://scenes/field.tscn").instantiate()
 	root.add_child(f)
 	await process_frame
@@ -63,11 +71,21 @@ func _one(id: String) -> void:
 		if f.cutscene.mode in [Cutscene.Mode.NONE, Cutscene.Mode.HOLDING]:
 			break
 		f.cutscene.step(0.05)
+		if show_cut:
+			_look_cut()
+		if show_buried and i % 4 == 0:
+			_look_buried()
+	for k in _cut:
+		if _cut[k][0] > 0.35:
+			print("%s\t%s\t見切れ: %s(%.0f) %.1f秒 %s" % [scene, k.get_slice("|", 0), k.get_slice("|", 1), _cut[k][1], _cut[k][0], _cut[k][2]])
 	f.queue_free()
 	await process_frame
 
 func _on_step(step: Array) -> void:
 	n += 1
+	if show_cut or show_buried:
+		last = step
+		return
 	_look_back()
 	last = step
 
@@ -131,4 +149,69 @@ static func covered_px(a: SceneActor, map: HeightMap, toward: Vector2) -> float:
 			var cell := HeightMap.world_to_cell(a.pos + toward * d + toward.orthogonal() * side)
 			if map.in_bounds(cell):
 				most = maxf(most, (map.get_height(cell) - a.height) * StackSprite.LEVEL_PX - d)
+	return most
+
+## 話している人・印の出ている人が、画面の中に入っているか（ずれは足して数える。0.35秒より長いものを、場面の終わりに出す）。
+## 聞いている人は、頭が帯や画面の上に切れているときだけ。
+func _look_cut() -> void:
+	var c: Cutscene = f.cutscene
+	if c._fade_rect.color.a > 0.5 or c.free_camera:
+		return
+	var safe := c.safe_rect()
+	for p in c.framed():
+		var out := maxf(maxf(safe.position.y - p["top"], safe.position.x - p["x0"]), p["x1"] - safe.end.x)
+		if p["must"]:
+			out = maxf(out, p["chest"] - safe.end.y)
+		elif p["head"] >= safe.position.y - 2.0:
+			continue
+		if out < 1.5:
+			continue
+		var k := "%d|%s%s" % [n, p["id"], "" if p["must"] else "（聞く人）"]
+		if not _cut.has(k):
+			_cut[k] = [0.0, 0.0, " ".join(last.map(func(v): return str(v).replace("\n", ""))).left(60) if not last.is_empty() else ""]
+		_cut[k][0] += 0.05
+		_cut[k][1] = maxf(_cut[k][1], out)
+
+## 立体の世界で、体（輪切り）が、自分より高い地面・壁・木・家のマスの中に入っている深さ（px）。
+func _look_buried() -> void:
+	var c: Cutscene = f.cutscene
+	if c._map == null or c._fade_rect.color.a > 0.5 or c.flat != null and c.flat.is_on():
+		return
+	for id: String in c._actors:
+		var s: ActorSprite = c._actors[id]
+		var a := s.actor
+		if a.hidden or a.alpha < 0.5 or a.is_walking() or s.paint_only:
+			continue
+		var px := buried_px(s, c._map)
+		var k := "%s/%s/%s" % [id, a.pose, (a.pos / 16.0).snapped(Vector2.ONE * 0.1)]
+		if px > 3.0 and not _seen_buried.has(k):
+			_seen_buried[k] = true
+			print("%s\t%d\tめりこみ: %s(%.0f) %s %s@%s" % [scene, n, id, px, a.look, a.pose, (a.pos / 16.0 - Vector2.ONE * 0.5).snapped(Vector2.ONE * 0.1)])
+
+static func buried_px(s: ActorSprite, map: HeightMap) -> float:
+	var a := s.actor
+	var m := s.model()
+	if m == null:
+		return 0.0
+	var most := 0.0
+	var turn := a.facing.angle() - PI / 2
+	var slices := m.slices()
+	var own := HeightMap.world_to_cell(a.pos)
+	for z in range(0, slices.size(), 6):
+		var img: Image = slices[z]
+		var up := z * s.voxel_scale + a.float_px
+		for y in range(1, img.get_height(), 3):
+			for x in range(1, img.get_width(), 3):
+				if img.get_pixel(x, y).a < 0.5:
+					continue
+				var w := a.pos + ((Vector2(x, y) + Vector2(0.5, 0.5) - Vector2(img.get_size()) * 0.5) * s.voxel_scale).rotated(turn)
+				var c := HeightMap.world_to_cell(w)
+				if c == own or not map.in_bounds(c) or map.is_void(c):
+					continue
+				var top := (map.get_height(c) - a.height) * StackSprite.LEVEL_PX + (20.0 if map.is_wall(c) else 0.0)
+				if top <= up + 1.0:
+					continue
+				var box := Rect2(Vector2(c) * 16.0, Vector2(16, 16))
+				var deep := minf(minf(w.x - box.position.x, box.end.x - w.x), minf(w.y - box.position.y, box.end.y - w.y))
+				most = maxf(most, maxf(deep, (w - a.pos).length() - (w - a.pos).normalized().dot((box.get_center() - a.pos)) + 8.0 if deep > 6.0 else deep))
 	return most

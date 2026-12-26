@@ -285,8 +285,8 @@ static func _fragment(n: int, got: int) -> Array:
 		10:  # 家のうらの子。王は知っていて、背を向けた
 			var a := {"king": ["king", Vector2(13, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["child", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(14.5, 8)], "f1": ["fire", Vector2(8, 9)], "f2": ["fire", Vector2(18, 6)]}
 			return [_memory("village_back", "burn", Vector2(11.4, 6.4), a, {"angle": 0.0, "bgm": "lullaby_sad"}), title, ["walk", "king", Vector2(10, 7.2), 26.0], ["face", "king", N], ["emote", "king", "dots", 1.6],
-				["light", "kid", 46], ["cam&", Vector2(10.6, 4.2), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
-				["face", "king", S], ["wait", 0.5], ["walk", "king", Vector2(12.4, 8.4), 22.0], ["sfx", "flash", -8.0], ["shake", 1.0], ["emote", "king", "!"], ["shiver&", "king", 1.6], ["say", "voice", t.get_slice("\n", 2)]]
+				["light", "kid", 46], ["cam&", Vector2(10.6, 4.9), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
+				["face", "king", S], ["wait", 0.5], ["cam&", Vector2(11.6, 6.4), 2.2], ["walk", "king", Vector2(12.4, 8.4), 22.0], ["sfx", "flash", -8.0], ["shake", 1.0], ["emote", "king", "!"], ["shiver&", "king", 1.6], ["say", "voice", t.get_slice("\n", 2)]]
 		11:  # 追いついた王の左手。外とうでくるんで、谷の入口へ（セナが見つけた朝。StoryValley と同じ立ち位置）
 			return StoryValley.fragment(t, title)
 		_:  # 墓と霧。わたしを止めてくれ

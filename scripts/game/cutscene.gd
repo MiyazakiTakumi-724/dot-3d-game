@@ -71,6 +71,9 @@ var _cam := Vector2.ZERO
 var _cam_h := 0.0
 var _cam_actor := ""
 var _lift := 0.0
+var _speaker := ""  ## いま話している人（言葉の箱が出ている間）
+var _frame := Vector2.ZERO  ## 人と感情の印が見切れないように、絵をずらしている量（画面の px。SceneFrame）
+var _frame_want := Vector2.ZERO
 var _home_angle := 0.0
 var _lights := {}
 var _fx: Array = []  # [StackSprite, 残り秒, 全体の秒]
@@ -176,6 +179,9 @@ func play(id: String, scene: Dictionary, done := Callable()) -> void:
 	_esc_armed = false
 	_cam_actor = ""
 	_lift = 0.0
+	_speaker = ""
+	_frame = Vector2.ZERO
+	_frame_want = Vector2.ZERO
 	_home_angle = camera.angle
 	_timeline = SceneTimeline.new(scene["steps"], self)
 	mode = Mode.OPENING
@@ -293,6 +299,7 @@ func _step_world(real: float) -> void:
 	_lift = lerpf(_lift, 0.0 if mode == Mode.CLOSING and not _on_set else _text_lift(), minf(1.0, real * 6.0))
 	_apply_zoom()
 	camera.focus_height = _cam_h - _lift
+	_keep_in_frame(real)
 	if not _on_set:  # 止めている敵とボスも、カメラに合わせて描き直す
 		for n in field.overlap_sprites():
 			if is_instance_valid(n) and not n.is_processing():
@@ -634,12 +641,14 @@ func begin(step: Array) -> Dictionary:
 				if mode == Mode.CLOSING:
 					return  # もう元の所へ戻している
 				var e := smoothstep(0.0, 1.0, k)
+				_frame_want = Vector2.ZERO  # 見る所を変えたら、ずらした量も決め直す
 				_cam = from.lerp(to, e)
 				_cam_h = lerpf(h0, h1, e))
 		"zoom":
 			var z0 := _zoom
 			return _tween(_arg(step, 2, 0.8), func(k: float):
 				if mode != Mode.CLOSING or _on_set:
+					_frame_want = Vector2.ZERO
 					_zoom = lerpf(z0, step[1], smoothstep(0.0, 1.0, k)))
 		"look":
 			return _op_look(step[1], _arg(step, 2, ""), _arg(step, 3, {}))
@@ -857,6 +866,9 @@ func _build_stage(o: Dictionary) -> void:
 	_apply_zoom()
 	camera.focus = _cam
 	camera.focus_height = _cam_h - _lift
+	_speaker = ""
+	_frame = Vector2.ZERO
+	_frame_want = Vector2.ZERO
 	_tone(o.get("tone", 0.0))
 	if o.has("bgm"):
 		music = o["bgm"]
@@ -893,6 +905,7 @@ func _op_say(who: String, text: String) -> Dictionary:
 	box.show_line(name_, text)
 	box.set_hint(KeyBinds.label("interact") + "：次へ　Esc：とばす")
 	_say_ready = false
+	_speaker = who if _actors.has(who) else "-"
 	if _actors.has(who):
 		var a := actor(who)
 		turned = SceneListen.listen(_same_world(who), a)
@@ -909,13 +922,61 @@ func _op_say(who: String, text: String) -> Dictionary:
 				_say_ready = true
 		if _say_ready:
 			box.hide_line()
-		return _say_ready, func(): box.hide_line())
+			_speaker = ""
+		return _say_ready, func():
+			box.hide_line()
+			_speaker = "")
 
 # ---------------------------------------------------------------- 寄り・自分で回す・自分で歩く・投げる（2026-12-26）
 
 ## 言葉の箱をよけて絵を上げる量。寄っているときは人が大きく写るので、頭が切れないように少なめに上げる。
 func _text_lift() -> float:
 	return (TEXT_LIFT - 15.0 * clampf(_zoom - 1.0, 0.0, 1.0)) / _zoom
+
+## 話している人・印の出ている人が見切れないように、カメラを少しだけずらす（2026-12-27。決めるのは SceneFrame）。
+func _keep_in_frame(real: float) -> void:
+	if free_camera or mode == Mode.CLOSING and not _on_set:  # 遊ぶ人が回している・元の所へ戻っている
+		_frame_want = Vector2.ZERO
+	else:
+		_frame_want = SceneFrame.settle(framed(), safe_rect(), _frame_want)
+	_frame = _frame.lerp(_frame_want, minf(1.0, real * 7.0))
+	camera.focus -= camera.screen_dir_to_world(Vector2(_frame.x / _zoom, 0.0))
+	camera.focus_height += _frame.y / _zoom
+
+## 人を見せてよい所（ゲームの画面の点）：上の黒い帯と、下の言葉の箱をよける。
+func safe_rect() -> Rect2:
+	var top := 2.0 if flat.is_on() else SceneOverlay.BAR + 1.0
+	var bottom := 113.0 if _speaker != "" else (178.0 if flat.is_on() else 179.0 - SceneOverlay.BAR)
+	return Rect2(3, top, 314, bottom - top)
+
+## 画面に写っている人の、頭（感情の印があれば、その上）から足もとまで（SceneFrame.settle に渡す形）。
+func framed() -> Array:
+	var out := []
+	var paint := flat.is_on()
+	if paint and (flat.card.angle != 0.0 or flat.card.stage.sky["on"]):
+		return out
+	var safe := safe_rect()
+	for id in _actors:
+		var s: ActorSprite = _actors[id]
+		var a := s.actor
+		var emote := overlay.has_emote(s)
+		var must: bool = id == _speaker or emote
+		if a.hidden or a.alpha < 0.5 or (s.paint_only and not paint) or (paint and (id in flat.card.stage.solid_only or flat.card.stage.is_unseen(Vector2i((a.pos / 16.0).floor())))):
+			continue
+		if not must and (a.is_walking() or not (SceneListen.is_person(a.look) or a.look in SceneListen.NOT_PEOPLE)):
+			continue
+		var at := StackCamera.SCREEN_CENTER + (a.pos - camera.focus).rotated(-camera.angle) - Vector2(0, a.height * StackSprite.LEVEL_PX + a.float_px - camera.focus_height)
+		var feet := camera.to_view(at)
+		var tall := (6.0 if a.pose == "down" else s.top_px) * camera.zoom
+		var mark := tall + (overlay.head_up + 18.0 if emote else 1.0)
+		if paint:
+			tall = flat.card.stage.tall(a)
+			feet.y += 6.0
+			mark = maxf(tall, mark + 6.0 if emote else 0.0)
+		if not must and not safe.has_point(feet - Vector2(0, tall * 0.4)):
+			continue
+		out.append({"id": id, "x0": feet.x - 7.0 * camera.zoom, "x1": feet.x + 7.0 * camera.zoom, "top": feet.y - mark, "head": feet.y - tall, "chest": feet.y - tall * 0.4, "feet": feet.y, "must": must})
+	return out
 
 func _apply_zoom() -> void:
 	if is_equal_approx(camera.zoom, _zoom) and _zoom != 1.0:
@@ -952,7 +1013,7 @@ func _op_look(to: float, hint: String, o: Dictionary) -> Dictionary:
 	if _skipping:
 		return _task(func(_d: float) -> bool: return true, finish)
 	var tol: float = o.get("tol", 0.45)
-	var limit: float = 1.4 if auto else o.get("sec", 10.0)
+	var limit: float = 1.4 if auto else o.get("sec", LOOK_SEC.x if hint != "" else LOOK_SEC.y)
 	var st := {"t": 0.0, "in": 0.0, "settle": false, "chime": 0}
 	if o.has("light"):
 		var p := _spot(o["light"])
@@ -984,6 +1045,7 @@ func _op_look(to: float, hint: String, o: Dictionary) -> Dictionary:
 		return off <= step_a, finish)
 
 const LOOK_LIGHT := Vector2(30.0, 92.0)
+const LOOK_SEC := Vector2(12.0, 4.0)  ## 回すのを待つ秒：案内があるとき・ないとき（2回目から。触らなければ、すぐ ひとりでに回る）
 const GO_SPEED := 58.0
 const BODY := 9.0
 

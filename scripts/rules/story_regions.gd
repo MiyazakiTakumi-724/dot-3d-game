@@ -137,7 +137,7 @@ static func memory(r: String) -> Array:
 		["walk", "hero", id, 40.0], ["face", "hero", id], ["zoom&", 2.0, 0.9], ["cam&", id, 0.9], ["ember", id, 0.6, true], ["pose", "hero", "reach"], ["light", "hero", 40], ["wait", 0.6], ["ember", id, 1.0], ["sfx", "seal", -4.0], ["light", id, 60], ["flow", id, "hero", GOLD, 50], ["wait", 0.9], ["bgm", "lullaby"], ["wait", 0.5],
 		["say", "", LINES[r + "_thing"]], ["pose", "hero", ""], ["sfx", "flash", -6.0], ["fx", "beam", id], ["flash", 0.35],
 		picture(r), ["title&", "塔の目が 見た %s" % PLACE[r], 2.0], ["wait", 0.5],
-	] + short_front(r) + [["say", "eye", LINES[r + "_eye"]], ["f_turn", BACK, Story.turn_hint()]] + back(r) + now(r)
+	] + short_front(r) + [["say", "eye", LINES[r + "_eye"]], ["f_turn", BACK]] + back(r) + now(r)
 
 ## 倒れたぬしから黒い光がぬけ、その中に、塔の目の見た絵がうつる（その場）。
 static func _fall(r: String, p: Array) -> Array:
@@ -161,8 +161,8 @@ static func picture(r: String) -> Array:
 	return ["stage", st]
 
 ## 塔の目から見えない所：巨人のうしろ・土手のむこうの村・鉄の門のむこう・戸のむこうの部屋
-const UNSEEN := {"mt": Rect2i(-12, -12, 48, 17), "gr": Rect2i(-12, -12, 48, 20), "lv": Rect2i(-12, -12, 48, 19), "cs": Rect2i(-12, -12, 48, 18)}
-const GIANT_AT := Vector2(2.6, 5.4)
+const UNSEEN := {"mt": Rect2i(-12, -12, 48, 17), "gr": Rect2i(-12, -12, 48, 21), "lv": Rect2i(-12, -12, 48, 19), "cs": Rect2i(-12, -12, 48, 18)}
+const GIANT_AT := Vector2(2.6, 5.2)
 const MOM_AT := Vector2(11.5, 9.8)
 const SON_AT := Vector2(11.5, 11)
 const SON_DOWN := Vector2(11.5, 13)  ## つきとばされた所
@@ -172,7 +172,7 @@ const WRAP_AT := Vector2(13.0, 13.4)
 static func _people(r: String) -> Dictionary:
 	match r:
 		"mt":
-			return {"beast": ["giant", GIANT_AT, S], "v1": ["smith", Vector2(4, 11), N], "man": ["elder", Vector2(6, 11.4), N], "v3": ["miner", Vector2(2, 11.4), N], "f_kid": ["mt_kid", Vector2(5, 12.4), N]}
+			return {"beast": ["giant", GIANT_AT, S], "v1": ["smith", Vector2(4, 11), N], "man": ["elder", Vector2(6, 11.4), N], "v3": ["miner", Vector2(2, 11.4), N], "f_kid": ["mt_kid", Vector2(5, 11.9), N]}
 		"gr":
 			return {"mom": ["young", MOM_AT, S], "son": ["gr_kid", SON_AT, N]}
 		"lv":
@@ -197,13 +197,13 @@ static func _hidden(r: String) -> Dictionary:
 static func heap() -> Dictionary:
 	var out := {}
 	for i in 9:
-		out["s%d" % i] = ["pebble", Vector2(1.5 + (i % 5) * 0.55 + (0.27 if i >= 5 else 0.0), 3.7 + (0.5 if i >= 5 else 0.0))]
+		out["s%d" % i] = ["pebble", Vector2(1.5 + (i % 5) * 0.55 + (0.27 if i >= 5 else 0.0), 3.3 + (0.5 if i >= 5 else 0.0))]
 	return out
 
 ## 大蛇の輪：村をかこむ胴。gap は南（道の出口）のあき（0〜1、輪に対する割合）。
-const RING_C := Vector2(11.5, 4.4)
-const RING_R := Vector2(9.6, 3.0)
-const RING_N := 26
+const RING_C := Vector2(11.5, 4.0)
+const RING_R := Vector2(10.4, 3.5)  ## 家と土手に めりこまない大きさ（2026-12-27）
+const RING_N := 28
 const GAP := 0.2
 const HEAD_AT := 0.925  ## 頭（目をとじて ねむっている）
 const TAIL_AT := 0.055
@@ -251,7 +251,7 @@ static func front(r: String) -> Array:
 		"mt":
 			out.append_array([
 				["watch", "beast", ["v1", "v3"]], ["emote&", "v1", "anger", 1.4], ["hop&", "v1"], ["throw", "v1", "beast"], ["wait", 0.55], ["sfx", "land"], ["shiver", "beast", 0.4], ["say", "crowd", t["mt_out"]], ["hop&", "v3"], ["throw", "v3", "beast"], ["wait", 0.55], ["sfx", "land"], ["shiver", "beast", 0.4],
-				["face", "man", W], ["walk", "man", Vector2(6, 12.4), 40.0], ["say", "man", t["mt_you"]], ["face", "f_kid", E], ["emote", "f_kid", "dots", 1.2], ["face", "f_kid", N], ["wait", 0.3], ["pose", "f_kid", "raise"], ["throw", "f_kid", "beast", "pebble", 0.7], ["wait", 0.7], ["sfx", "land"], ["pose", "f_kid", ""], ["emote", "beast", "!"],
+				["face", "man", W], ["walk", "man", Vector2(6, 11.9), 40.0], ["say", "man", t["mt_you"]], ["face", "f_kid", E], ["emote", "f_kid", "dots", 1.2], ["face", "f_kid", N], ["wait", 0.3], ["pose", "f_kid", "raise"], ["throw", "f_kid", "beast", "pebble", 0.7], ["wait", 0.7], ["sfx", "land"], ["pose", "f_kid", ""], ["emote", "beast", "!"],
 				["pose", "beast", "raise"], ["sfx", "roar"], ["shake", 2.0], ["wait", 0.5], ["pose", "beast", ""], ["throw", "beast", Vector2(4, 9.8), "boulder", 0.6], ["wait", 0.6], ["sfx", "stomp"], ["shake", 3.5], ["emote&", "v1", "!"], ["emote&", "v3", "!"],
 				["walk&", "v1", Vector2(4, 17), 90.0], ["walk&", "man", Vector2(6, 17), 80.0], ["walk&", "v3", Vector2(2, 17), 90.0], ["walk&", "f_kid", Vector2(5, 17), 80.0], ["wait", 0.9],
 				["say", "eye", t["mt_eye"]]])
@@ -302,7 +302,7 @@ static func _mt_back() -> Array:
 	there.merge(heap())
 	return [
 		# 同じ とき、同じ所を、巨人のうしろから
-		["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.9], ["cam", Vector2(2.7, 4.6), 0.9], ["light", "s2", 40], ["wait", 0.4], ["say", "", t["mt_heap"]], ["wait", 0.3], ["fade", 0.0, 0.7],
+		["bgm", "lullaby_sad"], ["zoom&", 1.4, 0.9], ["cam", Vector2(2.7, 4.9), 0.9], ["light", "s2", 40], ["wait", 0.4], ["say", "", t["mt_heap"]], ["wait", 0.3], ["fade", 0.0, 0.7],
 		["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(4.0, 5.0), "angle": BACK, "zoom": 2.0, "bgm": "lullaby", "actors": day}],
 		["title&", "その 前の 日――", 2.0], ["wait", 0.6],
 		["hop", "f_kid"], ["pose", "f_kid", "reach"], ["roll", "f_kid", "beast", "pebble", 0.9], ["wait", 0.9], ["sfx", "land", -12.0], ["pose", "f_kid", ""], ["emote", "beast", "note"], ["pose", "beast", "reach"], ["roll", "beast", "f_kid", "pebble", 1.0], ["wait", 1.0], ["pose", "beast", "kneel"], ["hop", "f_kid", 2],
@@ -312,7 +312,7 @@ static func _mt_back() -> Array:
 		["stage", {"set": "giant_back_old", "air": "omen", "tone": 0.5, "cam": Vector2(3.4, 7.6), "cam_h": 8, "angle": PI, "bgm": "lullaby_sad", "actors": there}],
 		["title&", "そして、あの日――", 2.0], ["watch", "beast", ["v1", "v3"]],
 		["hop&", "v1"], ["throw", "v1", "beast"], ["wait", 0.5], ["sfx", "land"], ["emote", "beast", "?", 0.9], ["hop&", "v3"], ["throw", "v3", "beast"], ["wait", 0.5], ["sfx", "land"], ["emote", "beast", "note", 1.2], ["hop", "beast"],
-		["cam", Vector2(4.6, 10.8), 0.9], ["face", "man", W], ["walk", "man", Vector2(6, 12.4), 40.0], ["say", "man", t["mt_you"]], ["face", "f_kid", E], ["emote", "f_kid", "dots", 1.2], ["face", "f_kid", N],
+		["cam", Vector2(4.6, 10.8), 0.9], ["face", "man", W], ["walk", "man", Vector2(6, 11.9), 40.0], ["say", "man", t["mt_you"]], ["face", "f_kid", E], ["emote", "f_kid", "dots", 1.2], ["face", "f_kid", N],
 		["pose", "f_kid", "raise"], ["cam&", Vector2(3.4, 7.6), 0.9, 8], ["throw", "f_kid", "beast", "pebble", 0.8], ["wait", 0.9], ["sfx", "land"], ["emote", "beast", "heart", 1.6], ["pose", "f_kid", ""], ["pose", "beast", "reach"], ["wait", 0.6],
 		["sfx", "flash"], ["fx", "dark", "beast"], ["grains", "beast", DARK, 70, 50.0, 40.0, 2.0], ["shiver", "beast", 1.4], ["wait", 0.8], ["pose", "beast", "raise"], ["throw", "beast", Vector2(4, 9.8), "boulder", 0.6], ["wait", 0.6], ["fx", "ring", Vector2(4, 9.8)], ["sfx", "stomp"], ["shake", 4.0],
 		["pose", "beast", ""], ["walk&", "v1", Vector2(4, 17), 90.0], ["walk&", "man", Vector2(6, 17), 80.0], ["walk&", "v3", Vector2(2, 17), 90.0], ["cam&", Vector2(4.4, 9.4), 0.9, 9], ["wait", 0.7], ["emote", "f_kid", "tear", 1.2], ["walk", "f_kid", Vector2(5, 17), 70.0], ["cam&", Vector2(3.4, 6.6), 1.0, 7], ["emote", "beast", "?", 1.4], ["pose", "beast", "kneel"], ["wait", 0.8],
@@ -349,7 +349,7 @@ static func _gr_back() -> Array:
 		["title&", "そして、あの朝――", 2.2], ["wait", 0.8], ["say", "son", t["gr_with"]], ["face", "mom", N], ["emote", "mom", "dots", 1.6], ["face", "mom", S], ["wait", 0.5], ["pose", "mom", "reach"], ["sfx", "land"], ["shake", 0.8], ["walk", "son", SON_DOWN, 150.0], ["pose", "son", "down"], ["hide", "wrap"], ["pose", "mom", "raise"], ["throw", "mom", WRAP_AT, "wrap", 0.6], ["wait", 0.3], ["pose", "mom", ""], ["wait", 0.3], ["spawn", "wrap2", "wrap", WRAP_AT, S], ["sfx", "land", -8.0], ["ember", "mom", 0.9], ["say", "mom", t["gr_never"]],
 		["face", "mom", N], ["emote", "mom", "tear", 1.8], ["pose", "son", ""], ["walk&", "son", Vector2(11.5, 16.2), 60.0],
 		# 蛇が目をさまし、子を追おうとする。母がよびとめる
-		["zoom&", 1.0, 0.7], ["cam&", Vector2(11.5, 7.0), 0.7], ["morph", "head", "snake_head"], ["sfx", "roar"], ["shake", 2.0], ["emote&", "mom", "!"], ["emote&", "g1", "!"], ["watch", "head", ["g1"]], ["walk", "mom", Vector2(10.6, 5.6), 100.0], ["walk&", "head", ring_at(0.965), 40.0], ["face", "mom", "head"], ["pose", "mom", "raise"], ["say", "mom", t["gr_here"]], ["sync"], ["face", "head", "mom"], ["hide", "son"], ["wait", 0.7], ["face", "head", ring_dir(0.96)],
+		["zoom&", 1.0, 0.7], ["cam&", Vector2(11.5, 7.0), 0.7], ["morph", "head", "snake_head"], ["sfx", "roar"], ["shake", 2.0], ["emote&", "mom", "!"], ["emote&", "g1", "!"], ["watch", "head", ["g1"]], ["walk", "mom", Vector2(10.6, 5.6), 100.0], ["walk&", "head", Vector2(13.0, 6.8), 40.0], ["face", "mom", "head"], ["pose", "mom", "raise"], ["say", "mom", t["gr_here"]], ["sync"], ["face", "head", "mom"], ["hide", "son"], ["wait", 0.7], ["face", "head", ring_dir(0.96)],
 		["walk&", "head", ring_at(0.99), 30.0], ["spawn", "coil_a", "coil", ring_at(0.905), ring_dir(0.905)], ["spawn", "coil_b", "coil", ring_at(0.94), ring_dir(0.94)], ["appear&", "coil_a", 0.5], ["appear&", "coil_b", 0.5], ["sync"], ["sfx", "quake"], ["shake", 2.0], ["pose", "mom", ""], ["wait", 0.6],
 		["zoom&", 2.0, 0.9], ["cam&", Vector2(10.8, 6.0), 0.9], ["face", "mom", S], ["wait", 0.6], ["say", "mom", t["gr_run"]], ["wait", 0.6],
 	])
@@ -362,7 +362,7 @@ static func _lv_back() -> Array:
 		["bgm", "last"], ["cam", Vector2(9.5, 5.6), 0.8], ["light", "l1", 90], ["light", "l2", 90], ["hop&", "m2", 2], ["sfx", "strike"], ["shake", 1.0], ["hop&", "m1", 2], ["emote&", "m5", "!"], ["emote&", "m7", "!"], ["wait", 0.4], ["sfx", "strike"], ["say", "m1", t["lv_hear"]],
 		["sfx", "quake"], ["shake", 2.5], ["spawn", "l3", "fire", Vector2(8, 4.2)], ["spawn", "l4", "fire", Vector2(11, 4.2)], ["walk&", "m5", Vector2(8.4, 5.6), 70.0], ["walk&", "m7", Vector2(10.8, 5.6), 70.0], ["pose", "m1", "raise"], ["pose", "m2", "raise"], ["sfx", "strike"], ["wait", 0.3], ["sfx", "strike"], ["wait", 0.5],
 		# 戸のこちらがわ：頭の うしろには、村と 孫
-		["turn_to&", SIDE, 2.0], ["zoom&", 2.0, 1.6], ["cam", Vector2(9.7, 8.4), 2.0], ["hop&", "m2", 2], ["sfx", "strike", -4.0], ["shake", 0.8], ["shiver", "foreman", 1.0], ["emote", "foreman", "dots", 1.2], ["spawn", "daughter", "child", Vector2(8.4, 15.6), N], ["walk", "daughter", Vector2(9.2, 11.2), 52.0], ["say", "daughter", t["lv_child"]], ["face", "foreman", "daughter"], ["wait", 0.7], ["sfx", "strike", -4.0], ["wait", 0.4],
+		["turn_to&", SIDE, 2.0], ["zoom&", 1.6, 1.6], ["cam", Vector2(9.7, 8.4), 2.0], ["hop&", "m2", 2], ["sfx", "strike", -4.0], ["shake", 0.8], ["shiver", "foreman", 1.0], ["emote", "foreman", "dots", 1.2], ["spawn", "daughter", "child", Vector2(8.4, 15.6), N], ["walk", "daughter", Vector2(9.2, 11.2), 52.0], ["say", "daughter", t["lv_child"]], ["face", "foreman", "daughter"], ["wait", 0.7], ["sfx", "strike", -4.0], ["wait", 0.4],
 		["face", "foreman", N], ["wait", 0.5], ["pose", "foreman", "kneel"], ["bgm", ""], ["ember", "foreman", 0.8], ["say", "foreman", t["lv_sorry"]], ["sfx", "strike", -10.0], ["wait", 0.9], ["sfx", "strike", -16.0], ["wait", 1.4], ["fade", 0.0, 0.8],
 		# 朝：七人の英雄
 		["stage", {"set": "mine_gate", "air": "dusk", "tone": 0.6, "cam": Vector2(9.0, 11.6), "angle": 0.3, "bgm": "lullaby_sad", "actors": {"stone": ["monument", Vector2(7, 10.4)], "gate": ["irongate", Vector2(9.5, 7.6)], "foreman": ["foreman", Vector2(8.4, 11.2), S], "widow": ["young", Vector2(7, 13), N], "w2": ["granny", Vector2(8.4, 13.4), N], "w3": ["smith", Vector2(10, 13), N], "b": ["child", Vector2(6, 12.6), N], "fl": ["flowers", Vector2(7, 11.2)]}}],
@@ -393,11 +393,11 @@ static func now(r: String) -> Array:
 	match r:
 		"mt":
 			return [
-				["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(7.4, 4.6), "angle": PI * 0.66, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(2.4, 5), E], "beast": ["giant", Vector2(9.8, 5.0), W, "kneel"],
+				["stage", {"set": "giant_back_old", "air": "dusk", "cam": Vector2(7.4, 4.6), "angle": PI * 0.66, "bgm": "lullaby", "actors": {"hero": ["hero", Vector2(2.4, 5), E], "beast": ["giant", Vector2(11.6, 4.2), W, "kneel"],
 					"s1": ["pebble", Vector2(7.6, 4.3)], "s2": ["pebble", Vector2(8.1, 4.6)], "s3": ["pebble", Vector2(8.5, 4.2)], "s4": ["cairn", Vector2(8.0, 4.1)], "s5": ["pebble", Vector2(7.8, 4.9)], "s6": ["cairn", Vector2(8.4, 4.5)], "s7": ["pebble", Vector2(8.7, 4.8)]}}],
 				["title&", "いま――", 1.8],
-				["walk", "hero", Vector2(6.4, 5.0), 40.0], ["wait", 0.5], ["zoom&", 2.0, 1.0], ["cam", Vector2(8.6, 4.8), 1.0], ["say", "", t["mt_stones"]], ["cam", Vector2(9.9, 4.8), 1.0], ["pose", "beast", "reach"], ["roll", "beast", Vector2(7.3, 4.6), "pebble", 1.0], ["wait", 1.0], ["spawn", "s8", "pebble", Vector2(7.3, 4.6)], ["pose", "beast", "kneel"], ["wait", 1.2], ["emote", "beast", "dots", 1.6], ["ember", "beast", 0.8], ["say", "", t["mt_years"]],
-				["zoom&", 1.0, 2.0], ["turn", 0.35, 2.4],
+				["walk", "hero", Vector2(6.4, 5.0), 40.0], ["wait", 0.5], ["light", "s2", 40], ["cam", Vector2(9.4, 4.9), 1.0], ["say", "", t["mt_stones"]], ["pose", "beast", "reach"], ["roll", "beast", Vector2(7.3, 4.6), "pebble", 1.0], ["wait", 1.0], ["spawn", "s8", "pebble", Vector2(7.3, 4.6)], ["pose", "beast", "kneel"], ["wait", 0.6], ["zoom&", 1.6, 1.0], ["cam", Vector2(12.0, 4.8), 1.0], ["wait", 0.3], ["emote", "beast", "dots", 1.6], ["ember", "beast", 0.8], ["say", "", t["mt_years"]],
+				["zoom&", 1.0, 2.0], ["cam&", Vector2(9.4, 4.9), 2.0], ["turn", 0.35, 2.4],
 			]
 		"gr":
 			return [
@@ -496,7 +496,7 @@ static func _cs_truth(p: Array) -> Array:
 		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["emote&", "hero", "light", 1.4], ["say", "", LINES["told_gord"]], ["bgm", "lullaby_sad"], ["emote", id, "?"], ["say", id, p[0]], ["say", id, p[1]],
 		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["face", id, S], ["emote", id, "dots", 1.6], ["say", id, p[2]], ["say", id, p[3]], ["wait", 0.3],
 		["stage", {"set": "king_room", "air": "night", "cam": Vector2(9.0, 5.2), "angle": BACK, "bgm": "", "actors": {"grave": ["grave", Vector2(6, 3.4)], "crown": ["crown", Vector2(6, 3.45), S, "", 22.0], "window": ["lamp", Vector2(10.8, 5.2)], "roland": ["roland", Vector2(9.9, 4.0), Vector2(0.6, 1), "kneel"], id: ["smith", Vector2(8.5, 9.4), N], "hero": ["hero", Vector2(8.5, 10.6), N]}}],
-		["light", "window", 70], ["walk&", "hero", Vector2(7.2, 5.4), 30.0], ["walk", id, Vector2(8.4, 5.0), 34.0], ["face", id, "roland"], ["wait", 0.5], ["zoom&", 2.0, 1.2], ["cam", Vector2(9.2, 5.0), 1.2], ["say", id, p[4]], ["emote", "roland", "!"], ["wait", 0.5], ["pose", "roland", ""], ["face", "roland", id], ["wait", 0.6], ["say", id, p[5]],
+		["light", "window", 70], ["walk&", "hero", Vector2(7.4, 5.0), 30.0], ["walk", id, Vector2(8.8, 5.0), 34.0], ["face", id, "roland"], ["wait", 0.5], ["zoom&", 2.0, 1.2], ["cam", Vector2(9.2, 5.0), 1.2], ["say", id, p[4]], ["emote", "roland", "!"], ["wait", 0.5], ["pose", "roland", ""], ["face", "roland", id], ["wait", 0.6], ["say", id, p[5]],
 		["bgm", "lullaby"], ["face", "roland", "grave"], ["wait", 1.0], ["walk", "roland", Vector2(10.4, 4.4), 20.0], ["face", "roland", "window"], ["emote", "roland", "dots", 1.6], ["pose", "roland", "reach"], ["wait", 0.7], ["morph", "window", "lamp_off"], ["light", "window", 0], ["sfx", "rest"], ["wait", 0.6], ["pose", "roland", ""],
 		["zoom&", 1.0, 1.4], ["cam&", Vector2(8.2, 4.8), 1.4], ["walk", "roland", Vector2(7.8, 3.8), 20.0], ["face", "roland", "grave"], ["pose", "roland", "kneel"], ["air", "dawn"], ["grains", "roland", PALE, 60, 40.0, 50.0, 2.4], ["sfx", "seal", -8.0], ["vanish&", "roland", 2.4], ["wait", 1.4], ["face", id, "grave"], ["pose", id, "raise"], ["wait", 0.5], ["pose", id, ""], ["say", id, p[6]],
 		["turn", 0.3, 2.4],

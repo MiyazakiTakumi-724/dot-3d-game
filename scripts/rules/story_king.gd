@@ -42,8 +42,8 @@ static func intro(frags: bool, pts: Dictionary) -> Array:
 		["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 36, 34.0, 26.0], ["say", "king", INTRO_FRAGS if frags else INTRO],
 		["pose", "king", "cover"], ["wait", 0.9], ["emote", "hero", "?", 1.0],
 		["pose", "king", "hold"], ["sfx", "growl"], ["shake", 2.0], ["grains", "king", DARK, 30, 40.0, 30.0], ["zoom&", 2.0, 0.8], _aim(pts, 0.8, 2.6), ["wait", 0.5],
-		["look", _back(pts), "うらから 見てみよう（%s・%s・右ドラッグ）" % [KeyBinds.label("cam_left"), KeyBinds.label("cam_right")], {"sec": 9.0}],
-		["shiver", "king", 1.8], ["emote&", "hero", "!"], ["say", "", LEFT_HAND], ["zoom&", 1.0, 0.7], ["turn_to", pts.get("angle", 0.0), 0.9],
+		["look", _back(pts)],
+		["shiver", "king", 1.8], ["say", "", LEFT_HAND], ["zoom&", 1.0, 0.7], ["turn_to", pts.get("angle", 0.0), 0.9],
 		["light", "hero", 46], ["bgm", "last"], ["sfx", "roar"], ["fx", "ring", "king"], ["shake", 3.5], ["wait", 0.7],
 		["cam", "hero", 0.6], ["hop", "hero"],
 	]

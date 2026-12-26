@@ -71,3 +71,30 @@ func test_the_hut_in_the_mountains_is_a_log_hut():
 	var a: VoxelModel = Terrain.house_model(0, 0, 1, true)
 	var b: VoxelModel = Terrain.house_model(0, 0, 1)
 	assert_ne(a.textures()[8].get_image().get_data(), b.textures()[8].get_image().get_data())
+
+## 案内を出さない所（2回目から）では、触らなければ すぐ ひとりでに回る
+func test_look_without_a_guide_turns_soon():
+	_play([["look", 1.6], ["wait", 9.0]])
+	assert_false(f.cutscene._hint.visible, "案内は出ない")
+	for i in 62:
+		f.cutscene.step(0.1)
+	assert_almost_eq(f.camera.angle, 1.6, 0.01, "%s秒 待ってから回る" % Cutscene.LOOK_SEC.y)
+	_clean("look")
+
+## 舞台に出てくるとき、大きな体が崖や家にめりこんでいない（2026-12-27 05:18 のユーザーの指摘「壁に埋まってしまっている」）。
+## 動いたあとは tools/scene_audit.gd の --buried で見る。
+func test_big_bodies_are_not_buried_in_the_ground():
+	var audit = load("res://tools/scene_audit.gd")
+	var n := 0
+	for id in ["mt_memory", "gr_memory", "cs_memory", "lv_memory", "king_intro"]:
+		for s in StoryScenes.build(id, {"pages": ["あ", "い", "う", "え"], "got": 12})["steps"]:
+			if s[0] != "stage":
+				continue
+			f.cutscene.play("test", {"steps": [s, ["wait", 9.0]]})
+			for i in 20:
+				f.cutscene.step(0.1)
+			for who in f.cutscene._actors:
+				n += 1
+				assert_lt(audit.buried_px(f.cutscene._actors[who], f.cutscene._map), 3.5, "%s（%s）の %s" % [id, s[1]["set"], who])
+			f.cutscene.skip_all()
+	assert_gt(n, 40)

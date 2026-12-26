@@ -32,7 +32,7 @@ const PALE := StoryScenes.PALE
 const BACK := StoryRegions.BACK
 
 const NAMES := {"kid1": "ミナ", "mina": "ミナ", "lina": "母 リナ", "eye": "塔の目", "keeper": "むかしの 灯り守", "r1": "となり村の 人", "v1": "村の 男",
-	"boy": "おさない ダン", "tot": "まいごの 子", "lina_kid": "おさない リナ", "baker": "パン屋", "king": "黒い王", "voices": "村の 人たち"}
+	"boy": "男の子", "tot": "まいごの 子", "lina_kid": "おさない リナ", "baker": "パン屋", "king": "黒い王", "voices": "村の 人たち"}
 ## 塔の門の前で待っているミナ（Story.PEOPLE の id）
 const WHO := "mina_gate"
 ## 相談できるのは、地方のぬしを1〜3体倒したとき（4体目のあとは song）
@@ -96,8 +96,6 @@ const LINES := {
 	"dan_name_call": "リナ！\nもう 日が くれるぞ。",
 	"dan_her": "……リナ。\n母の、名前だ。",
 	"dan_doubt": "これは 母の 記憶……\nなのか？",
-	"dan_him": "この 男の子は、ダン。\nのちの、父だ。",
-	"dan_alone": "親を なくした ダンは、\n村の はずれで ひとり、\n生きて いた。",
 	"dan_thief": "どろぼう！\nパンを かえせ！",
 	"dan_where": "……くそっ。\nどこへ 行った！",
 	"dan_like": "塔の目が 見るのは、\nきっと、ここまでだ。",
@@ -114,7 +112,7 @@ const LINES := {
 	"dan_come": "……そうか。\nなら、うちに 来い。",
 	"dan_you": "おまえもだ。\n腹が へったら、ぬすむな。\n……言え。",
 	"dan_tot_is": "この まいごの 子は、\nパン屋の 子に なった。\nのちの、ミナの 父だ。",
-	"dan_wood": "ダンは、パンの おれいに、\nどの 家の 前にも\nわった 薪を 積んだ。",
+	"dan_wood": "男の子は、パンの おれいに、\nどの 家の 前にも\nわった 薪を 積んだ。",
 	"dan_name": "ねえ。\nなまえ、なんて いうの？",
 	"dan_dan": "……ダン。",
 	"dan_wed": "この ふたりが、\nじぶんの 父と 母に なる。",
@@ -127,7 +125,7 @@ const LINES := {
 	"last_with": "わたした 灯りの あとを、\n母の ちいさな 灯りが\nついて きて いた。",
 	"last_unknown": "母も、気づいて\nいなかった。",
 	# 灯りの奥
-	"behind_a": "くらやみの 中に、\nだれかが いる。",
+	"behind_a": "くらやみの 中に、\nだれかが いる。\n……うしろだ。",
 	"meet_a": "……え？",
 	"meet_b": "わたしが……\n見えるの？",
 	"meet_c": "わすれられちゃうと、\n思ってた。",
@@ -267,7 +265,7 @@ static func _old_winter() -> Array:
 		["stage", {"set": "village_old", "air": "snow_night", "tone": 0.45, "cam": Vector2(14.5, 8.8), "angle": 0.16, "bgm": "mist", "actors": {
 			"lantern": ["lantern", Vector2(14.5, 7.6)], "keeper": ["ancient", Vector2(14.5, 8.8), S], "v1": ["ancient_red", Vector2(12.6, 9.4), S], "v2": ["ancient_blue", Vector2(16.4, 9.2), S],
 			"r1": ["raider", Vector2(13.6, 14.0), N], "r2": ["raider2", Vector2(15.6, 14.2), N], "tot": ["old_kid", Vector2(14.6, 14.6), N]}}],
-		["title&", "灯りの いちばん 奥――遠い 昔の 冬", 3.0], ["wait", 1.4], ["walk&", "r1", Vector2(13.4, 11.6), 30.0], ["walk&", "r2", Vector2(15.8, 11.8), 30.0], ["walk&", "tot", Vector2(14.6, 13.2), 18.0], ["wait", 0.9], ["emote&", "v1", "!"], ["emote&", "v2", "!"], ["cam&", Vector2(14.5, 10.4), 1.4], ["sync"], ["wait", 0.3],
+		["title&", "灯りの いちばん 奥――遠い 昔の 冬", 3.0], ["wait", 1.4], ["walk&", "r1", Vector2(13.4, 11.6), 30.0], ["walk&", "r2", Vector2(15.8, 11.8), 30.0], ["walk&", "tot", Vector2(14.6, 13.2), 18.0], ["wait", 0.9], ["emote&", "v1", "!"], ["emote&", "v2", "!"], ["cam&", Vector2(14.5, 9.9), 1.4], ["sync"], ["wait", 0.3],
 		["pose", "r1", "raise"], ["pose", "r2", "raise"], ["emote&", "r1", "anger", 1.6], ["say", "r1", t["old_rob"]], ["pose", "v1", "raise"], ["pose", "v2", "raise"], ["emote&", "v1", "anger", 1.6], ["say", "v1", t["old_no"]], ["shiver&", "r1", 1.4], ["shiver&", "r2", 1.4], ["wait", 0.5],
 		# 列のうしろで、子どもが たおれる。だれも、うごけない
 		["bgm", ""], ["sfx", "land", -4.0], ["pose", "tot", "down"], ["emote&", "keeper", "!"], ["face", "r1", "tot"], ["face", "r2", "tot"], ["pose", "r1", ""], ["pose", "r2", ""], ["wait", 1.0], ["pose", "v2", ""], ["pose", "v1", ""], ["emote", "v1", "dots", 1.6],
@@ -282,6 +280,7 @@ static func _old_winter() -> Array:
 	]
 
 ## 母の子どものころ（灯りをもらう前の日なので、はじめは平らな絵）。おもてから見れば「ぬすんだ子」。うらへまわると、その子は 自分では食べていない。
+## 男の子がだれなのかは、はじめに言わない（2026-12-27 05:18 のユーザーの決定）。つぎの朝、自分で名のって、父だと分かる。
 ## 絵に見えていた人は、立体になっても同じ場所にいる（2026-12-27 のユーザーの指摘）。ダンは絵の中でパン屋のうらへ走りこみ、立体になると その場で見つかる。
 ## 新しく見えるのは、うらにかくれていた まいごの子だけ。うらへまわってからは、人の胸の小さな灯りが、かすかに見える。
 const BREAD_BACK := Vector2(19.3, 1.9)  ## パン屋のうら（ダンが かくれる所）
@@ -294,12 +293,12 @@ static func _dan() -> Array:
 			"flat": {"grade": "dusk", "solid": ["tot"]}}],
 		# だれが だれか：名前をよばれて、母だと分かる。見えるはずのない日
 		["title&", "だれかの、子どもの ころ", 2.6], ["wait", 1.2], ["emote&", "lina_kid", "note", 1.6], ["say", "baker", t["dan_name_call"]], ["face", "lina_kid", "baker"], ["hop&", "lina_kid"], ["cam", Vector2(13.4, 9.2), 0.8], ["say", "", t["dan_her"]], ["say", "", t["dan_doubt"]],
-		["cam", Vector2(16.4, 8.6), 0.9], ["emote&", "boy", "dots", 6.0], ["say", "", t["dan_him"]], ["say", "", t["dan_alone"]], ["bgm", "mist"],
+		["cam", Vector2(16.4, 8.6), 0.9], ["emote&", "boy", "dots", 6.0], ["wait", 1.2], ["bgm", "mist"],
 		# パンをとって、パン屋の家のうらへ走りこむ
 		["watch", "boy", ["lina_kid"]], ["face", "baker", E], ["cam&", Vector2(17.4, 6.6), 0.9], ["walk", "boy", Vector2(18.4, 7.0), 70.0], ["face", "boy", E], ["pose", "boy", "raise"], ["sfx", "land", -10.0], ["wait", 0.4], ["pose", "boy", ""], ["face", "baker", "boy"], ["emote&", "baker", "!"], ["say", "baker", t["dan_thief"]],
 		["walk&", "baker", Vector2(17.9, 7.0), 60.0], ["cam&", Vector2(17.4, 5.4), 1.2], ["walk", "boy", Vector2(16.8, 7.0), 120.0], ["walk", "boy", Vector2(16.8, 1.9), 120.0], ["walk", "boy", BREAD_BACK, 110.0], ["face", "boy", E],
 		["face", "baker", W], ["wait", 0.3], ["face", "baker", S], ["emote&", "baker", "anger", 1.6], ["say", "baker", t["dan_where"]], ["watch", ""], ["walk", "lina_kid", Vector2(16.4, 7.4), 60.0], ["face", "lina_kid", N], ["emote", "lina_kid", "?", 1.2],
-		["say", "", t["dan_like"]], ["f_turn", BACK, Story.turn_hint()],
+		["say", "", t["dan_like"]], ["f_turn", BACK],
 		# 走りこんだ その場所で、まいごの子に、ぬすんだパンを食べさせている
 		["bgm", "lullaby_sad"], ["zoom&", 2.0, 0.9], ["cam", BREAD_BACK + Vector2(0.4, 0.3), 0.9], ["pose", "boy", "reach"], ["spawn", "bread", "bread", BREAD_BACK + Vector2(0.55, 0.1), S], ["say", "", t["dan_lost"]], ["say", "tot", t["dan_tot"]], ["say", "boy", t["dan_eat"]], ["ember", "boy", 0.8], ["pose", "boy", ""], ["pose", "tot", "reach"], ["wait", 0.4], ["hide", "bread"], ["pose", "tot", ""], ["emote", "tot", "heart", 1.4], ["face", "boy", N], ["emote", "boy", "dots", 1.4],
 		["cam&", BREAD_BACK + Vector2(-0.6, 0.3), 0.8], ["walk", "lina_kid", Vector2(16.8, 7.0), 90.0], ["walk", "lina_kid", Vector2(16.8, 1.9), 110.0], ["walk", "lina_kid", Vector2(17.8, 1.9), 50.0], ["face", "lina_kid", "boy"], ["say", "lina_kid", t["dan_lie"]], ["emote&", "boy", "!"], ["face", "boy", "lina_kid"], ["say", "boy", t["dan_who"]], ["say", "boy", t["dan_fear"]], ["emote", "lina_kid", "dots", 1.4],
@@ -327,7 +326,7 @@ static func _last() -> Array:
 	]
 
 ## 灯りの中にいる人たち [見た目, 場所]。はじめの灯り守が いちばん奥。
-const KEEPERS := [["lina", Vector2(8.5, 8.6)], ["keeper_old", Vector2(7.1, 8.5)], ["keeper_man", Vector2(9.9, 8.5)], ["keeper_maid", Vector2(5.9, 9.1)], ["keeper_man", Vector2(8.5, 9.5)], ["keeper_old", Vector2(11.1, 9.1)], ["ancient", Vector2(7.2, 10.2)], ["ancient", Vector2(9.8, 10.2)]]
+const KEEPERS := [["lina", Vector2(8.5, 8.6)], ["keeper_old", Vector2(7.1, 8.5)], ["keeper_man", Vector2(9.9, 8.5)], ["keeper_maid", Vector2(5.9, 9.1)], ["keeper_man", Vector2(8.5, 9.2)], ["keeper_old", Vector2(11.1, 9.1)], ["ancient", Vector2(7.2, 10.2)], ["ancient", Vector2(9.8, 10.2)]]
 
 ## 灯りの奥：まっくらな中で、遊ぶ人が うしろを向く。小さな灯りになった母がいる。母は、会えると思っていなかった。
 ## そのあと、昔の灯り守たちと、主人公自身の小さな灯り（子どもの姿）が見える。
@@ -342,7 +341,7 @@ static func _behind() -> Array:
 	for id in ["lina", "own"] + others:
 		out.append(["hide", id])
 	out.append_array([["still", ["lina"], true], ["light", "hero", 44], ["fade", 1.0, 1.0], ["wait", 0.8], ["face", "hero", E], ["wait", 0.3], ["face", "hero", W], ["wait", 0.3], ["face", "hero", N], ["emote", "hero", "dots", 1.4], ["say", "", t["behind_a"]],
-		["look", PI, "うしろを ふりかえろう　（%s・%s か 右ドラッグ）" % [KeyBinds.label("cam_left"), KeyBinds.label("cam_right")], {"tol": 0.6, "sec": 14.0, "light": "hero"}],
+		["look", PI, "", {"tol": 0.6, "light": "hero"}],
 		# 母は、むこうを向いて立っている。気づいて、ふりむく
 		["cam&", Vector2(8.8, 7.6), 1.6], ["appear&", "lina", 1.2], ["ember", "lina", 1.0], ["sfx", "emote_up", -16.0], ["wait", 1.2], ["emote&", "hero", "!"], ["face", "hero", "lina"], ["wait", 0.6], ["zoom&", 2.0, 1.0], ["walk", "hero", Vector2(9.7, 7.9), 26.0], ["face", "hero", "lina"], ["emote", "lina", "?", 1.0], ["face", "lina", "hero"], ["still", ["lina"], false], ["emote&", "lina", "!"], ["bgm", "lullaby"], ["say", "lina", t["meet_a"]], ["wait", 0.5], ["say", "lina", t["meet_b"]],
 		["hop", "hero"], ["emote", "lina", "tear", 2.2], ["say", "lina", t["meet_c"]], ["walk", "lina", Vector2(8.6, 7.9), 20.0], ["face", "lina", "hero"], ["pose", "lina", "reach"], ["emote&", "hero", "tear", 2.2], ["wait", 0.6], ["say", "lina", t["meet_d"]], ["emote&", "lina", "heart", 2.0], ["wait", 1.6], ["pose", "lina", ""],
@@ -352,7 +351,7 @@ static func _behind() -> Array:
 	return out + [
 		["face", "lina", S], ["emote", "lina", "!"], ["wait", 0.4], ["say", "", t["behind_all"]], ["face", "lina", "hero"], ["say", "lina", t["behind_odd"]],
 		# 主人公自身の小さな灯り
-		["zoom&", 2.0, 0.9], ["cam&", Vector2(9.0, 7.4), 0.9], ["appear&", "own", 1.0], ["ember", "own", 1.0], ["sfx", "seal", -6.0], ["face", "lina", "own"], ["say", "lina", t["behind_own"]], ["face", "hero", "own"], ["emote&", "hero", "!"], ["face", "own", "hero"], ["hop&", "own"], ["wait", 0.6], ["say", "", t["last_mix"]], ["say", "", t["last_days"]], ["say", "", t["last_why"]], ["emote&", "own", "heart", 1.8], ["wait", 0.8],
+		["zoom&", 2.0, 0.9], ["cam&", Vector2(9.0, 7.6), 0.9], ["appear&", "own", 1.0], ["ember", "own", 1.0], ["sfx", "seal", -6.0], ["face", "lina", "own"], ["say", "lina", t["behind_own"]], ["face", "hero", "own"], ["emote&", "hero", "!"], ["face", "own", "hero"], ["hop&", "own"], ["wait", 0.6], ["say", "", t["last_mix"]], ["say", "", t["last_days"]], ["say", "", t["last_why"]], ["emote&", "own", "heart", 1.8], ["wait", 0.8],
 		["face", "hero", "lina"], ["face", "lina", "hero"], ["say", "lina", t["behind_go"]], ["emote&", "lina", "heart", 2.0], ["wait", 0.8],
 		["zoom&", 1.0, 0.8], ["cam&", Vector2(8.5, 8.4), 0.8], ["ember", "hero", 1.0], ["pose", "hero", "raise"], ["fx", "ring", "hero"], ["sfx", "flash"], ["flash", 0.3], ["light", "hero", 130], ["grains", "hero", GOLD, 80, 60.0, 40.0, 2.4], ["wait", 0.8], ["sfx", "chest"], ["say", "", t["power"]], ["say", "", t["power_what"]], ["pose", "hero", ""], ["fade", 0.0, 0.9],
 	]

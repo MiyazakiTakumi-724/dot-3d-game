@@ -274,11 +274,12 @@ static func _inherit() -> Array:
 		["walk&", "king", Vector2(15.4, 9.8), 14.0], ["sfx", "stomp", -6.0], ["pose", "lina", ""], ["face", "lina", S], ["pose", "lina", "raise"], ["say", "lina", t["lina_gate"]], ["watch", "king", ["lina"]],
 		["spawn", "gate", "backgate", GATE, S],
 		["air", "burn"], ["light", "hero", 120], ["flash", 0.12], ["wait", 0.35], ["sfx", "flash"], ["f_glow", "hero", 0.0], ["f_rise", "hero", 3.0], ["wait", 0.4],
-		["face", "king", "lina"], ["shiver", "king", 2.0], ["emote", "hero", "!"],
+		["face", "king", "lina"], ["shiver", "king", 2.0], ["cam&", Vector2(12.6, 8.1), 1.2], ["emote", "hero", "!"],
 		# うらへ まわると、裏口が見える
 		["look", PI * 0.86, Story.turn_hint(), {"tol": 0.5, "sec": 14.0, "light": "hero"}],
-		["light", "gate", 60], ["sfx", "emote_up"], ["emote&", "hero", "!"], ["hop&", "kid1"], ["zoom&", 2.0, 0.9], ["cam", GATE + S * 0.7, 0.9], ["say", "kid1", t["mina_gate"]], ["zoom&", 1.0, 0.6], ["cam", "hero", 0.6],
-		["walk&", "kid1", Vector2(12.2, 2.2), 70.0], ["go", GATE + S * 1.0, "うらぐちへ", {"range": 13.0, "sec": 22.0}], ["face", "hero", N], ["sync"], ["pose", "hero", "reach"], ["wait", 0.4], ["sfx", "door"], ["morph", "gate", "backgate_open"], ["pose", "hero", ""], ["wait", 0.4],
+		["light", "gate", 60], ["sfx", "emote_up"], ["cam&", Vector2(11.8, 4.2), 0.9], ["emote", "hero", "!"], ["hop&", "kid1"], ["emote", "kid1", "!", 0.8],
+		["zoom&", 2.0, 1.0], ["cam&", GATE + Vector2(0.6, 1.4), 1.0], ["walk", "kid1", Vector2(12.0, 2.9), 96.0], ["face", "kid1", "gate"], ["sync"], ["wait", 0.3], ["say", "kid1", t["mina_gate"]], ["zoom&", 1.0, 0.6], ["cam", "hero", 0.6], ["face", "kid1", "hero"],
+		["go", GATE + S * 1.0, "うらぐちへ", {"range": 13.0, "sec": 22.0}], ["face", "hero", N], ["sync"], ["pose", "hero", "reach"], ["wait", 0.4], ["sfx", "door"], ["morph", "gate", "backgate_open"], ["pose", "hero", ""], ["wait", 0.4],
 		# ふたりとも、母のほうを ふりかえる。ミナが手をとって、いっしょに出ていく
 		["sfx", "howl", -4.0], ["emote&", "kid1", "!"], ["emote", "hero", "!"], ["zoom&", 2.0, 0.9], ["cam", Vector2(11.6, 2.4), 0.9], ["face", "hero", S], ["face", "kid1", S], ["emote&", "hero", "tear", 2.0], ["say", "kid1", t["mina_lina"]], ["wait", 0.7],
 		["face", "kid1", "hero"], ["emote", "kid1", "tear", 1.4], ["walk", "kid1", GATE + Vector2(0.7, 0.9), 50.0], ["face", "hero", "kid1"], ["pose", "kid1", "reach"], ["wait", 0.3], ["pose", "hero", "reach"], ["say", "kid1", t["mina_hand"]], ["pose", "kid1", ""], ["pose", "hero", ""],

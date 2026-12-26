@@ -136,7 +136,7 @@ func begin(step: Array) -> Dictionary:
 		"f_rise":
 			return _rise(step[1], arg.call(2, 2.4))
 		"f_turn":
-			return _turn(step[1], arg.call(2, ""), arg.call(3, 12.0))
+			return _turn(step[1], arg.call(2, ""))
 	return {}
 
 ## who から輪が広がり、輪の中が立体の世界に変わる。
@@ -158,11 +158,11 @@ func _rise(who: String, seconds: float) -> Dictionary:
 		cam.rise_r = r + 26.0)
 
 ## 遊ぶ人がカメラを回す。絵は板になって細くなり、うしろの立体の世界が見えてくる。
-func _turn(to: float, hint: String, limit: float) -> Dictionary:
+func _turn(to: float, hint: String) -> Dictionary:
 	var cam := scene.camera
 	var from := cam.angle
 	var span := angle_difference(from, to)
-	var look := scene._op_look(to, hint, {"tol": 0.3, "sec": limit})
+	var look := scene._op_look(to, hint, {"tol": 0.3})
 	return Cutscene._task(func(d: float) -> bool:
 		var done: bool = look["tick"].call(d)
 		var k := clampf(angle_difference(from, cam.angle) / span, 0.0, 1.0)
