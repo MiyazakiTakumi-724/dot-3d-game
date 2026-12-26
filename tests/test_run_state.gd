@@ -157,7 +157,11 @@ func test_tower_seal_needs_four_region_bosses():
 	assert_eq(rs.bosses_defeated, 4)
 	rs.on_boss_killed("満ち引きする溶岩", 10)
 	assert_false(rs.can_open_door(RunState.SEAL_DOOR), "闇の王を倒すまでは開かない")
+	assert_false(rs.seal_broken())
 	rs.on_boss_killed(Story.DARK_KING, 10)
+	assert_true(rs.seal_broken(), "封印は解けた")
+	assert_false(rs.can_open_door(RunState.SEAL_DOOR), "塔に挑むと決めるまでは、足が前へ出ない（2026-12-26）")
+	rs.flags[LightMemory.RESOLVE] = true
 	assert_true(rs.can_open_door(RunState.SEAL_DOOR))
 	assert_true(rs.can_open_door("forest_gate"))
 

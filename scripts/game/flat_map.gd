@@ -6,7 +6,7 @@ extends Node2D
 
 const CELL := 16
 const DIR := "res://art/flat/"
-const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina"]
+const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid"]
 const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "flowers", "helmet", "backgate", "backgate_open"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線

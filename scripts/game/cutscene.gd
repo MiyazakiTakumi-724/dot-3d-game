@@ -17,6 +17,7 @@ extends Node
 ## look 角度 案内 [{tol, sec, light}]（遊ぶ人が自分でカメラを回して、その向きから見る。sec 秒迷ったら、ひとりでに回る）／
 ## go 先 案内 [{range, sec}]（遊ぶ人が主人公を歩かせて、そこまで行く。sec 秒たったら、ひとりでに歩く）／
 ## cam 先 [秒] [高さの段]／follow 人／turn 角度 [秒]／turn_to 向き [秒]／shake 強さ／flash 秒／fade 明るさ(0〜1) 秒／tone 濃さ 秒／title 言葉 秒／
+## alone（その場の場面で、場面に出ていない町の人をかくす。夜のたき火のそばなど。終わると戻る。2026-12-26）／
 ## fx 種類 先（beam 光の柱・dark 闇の柱・ring 輪）／grains 先 色 [数] [広がり] [上がり] [秒]／flow 元 人 色 [数]／light 先 半径（0 で消す）／
 ## sfx 名前／bgm 名前／air 名前／call Callable
 ## 先・場所：Vector2（マス）・人の id・points の名前
@@ -55,6 +56,7 @@ var _points := {}
 var _names := {}
 var _map: HeightMap
 var _on_set := false
+var _away: Array = []  ## alone でかくした町の人の絵
 var _staged := false  ## 舞台から始まる場面か（舞台の場面は stage から始める。その場の場面とは混ぜない）
 var _skipping := false
 var _hold := false
@@ -379,6 +381,7 @@ func _teardown() -> void:
 		p.mover.edge_push = Vector2i.ZERO
 		_return_people()
 	_show_bosses(true)
+	_show_bystanders(true)
 	field.player.force_hidden = false
 	field.ball.force_hidden = false
 	camera.angle = _home_angle
@@ -411,6 +414,19 @@ func _clear_world() -> void:
 	if _set_root != null:
 		_set_root.queue_free()
 		_set_root = null
+
+## 場面に出ていない町の人をかくす・戻す。
+func _show_bystanders(on: bool) -> void:
+	if not on:
+		for e in field._people:
+			if not _people.has(e["person"]["id"]) and not Story.is_object(e["person"]["look"]) and not e["node"].force_hidden:
+				_away.append(e["node"])
+	for n in _away:
+		if is_instance_valid(n):
+			n.force_hidden = not on
+			n.queue_redraw()
+	if on:
+		_away.clear()
 
 func _show_bosses(on: bool) -> void:
 	for b in field.bosses:
@@ -581,6 +597,8 @@ func begin(step: Array) -> Dictionary:
 			return {}
 		return _actor_op(op, _actors[step[1]], step)
 	match op:
+		"alone":
+			_show_bystanders(false)
 		"spawn":
 			_spawn(step[1], step[2], _spot(step[3]), step[4] if step.size() > 4 else Vector2.DOWN)
 		"cam":
@@ -682,7 +700,7 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			if step[2] is String and _actors.has(step[2]):  # 人のそばまで（1マス手前で止まる）
 				to = _beside(a.pos, to)
 			var path := SceneActor.plan(_map, a.pos, to)
-			a.go(FlatPlay.square(a.pos, path) if flat.is_on() else path, _arg(step, 3, SceneActor.WALK))
+			a.go(FlatPlay.square(a.pos, path, _map) if flat.is_on() else path, _arg(step, 3, SceneActor.WALK))
 			return _task(func(_d: float) -> bool: return not a.is_walking(), func():
 				a.arrive(_map)
 				if step[2] is String and _actors.has(step[2]):

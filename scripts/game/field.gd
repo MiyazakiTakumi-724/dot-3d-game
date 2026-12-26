@@ -187,8 +187,8 @@ const TITLE_TURN := 0.12  ## タイトル画面でカメラが回る速さ（1�
 var _ui_layer: CanvasLayer
 ## 鉤縄（2026-11-26 独自の開発1）
 var hook := Hook.new()
-## 灯りわけ（2026-12-26。FieldLight）と、その絵
-var light := LightShare.new()
+## おもかげ灯し（2026-12-26。FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
+var light := LightMemory.new()
 var _light_nodes: Array = []
 var hook_rope: HookRope
 var _hook_pull := {}  # 体を引き上げている間：{"from": 位置, "h0": 段, "to": マス, "t": 秒}
@@ -665,14 +665,14 @@ func _on_boss_part_died(b: Boss) -> void:
 	if g == Story.BRIGHT and settings.difficulty == GameSettings.HARD and Story.true_route(Story.flags(run)):
 		run.add_feat("hard_clear")
 	_drop_loot(cell, BossKind.drops(g))
-	var seal_before := run.can_open_door(RunState.SEAL_DOOR)
+	var seal_before := run.seal_broken()
 	var levels := run.on_boss_killed(g, BossKind.exp_reward(g))
 	camera.shake(4.0)
 	var fl := Story.flags(run)
 	if g == Story.BRIGHT:
 		if Story.true_route(fl):
 			notice("ブライトを倒した！", 4.0)
-	elif not seal_before and run.can_open_door(RunState.SEAL_DOOR):
+	elif not seal_before and run.seal_broken():
 		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g), 6.0)
 	elif g in RunState.REGION_BOSSES and run.mist_bosses_left() == 0 and RunState.REGION_BOSSES.size() - run.seal_bosses_left() == Story.MIST_BOSSES:
 		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g), 6.0)
@@ -1197,7 +1197,7 @@ func damage_target(e, dmg: int, from: Vector2, id := "", color := Color.WHITE, s
 		var before_broken: bool = e.guard.broken()
 		var weak_hit: bool = not before_broken and e.guard.weak_source == source
 		var poise := (2.0 if high_drop else 1.0) * (1.4 if atk_skills >= 1 else 1.0)
-		dmg = e.guard_damage(source, dmg, poise * FieldLight.guard_mult(self, e))
+		dmg = e.guard_damage(source, dmg, poise)
 		if high_drop:
 			_popup_text(e.walker.pos, e.walker.height + 2, "高所の一撃！", Color("ffd54a"))
 		if not before_broken and e.guard.broken():
@@ -2992,6 +2992,13 @@ func door_hint(door_id: String) -> String:
 		return "霧が濃くて進めない\n地方のぬしをあと%d体倒すと霧が薄くなる" % run.mist_bosses_left()
 	if door_id == Story.KEEP_DOOR:
 		return "闇の砦の門。紋章が刻まれている\n村のお守りが必要そうだ"
+	if run.seal_broken():  # 封印は解けたが、まだ塔に挑むと決めていない（2026-12-26 夜。StoryMina）
+		if not LightMemory.awake(run.flags):
+			return "封印は 解けている。\n……なのに、足が 前へ 出ない。\n（町の ミナと 話そう）"
+		var unseen := LightMemory.CLUES.size() - LightMemory.seen_count(run.flags)
+		if unseen > 0:
+			return "封印は 解けている。\nまだ 見ていない うらが、あと%dつ ある。\n（%s：灯りに 聞く）" % [unseen, _k("light")]
+		return "封印は 解けている。\nミナが、そばで 待っている。"
 	var left := run.seal_bosses_left()
 	var dark := run.is_boss_defeated(Story.DARK_KING)
 	if left > 0 and not dark:
@@ -3044,6 +3051,10 @@ func ui_message() -> String:
 	var who := person_here()
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
+		if not FieldLight.lamp_here(self).is_empty():
+			return _k("light") + "：おもかげ灯し（火の消えた ランプ）"
+		if pp["name"] == "":
+			return _k("interact") + "：しらべる"
 		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]]
 	var at_shrine := FieldShrine.message(self) + FieldTrial.message(self)
 	if at_shrine != "":
@@ -3358,10 +3369,13 @@ func _maybe_screenshot() -> void:
 		player.mover.place(place)
 		player.mover.pos += offset
 		camera.focus_height = player.mover.height * StackSprite.LEVEL_PX
-	if "--light" in OS.get_cmdline_user_args():  # 灯りわけ：足もとに置いた所（2026-12-26）
-		run.flags[LightShare.FLAG] = true
-		_step_phantom(0.0)
+	if "--light" in OS.get_cmdline_user_args():  # おもかげ灯し：光の粒が行き先を教えている所（2026-12-26）
+		run.flags[LightMemory.FLAG] = true
+		for b in RunState.REGION_BOSSES:
+			run.on_boss_killed(b, 0)
 		FieldLight.use(self)
+		for i in 9:
+			FieldLight.step(self, 0.1)
 	if ball_offset != null:
 		var b := ball.rules_ball
 		b.pos = player.mover.pos + ball_offset
@@ -3402,22 +3416,33 @@ func _debug_scene(id: String) -> void:
 		ctx["from"] = int(id.get_slice("@", 1))
 		id = id.get_slice("@", 0)
 	var region := id.get_slice("_", 0)
-	if id.ends_with("_truth") or id in ["lv_show", "lv_hide"]:  # 地方の話の続き（2026-12-26）：ぬしを倒したことにする
+	if id.ends_with("_truth") or id.ends_with("_memory") or id in ["lv_show", "lv_hide"]:  # 地方の話の続き（2026-12-26）：ぬしを倒したことにする
 		run.on_boss_killed(StoryRegions.BOSS[region], 0)
+		run.flags[LightMemory.FLAG] = true
+		run.flags[LightMemory.memory_flag(region)] = not id.ends_with("_memory")
 	if StoryRegions.has(id) and not StoryRegions.people(id).is_empty():
 		var who := FieldScenes.person(self, StoryRegions.people(id)[0])
 		ctx["pages"] = Story.lines(who["person"], Story.flags(run))
 		player.mover.place(FieldScenes.beside(self, who["cell"] + Vector2i(0, 1)))
 	if id.ends_with("_after"):
 		ctx["pages"] = Story.boss_beat(StoryRegions.BOSS[region])
+		ctx["voice"] = StoryRegions.IDS.find(region) + 1
 		player.mover.place(bosses[0].walker.cell() + Vector2i(0, 4))
 	if id.begins_with("sena_") or id.begins_with("mina_"):  # 待っているセナ・ミナが出る進み具合にして、エリアを作り直す
-		run.inventory.add(Story.KEEPSAKE, 1)
-		for b in RunState.REGION_BOSSES + [Story.DARK_KING] if id != "sena_fort" else []:
-			run.on_boss_killed(b, 0)
+		if id == "sena_fort":
+			run.inventory.add(Story.KEEPSAKE, 1)
+		elif not id.contains("_ask"):
+			for b in RunState.REGION_BOSSES + ([Story.DARK_KING] if id in ["sena_tower", "mina_gate", "mina_vow"] else []):
+				run.on_boss_killed(b, 0)
+		if id in ["sena_tower", "mina_gate", "mina_vow"]:
+			for r in LightMemory.CLUES:
+				run.flags[LightMemory.memory_flag(r)] = true
+			run.flags[LightMemory.FLAG] = true
+			run.flags[LightMemory.RESOLVE] = id == "sena_tower"
 		enter_area(area.id, player.mover.cell())
+	var who_id: String = StoryMina.people(id)[0] if StoryMina.has(id) else ("sena" if id == "wake" else id)
 	for p in _people:
-		if p["person"]["id"] == {"wake": "sena", "mina_memory": "mina_gate", "mina_light": "mina_gate"}.get(id, id):
+		if p["person"]["id"] == who_id:
 			ctx["pages"] = Story.lines(p["person"], Story.flags(run))
 			if id != "wake":
 				player.mover.place(FieldScenes.beside(self, p["cell"] + Vector2i(0, 1)))
@@ -3437,6 +3462,7 @@ func _debug_scene(id: String) -> void:
 	if id == "garde_late":  # 砦のかぶとの前（2026-12-26）
 		run.on_boss_killed(Story.DARK_KING, 0)
 		enter_area(area.id, area.bosses[0][0] + Vector2i(0, 4))
+	camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, 1.0)
 	FieldScenes.play(self, id, ctx, func(): if cutscene.auto: get_tree().quit())
 
 func _screenshot_mode() -> bool:

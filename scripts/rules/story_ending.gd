@@ -32,6 +32,10 @@ const LINES := {
 	"near": "いちばん 近い 幻の橋は、\n『%s』に ある。",
 	"wake": "……また、石を 投げて いるぞ。",
 	"seen": "……そうか。\nうらへ まわらねば、\n見えぬ ものだな。",
+	"first": "おまえを はじめて\n眠らせた 人の 記憶が、\nこの 灯りに のこって いた。",
+	"keeper": "もう いいよ。\nすこし、おやすみ。",
+	"keeper2": "あしたの ぶんは、\nわたしが 歩いて\n見て くるから。",
+	"lid": "……あれは、ふたでは\nなかったのか。",
 }
 const FIFTH_TITLE := "塔の目が 見た 闇の砦"
 
@@ -60,22 +64,11 @@ static func _opening(first: String, ctx: Dictionary) -> Array:
 		return out + [["say", "eye", t["again"]], ["face", "eye", S], ["say", "eye", t["fifth"]], ["fx", "beam", "eye"], ["flash", 0.3]]
 	out.append_array([["say", "eye", t["saw"]], ["fx", "beam", "eye"], ["sfx", "seal"], ["flash", 0.3]])
 	for r: String in StoryRegions.IDS:
-		out.append_array([StoryRegions.picture(r), ["wait", 0.5]] + _short_front(r))
+		out.append_array([StoryRegions.picture(r), ["wait", 0.5]] + StoryRegions.short_front(r))
 		out.append_array([["say", "eye", t[r]], ["f_turn", BACK, StoryRegions.turn_hint()]] + _short_back(r))
 		if r == "lv" and t.has("lava_" + String(ctx.get("lava", ""))):
 			out.append(["say", "eye", t["lava_" + ctx["lava"]]])
 	return out + [_top("open"), ["shiver", "eye", 1.4], ["say", "eye", t["doubt"]], ["face", "eye", S], ["wait", 0.3], ["say", "eye", t["fifth"]], ["fx", "beam", "eye"], ["sfx", "seal"], ["flash", 0.3]]
-
-## 表：塔の目が見た、その一瞬。
-static func _short_front(r: String) -> Array:
-	match r:
-		"mt":
-			return [["hop&", "v1"], ["throw", "v1", "beast"], ["hop&", "v3"], ["throw", "v3", "beast"], ["wait", 0.55], ["sfx", "land"], ["shiver&", "beast", 0.6]]
-		"gr":
-			return [["pose", "mom", "raise"], ["wait", 0.35], ["sfx", "land"], ["pose", "mom", ""], ["walk", "son", Vector2(11.5, 13), 150.0], ["pose", "son", "down"]]
-		"lv":
-			return [["sfx", "strike", -6.0], ["shake", 1.0], ["wait", 0.4], ["sfx", "strike", -9.0], ["face", "foreman", S], ["walk", "foreman", Vector2(9.5, 10.8), 26.0]]
-	return [["pose", "roland", "raise"], ["wait", 0.45], ["sfx", "enemy_swing"], ["flash", 0.1], ["shake", 2.0], ["pose", "p1", "kneel"], ["pose", "p3", "kneel"], ["pose", "people", "kneel"], ["wait", 0.4]]
 
 ## うら：言葉なしで、もう知っていることを見せる。
 static func _short_back(r: String) -> Array:
@@ -148,6 +141,11 @@ static func _true() -> Array:
 	var p: Array = Story.TRUE_PRELUDE
 	return [
 		_top("open", {"bgm": "title", "air": "tower"}), ["shiver", "eye", 1.6], ["pose", "eye", "half"], ["say", "eye", p[1]], ["turn&", 0.4, 7.0], ["say", "eye", p[2]], ["wait", 0.4], ["say", "eye", p[3]], ["wait", 0.5],
+		# はじめの灯り守が、この目を眠らせた夜（おもかげ灯し。2026-12-26 夜）
+		["emote&", "hero", "light", 1.4], ["pose", "hero", "raise"], ["light", "hero", 90], ["flow", "hero", "eye", GOLD, 60], ["say", "", LINES["first"]], ["flash", 0.3],
+		["stage", {"set": "tower_top", "air": "night", "tone": 0.45, "cam": Vector2(6, 4.8), "angle": 0.12, "bgm": "lullaby", "actors": {"eye": ["eye", Vector2(6, 4), S, "half", 6.0], "keeper": ["ancient", Vector2(6, 9), N]}}],
+		["shiver&", "eye", 1.4], ["light", "keeper", 60], ["walk", "keeper", Vector2(6, 6.4), 26.0], ["pose", "keeper", "reach"], ["say", "keeper", LINES["keeper"]], ["wait", 0.3], ["say", "keeper", LINES["keeper2"]], ["emote&", "keeper", "note", 2.2], ["say", "keeper", StoryScenes.SONG[0]], ["flow", "keeper", "eye", GOLD, 40], ["pose", "eye", "closed"], ["emote", "eye", "zzz", 1.8],
+		_top("half", {"bgm": "title", "air": "tower"}), ["wait", 0.5], ["say", "eye", LINES["lid"]], ["emote&", "hero", "light", 1.4], ["wait", 0.4],
 		["sfx", "crack"], ["shake", 2.0], ["pose", "eye", "crack"], ["emote&", "hero", "!"], ["say", "eye", p[4]], ["float&", "eye", 3.0, 1.6], ["walk", "hero", Vector2(6, 6.4), 24.0], ["say", "eye", p[5]], ["light", "hero", 60], ["say", "", p[6]],
 	]
 

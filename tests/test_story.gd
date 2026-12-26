@@ -350,6 +350,9 @@ func test_sena_moves_to_the_fort_and_the_tower() -> void:
 		r.on_boss_killed(b, 0)
 	r.on_boss_killed(Story.DARK_KING, 0)
 	assert_false(Story.present(fort_sena, Story.flags(r)))
+	assert_true(Story.present(town_sena, Story.flags(r)), "決意するまでは、町で相談に のってくれる")
+	assert_false(Story.present(tower_sena, Story.flags(r)))
+	r.flags[LightMemory.RESOLVE] = true
 	assert_true(Story.present(tower_sena, Story.flags(r)), "封印が解けると、塔のふもとで止めに来る")
 	assert_false(Story.present(town_sena, Story.flags(r)))
 	r.on_boss_killed(Story.BRIGHT, 0)

@@ -114,7 +114,7 @@ func _jump() -> void:
 	if rng.randf() < 0.5:
 		r.stats.add_exp(rng.randi_range(20, 400))
 	if rng.randf() < 0.3:
-		r.flags[LightShare.FLAG] = true  # 灯りわけ（2026-12-26）
+		r.flags[LightMemory.FLAG] = true  # おもかげ灯し（2026-12-26）
 	while r.stats.points > 0 and rng.randf() < 0.9:
 		f.menu.allocate(rng.randi() % PlayerStats.Stat.size())
 	for k in 4:

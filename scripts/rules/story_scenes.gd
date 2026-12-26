@@ -19,12 +19,13 @@ const PALE := Color("d8ecff")
 ## 舞台だけに出る人の名前
 const NAMES := {"garde": "ガルド", "lina": "母 リナ", "dan": "父 ダン", "sena": "狩人のセナ", "king": "黒いよろいの王",
 	"eye": "ブライトの声", "voice": "ガルドの記憶", "boss_voice": "闇の王", "bright": "ブライト", "far": "？？？",
-	"kid1": "友だちの ミナ", "mina": "ミナ"}
+	"kid1": "友だちの ミナ", "mina": "ミナ", "keeper": "むかしの 灯り守"}
 
 ## 母リナの子守歌（村の人が、塔の目を眠らせるときに歌った歌）【提案】
 const SONG := [
 	"♪ ねむれ ねむれ 塔の目よ\n　 うらも おもても ゆめのなか",
 	"♪ ねむれ ねむれ 灯りの子\n　 うらも おもても 見ておいで",
+	"♪ ともした ひとの ゆめは\n　 ちいさな 火にも のこるもの",
 ]
 
 const BRIGHT_INTRO := ["……ようやく 来たか。\nわたしの かけらを 持つ子よ。", "見せて みろ。\nおまえの 目に 映る ものを。"]
@@ -43,9 +44,10 @@ static func on_arrive(area_id: String, seen: Dictionary, boss_alive: bool) -> St
 	return id
 
 ## 近づくと始まる、人との場面（人の id → 場面の id）
-const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale", "mina_gate": "mina_memory"}
+const MEET := {"sena_fort": "sena_fort", "sena_tower": "sena_tower", "trav_mt": "mt_tale", "mina_gate": "mina_gate"}
 ## 話の条件（Story.talk_key）で場面が変わる人（人の id → {条件: 場面の id}。2026-12-26）
-const MEET_BY_KEY := {"trav_mt": {"giant": "mt_truth"}, "trav_gr": {"snake": "gr_truth"}, "trav_lv": {"lava": "lv_truth"}, "gord": {"castle": "cs_truth"}, "helmet": {"all_frags": "garde_late"}}
+const MEET_BY_KEY := {"trav_mt": {"mem_mt": "mt_truth", "giant": ""}, "trav_gr": {"mem_gr": "gr_truth"}, "trav_lv": {"mem_lv": "lv_truth"}, "gord": {"mem_cs": "cs_truth"},
+	"mina": {"regions": "mina_song"}, "helmet": {"all_frags": "garde_late"}}
 
 static func meet_scene(id: String, key: String) -> String:
 	return MEET_BY_KEY.get(id, {}).get(key, MEET.get(id, ""))
@@ -55,7 +57,7 @@ const MEET_RANGE := 72.0
 ## すべての場面の id（テストと画面の確認に使う）
 static func all_ids() -> Array:
 	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "king_intro", "bright_intro", "king_fall", "garde", "garde_late",
-		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep", "mina_memory", "mina_light"] + StoryRegions.all_ids()
+		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"] + StoryMina.all_ids() + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
 		out.append("frag:%d" % (i + 1))
 	for i in Story.BRIGHT_VOICE.size():
@@ -74,8 +76,10 @@ static func build(id: String, ctx := {}) -> Dictionary:
 		out = {"steps": StoryOpening.steps(int(id.trim_prefix("prologue").trim_prefix(":"))), "names": StoryOpening.NAMES, "black": true}
 	elif StoryRegions.has(id):
 		out = {"steps": StoryRegions.steps(id, ctx.get("pages", [])), "people": StoryRegions.people(id), "names": StoryRegions.NAMES.duplicate()}
+		if id.ends_with("_after") and ctx.get("voice", 0) > 0:  # 絵のあとに、ブライトの声が続く
+			out["steps"] += _voice(ctx["voice"])
 	elif StoryMina.has(id):
-		out = {"steps": StoryMina.steps(id, ctx.get("pages", [])), "people": [StoryMina.WHO], "names": StoryMina.NAMES.duplicate(), "black": id == "mina_light"}
+		out = {"steps": StoryMina.steps(id, ctx.get("pages", [])), "people": StoryMina.people(id), "names": StoryMina.NAMES.duplicate(), "black": StoryMina.black(id)}
 	else:
 		match id:
 			"wake": out = {"steps": _wake(ctx.get("pages", []), ctx.get("gift", false)), "people": ["sena", "mina"], "black": true}
@@ -285,24 +289,28 @@ static func _eye_stage(state: String, o := {}) -> Array:
 static func _voice(n: int) -> Array:
 	var p: Array = Story.BRIGHT_VOICE[n - 1]
 	match n:
-		1:
+		1:  # 目の とじかたを知らない目
 			return [_eye_stage("closed", {"actors": {"eye": ["eye", Vector2(6, 4), S, "closed", 6.0], "m1": ["mote_light", Vector2(3, 7), S, "", 10.0], "m2": ["mote_light", Vector2(9, 7), S, "", 10.0], "m3": ["mote_light", Vector2(2.6, 4), S, "", 10.0], "m4": ["mote_light", Vector2(9.4, 4), S, "", 10.0]}}),
-				["wait", 0.5], ["sfx", "crack"], ["grains", "m1", GOLD, 30], ["vanish", "m1", 0.7], ["say", "eye", p[0]],
-				["pose", "eye", "half"], ["shake", 1.5], ["say", "eye", p[1]], ["pose", "eye", "open"], ["sfx", "flash"], ["turn&", 0.4, 5.0], ["say", "eye", p[2]]]
-		2:
-			return [_eye_stage("half"), ["say", "eye", p[0]],
+				["wait", 0.5], ["sfx", "crack"], ["grains", "m1", GOLD, 30], ["vanish", "m1", 0.7], ["pose", "eye", "half"], ["shake", 1.5], ["say", "eye", p[0]], ["pose", "eye", "open"], ["sfx", "flash"], ["say", "eye", p[1]], ["turn&", 0.4, 6.0], ["shiver&", "eye", 1.2], ["say", "eye", p[2]]]
+		2:  # 作られた日 → 守った人たちが、いがみあう
+			return [
 				_memory("plain", "dusk", Vector2(8.5, 6.8), {"a1": ["ancient", Vector2(7, 5.6), S], "a2": ["ancient", Vector2(10, 5.6), S], "a3": ["ancient", Vector2(6.4, 8.8), N], "a4": ["ancient", Vector2(10.6, 8.8), N], "g1": ["ghost", Vector2(3, 10), E], "s1": ["slime", Vector2(14, 10), W], "s2": ["wolf", Vector2(15, 4), W]}, {"bgm": "tower"}),
 				["walk&", "s1", Vector2(12.4, 9.4), 16.0], ["walk&", "s2", Vector2(13, 5), 20.0], ["emote", "a4", "!"], ["pose", "a1", "raise"], ["pose", "a2", "raise"], ["pose", "a3", "raise"], ["pose", "a4", "raise"],
-				["spawn", "eye", "eye", Vector2(8.5, 6.5), S], ["pose", "eye", "closed"], ["float&", "eye", 6.0, 1.6], ["sfx", "seal"], ["light", "eye", 90], ["appear", "eye", 1.2], ["say", "eye", p[1]],
-				["pose", "eye", "open"], ["sfx", "flash"], ["flash", 0.3], ["walk&", "s1", Vector2(17, 10), 80.0], ["walk&", "s2", Vector2(17, 4), 80.0], ["walk&", "g1", Vector2(0, 10), 80.0], ["emote&", "a1", "note"], ["emote&", "a3", "note"], ["say", "eye", p[2]]]
-		3:  # 目が見つけ、瞳を持つ者が、うらへまわって たしかめる
+				["spawn", "eye", "eye", Vector2(8.5, 6.5), S], ["pose", "eye", "closed"], ["float&", "eye", 6.0, 1.6], ["sfx", "seal"], ["light", "eye", 90], ["appear", "eye", 1.2], ["say", "eye", p[0]],
+				["pose", "eye", "open"], ["sfx", "flash"], ["flash", 0.3], ["walk&", "s1", Vector2(17, 10), 80.0], ["walk&", "s2", Vector2(17, 4), 80.0], ["walk&", "g1", Vector2(0, 10), 80.0], ["emote&", "a1", "note"], ["emote&", "a3", "note"], ["say", "eye", p[1]],
+				_memory("plain", "omen", Vector2(8.5, 6.6), {"eye": ["eye", Vector2(8.5, 5.0), S, "open", 6.0], "r1": ["ancient_red", Vector2(5.6, 7.4), E], "r2": ["ancient_red", Vector2(5.0, 8.6), E], "b1": ["ancient_blue", Vector2(11.4, 7.4), W], "b2": ["ancient_blue", Vector2(12, 8.6), W], "a1": ["ancient", Vector2(8.5, 9), N, "kneel"]}, {"bgm": "tower"}),
+				["pose", "r1", "raise"], ["pose", "b1", "raise"], ["emote&", "r1", "anger", 1.8], ["emote&", "b1", "anger", 1.8], ["throw", "r1", "b1"], ["throw", "b2", "r2"], ["wait", 0.5], ["sfx", "land"], ["shake", 1.0], ["walk&", "r2", Vector2(7.4, 8.0), 60.0], ["walk&", "b2", Vector2(9.8, 8.0), 60.0], ["face", "eye", Vector2(-1, 0.6)], ["wait", 0.4], ["face", "eye", Vector2(1, 0.6)], ["wait", 0.4], ["pose", "eye", "half"], ["say", "eye", p[2]]]
+		3:  # 目が見つけ、瞳を持つ者が うらへまわって たしかめる → たしかめるのをやめ、目の言うことだけで裁く
 			return [_memory("plain", "dusk", Vector2(8.5, 6.2), {"eye": ["eye", Vector2(8.5, 5.4), S, "open", 6.0], "a1": ["ancient", Vector2(6.4, 8.2), N], "a2": ["ancient", Vector2(10.6, 8.2), N], "rock": ["boulder", Vector2(13, 8.4)], "b1": ["slime", Vector2(14.3, 7.2), W]}, {"bgm": "tower"}),
-				["light", "eye", 80], ["face", "eye", Vector2(1, 0.5)], ["say", "eye", p[0]], ["emote", "a1", "!"], ["emote", "a2", "light", 1.4], ["light", "a2", 40], ["walk", "a2", Vector2(12, 10), 50.0], ["walk", "a2", Vector2(14.6, 9.4), 50.0], ["face", "a2", N], ["emote", "a2", "!"], ["pose", "a2", "raise"], ["hop&", "a1", 2], ["say", "eye", p[1]],
-				["pose", "a2", ""], ["walk&", "a2", Vector2(10.4, 8.6), 60.0], ["face", "eye", S], ["emote&", "a1", "note"], ["turn&", 0.4, 5.0], ["say", "eye", p[2]]]
-		4:  # 瞳を閉じ、目の言うことだけで裁く
-			return [_memory("plain", "omen", Vector2(8.5, 6.4), {"eye": ["eye", Vector2(8.5, 5.4), S, "open", 6.0], "a2": ["ancient", Vector2(14, 6), E], "r1": ["ancient_red", Vector2(6.4, 7.6), E], "r2": ["ancient_red", Vector2(6.4, 9), E], "r3": ["ancient", Vector2(10.8, 9), W], "b1": ["ancient_blue", Vector2(8.6, 8.6), S]}, {"bgm": "last"}),
-				["emote", "a2", "dots", 1.4], ["walk&", "a2", Vector2(17, 5.6), 24.0], ["say", "eye", p[0]], ["light", "b1", 60], ["face", "eye", S], ["flow", "eye", "b1", GOLD, 40], ["emote&", "r1", "anger", 2.0], ["emote&", "r3", "anger", 2.0], ["pose", "r1", "raise"], ["pose", "r2", "raise"], ["pose", "r3", "raise"], ["pose", "b1", "kneel"], ["shake", 1.5], ["say", "eye", p[1]],
-				["throw", "r1", "b1"], ["throw", "r3", "b1"], ["wait", 0.5], ["sfx", "land"], ["shiver", "b1", 1.4], ["emote&", "b1", "tear", 2.0], ["tone&", 1.0, 1.0], ["pose", "eye", "half"], ["say", "eye", p[2]]]
+				["light", "eye", 80], ["face", "eye", Vector2(1, 0.5)], ["emote", "a2", "light", 1.4], ["light", "a2", 40], ["walk", "a2", Vector2(12, 10), 60.0], ["walk", "a2", Vector2(14.6, 9.4), 60.0], ["face", "a2", N], ["emote", "a2", "!"], ["pose", "a2", "raise"], ["hop&", "a1", 2], ["say", "eye", p[0]],
+				_memory("plain", "omen", Vector2(8.5, 6.4), {"eye": ["eye", Vector2(8.5, 5.4), S, "open", 6.0], "a2": ["ancient", Vector2(14, 6), E], "r1": ["ancient_red", Vector2(6.4, 7.6), E], "r2": ["ancient_red", Vector2(6.4, 9), E], "r3": ["ancient", Vector2(10.8, 9), W], "b1": ["ancient_blue", Vector2(8.6, 8.6), S]}, {"bgm": "last"}),
+				["emote", "a2", "dots", 1.4], ["walk&", "a2", Vector2(17, 5.6), 24.0], ["say", "eye", p[1]], ["light", "b1", 60], ["face", "eye", S], ["flow", "eye", "b1", GOLD, 40], ["emote&", "r1", "anger", 2.0], ["emote&", "r3", "anger", 2.0], ["pose", "r1", "raise"], ["pose", "r2", "raise"], ["pose", "r3", "raise"], ["pose", "b1", "kneel"], ["shake", 1.5], ["say", "eye", p[2]],
+				["throw", "r1", "b1"], ["throw", "r3", "b1"], ["wait", 0.5], ["sfx", "land"], ["shiver", "b1", 1.4], ["emote&", "b1", "tear", 2.0], ["tone&", 1.0, 1.0], ["pose", "eye", "half"], ["say", "eye", p[3]]]
+		4:  # 見た四つの絵の人たちを ならべて、灯りの子に聞く → 夜道をひとりで帰る
+			return [_eye_stage("open", {"cam": Vector2(6, 4.7), "tone": 0.6, "bgm": "last", "actors": {"eye": ["eye", Vector2(6, 4), S, "open", 6.0], "v1": ["smith", Vector2(2.6, 5.4), Vector2(-1, -0.4), "raise"], "v2": ["young", Vector2(4.4, 7.4), S, "raise"], "v3": ["foreman", Vector2(7.6, 7.4), S], "v4": ["roland", Vector2(9.8, 5.4), S, "raise"]}}),
+				["turn&", 0.4, 8.0], ["say", "eye", p[0]], ["vanish&", "v1", 0.9], ["vanish&", "v2", 0.9], ["vanish&", "v3", 0.9], ["vanish&", "v4", 0.9], ["pose", "eye", "half"], ["wait", 0.9], ["say", "eye", p[1]], ["bgm", ""], ["pose", "eye", "open"], ["zoom&", 2.0, 2.0], ["shake", 1.0], ["say", "eye", p[2]],
+				["stage", {"set": "plain", "air": "night", "cam": Vector2(8.5, 8.0), "angle": 0.2, "bgm": "lullaby_sad", "actors": {"hero": ["hero", Vector2(12, 8.6), W]}}],
+				["light", "hero", 44], ["walk", "hero", Vector2(9.2, 8.4), 22.0], ["shiver", "hero", 0.8], ["light", "hero", 22], ["emote", "hero", "dots", 1.8], ["say", "", Story.DOUBT[0]], ["face", "hero", N], ["wait", 0.7], ["face", "hero", W], ["say", "", Story.DOUBT[1]], ["light", "hero", 34], ["walk&", "hero", Vector2(4, 8.0), 34.0], ["wait", 1.2]]
 		5:
 			var a := {"eye": ["eye", Vector2(9.5, 5.4), S, "half", 6.0], "p1": ["ancient", Vector2(7.4, 8.4), N], "p2": ["ancient", Vector2(11.6, 8.4), N], "lina": ["ancient", Vector2(9.5, 9.2), N], "lantern": ["lantern_off", Vector2(9.5, 7.6)]}
 			return [_memory("village", "night", Vector2(9.5, 6.6), a, {"bgm": "tower"}), ["pose", "lina", "reach"], ["morph", "lantern", "lantern"], ["sfx", "seal"], ["flow", "lantern", "eye", GOLD, 40], ["wait", 0.7], ["pose", "eye", "closed"], ["say", "eye", p[0]],

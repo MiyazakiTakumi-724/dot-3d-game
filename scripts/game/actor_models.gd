@@ -34,6 +34,14 @@ const PEOPLE := {
 	"king_kid": {"cloth": Color("f0ead8"), "trim": Color("f2c14e"), "hair": Color("d8a860"), "s": 0.74, "cape": Color("a83446"), "skirt": true, "crown": true, "iris": Color("5a7ab0")},
 	"young": {"cloth": Color("b07a5a"), "trim": Color("e8d0a0"), "hair": Color("7a4a34"), "skirt": true, "long_hair": true, "apron": Color("e0d4b8"), "iris": Color("6a5a3a")},
 	"gr_kid": {"cloth": Color("6a9a58"), "trim": Color("e0c880"), "hair": Color("604028"), "s": 0.78, "pants": Color("5a4a3a"), "iris": Color("5a4a2a")},
+	# 昔の村へ 火をうばいに来た人たちと、凍えた子（2026-12-26 夜、StoryMina）
+	"raider": {"cloth": Color("5e5a58"), "trim": Color("a08a68"), "hair": Color("3a2e28"), "beard": true, "vest": Color("6e5238"), "pants": Color("45403e"), "cape": Color("7a6a54"), "iris": Color("5a4a3a")},
+	"raider2": {"cloth": Color("6a5648"), "trim": Color("b09a78"), "hair": Color("5a4636"), "hood": Color("7a705e"), "pants": Color("45403e"), "iris": Color("4a5a5a")},
+	"old_kid": {"cloth": Color("8a7a66"), "trim": Color("c0ae8c"), "hair": Color("5a4632"), "s": 0.72, "scarf": Color("8c6a5a"), "iris": Color("5a4a3a")},
+	# 子どものころの 父ダン（つぎの当たった服）・母リナと、ダンが食べさせていた子（ミナの父）
+	"dan_kid": {"cloth": Color("8a7660"), "trim": Color("5a4a3a"), "hair": Color("4a3222"), "s": 0.8, "vest": Color("5f5040"), "pants": Color("4e463e"), "iris": Color("6a4a2a")},
+	"lina_kid": {"cloth": Color("efe6f2"), "trim": Color("e0a040"), "hair": Color("c98a34"), "s": 0.78, "skirt": true, "tail": true, "iris": Color("4a8a5a")},
+	"tot": {"cloth": Color("a08a6a"), "trim": Color("d8c8a0"), "hair": Color("7a4a2a"), "s": 0.66, "iris": Color("8a5a2a")},
 	"spirit": {"cloth": Color("a5c8ee"), "trim": Color("e4f2ff"), "hair": Color("d4e8ff"), "skirt": true, "long_hair": true, "skin": Color("dceeff")},
 	"merchant0": {"cloth": Color("5c9048"), "trim": Color("e8c878"), "hair": Color("6a4028"), "hat": Color("c09a54"), "pack": true, "belly": 1.14, "smile": true, "apron": Color("e8dcc0")},
 	"merchant1": {"cloth": Color("a84444"), "trim": Color("d8c090"), "hair": Color("2f2630"), "vest": Color("5a3a34"), "beard": true, "belly": 1.1, "pack": true},

@@ -61,6 +61,9 @@ static func points(f) -> Dictionary:
 			out["exit"] = mid
 		if ex.target == "tw_2":
 			out["tower"] = mid
+		if ex.target == "tw_1":
+			out["gate"] = mid
+	out.merge(fire_side(f))
 	return out
 
 ## from から to へ向かって n マス進んだ、歩いて行けるマス。
@@ -79,6 +82,16 @@ static func around(f, c: Vector2i) -> Dictionary:
 					out["side"] = c + s
 			return out
 	return {"before": beside(f, c), "behind": beside(f, c), "side": c}
+
+## たき火と、その両どなりの 立てるマス（向きあって座る所。2026-12-26 夜）。たき火がなければ空。
+static func fire_side(f) -> Dictionary:
+	var c: Vector2i = f._campfire_cell
+	if c.x < 0:
+		return {}
+	for side in [[Vector2i(-1, 1), Vector2i(1, 1)], [Vector2i.LEFT, Vector2i.RIGHT], [Vector2i.UP, Vector2i.DOWN], [Vector2i(-1, -1), Vector2i(1, -1)]]:
+		if side.all(func(d): return f._walkable(c + d) and f.map.get_height(c + d) == f.map.get_height(c)):
+			return {"fire": c, "fire_a": c + side[0], "fire_b": c + side[1]}
+	return {"fire": c, "fire_a": beside(f, c), "fire_b": beside(f, beside(f, c))}
 
 ## 主人公のとなりの、2マス離れた立てるマス（なければ1マス）。
 static func beside(f, c: Vector2i) -> Vector2i:
@@ -136,9 +149,11 @@ static func on_arrive(f) -> void:
 static func step(f) -> void:
 	if not _can_start(f) or not f.player.controllable:
 		return
+	var fl := Story.flags(f.run)
 	for p in f._people:
 		var id: String = p["person"]["id"]
-		if StoryScenes.meet_scene(id, Story.talk_key(p["person"], Story.flags(f.run))) == "":
+		var waits := id == "mina" and StoryMina.ask_due(id, f.run.flags, Story.region_count(f.run)) != ""  # ミナは、相談に来たのが分かる
+		if not waits and StoryScenes.meet_scene(id, Story.talk_key(p["person"], fl)) == "":
 			continue
 		if f.player.mover.pos.distance_to(HeightMap.cell_center(p["cell"])) <= StoryScenes.MEET_RANGE and meet(f, p):
 			return
@@ -147,6 +162,14 @@ static func step(f) -> void:
 static func meet(f, p: Dictionary) -> bool:
 	var who: Dictionary = p["person"]
 	var id: String = who["id"]
+	if FieldLight.can_read(f, id):
+		play_memory(f, LightMemory.region_of(id))
+		return true
+	var ask := StoryMina.ask_due(id, f.run.flags, Story.region_count(f.run))
+	if ask != "":
+		f.run.flags[StoryScenes.seen_flag(ask)] = true
+		play(f, ask, {}, func(): f.autosave())
+		return true
 	var fl := Story.flags(f.run)
 	var key := Story.talk_key(who, fl)
 	var heard = f.run.flags.get(Story.heard_flag(id))
@@ -159,9 +182,8 @@ static func meet(f, p: Dictionary) -> bool:
 	play(f, scene, {"pages": pages}, func():
 		if scene == "garde_late":  # かぶとは セナが持って帰った
 			remove_person(f, id)
-		if scene == "mina_memory":  # そのまま、灯りわけに目覚める（2026-12-26 夜）
-			f.run.flags[LightShare.FLAG] = true
-			play(f, "mina_light", {}, func(): f.autosave())
+		if StoryMina.has(scene):
+			after_mina(f, scene)
 			return
 		if scene == "lv_truth":  # 門を見せるか、首をふるか
 			f._lava_ask = true
@@ -169,6 +191,35 @@ static func meet(f, p: Dictionary) -> bool:
 		else:
 			f.autosave())
 	return true
+
+## ミナの場面は、続けて流す（StoryMina.NEXT）。たき火のそばで目覚め、塔の門の前で決める（2026-12-26 夜）。
+static func after_mina(f, scene: String) -> void:
+	match scene:
+		"mina_song": f.run.flags[LightMemory.FLAG] = true
+		"mina_gate": f.run.flags[LightMemory.RESOLVE] = true
+	if not StoryMina.NEXT.has(scene):
+		if scene == "mina_seek":
+			f.run.flags[Story.heard_flag("mina")] = Story.talk_key(person(f, "mina").get("person", {"talk": []}), Story.flags(f.run))
+			FieldLight.place_lamps(f)
+		f.autosave()
+		return
+	var next: String = StoryMina.NEXT[scene]
+	f.run.flags[StoryScenes.seen_flag(next)] = true
+	play(f, next, {}, func(): after_mina(f, next))
+
+## 火の消えたランプに、ともした人の記憶を見る（2026-12-26 夜）。見たあと、その話の人に会いに行ける。
+static func play_memory(f, region: String) -> void:
+	var id := region + "_memory"
+	f.run.flags[StoryScenes.seen_flag(id)] = true
+	f.run.flags[LightMemory.memory_flag(region)] = true
+	play(f, id, {}, func():
+		FieldLight.place_lamps(f)
+		var n := LightMemory.seen_count(f.run.flags)
+		var text := "うらを 見た（%d／%d）\nこの ことを、%sに つたえよう" % [n, LightMemory.CLUES.size(), StoryRegions.TELL[region]]
+		if LightMemory.all_seen(f.run.flags):
+			text += "\n" + ("塔の 門の 前で、ミナが 待っている" if f.run.seal_broken() else "のこるは、霧の谷の 黒い王")
+		f.notice(text, 6.0)
+		f.autosave())
 
 static func remove_person(f, id: String) -> void:
 	var p := person(f, id)
@@ -228,13 +279,14 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 		var scene := "garde" if fl.get("all_frags", false) else "king_fall"
 		f.run.flags[StoryScenes.seen_flag(scene)] = true
 		f._story_queue.append([2.0, "@" + scene, {}])
-	elif StoryRegions.after_id(group) != "":
-		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group)}])
+	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す（2026-12-26 夜）
+		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group), "voice": Story.voice_number(group, f.run)}])
+		return
 	elif not Story.boss_beat(group).is_empty():
 		f._story_queue.append([2.0, "@boss_beat", {"pages": Story.boss_beat(group), "dark": group in Story.STORY_BOSSES}])
-	var voice := Story.bright_voice_after(group, f.run)
-	if not voice.is_empty():
-		f._story_queue.append([0.6, "@voice:%d" % Story.story_bosses_defeated(f.run), {}])
+	var voice := Story.voice_number(group, f.run)
+	if voice > 0:
+		f._story_queue.append([0.6, "@voice:%d" % voice, {}])
 
 ## 記憶のかけらを拾った。
 static func fragment(f, n: int, got: int) -> void:

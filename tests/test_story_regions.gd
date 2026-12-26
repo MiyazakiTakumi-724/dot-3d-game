@@ -15,10 +15,20 @@ func _run(limit := 6000) -> bool:
 		f.cutscene.step(0.1)
 	return false
 
-func test_every_region_shows_the_front_then_the_back():
-	for r in StoryRegions.IDS:
-		var steps: Array = StoryScenes.build(r + "_after", {"pages": Story.boss_beat(StoryRegions.BOSS[r])})["steps"]
+## ユーザーの決定（2026-12-26 18:18）：ぬしを倒したときに見えるのは、ブライトの見た絵と考えだけ。裏は「おもかげ灯し」で探しに行く
+func test_after_the_boss_only_the_front_and_brights_thoughts():
+	for i in StoryRegions.IDS.size():
+		var r: String = StoryRegions.IDS[i]
+		var steps: Array = StoryScenes.build(r + "_after", {"pages": Story.boss_beat(StoryRegions.BOSS[r]), "voice": i + 1})["steps"]
 		assert_ne(steps[0][0], "stage", r + "：倒した所から始まる")
+		assert_false(steps.any(func(st): return st[0] == "f_turn"), r + "：裏は まだ見えない")
+		var eye := steps.find(["say", "eye", StoryRegions.LINES[r + "_eye"]])
+		assert_gt(eye, 0, r)
+		assert_true(steps.slice(eye + 1).any(func(st): return String(st[0]).begins_with("say")), r + "：そのあと、ブライトの考えを聞く")
+
+func test_every_memory_shows_the_front_then_the_back():
+	for r in StoryRegions.IDS:
+		var steps: Array = StoryScenes.build(r + "_memory")["steps"]
 		var turn := -1
 		for i in steps.size():
 			if steps[i][0] == "f_turn":
@@ -57,6 +67,11 @@ func test_the_snake_ring_stays_on_the_ground():
 func test_scenes_play_and_can_be_skipped():
 	for row in [["mt", "mt_2", "mt_5"], ["gr", "gr_2", "gr_5"], ["lv", "lv_2", "lv_5"], ["cs", "gr_t", "cs_5"]]:
 		var r: String = row[0]
+		f.enter_area(LightMemory.CLUES[r][0], Vector2i(6, 6))
+		FieldScenes.play_memory(f, r)
+		assert_eq(f.cutscene.scene_id, r + "_memory")
+		assert_true(_run(), r + "_memory が終わる")
+		assert_true(f.player.controllable, r)
 		f.enter_area(row[2], Vector2i(6, 6))
 		FieldScenes.play(f, r + "_after", {"pages": Story.boss_beat(StoryRegions.BOSS[r]), "points": {"boss": f.player.mover.cell()}})
 		assert_true(_run(), r + "_after が終わる")
@@ -79,17 +94,15 @@ func test_scenes_play_and_can_be_skipped():
 		assert_eq(f.cutscene.mode, Cutscene.Mode.NONE, r)
 		assert_true(f._area_root.visible, r)
 
-func test_the_people_of_the_story_tell_the_rest_only_after_the_boss():
+func test_the_people_of_the_story_tell_the_rest_only_after_the_memory():
 	assert_eq(StoryScenes.meet_scene("trav_mt", ""), "mt_tale")
-	assert_eq(StoryScenes.meet_scene("trav_mt", "giant"), "mt_truth")
-	assert_eq(StoryScenes.meet_scene("trav_gr", ""), "")
-	assert_eq(StoryScenes.meet_scene("trav_gr", "snake"), "gr_truth")
-	assert_eq(StoryScenes.meet_scene("trav_lv", "lava"), "lv_truth")
-	assert_eq(StoryScenes.meet_scene("gord", ""), "")
-	assert_eq(StoryScenes.meet_scene("gord", "castle"), "cs_truth")
+	for row in [["trav_mt", "giant", "mem_mt", "mt_truth"], ["trav_gr", "snake", "mem_gr", "gr_truth"], ["trav_lv", "lava", "mem_lv", "lv_truth"], ["gord", "castle", "mem_cs", "cs_truth"]]:
+		assert_eq(StoryScenes.meet_scene(row[0], row[1]), "", row[0] + "：倒しただけでは、まだ話さない")
+		assert_eq(StoryScenes.meet_scene(row[0], row[2]), row[3], row[0] + "：裏を見たあとに、続きを話す")
 
 func _meet_lava() -> void:
 	f.run.on_boss_killed(Story.LAVA, 0)
+	f.run.flags[LightMemory.memory_flag("lv")] = true
 	f.enter_area("lv_2", Vector2i(6, 6))
 	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "trav_lv")))
 	assert_true(_run())

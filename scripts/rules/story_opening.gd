@@ -9,6 +9,8 @@ extends RefCounted
 ## 二回目のかくれんぼ（ミナを見つける）はなくして、裏口をさがして逃げる形にした（ユーザーの決定）。
 ## 2026-12-26（夜）ユーザーの決定：父は、主人公がかけよったときには もう息絶えている。ミナも いっしょに逃げて、町でずっと暮らす。
 ## 走ったあとのことを覚えていないわけは、終盤に ミナの話で思い出す（StoryMina）。
+## 2026-12-26（18:51）ユーザーの感想で直した：家のうらからの呼び声は「こっちだぞ」・父がたおれるとき みんなが父を見る・
+## 若者の言葉をなくし、主人公が父の胸に手をあててナレーション・さいごに母が ふりかえる。
 ## 2D の絵では、家のうらは見えない。立体になって、向きを変えて初めて、裏口が見える。
 
 const N := Vector2(0, -1)
@@ -22,8 +24,6 @@ const FIRE := StoryScenes.FIRE
 const HIDE := Vector2(4.3, 2)
 ## ガルドが こどもの ころに 作った、村の裏口（家のうらの、木の切れ目）
 const GATE := Vector2(6, 1.0)
-## 言い伝えの合言葉。ガルドが教え、セナが受け継ぎ、闇の王になったガルドも、これだけは忘れない
-const LESSON := "見えない ときは、\nうらへ まわれ。"
 ## いちばん はじめの、黒い画面の言葉（灯りの村が どんな村か）
 const LEGEND := "空の 塔に、\n大きな 目が ねむっている。\n\nその目を ねむらせる 火を、\n親から 子へ 受け継ぐ\n小さな 村が あった。"
 
@@ -33,8 +33,10 @@ const LINES := {
 	"count": "……はち。きゅう。じゅう！",
 	"mina_left": "あと ひとり！\nガルドおじさん、どこかなあ。",
 	"mina_none": "いないねえ……。",
+	"garde_call": "こっちだぞ！",
 	"garde_found": "ははは、見つかったか！\nここは 伯父さんの、\nひみつの 場所なんだ。",
-	"garde_quiz": "おぼえておけよ。\n見えない ときは？",
+	# 言い伝えの合言葉。ガルドが教え、セナが受け継ぎ、闇の王になったガルドも、これだけは忘れない
+	"garde_quiz": "おぼえておけよ。\n見えない ときは、\nどうする？",
 	"mina_quiz": "うらへ まわれ！",
 	"sena_go": "ガルド、日が くれる。\nそろそろ 行くぞ。",
 	"garde_charm": "ほら、対の お守りだ。\nひとつは おまえが、\nひとつは 伯父さんが 持っていく。",
@@ -62,7 +64,8 @@ const LINES := {
 	"dan_stop": "ここは 通さん！",
 	"lina_dan": "ダン！！",
 	"mina_dan": "おじさん！！",
-	"man_dan": "ダンさん……！\nもう、息が……。",
+	"dan_chest": "父の 胸に、\nそっと 手を あてた。",
+	"dan_gone": "……父は、もう\n息を していなかった。",
 	"granny_dark": "ああ、灯りが……\n村の 灯りが……！",
 	"lina_come": "……おいで。\nこっちへ、はやく！",
 	# 母の別れの言葉
@@ -109,7 +112,7 @@ static func _day() -> Array:
 		["title", LEGEND, 5.6], ["say", "", t["count"]], ["title&", "灯りの村", 2.6], ["fade", 1.0, 0.5], ["emote", "hero", "?", 0.9], ["hop&", "kid1"], ["say", "kid1", t["mina_left"]],
 		["go", Vector2(5, 7), walk, {"range": 14.0, "sec": 25.0}],
 		["cam&", Vector2(7, 5.5), 1.2], ["walk", "kid1", Vector2(7, 7), 72.0], ["face", "hero", N], ["wait", 0.3], ["face", "hero", W], ["wait", 0.3], ["face", "hero", N], ["emote", "hero", "?", 0.9], ["say", "kid1", t["mina_none"]],
-		["emote&", "garde", "note", 1.6], ["wait", 0.5], ["say", "garde", LESSON], ["emote", "hero", "!", 0.9],
+		["emote&", "garde", "note", 1.6], ["wait", 0.5], ["say", "garde", t["garde_call"]], ["emote", "hero", "!", 0.9],
 		["go", HIDE + E * 1.3, "家の うらへ まわろう", {"range": 12.0, "sec": 25.0}],
 		["face", "hero", W], ["emote&", "hero", "!"], ["emote", "garde", "!"], ["say", "garde", t["garde_found"]],
 		# 出てきて、合言葉とお守り
@@ -163,16 +166,18 @@ static func _burning() -> Array:
 		["walk&", "w1", Vector2(6, 11.6), 74.0], ["walk&", "w2", Vector2(13.4, 12), 74.0], ["walk&", "k1", Vector2(4, 12), 50.0], ["face", "man", S], ["shiver", "man", 1.6], ["hop&", "man"], ["say", "man", t["man_gate"]],
 		["walk&", "lina", Vector2(7.4, 8), 70.0], ["walk&", "hero", Vector2(8.4, 8), 70.0], ["walk&", "kid1", Vector2(6.4, 8.2), 90.0], ["face", "dan", W], ["say", "dan", t["dan_ask"]], ["say", "lina", t["lina_wait"]],
 		["walk&", "king", Vector2(11, 12.4), 26.0], ["walk", "dan", Vector2(9.4, 10.2), 96.0], ["face", "dan", S], ["pose", "dan", "raise"], ["say", "dan", t["dan_stop"]],
-		["walk", "king", Vector2(10.6, 11.4), 20.0], ["face", "king", "dan"], ["pose", "king", "sword"], ["wait", 0.35],
+		["walk", "king", Vector2(10.6, 11.4), 20.0], ["face", "king", "dan"], ["face", "lina", "dan"], ["face", "hero", "dan"], ["face", "kid1", "dan"], ["face", "man", "dan"], ["face", "granny", "dan"], ["pose", "king", "sword"], ["wait", 0.35],
 		["bgm", ""], ["sfx", "enemy_swing"], ["flash", 0.12], ["wait", 0.12], ["flash", 0.12], ["pose", "king", ""], ["shake", 3.0], ["shiver", "dan", 0.5], ["walk&", "king", Vector2(11.4, 11.6), 14.0], ["wait", 0.5], ["pose", "dan", "down"], ["sfx", "land", -4.0],
 		# みんなが、息をのむ。母が さけび、子は 父へ かけよる
 		["emote&", "hero", "!"], ["emote&", "lina", "!"], ["emote&", "kid1", "!"], ["emote&", "man", "!"], ["emote&", "granny", "!"], ["wait", 1.1], ["say", "lina", t["lina_dan"]], ["say", "kid1", t["mina_dan"]], ["shiver", "kid1", 2.0], ["emote&", "kid1", "tear", 2.0],
 		["bgm", "lullaby_sad"], ["cam&", Vector2(9, 8.8), 0.8], ["walk", "hero", Vector2(8.6, 9.8), 120.0], ["face", "hero", E], ["pose", "hero", "kneel"], ["wait", 0.7],
-		# ゆすっても、もう動かない（かけよったときには、息絶えている）
-		["pose", "hero", "reach"], ["shiver", "dan", 0.35], ["wait", 0.9], ["shiver", "dan", 0.35], ["wait", 1.3], ["pose", "hero", "kneel"], ["shiver", "man", 1.6], ["say", "man", t["man_dan"]], ["emote&", "hero", "tear", 2.4], ["shiver", "hero", 2.0], ["wait", 1.4],
+		# ゆすっても、もう動かない。胸に手をあてて、たしかめる（かけよったときには、息絶えている。ユーザーの決定で、言葉は ナレーションにする）
+		["pose", "hero", "reach"], ["shiver", "dan", 0.35], ["wait", 0.9], ["shiver", "dan", 0.35], ["wait", 1.1], ["pose", "hero", "kneel"], ["wait", 0.5],
+		["walk", "hero", Vector2(8.8, 9.9), 14.0], ["face", "hero", "dan"], ["pose", "hero", "reach"], ["wait", 0.4], ["say", "", t["dan_chest"]], ["wait", 1.2], ["say", "", t["dan_gone"]],
+		["pose", "hero", "kneel"], ["emote&", "hero", "tear", 2.4], ["shiver", "hero", 2.0], ["wait", 1.6],
 		# 村の火が消える
 		["face", "king", N], ["pose", "king", "sword"], ["wait", 0.3], ["sfx", "strike"], ["flash", 0.12], ["morph", "lantern", "lantern_off"], ["pose", "king", ""], ["shake", 2.0], ["pose", "granny", "kneel"], ["emote&", "granny", "tear", 2.0], ["say", "granny", t["granny_dark"]],
-		["walk&", "granny", Vector2(20, 8), 64.0], ["walk&", "man", Vector2(20, 9), 84.0], ["walk&", "w2", Vector2(18, 10), 70.0],
+		["walk&", "granny", Vector2(20, 8), 64.0], ["walk&", "man", Vector2(20, 8.4), 84.0], ["walk&", "w2", Vector2(18, 8.2), 70.0],
 		["face", "king", "hero"], ["pose", "king", "sword"], ["shiver", "king", 5.0], ["emote", "king", "dots", 1.0],  # 振り上げた剣が、とまる（ガルドがあらがっている）
 		["walk", "lina", Vector2(8, 9), 110.0], ["face", "lina", "hero"], ["say", "lina", t["lina_come"]], ["pose", "hero", ""], ["walk&", "kid1", Vector2(5.4, 7.2), 84.0], ["walk&", "hero", Vector2(6.4, 7), 84.0], ["walk", "lina", Vector2(7.6, 7), 84.0], ["hide", "granny"], ["hide", "man"],
 	]
@@ -197,8 +202,11 @@ static func _inherit() -> Array:
 		["sfx", "howl", -4.0], ["emote&", "kid1", "!"], ["emote", "hero", "!"], ["zoom&", 2.0, 0.9], ["cam", Vector2(6.6, 2.4), 0.9], ["face", "hero", S], ["face", "kid1", S], ["emote&", "hero", "tear", 2.0], ["say", "kid1", t["mina_lina"]], ["wait", 0.7],
 		["face", "kid1", "hero"], ["emote", "kid1", "tear", 1.4], ["walk", "kid1", GATE + Vector2(0.7, 0.9), 50.0], ["face", "hero", "kid1"], ["pose", "kid1", "reach"], ["wait", 0.3], ["pose", "hero", "reach"], ["say", "kid1", t["mina_hand"]], ["pose", "kid1", ""], ["pose", "hero", ""],
 		["walk", "kid1", GATE, 50.0], ["walk&", "kid1", Vector2(6, 0.3), 50.0], ["walk", "hero", GATE, 44.0], ["vanish&", "kid1", 0.5], ["walk&", "hero", Vector2(6, 0.3), 50.0], ["vanish", "hero", 0.5], ["light", "hero", 0],
+		# 母が、子どもたちの出ていった裏口を ふりかえる（うらから見ているので、顔が見える。ユーザーの決定）
+		["zoom&", 2.0, 1.2], ["cam", "lina", 1.4], ["light", "lina", 40], ["wait", 0.4], ["pose", "lina", ""], ["wait", 0.3], ["face", "lina", "gate"], ["wait", 0.9], ["emote&", "lina", "heart", 2.0], ["wait", 1.9],
+		["face", "lina", "king"], ["wait", 0.3], ["pose", "lina", "raise"], ["wait", 0.3], ["light", "lina", 0],
 		# 正面へ戻ると、裏口は見えない。王は、そこに裏口があるのを知っている。作ったのは自分だから
-		["zoom&", 1.0, 1.4], ["cam&", Vector2(8.6, 7.6), 1.8], ["turn_to", 0.2, 1.8], ["light", "gate", 0], ["face", "king", HIDE], ["emote", "king", "dots", 1.6], ["wait", 0.6], ["face", "king", "lina"], ["pose", "king", "sword"], ["shiver", "king", 2.0], ["wait", 0.9], ["fade", 0.0, 0.7],
+		["zoom&", 1.0, 1.4], ["cam&", Vector2(8.6, 7.6), 1.8], ["turn_to", 0.2, 1.8], ["light", "gate", 0], ["face", "king", "gate"], ["emote", "king", "dots", 1.6], ["wait", 0.6], ["face", "king", "lina"], ["pose", "king", "sword"], ["shiver", "king", 2.0], ["wait", 0.9], ["fade", 0.0, 0.7],
 		["bgm", ""], ["sfx", "strike", -14.0], ["wait", 0.8],
 	]
 

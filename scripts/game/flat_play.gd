@@ -60,15 +60,43 @@ func update(real: float) -> void:
 		card.update(real)
 
 ## 昔のRPGの人は、ななめに歩かない。横と縦だけの道にする。
-static func square(from: Vector2, path: Array[Vector2]) -> Array[Vector2]:
+## 曲がる角は、長いほうへ先に歩く形にするが、家や木に ぶつかるなら もう片方、どちらもだめなら マスをたどって回りこむ。
+static func square(from: Vector2, path: Array[Vector2], map: HeightMap = null) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var p := from
 	for to in path:
 		if absf(to.x - p.x) > 1.0 and absf(to.y - p.y) > 1.0:
-			out.append(Vector2(to.x, p.y) if absf(to.x - p.x) > absf(to.y - p.y) else Vector2(p.x, to.y))
+			var across := Vector2(to.x, p.y)
+			var down := Vector2(p.x, to.y)
+			var corners := [across, down] if absf(to.x - p.x) > absf(to.y - p.y) else [down, across]
+			var walls := corners.map(func(c: Vector2) -> int: return _walls(map, p, c, to))
+			if mini(walls[0], walls[1]) > 0:
+				var way := HeightPath.find(map, HeightMap.world_to_cell(p), HeightMap.world_to_cell(to), 1, 3)
+				if not way.is_empty():
+					var cells: Array[Vector2] = []
+					cells.assign(way.map(func(c: Vector2i) -> Vector2: return HeightMap.cell_center(c)))
+					out.append_array(square(p, cells))
+					p = cells[-1]
+					corners = [Vector2(to.x, p.y)]
+					walls = [0, 0]
+			out.append(corners[0 if walls[0] <= walls[-1] else 1])
 		out.append(to)
 		p = to
 	return out
+
+## a から角 c を通って b まで歩くと、いくつの壁のマスを通るか（a と b のマスは数えない）
+static func _walls(map: HeightMap, a: Vector2, c: Vector2, b: Vector2) -> int:
+	if map == null:
+		return 0
+	var ends := [HeightMap.world_to_cell(a), HeightMap.world_to_cell(b)]
+	var hit := {}
+	for leg in [[a, c], [c, b]]:
+		var n := maxi(1, ceili(leg[0].distance_to(leg[1]) / 4.0))
+		for i in n + 1:
+			var cell := HeightMap.world_to_cell(leg[0].lerp(leg[1], float(i) / n))
+			if cell not in ends and map.is_wall(cell):
+				hit[cell] = true
+	return hit.size()
 
 func begin(step: Array) -> Dictionary:
 	var arg := func(i: int, default): return step[i] if step.size() > i else default

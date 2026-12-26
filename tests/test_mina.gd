@@ -1,5 +1,6 @@
 extends GutTest
-## 幼なじみのミナ（2026-12-26 夜。ユーザーの決定：町でずっと暮らし、途中までは思い出話、終盤に村の話で主人公が大事なことを思い出す）
+## 幼なじみのミナ（2026-12-26 夜）。ユーザーの決定：町でずっと暮らし、途中までは思い出話。ぬしを倒すたびに、人は滅ぶべきなのか悩んで相談する。
+## 子守歌の続きをきっかけに「おもかげ灯し」に目覚め、四つの裏を探しに行き、塔に挑むと決める。
 
 var f
 
@@ -16,9 +17,18 @@ func _mina() -> Dictionary:
 			return p
 	return {}
 
-func _open_seal() -> void:
-	for b in RunState.REGION_BOSSES + [Story.DARK_KING]:
-		f.run.on_boss_killed(b, 0)
+func _beat(n: int, king := false) -> void:
+	for b in RunState.REGION_BOSSES.slice(0, n) + ([Story.DARK_KING] if king else []):
+		if not f.run.is_boss_defeated(b):
+			f.run.on_boss_killed(b, 0)
+
+func _see_all() -> void:
+	f.run.flags[LightMemory.FLAG] = true
+	for r in LightMemory.CLUES:
+		f.run.flags[LightMemory.memory_flag(r)] = true
+
+func _near(id: String) -> void:
+	f.player.mover.place(FieldScenes.beside(f, FieldScenes.person(f, id)["cell"]))
 
 func _run_to_end() -> bool:
 	for i in 6000:
@@ -48,12 +58,76 @@ func test_grave_does_not_have_her_name():
 			said = "".join(Story.lines(p, {}))
 	assert_string_contains(said, "ミナの 名前だけは ない")
 
-func test_she_waits_at_the_tower_gate_and_the_light_wakes():
-	assert_true(FieldScenes.person(f, "mina_gate").is_empty())
+func test_hero_asks_mina_after_each_of_the_first_three_lords():
+	f.scenes_on = true
+	_near("mina")
+	FieldScenes.step(f)
+	assert_false(f.cutscene.is_playing(), "ぬしを倒す前は、向こうから来ない")
+	for n in [1, 2, 3]:
+		_beat(n)
+		f.enter_area("town", Vector2i(10, 10))
+		_near("mina")
+		FieldScenes.step(f)
+		assert_eq(f.cutscene.scene_id, "mina_ask:%d" % n)
+		assert_true(_run_to_end())
+		assert_true(f.player.controllable)
+		FieldScenes.step(f)
+		assert_false(f.cutscene.is_playing(), "1体につき1回だけ")
 	assert_false(FieldLight.awake(f))
-	_open_seal()
+
+func test_hero_can_ask_sena_too():
+	assert_eq(StoryMina.ask_due("sena", {}, 0), "")
+	_beat(1)
 	f.enter_area("town", Vector2i(10, 10))
-	assert_true(FieldScenes.person(f, "mina").is_empty(), "たき火のそばには、いない")
+	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "sena")))
+	assert_eq(f.cutscene.scene_id, "sena_ask:1")
+	assert_true(_run_to_end())
+	assert_false(FieldScenes.meet(f, FieldScenes.person(f, "sena")), "あとは、ふつうに話す")
+	assert_eq(StoryMina.ask_due("hana", {}, 2), "")
+	assert_eq(StoryMina.ask_due("sena", {}, 4), "", "4体目のあとは、ミナの子守歌へ")
+
+func test_song_wakes_the_light_and_sends_him_to_look_behind():
+	_beat(4)
+	f.enter_area("town", Vector2i(10, 10))
+	f.scenes_on = true
+	_near("mina")
+	FieldScenes.step(f)
+	assert_eq(f.cutscene.scene_id, "mina_song")
+	assert_true(_run_to_end())
+	assert_eq(f.cutscene.scene_id, "mina_seek", "子守歌 → 目覚める・昔の村・リナの記憶 → 裏を探しに")
+	for id in ["mina_song", "mina_light", "mina_seek"]:
+		assert_true(f.run.flags.get(StoryScenes.seen_flag(id), false), id)
+	assert_true(FieldLight.awake(f))
+	assert_true(f.player.controllable)
+	var mina := FieldScenes.person(f, "mina")
+	assert_lte(absi(mina["cell"].x - f._campfire_cell.x) + absi(mina["cell"].y - f._campfire_cell.y), 40)
+	FieldScenes.step(f)
+	assert_false(f.cutscene.is_playing(), "1回だけ")
+	assert_string_contains("".join(Story.lines(mina["person"], Story.flags(f.run))), "ランプ", "どこへ行くかを言う")
+
+func test_skipping_still_gives_the_light():
+	_beat(4)
+	f.enter_area("town", Vector2i(10, 10))
+	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "mina")))
+	for i in 5:
+		if f.cutscene.is_playing():
+			f.cutscene.skip_all()
+	assert_true(FieldLight.awake(f))
+	assert_false(f.cutscene.is_playing())
+	assert_true(f.player.controllable)
+
+func test_she_waits_at_the_tower_gate_once_every_back_is_seen():
+	_beat(4, true)
+	f.enter_area("town", Vector2i(10, 10))
+	assert_true(FieldScenes.person(f, "mina_gate").is_empty(), "裏を見に行くまでは、門にいない")
+	assert_true(f.run.seal_broken())
+	assert_false(f.run.can_open_door(RunState.SEAL_DOOR), "封印は解けても、足が前へ出ない")
+	assert_string_contains(f.door_hint(RunState.SEAL_DOOR), "ミナ")
+	f.run.flags[LightMemory.FLAG] = true
+	assert_string_contains(f.door_hint(RunState.SEAL_DOOR), "あと4つ")
+	_see_all()
+	f.enter_area("town", Vector2i(10, 10))
+	assert_true(FieldScenes.person(f, "mina").is_empty(), "家の前には、いない")
 	var p := FieldScenes.person(f, "mina_gate")
 	assert_false(p.is_empty())
 	assert_false(p.has("walker"), "待っているので、歩きまわらない")
@@ -62,57 +136,21 @@ func test_she_waits_at_the_tower_gate_and_the_light_wakes():
 			var gate: Vector2i = ex.cells(f.map.size)[1]
 			assert_lt(Vector2(p["cell"] - gate).length() * 16.0, StoryScenes.MEET_RANGE + 8.0, "門へ行けば、かならず呼びとめられる")
 	f.scenes_on = true
-	f.player.mover.place(FieldScenes.beside(f, p["cell"]))
+	_near("mina_gate")
 	FieldScenes.step(f)
-	assert_eq(f.cutscene.scene_id, "mina_memory")
+	assert_eq(f.cutscene.scene_id, "mina_gate")
 	assert_true(_run_to_end())
-	assert_eq(f.cutscene.scene_id, "mina_light", "続けて、目覚める場面")
-	assert_true(FieldLight.awake(f))
+	assert_eq(f.cutscene.scene_id, "mina_vow", "続けて、決める場面")
+	assert_true(f.run.can_open_door(RunState.SEAL_DOOR))
 	assert_true(f.player.controllable)
+	assert_true(Story.flags(f.run)["tower_wait"], "セナは、塔のふもとで待つ")
 	FieldScenes.step(f)
 	assert_false(f.cutscene.is_playing(), "1回だけ")
 	f.scenes_on = false
 	f.enter_area("town", Vector2i(10, 10))
-	assert_false(FieldScenes.person(f, "mina").is_empty(), "あとは、たき火のそばに戻る")
+	assert_false(FieldScenes.person(f, "mina").is_empty(), "あとは、家の前に戻る")
 
-func test_skipping_still_gives_the_light():
-	_open_seal()
-	f.enter_area("town", Vector2i(10, 10))
-	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "mina_gate")))
-	f.cutscene.skip_all()
-	assert_true(FieldLight.awake(f))
-	assert_true(f.player.controllable)
-
-func test_light_slows_monsters_and_goes_out():
-	assert_false(FieldLight.use(f), "目覚める前は使えない")
-	f.run.flags[LightShare.FLAG] = true
-	f.enter_area("hills", Vector2i(2, 8))
-	var e: Enemy = f.enemies[0]
-	f.player.mover.place(e.walker.cell())
-	assert_true(FieldLight.use(f))
-	assert_true(f.light.active)
-	assert_gt(f._light_nodes.size(), 1)
-	FieldLight.step(f, 0.1)
-	assert_true(e.walker.is_slowed())
-	assert_false(FieldLight.use(f), "待ち時間")
-	FieldLight.step(f, LightShare.SECONDS)
-	assert_false(f.light.active)
-	assert_eq(f._light_nodes.size(), 0)
-
-func test_light_holds_the_phantom_bridge():
-	f.run.flags[LightShare.FLAG] = true
-	f.enter_area("hills", Vector2i(2, 8))
-	assert_not_null(f.phantom)
-	f.player.mover.place(f.phantom.start)
-	f.camera.angle = f.phantom.view_angle()
-	f._step_phantom(0.1)
-	assert_true(f.phantom.solid)
-	assert_true(FieldLight.use(f))
-	FieldLight.step(f, 0.1)
-	f.camera.angle = f.phantom.view_angle() + PI
-	f._step_phantom(2.0)
-	assert_true(f.phantom.solid, "向きを変えても消えない")
-	FieldLight.step(f, LightShare.SECONDS)
-	FieldLight.step(f, 0.1)
-	f._step_phantom(2.0)
-	assert_false(f.phantom.solid, "灯りが消えれば、橋も消える")
+func test_old_saves_that_reached_the_tower_stay_open():
+	_beat(4, true)
+	f.run.flags[Story.BAD_END_FLAG] = true
+	assert_true(f.run.can_open_door(RunState.SEAL_DOOR))

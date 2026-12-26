@@ -1122,6 +1122,8 @@ func test_tower_seal_needs_four_bosses_and_the_dark_king():
 	assert_false(f.try_open_door(), "闇の王を倒すまでは開かない（2026-11-27）")
 	assert_string_contains(f.door_hint(RunState.SEAL_DOOR), "闇の王")
 	f.run.on_boss_killed(Story.DARK_KING, 1)
+	assert_false(f.try_open_door(), "塔に挑むと決めるまでは開かない（2026-12-26）")
+	f.run.flags[LightMemory.RESOLVE] = true
 	assert_true(f.try_open_door())
 	assert_true(f.run.is_door_open(RunState.SEAL_DOOR))
 

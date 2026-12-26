@@ -287,6 +287,7 @@ PEOPLE = {
     "young": {"hair": "#7a4a34", "cloth": "#c08868", "trim": "#e8d0a0", "apron": "#e8dcc0", "skirt": True, "long": True},
     "gr_kid": {"hair": "#604028", "cloth": "#60a058", "trim": "#e0c880", "kid": True},
     "king_kid": {"hair": "#e0b060", "cloth": "#f0ead8", "trim": "#f2c14e", "kid": True, "cape": "#a83446"},
+    "dan_kid": {"hair": "#6a4028", "cloth": "#907858", "trim": "#5a4838", "kid": True},
     "mt_kid": {"hair": "#5a3828", "cloth": "#5878b0", "trim": "#e0c078", "kid": True},
 }
 

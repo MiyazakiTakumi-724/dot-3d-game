@@ -92,6 +92,7 @@ func _wait_for_sena(id: String, area: String) -> Dictionary:
 	if area == "tw_1":
 		for b in RunState.REGION_BOSSES + [Story.DARK_KING]:
 			f.run.on_boss_killed(b, 0)
+		f.run.flags[LightMemory.RESOLVE] = true
 	f.enter_area(area, Vector2i(1, 1))
 	var p := FieldScenes.person(f, id)
 	assert_false(p.is_empty(), id + " が待っている")
@@ -130,7 +131,7 @@ func test_king_fall_is_followed_by_brights_voice():
 		if f.cutscene.is_playing():
 			seen.append(f.cutscene.scene_id)
 			f.cutscene.skip_all()
-	assert_eq(seen, ["king_fall", "voice:1"])
+	assert_eq(seen, ["king_fall", "voice:5"])
 
 func test_first_press_shows_all_the_words_and_second_goes_on():
 	FieldScenes.play(f, "frag:12")

@@ -38,10 +38,12 @@ func test_everyone_in_the_flat_part_has_a_picture():
 		elif String(st[0]).begins_with("spawn"):
 			assert_has(known, st[2], st[1])
 
-## ガルドの合言葉は、はじまりと、灯りを受け継いだあとの2回
+## ガルドの合言葉は、見つけたあとに ミナが答える形で出てくる。家のうらからの呼び声は「こっちだぞ」（ユーザーの決定）
 func test_the_lesson_comes_back():
 	var said := _said(StoryOpening.steps())
-	assert_string_contains(said, StoryOpening.LESSON)
+	assert_string_contains(said, "うらへ まわれ")
+	var garde := StoryOpening.steps(1).filter(func(st): return st[0] == "say" and st[1] == "garde")
+	assert_string_contains(garde[0][2], "こっちだぞ")
 	assert_string_contains(said, "対の お守り")
 	for at in [StoryOpening.HIDE, StoryOpening.GATE, StoryOpening.GATE + Vector2(0, 1)]:
 		var map: HeightMap = SceneSets.load_set("village_back")[0]
@@ -82,11 +84,22 @@ func test_everyone_reacts_when_father_falls():
 			break
 	assert_gt(fall, 0)
 	var next := steps.slice(fall, _index(steps, "f_orb"))
-	for who in ["lina", "kid1", "man", "granny"]:
+	for who in ["lina", "kid1", "granny"]:
 		assert_true(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == who), who + " が声を上げる")
+	# たおれるときに、みんなが父のほうを見ている（ユーザーの感想 18:51）
+	for who in ["lina", "kid1", "hero", "man", "granny"]:
+		var last := []
+		for st in steps.slice(0, fall):
+			if String(st[0]).trim_suffix("&") in ["face", "walk"] and st[1] == who:
+				last = st
+		assert_eq(last, ["face", who, "dan"], who + " が父を見ている")
 	# ユーザーの決定（2026-12-26 夜）：主人公が近づくと、もう息絶えている
 	assert_false(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == "dan"), "父は もう話さない")
-	assert_string_contains(_said(next), "息が")
+	assert_false(next.any(func(st): return String(st[0]).begins_with("say") and st[1] == "man"), "若者の言葉はなくした（ユーザーの決定）")
+	var told := next.filter(func(st): return st[0] == "say" and st[1] == "").map(func(st): return st[2])
+	assert_eq(told.size(), 2, "主人公が たしかめて、ナレーションで知らせる")
+	assert_string_contains(told[0], "胸に")
+	assert_string_contains(told[1], "息を していなかった")
 	assert_true(next.any(func(st): return st[0] == "walk" and st[1] == "hero"), "主人公が父のそばへ")
 	assert_true(next.any(func(st): return String(st[0]).begins_with("emote") and st[1] == "hero" and st[2] == "tear"))
 
@@ -108,6 +121,16 @@ func test_mina_runs_away_with_the_hero():
 	assert_false(wake["steps"].any(func(st): return st[0] == "pose" and st[2] == "down"), "町では、もう起きている")
 	assert_has(wake["people"], "mina")
 	assert_false("三日" in _said(wake["steps"]))
+
+## ユーザーの決定（18:51）：さいごに、母が 子どもたちの出ていった裏口を ふりかえる
+func test_mother_looks_back():
+	var part := StoryOpening.steps(3)
+	var gone := -1
+	for i in part.size():
+		if part[i][0] == "vanish" and part[i][1] == "hero":
+			gone = i
+	var back := part.slice(gone).filter(func(st): return st[0] == "face" and st[1] == "lina")
+	assert_eq(back.map(func(st): return st[2]), ["gate", "king"], "裏口を見て、また王へ向きなおる")
 
 func test_four_lights_fall():
 	var stars := StoryOpening.steps().filter(func(st): return String(st[0]).begins_with("f_star"))

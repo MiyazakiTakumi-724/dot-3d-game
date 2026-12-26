@@ -28,9 +28,61 @@ func test_people_walk_square():
 		assert_true(absf(q.x - p.x) < 1.01 or absf(q.y - p.y) < 1.01, "%s から %s" % [p, q])
 		p = q
 
+## ユーザーの感想（2026-12-26 18:51）：ガルドのところから出てくる主人公が、家の壁をすり抜けていた
+func test_people_walk_round_houses():
+	var map: HeightMap = SceneSets.load_set("village")[0]
+	for leg in [[Vector2(6.3, 2), Vector2(8, 6)], [Vector2(4.3, 2), Vector2(8, 5)], [Vector2(8, 6), Vector2(5, 2)], [Vector2(2, 5), Vector2(9, 4)]]:
+		var from := SceneActor.center(leg[0])
+		var to := SceneActor.center(leg[1])
+		var p := from
+		for q in FlatPlay.square(from, SceneActor.plan(map, from, to), map):
+			assert_true(absf(q.x - p.x) < 1.01 or absf(q.y - p.y) < 1.01, "ななめに歩かない %s から %s" % [p, q])
+			for i in 9:
+				var c := HeightMap.world_to_cell(p.lerp(q, i / 8.0))
+				assert_false(map.is_wall(c), "%s から %s へ行くとき、壁 %s を通る" % [leg[0], leg[1], c])
+			p = q
+		assert_eq(p, to)
+
+## はじまりと、ブライトの目線の2Dの場面で、だれも家や木をすり抜けない（舞台の外から出入りする人はのぞく）
+func test_nobody_walks_through_walls_on_the_flat_stage():
+	for id in ["prologue", "voice:1", "voice:2", "voice:3", "voice:4", "voice:5"]:
+		FieldScenes.play(f, id)
+		f.cutscene.auto = true
+		var bad := {}
+		for i in 8000:
+			if _ended():
+				break
+			f.cutscene.step(0.05)
+			if not f.cutscene.flat.is_on():
+				continue
+			for who in f.cutscene._actors:
+				var a: SceneActor = f.cutscene.actor(who)
+				if a.is_walking() and not a.hidden and f.cutscene._map.is_wall(HeightMap.world_to_cell(a.pos)):
+					var c := HeightMap.world_to_cell(a.pos)
+					if c.x > 0 and c.y > 0 and c.x < f.cutscene._map.size.x - 1 and c.y < f.cutscene._map.size.y - 1:
+						bad["%s %s" % [who, c]] = true
+		assert_eq(bad.keys(), [], id)
+		f.cutscene.skip_all()
+
 func test_retro_text_has_name_and_quotes():
 	assert_eq(DialogueBox.retro_text("母 リナ", "生きて。\n見てあげて。"), "母 リナ「生きて。\n　見てあげて。」")
 	assert_eq(DialogueBox.retro_text("", "……目が さめると"), "……目が さめると")
+
+## 平らな場面の言葉の箱は、名前とかぎかっこを入れて1行20文字まで（こえると、変な所で折れる）
+func test_words_fit_the_retro_box():
+	for id in StoryScenes.all_ids():
+		var scene := StoryScenes.build(id, {"pages": ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"], "voice": 4})
+		var names: Dictionary = StoryScenes.NAMES.duplicate()
+		names.merge(scene.get("names", {}), true)
+		var on := false
+		for st in scene["steps"]:
+			match String(st[0]).trim_suffix("&"):
+				"stage": on = st[1].has("flat")
+				"f_rise", "f_turn": on = false
+				"say":
+					if on:
+						for row in DialogueBox.retro_text(names.get(st[1], ""), st[2]).split("\n"):
+							assert_lte(row.length(), 20 if not row.ends_with("」") else 21, "%s：%s" % [id, row])
 
 func test_every_picture_exists():
 	for look in FlatMap.PEOPLE:

@@ -243,25 +243,23 @@ func _draw_hotbar() -> void:
 		name_y = _draw_spells() - 3.0
 	_text(Vector2(0, name_y), cur.get("name", ""), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
-## 灯りわけ（目覚めたあとだけ、手に持つ物の右に出す）：小さな炎・キー・次に置けるまでの秒（2026-12-26 夜）。
+## おもかげ灯し（目覚めたあとだけ、手に持つ物の右に出す）：小さな炎・キー・次に使えるまで（2026-12-26 夜）。そばにランプがあると、ふちが明るくまたたく。
 func _draw_light() -> void:
 	if not FieldLight.awake(field):
 		return
 	var at := slot_pos(5) + Vector2(5, 2)
-	var l: LightShare = field.light
-	var lack: bool = field.mana.value < LightShare.COST
+	var l: LightMemory = field.light
 	draw_rect(Rect2(at - Vector2.ONE, Vector2(SPELL + 2, SPELL + 2)), UiText.OUTLINE_COLOR)
 	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), SLOT_BG)
-	var k := 0.4 if lack and not l.active else 1.0
 	var c := at + Vector2(SPELL * 0.5 + 2, SPELL * 0.5 + 3)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(4, -2), c + Vector2(3, 3), c + Vector2(-3, 3), c + Vector2(-4, -2)]), Color(1.0, 0.72, 0.22, k))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(2, 0), c + Vector2(1, 3), c + Vector2(-1, 3), c + Vector2(-2, 0)]), Color(1.0, 0.96, 0.75, k))
-	if l.active:
-		draw_rect(Rect2(at + Vector2(0, SPELL - 2), Vector2(SPELL * clampf(l.left / LightShare.SECONDS, 0.0, 1.0), 2)), Color("ffd860"))
-	elif not l.ready():
-		draw_rect(Rect2(at, Vector2(SPELL, SPELL * l.wait / LightShare.WAIT)), Color(0, 0, 0, 0.7))
-		_text(at + Vector2(0, 13), str(ceili(l.wait)), Color("ffe080"), HORIZONTAL_ALIGNMENT_CENTER, SPELL)
-	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), Color("ffd860") if l.active or l.ready() and not lack else Color("4a5060"), false, 1.0)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(4, -2), c + Vector2(3, 3), c + Vector2(-3, 3), c + Vector2(-4, -2)]), Color(1.0, 0.72, 0.22))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(2, 0), c + Vector2(1, 3), c + Vector2(-1, 3), c + Vector2(-2, 0)]), Color(1.0, 0.96, 0.75))
+	if not l.ready():
+		draw_rect(Rect2(at, Vector2(SPELL, SPELL * l.wait / LightMemory.WAIT)), Color(0, 0, 0, 0.6))
+	var edge := Color("ffd860") if l.ready() else Color("4a5060")
+	if not FieldLight.lamp_here(field).is_empty() and fmod(Time.get_ticks_msec() / 1000.0, 0.6) < 0.3:
+		edge = Color.WHITE
+	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), edge, false, 1.0)
 	_text(at + Vector2(1, 8), KeyBinds.label("light"), Color("c8d0e0"))
 
 ## 杖の魔法の箱を並べ、いちばん上の y を返す。

@@ -2,7 +2,9 @@ class_name StoryRegions
 extends RefCounted
 ## 四つの地方の話（2026-12-26 作り直し。筋はユーザーの決定、言葉と動きは【提案】）。どれも、十年前の一夜に落ちた光から始まる。
 ## ぬしを倒すと（after）、ぬけていく光の中に「塔の目が見た絵」がうつる。平らな2Dの絵（表）で、塔の目に見えるのは「だれが何をしたか」だけ。
-## 遊ぶ人が向きを変えると、絵はうすい板だと分かり、うしろの立体の世界（裏）が見える。そのあと、その話の人に会うと、続きが動く（truth）。
+## そのまま、ブライトの考えを聞く（StoryScenes の voice）。裏は まだ見えない（2026-12-26 夜のユーザーの決定。前は、ここで すぐ裏が見えた）。
+## 「おもかげ灯し」に目覚めたあと、ぬしの間の手前の 火の消えたランプのそばで使うと（memory）、遊ぶ人が絵の向きを変えて、
+## うしろの立体の世界（裏）と、今のようすを見る。そのあと、その話の人に会うと、続きが動く（truth）。
 ## 塔の上の最後の場面（StoryScenes の true_prelude）でも、同じ絵（picture）と裏をもう一度使う。
 
 const N := Vector2(0, -1)
@@ -18,6 +20,8 @@ const IDS := ["mt", "gr", "lv", "cs"]
 const BOSS := {"mt": Story.GIANT, "gr": Story.SNAKE, "lv": Story.LAVA, "cs": Story.LORD}
 const LOOK := {"mt": "giant", "gr": "snake", "lv": "magma", "cs": "roland"}
 const PLACE := {"mt": "山", "gr": "草原", "lv": "坑道", "cs": "城"}
+## 裏を見たあと、つたえる人
+const TELL := {"mt": "山の旅人", "gr": "草原の旅人", "lv": "溶岩の旅人", "cs": "宿場のゴード"}
 const BACK := PI * 0.86  ## うらが見える向き
 const SIDE := PI * 0.46
 
@@ -45,7 +49,8 @@ const LINES := {
 	"gr_chase": "……いっしょに 行けば、\nあれは 追ってくる。",
 	"gr_run": "……走れ。",
 	"gr_pray": "守り神さま、どうか。\nもう だれも、\n死なせないで おくれ。",
-	"gr_open": "……外だ。\n外へ、出られるぞ。",
+	"gr_open": "やっと、外へ\n出られる ように なった。",
+	"gr_road": "ひとりだけ、\nずっと 道を 見ている\n人が いた。",
 	# 溶岩
 	"lv_voice": "頭！ 開けて くれ！\nまだ 中に いるんだ！",
 	"lv_eye": "男は、仲間を 閉じこめた。\n声が やむまで、動かなかった。\n……それだけだ。",
@@ -64,6 +69,11 @@ const LINES := {
 	"cs_light": "まどの あかりが あれば、\nみんな、がんばれるから。",
 	"cs_window": "見ろ、王さまの 窓だ！\nまだ 起きて おられるぞ！",
 	"cs_crown": "小さな 墓に、小さな 王冠。\n窓の 灯りは、まだ ついていた。",
+	# 火の消えたランプ（memory のはじめ）
+	"mt_lamp": "小さな 手が、\nこの ランプを さげて\n毎日、山を のぼって いた。",
+	"gr_lamp": "着がえと いっしょに、\nだれかが 投げて よこした\nランプだった。",
+	"lv_lamp": "おなじ 人が、毎日 毎日、\nこの ランプを さげて\nここへ 来て いた。",
+	"cs_lamp": "窓べに 置く ための\nランプだった。\n毎晩、油を つぎたして。",
 }
 
 static func turn_hint() -> String:
@@ -74,7 +84,7 @@ static func has(id: String) -> bool:
 	return id in all_ids()
 
 static func all_ids() -> Array:
-	return ["mt_tale", "mt_after", "mt_truth", "gr_after", "gr_truth", "lv_after", "lv_truth", "lv_show", "lv_hide", "cs_after", "cs_truth"]
+	return ["mt_tale", "mt_after", "mt_memory", "mt_truth", "gr_after", "gr_memory", "gr_truth", "lv_after", "lv_memory", "lv_truth", "lv_show", "lv_hide", "cs_after", "cs_memory", "cs_truth"]
 
 ## その地方の、ぬしを倒したあとの場面の id（地方のぬしでなければ ""）。
 static func after_id(group: String) -> String:
@@ -92,16 +102,29 @@ static func steps(id: String, pages: Array) -> Array:
 		"lv_show": return _lv_show(LV_SHOW)
 		"lv_hide": return _lv_hide(LV_HIDE)
 		"cs_truth": return _cs_truth(pages)
+	if id.ends_with("_memory"):
+		return memory(id.get_slice("_", 0))
 	return after(id.get_slice("_", 0), pages)
 
 ## その場に立つ人（場面の id → 町の人の id）。
 static func people(id: String) -> Array:
+	if id.ends_with("_memory"):
+		return [LightMemory.CLUES[id.get_slice("_", 0)][1]]
 	return {"mt_tale": ["trav_mt"], "mt_truth": ["trav_mt"], "gr_truth": ["trav_gr"], "lv_truth": ["trav_lv"], "lv_hide": ["trav_lv"], "cs_truth": ["gord"]}.get(id, [])
 
-# ---------------------------------------------------------------- 形：ぬしから光がぬける → 塔の目の絵 → うら → 今
+# ---------------------------------------------------------------- 形：ぬしから光がぬける → 塔の目の絵（→ ブライトの声）
 
 static func after(r: String, p: Array) -> Array:
-	return _fall(r, p) + front(r) + [["f_turn", BACK, turn_hint()]] + back(r) + now(r)
+	return _fall(r, p) + front(r)
+
+## 火の消えたランプに、ともした人の記憶を見る：塔の目の絵の うらへまわる → うら → 今。
+static func memory(r: String) -> Array:
+	var id: String = LightMemory.CLUES[r][1]
+	return [
+		["walk", "hero", id, 40.0], ["face", "hero", id], ["zoom&", 2.0, 0.9], ["cam&", id, 0.9], ["pose", "hero", "reach"], ["light", "hero", 40], ["wait", 0.5], ["flow", "hero", id, GOLD, 50], ["sfx", "seal", -4.0], ["wait", 0.9], ["light", id, 60], ["grains", id, GOLD, 40, 16.0, 30.0, 2.0], ["bgm", "lullaby"], ["wait", 0.5],
+		["say", "", LINES[r + "_lamp"]], ["pose", "hero", ""], ["sfx", "flash", -6.0], ["fx", "beam", id], ["flash", 0.35],
+		picture(r), ["title&", "塔の目が 見た %s" % PLACE[r], 2.0], ["wait", 0.5],
+	] + short_front(r) + [["say", "eye", LINES[r + "_eye"]], ["f_turn", BACK, turn_hint()]] + back(r) + now(r)
 
 ## 倒れたぬしから黒い光がぬけ、その中に、塔の目の見た絵がうつる（その場）。
 static func _fall(r: String, p: Array) -> Array:
@@ -215,6 +238,17 @@ static func front(r: String) -> Array:
 				["say", "eye", t["cs_eye"]]])
 	return out
 
+## 表のみじかい形：塔の目が見た、その一瞬（ランプの記憶と、塔の上の最後の場面で使う）。
+static func short_front(r: String) -> Array:
+	match r:
+		"mt":
+			return [["hop&", "v1"], ["throw", "v1", "beast"], ["hop&", "v3"], ["throw", "v3", "beast"], ["wait", 0.55], ["sfx", "land"], ["shiver&", "beast", 0.6]]
+		"gr":
+			return [["pose", "mom", "raise"], ["wait", 0.35], ["sfx", "land"], ["pose", "mom", ""], ["walk", "son", Vector2(11.5, 13), 150.0], ["pose", "son", "down"]]
+		"lv":
+			return [["sfx", "strike", -6.0], ["shake", 1.0], ["wait", 0.4], ["sfx", "strike", -9.0], ["face", "foreman", S], ["walk", "foreman", Vector2(9.5, 10.8), 26.0]]
+	return [["pose", "roland", "raise"], ["wait", 0.45], ["sfx", "enemy_swing"], ["flash", 0.1], ["shake", 2.0], ["pose", "p1", "kneel"], ["pose", "p3", "kneel"], ["pose", "people", "kneel"], ["wait", 0.4]]
+
 # ---------------------------------------------------------------- 裏（灯りの瞳で見た世界。立体）
 
 static func back(r: String) -> Array:
@@ -232,7 +266,7 @@ static func _mt_back() -> Array:
 		["say", "kid2", t["mt_sign"]], ["emote", "beast2", "heart", 1.4], ["walk", "kid2", Vector2(4.4, 4.9), 34.0], ["spawn", "bread", "bread", Vector2(3.9, 5.1), S], ["say", "kid2", t["mt_bread"]], ["pose", "beast2", "reach"], ["wait", 0.5], ["hide", "bread"], ["pose", "beast2", "kneel"], ["emote", "beast2", "note", 1.4],
 		["face", "kid2", S], ["emote", "kid2", "dots", 1.2], ["face", "kid2", "beast2"], ["say", "kid2", t["mt_secret"]], ["wait", 0.4],
 		# 同じ日を、巨人のうしろから見る：石が飛んでくる＝「来たよ」
-		["stage", {"set": "giant_back_old", "air": "omen", "tone": 0.5, "cam": Vector2(2.8, 8.8), "cam_h": 8, "angle": PI, "bgm": "lullaby_sad", "actors": {
+		["stage", {"set": "giant_back_old", "air": "omen", "tone": 0.5, "cam": Vector2(5.4, 9.0), "cam_h": 9, "angle": PI, "bgm": "lullaby_sad", "actors": {
 			"beast": ["giant", Vector2(4.6, 4.8), Vector2(-0.4, 1)], "v1": ["smith", Vector2(2.6, 9.4), N], "man": ["elder", Vector2(0.6, 9.8), N], "v3": ["miner", Vector2(1.6, 9.2), N], "f_kid": ["mt_kid", Vector2(3.2, 10.4), N]}}],
 		["title&", "あの日――", 2.0],
 		["hop&", "v1"], ["throw", "v1", "beast"], ["wait", 0.5], ["sfx", "land"], ["emote", "beast", "?", 0.9], ["hop&", "v3"], ["throw", "v3", "beast"], ["wait", 0.5], ["sfx", "land"], ["emote", "beast", "note", 1.2], ["hop", "beast"],
@@ -309,9 +343,9 @@ static func now(r: String) -> Array:
 			]
 		"gr":
 			return [
-				["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 6.4), "angle": BACK, "bgm": "title", "actors": {"hero": ["hero", Vector2(11.5, 11), N], "god": ["snakelet", Vector2(10.4, 6.6), E], "villager": ["smith", Vector2(8.6, 5.4), S], "elder": ["elder", Vector2(7.4, 5.8), S], "old_mom": ["granny", Vector2(15.4, 6.2), S], "g2": ["miner", Vector2(14, 4.4), S]}}],
-				["walk&", "god", Vector2(15, 2.2), 20.0], ["walk", "hero", Vector2(11.5, 8.6), 40.0], ["emote&", "villager", "!"], ["walk", "villager", Vector2(10.4, 7.4), 40.0], ["say", "villager", t["gr_open"]], ["emote&", "g2", "!"], ["hop&", "elder"], ["sync"], ["vanish&", "god", 0.8],
-				["zoom&", 2.0, 1.2], ["cam", "old_mom", 1.2], ["face", "old_mom", S], ["emote", "old_mom", "dots", 2.0], ["wait", 0.6], ["zoom", 1.0, 1.2],
+				["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 6.4), "angle": BACK, "bgm": "title", "actors": {"hero": ["hero", Vector2(11.5, 12), N], "god": ["snakelet", Vector2(16.6, 5.4), W], "villager": ["smith", Vector2(10.4, 8.6), S], "elder": ["elder", Vector2(8.6, 7.6), E], "old_mom": ["granny", Vector2(15.4, 6.2), S], "g2": ["miner", Vector2(12.8, 9.6), S]}}],
+				["emote&", "villager", "note"], ["walk&", "g2", Vector2(13.4, 13.4), 34.0], ["hop&", "elder"], ["walk", "hero", Vector2(11.5, 9.8), 40.0], ["face", "villager", "hero"], ["say", "villager", t["gr_open"]], ["walk&", "villager", Vector2(9.6, 13.4), 40.0], ["wait", 0.5],
+				["zoom&", 2.0, 1.2], ["cam", "old_mom", 1.2], ["face", "old_mom", S], ["emote", "old_mom", "dots", 2.0], ["say", "", t["gr_road"]], ["emote&", "god", "dots", 1.6], ["wait", 0.8], ["zoom", 1.0, 1.2],
 			]
 		"lv":
 			return [

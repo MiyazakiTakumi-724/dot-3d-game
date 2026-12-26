@@ -389,7 +389,7 @@ static func bullet() -> VoxelModel:
 		_cache["bullet"] = m
 	return _cache["bullet"]
 
-## 灯りわけの輪のふちに浮かぶ、小さな光の粒（2026-12-26）。
+## おもかげ灯しで飛ぶ、小さな光の粒（2026-12-26）。
 static func light_mote() -> VoxelModel:
 	if not _cache.has("light_mote"):
 		var m := VoxelModel.new()

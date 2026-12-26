@@ -250,12 +250,20 @@ func is_door_open(id: String) -> bool:
 ## その門を今開けられるか。封印の門はボスを倒した数、ボスの間の前の門は地方の印の数で決まる。
 func can_open_door(id: String) -> bool:
 	if id == SEAL_DOOR:
-		return seal_bosses_left() == 0 and is_boss_defeated(Story.DARK_KING)
+		return seal_broken() and tower_resolved()
 	if id == Story.MIST_DOOR:
 		return mist_bosses_left() == 0
 	if id == Story.KEEP_DOOR:
 		return inventory.count(Story.KEEPSAKE) > 0
 	return seals_left(id) == 0
+
+## 塔の封印が解けたか（四つの地方のぬしと闇の王を倒した）。
+func seal_broken() -> bool:
+	return seal_bosses_left() == 0 and is_boss_defeated(Story.DARK_KING)
+
+## 塔に挑むと決めたか（2026-12-26 夜）。四つの裏を見て、門の前でミナと話すと決める（StoryMina の mina_vow）。前のセーブで、もう塔へ行った人は決めている。
+func tower_resolved() -> bool:
+	return cleared or flags.get(LightMemory.RESOLVE, false) or flags.get(Story.BAD_END_FLAG, false)
 
 ## 霧の門（霧の谷への門、2026-11-26）を開けるのに、あと何体の地方のぬしを倒せばよいか。
 func mist_bosses_left() -> int:

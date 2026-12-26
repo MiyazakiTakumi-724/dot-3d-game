@@ -5,7 +5,7 @@ extends RefCounted
 ## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm 対のお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・
 ## door 玉座の間の戸・monument 七人の碑・frame／frame_dark 光の枠
 
-const NAMES := ["irongate", "irongate_hands", "coil", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "bundle2", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open"]
+const NAMES := ["irongate", "irongate_hands", "coil", "crown", "flowers", "helmet", "helmet_back", "charm", "bed", "lamp", "lamp_off", "bundle", "bundle2", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open", "firewood"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
 const TURNING := ["coil", "bundle", "bundle2", "helmet", "helmet_back"]
 ## 足元に影を落とさない物
@@ -60,6 +60,8 @@ static func _build(name_: String) -> VoxelGrid:
 			return g
 		"door":
 			return _door()
+		"firewood":
+			return _firewood()
 		"monument":
 			return _monument()
 		"backgate", "backgate_open":
@@ -119,6 +121,18 @@ static func _crown() -> VoxelGrid:
 		var p := Vector3(9.5 + cos(a) * 5.8, 9.5 + sin(a) * 5.8, 5.0)
 		g.limb(p, p + Vector3(cos(a), sin(a), 5.0), 1.5, 0.6, GOLD)
 		g.ell(p + Vector3(cos(a), sin(a), 5.4), Vector3.ONE * 0.9, VoxelGrid.glow(Color("e8485a")))
+	return g
+
+## わった薪の山（2026-12-26 夜。父ダンが、毎朝 どの家の前にも積んだ）。
+static func _firewood() -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(26, 20, 18))
+	for row in 3:
+		for i in 4 - row:
+			var c := Vector3(5.5 + i * 5.0 + row * 2.5, 9.5, 2.6 + row * 4.4)
+			var bark := Color("7a5232").darkened(0.08 * ((i + row) % 3))
+			g.limb(c - Vector3(0, 6.5, 0), c + Vector3(0, 6.5, 0), 2.4, 2.4, bark)
+			for side in [-7.6, 7.6]:  # わった木の、明るい切り口
+				g.paint(c + Vector3(0, side, 0), Vector3(2.0, 1.6, 2.0), Color("e8c48c"))
 	return g
 
 static func _flowers() -> VoxelGrid:

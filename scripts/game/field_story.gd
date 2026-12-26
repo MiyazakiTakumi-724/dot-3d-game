@@ -222,6 +222,7 @@ static func place_story(f, info: Dictionary) -> void:
 		if walks(p["look"]) and not p.get("stay", false):
 			entry["walker"] = Wanderer.make(c, wander_cells(f, c, reach, avoid), hash([f.area.id, p["id"]]))
 		f._people.append(entry)
+	FieldLight.place_lamps(f)
 
 static func hint_flag(kind: int) -> String:
 	return "hint_sign:%d" % kind

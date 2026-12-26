@@ -28,8 +28,6 @@ var height := 0
 var cells: Array[Vector2i] = []
 var _under: Array[int] = []
 var solid := false
-## 灯りわけ（LightShare）で つなぎとめている：いま見えていれば、向きを変えても消えない（2026-12-26）
-var held := false
 var _grace := 0.0
 ## 見える向きのはばの倍率（装飾品「瞳の首飾り」で広がる）
 var view_scale := 1.0
@@ -65,7 +63,7 @@ func alpha(angle: float) -> float:
 	var o := off(angle)
 	var show := SHOW * view_scale
 	var hint := maxf(HINT, show + 0.2)
-	if o <= show or held and solid:
+	if o <= show:
 		return 1.0
 	if o >= hint:
 		return 0.0
@@ -82,7 +80,7 @@ func level_with(hero_height: int) -> bool:
 ## カメラの向きと、主人公の立つマスと高さで、橋をかける・外す。変わったら true。
 func update(m: HeightMap, angle: float, standing: Vector2i, delta: float, hero_height := 99) -> bool:
 	var up := level_with(hero_height)
-	var want := (shows(angle) or held and solid) and up
+	var want := shows(angle) and up
 	if not want and up and solid and cells.has(standing):
 		_grace += delta
 		if _grace < GRACE:
