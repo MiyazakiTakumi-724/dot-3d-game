@@ -3,6 +3,7 @@ extends SceneTree
 ## 画面の中で そっちを向いていない人を出す。わざと そむけている人もいるので、出たものを見て、場面を直すか決める。
 ## --turned を付けると、聞く決まり（SceneListen）で向きを変えた人も出す。
 ##   godot --headless --fixed-fps 20 -s tools/scene_audit.gd [-- --only=prologue,mt_after] [--part=1/4]
+## --hidden を付けると、手前の高い地面に足もとがかくれている人・物も出す（「かくれた: id(px)」。舞台の立つ所か、カメラの向きを直す）。
 ## 出る行：「場面 手の番号 できごと → 向いていない人」。
 
 ## 場面 → 流すエリア（書いていない場面は町）
@@ -17,6 +18,7 @@ var scene := ""
 var last := []
 var n := 0
 var show_turned := "--turned" in OS.get_cmdline_user_args()
+var show_hidden := "--hidden" in OS.get_cmdline_user_args()
 
 func _init() -> void:
 	_run()
@@ -76,6 +78,8 @@ func _look_back() -> void:
 	match last[0]:
 		"say":
 			_check(last)
+			if show_hidden:
+				_check_hidden("%s「%s」" % [last[1], String(last[2]).replace("\n", "")])
 		"spawn":
 			if SceneListen.is_person(last[2]) or last[2] in ["king", "wolf", "knight", "snake", "giant"]:
 				_report("%s が あらわれた" % last[1], last[1])
@@ -101,3 +105,30 @@ func _report(what: String, id: String) -> void:
 			away.append(a.id)
 	if not away.is_empty():
 		print("%s\t%d\t%s\t→ %s" % [scene, n, what, " ".join(away)])
+
+## 画面の中で、手前の高い地面に 3px より多く かくれている人・物
+func _check_hidden(what: String) -> void:
+	var c: Cutscene = f.cutscene
+	if c._map == null or c._fade_rect.color.a > 0.6 or c.flat != null and c.flat.is_on():
+		return
+	var out := []
+	for id: String in c._actors:
+		var a: SceneActor = c.actor(id)
+		var at: Vector2 = c.camera.world_to_screen(a.pos, a.height * StackSprite.LEVEL_PX)
+		if a.hidden or a.alpha < 0.5 or a.is_walking() or not Rect2(8, 14, 304, 150).has_point(at):
+			continue
+		var px := covered_px(a, c._map, c.camera.screen_dir_to_world(Vector2.DOWN))
+		if px > 3.0:
+			out.append("%s(%d)@%s" % [id, px, (a.pos / 16.0).snapped(Vector2.ONE * 0.1)])
+	if not out.is_empty():
+		print("%s\t%d\t%s\tかくれた: %s" % [scene, n, what, " ".join(out)])
+
+## 足もとの上に、手前（toward の向き）の高い地面が何 px かぶさるか
+static func covered_px(a: SceneActor, map: HeightMap, toward: Vector2) -> float:
+	var most := 0.0
+	for side in [-5.0, 0.0, 5.0]:  # 体の はばも見る
+		for d in range(2, 48, 2):
+			var cell := HeightMap.world_to_cell(a.pos + toward * d + toward.orthogonal() * side)
+			if map.in_bounds(cell):
+				most = maxf(most, (map.get_height(cell) - a.height) * StackSprite.LEVEL_PX - d)
+	return most

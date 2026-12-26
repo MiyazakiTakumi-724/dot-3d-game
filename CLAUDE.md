@@ -201,7 +201,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 塔の上の場面に渡すことは `FieldScenes.ending_ctx`（溶岩の旅人に見せたか・悪い終わりを見たか・かけらの数・いちばん近い幻の橋）。
 - 映像を見ての直し（22:30 のユーザーの感想。設計の文書の「映像を見ての直し」）：合言葉は「見える ものが、すべてじゃない」（`Story.MOTTO`。前の「うらへ まわれ」は使わない）。闇の王が襲うのは、ガルドが旅立って数日後。
   十年後のはじめに見る記憶は、もらったあとの町の日々（`StoryRecall.town_days`）で、昔の日がまざっていることには、たき火の `recall:2` で気づく（いまは `recall:1`〜`5`）。二人が生きていた理由は `StoryMina._valley`（左手が二人を外とうでかくした）。
-- 話していない人の向き：場面の人は、話し手のほうを ひとりでに向く（`SceneListen`）。大きなことが起きる所は `watch`（目で追う）、聞こえない所にいる人は `still`。場面を足したり変えたら `godot --headless --fixed-fps 20 -s tools/scene_audit.gd -- --only=<場面>` で、向いていない人を見る。
+- 話していない人の向き：場面の人は、話し手のほうを ひとりでに向く（`SceneListen`）。大きなことが起きる所は `watch`（目で追う）、聞こえない所にいる人は `still`。場面を足したり変えたら `godot --headless --fixed-fps 20 -s tools/scene_audit.gd -- --only=<場面>` で、向いていない人を見る（`--hidden` で、手前の高い地面に体がかくれている人も）。
 - 影と長い体：影は絵として置かず、地面が暗くなる（`GroundShadows`）。体は `OverlapSorter` が、形のとどく所まで後に描き、手前の高い所だけを描き直す。大きい模型を足しても、しっぽや影は切れない。
 - 場面の間ボスを隠す `hide_bosses`、2つ目の舞台から見る `--scene=<id>@2`。
 - 場面の道具：胸の小さな灯り `ember`・自分で回す `look`・自分で歩く `go`・寄り `zoom`・`throw`・`mount`・`place`・町の人をかくす `alone`。平らな絵で歩く人は家をよける（`FlatPlay.square`）。顔の絵はなし（ユーザーの決定。同じ日になくした）。ボスには名前がある（`BossKind.NAMES`・`title()`・`bar_text()`。ムート・シルヴァ・イグナ・ローランなど、id は前のまま）。子守歌は `BgmSynth` の lullaby。
