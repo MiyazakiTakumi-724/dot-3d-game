@@ -73,7 +73,7 @@ static func build(g: String, variant: String, pose: String) -> VoxelGrid:
 		return _boulder()
 	match g:
 		"岩転がしの巨人":
-			return _giant(pose, false)
+			return _giant(pose, false, variant != "free")
 		"岩窟のぬし":
 			return _curl() if variant == "curl" else _giant(pose, true)
 		"草むらの大蛇":
@@ -81,9 +81,9 @@ static func build(g: String, variant: String, pose: String) -> VoxelGrid:
 		"満ち引きする溶岩":
 			return _lava(pose)
 		"廃城の主":
-			return _castle_lord(pose)
+			return _castle_lord(pose, variant != "rest")
 		"闇の王":
-			return _dark_king(pose, variant == "bare")
+			return _dark_king(pose, variant == "", variant == "empty")
 		"溶岩洞のぬし":
 			return _salamander(pose)
 		"双子":
@@ -155,8 +155,12 @@ static func _curl() -> VoxelGrid:
 		_crystal(g, c + n * 26.0, c + n * (38.0 if k % 2 == 0 else 35.0), 3.4, Color("b06aff"))
 	return g
 
+## 巨人の手かせと くさりの色（灰色の岩の体に まぎれない、暗い鉄）
+const CUFF := Color("474b5e")
+
 ## 巨人（岩転がし）と岩窟のぬし：角ばった岩を積んだ体。大きな腕とこぶしを地面近くまで垂らす。
-static func _giant(pose: String, cave: bool) -> VoxelGrid:
+## chained：両手首に、手かせと ちぎれた くさりが のこっている（ムート。2026-12-28）。
+static func _giant(pose: String, cave: bool, chained := false) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(92, 90, 106))
 	var rock := Color("93959c") if not cave else Color("646778")
 	var joint := rock.lerp(VoxelGrid.SHADOW, 0.6)
@@ -217,6 +221,16 @@ static func _giant(pose: String, cave: bool) -> VoxelGrid:
 		if pose in ["", "walk0", "walk1", "walk2", "walk3", "hurt"]:  # 指の節
 			for q in 3:
 				g.rock(hand + Vector3((q - 1) * 6.0, 9.0, -3.5), Vector3(4.0, 4.5, 5.0), rock.darkened(0.06), 33 + q)
+		if chained:
+			var wrist := hand.lerp(elbow, 0.46)
+			var along := (hand - elbow).normalized()
+			var u := along.cross(Vector3(0, 1, 0) if absf(along.y) < 0.8 else Vector3(1, 0, 0)).normalized()
+			var v := along.cross(u)
+			for i in 30:
+				var a := i * TAU / 30.0
+				for q in 3:
+					g.ell(wrist + (u * cos(a) + v * sin(a)) * 11.6 + along * (q - 1) * 2.0, Vector3.ONE * 1.8, CUFF)
+			TaleProps.hang(g, wrist + Vector3(side * 9.0, 7.0, -4.0), 3 if side > 0 else 2, 1.35, CUFF.lightened(0.12))
 	# 頭：肩の間に沈んだ小さな頭、張り出したまゆ、光る目
 	var hd := chest + Vector3(0, 12.0 + lean * 0.45, 25.0 - (6.0 if pose == "hurt" else 0.0) - (3.0 if cave else 0.0))
 	g.limb(chest + Vector3(0, 4, 14), hd, 8.0, 7.0, joint)
@@ -562,19 +576,26 @@ static func _chest_king(variant: String, pose: String) -> VoxelGrid:
 
 # ---------------------------------------------------------------- 騎士
 
-## 廃城の主：くすんだ鋼の大鎧と赤いマント。角でなく赤い房のかぶと、赤く光る目、身の丈ほどの大剣。
-static func _castle_lord(pose: String) -> VoxelGrid:
+## 廃城の主：くすんだ鋼の大鎧と赤いマント。角でなく赤い房のかぶと、赤く光る目、身の丈ほどの大剣。armed が false なら、剣を置いたあと（場面だけ）。
+static func _castle_lord(pose: String, armed := true) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(116, 118, 98))
-	return EnemyModels.knight(g, pose, {"armor": Color("747a90"), "trim": Color("c9a85a"), "cloth": Color("9a2c3a"), "cloth_dark": Color("621c30"),
-		"glow": Color("ff5a4a"), "s": 2.1, "blade": 30.0, "blade_w": 3.2, "steel": Color("d4dae6"), "plume": Color("c8323e")})
+	var c := {"armor": Color("747a90"), "trim": Color("c9a85a"), "cloth": Color("9a2c3a"), "cloth_dark": Color("621c30"),
+		"glow": Color("ff5a4a"), "s": 2.1, "plume": Color("c8323e")}
+	if armed:
+		c.merge({"blade": 30.0, "blade_w": 3.2, "steel": Color("d4dae6")})
+	return EnemyModels.knight(g, pose, c)
 
-## 闇の王：黒い鎧と紫の光、とがった冠と長い角、すそのちぎれた長いマント。
-## bare はかぶとが割れたあと（ガルドの顔。イベントシーンだけ）。左手だけは、まだガルドのもの（手袋の色が違う）。
-static func _dark_king(pose: String, bare := false) -> VoxelGrid:
+## 闇の王：黒い鎧と紫の光、とがった冠と長い角、すそのちぎれた長いマント。左手だけは、まだガルドのもの（手袋の色が違う）。
+## かぶとは、最後まで割れない（ガルドの顔は出さない。ユーザーの決定）。armed が false なら、剣を地面に突き立てたあと、empty なら、中に だれも いない よろい（どちらも場面だけ）。
+static func _dark_king(pose: String, armed := true, empty := false) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(116, 118, 104))
-	return EnemyModels.knight(g, pose, {"bare": bare, "skin": Color("e2b48e"), "hair": Color("8a7468"), "iris": Color("3a6ab0"), "hand": Color("f2c890"),
-		"armor": Color("3b3450"), "trim": Color("8a6ac0"), "cloth": Color("4c2164"), "cloth_dark": Color("2c1440"),
-		"glow": Color("c77dff"), "s": 2.1, "blade": 31.0, "blade_w": 2.8, "steel": Color("8f86c0"), "crown": true})
+	var c := {"hand": Color("f2c890"), "armor": Color("3b3450"), "trim": Color("8a6ac0"), "cloth": Color("4c2164"), "cloth_dark": Color("2c1440"),
+		"glow": Color("231c30") if empty else Color("c77dff"), "s": 2.1, "crown": true, "hollow": empty}
+	if empty:
+		c["hand"] = c["trim"]
+	if armed:
+		c.merge({"blade": 31.0, "blade_w": 2.8, "steel": Color("8f86c0")})
+	return EnemyModels.knight(g, pose, c)
 
 # ---------------------------------------------------------------- 塔の三体
 

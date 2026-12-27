@@ -1,17 +1,16 @@
 class_name StoryProps
 extends RefCounted
 ## ストーリーの場面だけに出る小さな物の模型（2026-12-26）【提案】。前は +y、上は +z。一度作った形は使い回す。
-## irongate 坑道の鉄の門・irongate_hands うちがわ（北）に手のあとが残る門・coil 大蛇の胴・snake_head 大蛇の頭（_shut は目をとじている）・snake_tail しっぽ・wrap 着がえのつつみ・crown 小さな王冠・flowers 花たば・
+## wrap 着がえのつつみ・crown 小さな王冠・flowers 花たば・
 ## helmet 闇の王のかぶと・helmet_back うらに対のお守りが見えるかぶと・charm／charm_b 対のお守りの はんぶん（主人公の・ガルドの）・charm_whole 一つに合わさったお守り・bed 寝台・lamp／lamp_off 窓の灯り・bundle 黒い外とうでくるんだ子・cloth 外とうの切れはし・cloak たたんだ黒い外とう・
-## door 玉座の間の戸・monument 七人の碑・frame／frame_dark 光の枠
+## door 玉座の間の戸・frame／frame_dark 光の枠。四つの地方の話の物（くさり・鐘・麦など）は TaleProps
 
-const NAMES := ["irongate", "irongate_hands", "coil", "snake_head", "snake_head_shut", "snake_tail", "wrap", "crown", "flowers", "helmet", "helmet_back", "charm", "charm_b", "charm_whole", "bed", "lamp", "lamp_off", "bundle", "bundle2", "bundle3", "cloth", "door", "monument", "frame", "frame_dark", "backgate", "backgate_open", "firewood", "cloak"]
+const NAMES := ["wrap", "crown", "flowers", "helmet", "helmet_back", "charm", "charm_b", "charm_whole", "bed", "lamp", "lamp_off", "bundle", "bundle2", "bundle3", "cloth", "door", "frame", "frame_dark", "backgate", "backgate_open", "firewood", "cloak"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
-const TURNING := ["coil", "snake_head", "snake_head_shut", "snake_tail", "bundle", "bundle2", "bundle3", "helmet", "helmet_back"]
+const TURNING := ["bundle", "bundle2", "bundle3", "helmet", "helmet_back"]
 ## 足元に影を落とさない物
-const NO_SHADOW := ["backgate", "backgate_open", "irongate", "irongate_hands", "door", "bed", "monument", "frame", "frame_dark", "flowers"]
+const NO_SHADOW := ["backgate", "backgate_open", "door", "bed", "frame", "frame_dark", "flowers"]
 
-const IRON := Color("565c68")
 const STONE := Color("8d8a92")
 const GOLD := Color("f2c14e")
 const DARK := Color("3b3450")
@@ -20,7 +19,14 @@ const VIOLET := Color("8a6ac0")
 static var _cache := {}
 
 static func has(name_: String) -> bool:
-	return name_ in NAMES
+	return name_ in NAMES or name_ in TaleProps.NAMES
+
+## 向きで回す物か・足元に影を落とさない物か。
+static func turns(name_: String) -> bool:
+	return name_ in TURNING or name_ in TaleProps.TURNING
+
+static func no_shadow(name_: String) -> bool:
+	return name_ in NO_SHADOW or name_ in TaleProps.NO_SHADOW
 
 static func model(name_: String) -> VoxelModel:
 	if not _cache.has(name_):
@@ -34,15 +40,9 @@ static func model(name_: String) -> VoxelModel:
 	return _cache[name_]
 
 static func _build(name_: String) -> VoxelGrid:
+	if name_ in TaleProps.NAMES:
+		return TaleProps.build(name_)
 	match name_:
-		"irongate", "irongate_hands":
-			return _gate(name_ == "irongate_hands")
-		"coil":
-			return _coil()
-		"snake_head", "snake_head_shut":
-			return _snake_head(name_ == "snake_head_shut")
-		"snake_tail":
-			return _snake_tail()
 		"wrap":
 			return _wrap()
 		"crown":
@@ -72,97 +72,9 @@ static func _build(name_: String) -> VoxelGrid:
 			return _door()
 		"firewood":
 			return _firewood()
-		"monument":
-			return _monument()
 		"backgate", "backgate_open":
 			return _backgate(name_ == "backgate_open")
 	return _frame(name_ == "frame")
-
-## 坑道の門：マス2つぶんの、鉄の板の門。うちがわ（北の面）に手のあと。
-static func _gate(hands: bool) -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(68, 24, 56))
-	for side: int in [-1, 1]:
-		var cx := 33.5 + side * 15.0
-		g.box(Vector3(cx, 11.5, 24), Vector3(14.6, 2.4, 24), IRON, Basis.IDENTITY, 0.8)
-		for z in [6.0, 24.0, 42.0]:
-			g.box(Vector3(cx, 11.5, z), Vector3(14.8, 3.4, 2.2), IRON.darkened(0.25), Basis.IDENTITY, 0.6)
-		for i in 4:
-			for z in [6.0, 24.0, 42.0]:
-				for y: float in [8.0, 15.0]:
-					g.ell(Vector3(cx - 11.0 + i * 7.3, y, z), Vector3(1.1, 1.0, 1.1), IRON.lightened(0.25))
-		g.box(Vector3(33.5 + side * 31.5, 11.5, 26), Vector3(2.4, 5.0, 26), Color("5a4a44"), Basis.IDENTITY, 0.8)
-	g.box(Vector3(33.5, 11.5, 52), Vector3(33.5, 5.0, 2.6), Color("5a4a44"), Basis.IDENTITY, 0.8)
-	g.box(Vector3(33.5, 16.5, 26), Vector3(17.0, 1.6, 2.4), Color("7a5236"), Basis.IDENTITY, 0.6)  # 外（南）のかんぬき
-	g.speckle(IRON, Color("7a4a34"), 6, 2, 5)
-	if hands:
-		for h: Array in [[10, 20, 0.2], [20, 27, -0.3], [28, 16, 0.1], [39, 25, 0.3], [47, 18, -0.2], [55, 28, 0.15], [25, 34, 0.4]]:
-			_hand(g, float(h[0]), 10.0, float(h[1]), float(h[2]))
-	return g
-
-## 手のあと（北の面。明るい灰色）
-static func _hand(g: VoxelGrid, x: float, y: float, z: float, lean: float) -> void:
-	var c := VoxelGrid.glow(Color("e8d8c4"))
-	g.paint(Vector3(x, y, z), Vector3(2.5, 2.4, 2.6), c)
-	for i in 4:
-		var dx := -2.1 + i * 1.4 + lean * 2.0
-		for q in 4:
-			g.paint(Vector3(x + dx + lean * q, y, z + 2.4 + q), Vector3(0.8, 2.4, 0.9), c)
-	g.paint(Vector3(x + 3.0, y, z + 0.6), Vector3(1.3, 2.4, 0.9), c)
-
-## 大蛇の胴：前へ長い、太い筒。背にひし形の模様。
-static func _coil() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(40, 76, 36))
-	var skin := Color("4f9440")
-	g.limb(Vector3(19.5, 8, 14), Vector3(19.5, 67, 14), 14.0, 14.0, skin)
-	for i in 4:
-		var y := 12.0 + i * 17.0
-		g.paint(Vector3(19.5, y, 28), Vector3(9.0, 7.6, 5.0), Color("2f5c34"))
-		g.paint(Vector3(19.5, y, 29), Vector3(4.4, 4.0, 4.0), Color("d9b84a"))
-	g.speckle(skin, skin.darkened(0.12), 5, 2)
-	return g
-
-## 大蛇の頭（2026-12-26 夜）：胴（_coil）と同じ太さ・同じ色で つながる。前は、ぬしの模型を置いていたので、輪とは べつの小さな蛇に見えた。
-static func _snake_head(shut: bool) -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(48, 104, 44))
-	var skin := Color("4f9440")
-	var dark := Color("2f5c34")
-	var c := 23.5
-	g.limb(Vector3(c, 8, 14), Vector3(c, 46, 15), 14.0, 12.5, skin)
-	g.ell(Vector3(c, 62, 17), Vector3(18.0, 19.0, 13.0), skin)
-	g.limb(Vector3(c, 66, 16), Vector3(c, 88, 12), 13.0, 8.0, skin)
-	g.paint(Vector3(c, 80, 5), Vector3(14, 18, 5), Color("dbe0a0"))
-	g.paint(Vector3(c, 16, 28), Vector3(9.0, 7.6, 5.0), dark)
-	g.paint(Vector3(c, 16, 29), Vector3(4.4, 4.0, 4.0), Color("d9b84a"))
-	g.paint(Vector3(c, 38, 28), Vector3(8.0, 7.0, 5.0), dark)
-	g.paint(Vector3(c, 38, 29), Vector3(4.0, 3.6, 4.0), Color("d9b84a"))
-	g.paint(Vector3(c, 58, 30), Vector3(7.0, 14.0, 6.0), dark)
-	g.speckle(skin, skin.darkened(0.12), 5, 2)
-	for side: int in [-1, 1]:
-		var e := Vector3(c + side * 12.0, 70, 23)
-		if shut:
-			g.limb(e + Vector3(0, -5, 0), e + Vector3(0, 5, -1), 2.2, 1.6, dark)
-		else:
-			g.ell(e, Vector3(4.2, 5.2, 4.2), VoxelGrid.glow(Color("ffdf3a")))
-			g.ell(e + Vector3(side * 1.8, 1.4, 1.2), Vector3(1.6, 4.2, 3.6), VoxelGrid.glow(Color("2a1408")))
-			g.limb(e + Vector3(-side * 2.4, -5.0, 4.6), e + Vector3(side * 1.6, 5.4, 3.8), 2.2, 1.4, dark)
-		g.dot(Vector3(c + side * 3, 95, 15), dark)
-	if not shut:
-		g.limb(Vector3(c, 94, 9), Vector3(c, 99, 8), 1.1, 0.9, VoxelGrid.glow(Color("ea4a5e")))
-	return g
-
-## 大蛇のしっぽ：胴と同じ太さから、だんだん細くなる。
-static func _snake_tail() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(40, 100, 36))
-	var skin := Color("4f9440")
-	g.limb(Vector3(19.5, 8, 14), Vector3(19.5, 88, 4), 14.0, 2.6, skin)
-	for i in 3:
-		var y := 14.0 + i * 19.0
-		var r := 1.0 - i * 0.24
-		g.paint(Vector3(19.5, y, 27.5 - i * 5.0), Vector3(9.0, 7.6, 5.0) * r, Color("2f5c34"))
-		g.paint(Vector3(19.5, y, 28.5 - i * 5.0), Vector3(4.4, 4.0, 4.0) * r, Color("d9b84a"))
-	g.speckle(skin, skin.darkened(0.12), 5, 2)
-	g.limb(Vector3(19.5, 86, 4), Vector3(19.5, 93, 4), 2.4, 0.8, Color("d9b84a"))
-	return g
 
 ## 着がえのつつみ：布でくるんで、上でむすんである。つくろった跡がある。
 static func _wrap() -> VoxelGrid:
@@ -324,16 +236,6 @@ static func _backgate(open: bool) -> VoxelGrid:
 	for z in [8.0, 27.0]:
 		g.box(hinge + turn * Vector3(11.6, 0, z), Vector3(11.0, 1.9, 1.5), wood.darkened(0.2), turn, 0.6)
 	g.ell(hinge + turn * Vector3(20.0, 2.2, 17.0), Vector3(1.4, 1.4, 1.8), GOLD)
-	return g
-
-## 七人の碑：広い石の板に、七つの印。
-static func _monument() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(44, 20, 40))
-	g.box(Vector3(21.5, 9.5, 2.5), Vector3(20, 8.5, 2.6), STONE.darkened(0.2), Basis.IDENTITY, 1.0)
-	g.box(Vector3(21.5, 9.5, 20), Vector3(17, 4.0, 16), STONE, Basis.IDENTITY, 2.0)
-	for i in 7:
-		g.paint(Vector3(9.0 + i * 4.2, 13.6, 24.0), Vector3(1.1, 1.2, 6.0), VoxelGrid.glow(Color("5a5664")))
-	g.speckle(STONE, STONE.darkened(0.1), 7, 2, 3)
 	return g
 
 ## 光の枠：集めた記憶のかけらの数だけ光る。

@@ -40,10 +40,12 @@ func test_people_who_appear_only_in_the_round_were_hidden():
 func test_no_twins():
 	for r in _flat_stages():
 		var actors: Dictionary = r[1]["actors"]
+		var twins := []
 		for a in actors:
 			for b in actors:
-				if a < b and actors[a][0] == actors[b][0] and actors[a][0] in FlatMap.PEOPLE + ["giant", "king", "roland"]:
-					assert_gt((actors[a][1] as Vector2).distance_to(actors[b][1]), 0.9, "%s：%s と %s" % [r[0], a, b])
+				if a < b and actors[a][0] == actors[b][0] and actors[a][0] in FlatMap.PEOPLE + ["giant", "king", "roland"] and (actors[a][1] as Vector2).distance_to(actors[b][1]) <= 0.9:
+					twins.append([a, b])
+		assert_eq(twins, [], r[0])
 
 ## 平らな絵で出てくる人や物には、みな 2Dの絵がある（ないと、村の男の絵で かかれてしまう）
 func test_everything_in_the_picture_has_art():

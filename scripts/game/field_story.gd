@@ -172,8 +172,6 @@ static func person_model(look: String) -> VoxelModel:
 			return Props.signboard()
 		"grave":
 			return Props.grave()
-		"cairn":
-			return ActorModels.thing(look)
 	return StoryProps.model(look) if StoryProps.has(look) else Props.villager(look)
 
 ## エリアの人・看板・墓を置く（Story.PEOPLE と、仕掛けのヒントの看板）。

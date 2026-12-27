@@ -275,7 +275,7 @@ static func lantern(lit := true) -> VoxelModel:
 		_cache[key] = m
 	return _cache[key]
 
-## 山小屋の場面の小さな物（2026-12-26）：bread パン・plate 木の皿・cairn 積んだ石・pebble 投げる小石。
+## 山小屋の場面の小さな物（2026-12-26）：bread パン・plate 木の皿・pebble 投げる小石。
 static func thing(kind: String) -> VoxelModel:
 	var key := "thing/" + kind
 	if not _cache.has(key):
@@ -289,10 +289,6 @@ static func thing(kind: String) -> VoxelModel:
 			"plate":
 				g.ell(Vector3(11.5, 11.5, 1.6), Vector3(9, 9, 2.2), WOOD.lightened(0.15))
 				g.paint(Vector3(11.5, 11.5, 3.4), Vector3(6.5, 6.5, 1.6), WOOD.darkened(0.2))
-			"cairn":
-				g.rock(Vector3(11.5, 11.5, 3), Vector3(7, 6, 3.6), rock, 3)
-				g.rock(Vector3(11, 12, 8.5), Vector3(5, 4.6, 3), rock.lightened(0.08), 5)
-				g.rock(Vector3(12, 11.5, 13), Vector3(3.2, 3, 2.6), rock.darkened(0.06), 7)
 			_:
 				g.rock(Vector3(5, 5, 5), Vector3(3.6, 3.6, 3.2), rock, 2)
 		_cache[key] = g.model()

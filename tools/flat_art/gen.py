@@ -35,12 +35,12 @@ def small(path, n=12):
 
 
 BIG = {"wolf_s": "wolf-stand-s", "wolf_f": "wolf-stand-f", "wolf_b": "wolf-stand-b", "lantern_f": "lantern-stand-f", "lantern_off_f": "lantern_off-stand-f", "boulder_f": "boulder-stand-f"}
-for who in ("king", "giant", "snake", "magma", "roland", "knight"):
+for who in ("king", "giant", "giant_free", "snake", "magma", "roland", "knight"):
     for side in "fsb":
         BIG["%s_%s" % (who, side)] = "%s-stand-%s" % (who, side)
     BIG[who + "_r"] = who + "-raise-f"
     BIG[who + "_rb"] = who + "-raise-b"
-for thing in ("irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood"):
+for thing in ("door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "bell", "sack", "ash"):
     BIG[thing + "_f"] = thing + "-stand-f"
 
 
@@ -81,6 +81,20 @@ KKmmKKmmmKKmmKKK
 ..KK..KKK..KK...
 """.split()
 CLOAK_COLORS = {"K": "15101e", "d": "5a4a72", "m": "3a3050", "v": "7a5cb0"}
+
+
+# 巨人を引く くさり（1マスぶん。たてと よこ。2026-12-28）
+CHAIN = """
+.KKKK.
+KIHHIK
+KI..DK
+KI..DK
+KIIDDK
+.KIDK.
+..KK..
+..KK..
+""".split() * 2
+CHAIN_COLORS = {"K": "1e2030", "I": "8a92a4", "H": "d0d6e0", "D": "5c6478"}
 
 
 # 対のお守り：灯りの印の木の札。ぎざぎざに割って、ふたりで はんぶんずつ持つ（はじまりの場面で、割れる所を見せる）
@@ -126,6 +140,9 @@ def main():
         people.sheet(name).save(os.path.join(OUT, "who_%s.png" % name))
     dots(PLATE, PLATE_COLORS).save(os.path.join(OUT, "big_plate_f.png"))
     dots(CLOAK, CLOAK_COLORS).save(os.path.join(OUT, "big_cloak_f.png"))
+    chain = dots(CHAIN, CHAIN_COLORS)
+    chain.save(os.path.join(OUT, "big_chain_f.png"))
+    chain.rotate(90, expand=True).save(os.path.join(OUT, "big_chain_s.png"))
     dots(CHARM, CHARM_COLORS).save(os.path.join(OUT, "big_charm_whole_f.png"))
     charm_half(False).save(os.path.join(OUT, "big_charm_f.png"))
     charm_half(True).save(os.path.join(OUT, "big_charm_b_f.png"))

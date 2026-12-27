@@ -7,7 +7,7 @@ extends Node2D
 const CELL := 16
 const DIR := "res://art/flat/"
 const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid", "lina_kid", "baker"]
-const BIG := ["king", "giant", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "irongate", "door", "lamp", "lamp_off", "grave", "monument", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole", "cloak"]
+const BIG := ["king", "giant", "giant_free", "chain", "bell", "sack", "ash", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole", "cloak"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
 const UNSEEN := Color("0b0912")
@@ -190,8 +190,8 @@ func _people_by_row() -> Dictionary:
 		if id in solid_only or s.actor.hidden or s.actor.alpha <= 0.01 or is_unseen(Vector2i((s.actor.pos / CELL).floor())):
 			continue
 		var row := floori((s.actor.pos.y + 5.0) / CELL)
-		if s.actor.look in BIG and s.actor.height > 0:
-			row += 2  # 大きいものは、手前の段に足がかくれないように、あとから描く
+		if (s.actor.look in BIG or s.actor.look == "fire") and s.actor.height > 0:
+			row += 2  # 大きいもの（と、それを 焼く火）は、手前の段に足がかくれないように、あとから描く
 		if not out.has(row):
 			out[row] = []
 		out[row].append(s)

@@ -212,7 +212,7 @@ static func meet(f, p: Dictionary) -> bool:
 		if StoryMina.has(scene):
 			after_mina(f, scene)
 			return
-		if scene == "lv_truth":  # 門を見せるか、首をふるか
+		if scene == "lv_truth":  # 見たことを話すか、首をふるか
 			f._lava_ask = true
 			f.dialogue.open_choice(StoryRegions.LV_CHOICE, StoryRegions.LV_CHOICES, true)
 		else:

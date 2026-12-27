@@ -629,11 +629,9 @@ static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 		var a := fg.shoulder_l if side == 0 else fg.shoulder_r
 		var o := -1.0 if side == 0 else 1.0
 		g.limb(a + Vector3(o * 2.5, 0, 2.5) * s, a + Vector3(o * 5.0, -1.0, 7.0) * s, 1.3 * s, 0.5, trim)
-	if c.get("bare", false):  # かぶとが割れたあとの顔（ガルド。十年ぶん、白いものがまじる）
-		_bare_head(fg, c)
-	else:
-		_helm(g, fg, c)
-	fg.blade(fg.hand_r, d, c["blade"], c["blade_w"], c["steel"], trim, Color("3a2430"))
+	_helm(g, fg, c)
+	if c.has("blade"):  # 剣を置いたあとの姿には、剣がない（場面だけ）
+		fg.blade(fg.hand_r, d, c["blade"], c["blade_w"], c["steel"], trim, Color("3a2430"))
 	fg.upper()
 	g.ell(fg.hand_r, Vector3.ONE * 2.4 * s, trim.darkened(0.1))
 	if pose in ["hold", "cover"]:  # 左手は、よろいの色でなく地の色が見える（まだガルドのもの）
@@ -671,13 +669,8 @@ static func _helm(g: VoxelGrid, fg: Figure, c: Dictionary) -> void:
 		var x := roundi(hd.x + side * 2.7 * s)
 		g.front_rect(x - 1, x + 1, z, z, VoxelGrid.glow(c["glow"]), lim)
 		g.front(x + side, z + 1, VoxelGrid.glow(c["glow"]), lim)
-		g.front(x, z, VoxelGrid.glow(Color("fff4ff")), lim)
+		g.front(x, z, VoxelGrid.glow(c["glow"] if c.get("hollow", false) else Color("fff4ff")), lim)
 
-static func _bare_head(fg: Figure, c: Dictionary) -> void:
-	fg.face(c["skin"])
-	fg.hair(c["hair"], c["hair"].darkened(0.3), 4.6)
-	fg.eyes(Color("2b2140"), c["iris"], 0.4, 0.42, 5)
-	fg.mouth(Color("9a5a4c"), 2, -3.4)
 
 # ---------------------------------------------------------------- 獣と虫
 

@@ -75,7 +75,7 @@ func test_the_days_before_the_light_are_flat() -> void:
 func test_the_hero_tells_before_they_answer() -> void:
 	for id in ["mt_truth", "gr_truth", "cs_truth"]:
 		var pages := []
-		for i in 8:
+		for i in 12:
 			pages.append("p%d" % i)
 		var says: Array = StoryScenes.build(id, {"pages": pages})["steps"].filter(func(st): return st[0] == "say")
 		assert_eq(says[0][1], "", id)

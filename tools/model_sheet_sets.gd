@@ -67,7 +67,7 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 				out.append(row)
 		"story":
 			var row: Array = []
-			for n in StoryProps.NAMES:
+			for n in StoryProps.NAMES + TaleProps.NAMES:
 				if only == "" or n in only.split(","):
 					for a in angles:
 						row.append([StoryProps.model(n), a, 1.0, Player.OUTLINE_COLOR])
