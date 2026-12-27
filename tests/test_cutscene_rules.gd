@@ -137,11 +137,20 @@ func test_the_village_of_light_is_wide() -> void:
 		assert_false(map.is_wall(Vector2i(StoryOpening.GATE)), id)
 		assert_false(map.is_wall(Vector2i(StoryOpening.HIDE)), id)
 
-const CTX := {"pages": ["一", "二", "三", "四", "五", "六", "七"], "got": 3, "gift": true, "frags": true}
+const CTX := {"pages": ["一", "二", "三", "四", "五", "六", "七"], "got": 3, "gift": true}
+
+## 場面ごとの、わたすもの（地方の話のつづきは ページが多い。かけらがそろっていないと、選ぶ場面には来ない）
+static func _ctx(id: String) -> Dictionary:
+	var ctx := CTX.duplicate(true)
+	if id.ends_with("_truth"):
+		ctx["pages"] += ["八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
+	if id == "true_prelude":
+		ctx["got"] = Story.FRAGMENTS.size()
+	return ctx
 
 static func _said(id: String) -> String:
 	var out := ""
-	for st in StoryScenes.build(id, CTX)["steps"]:
+	for st in StoryScenes.build(id, _ctx(id))["steps"]:
 		if String(st[0]).begins_with("say"):
 			out += st[2] + "\n"
 		elif String(st[0]).begins_with("title"):
@@ -151,7 +160,7 @@ static func _said(id: String) -> String:
 ## 前からの言葉は、場面にしても1つも落とさない
 func test_scenes_keep_all_the_words():
 	var want := {"bad_end": Story.BAD_ENDING, "true_prelude": Story.TRUE_PRELUDE, "end_break": Story.ENDING_BREAK, "end_sleep": Story.ENDING_SLEEP,
-		"garde": Story.GARDE_BEAT, "garde_late": Story.GARDE_LATE, "king_fall": Story.BOSS_BEATS[Story.DARK_KING],
+		"charm": Story.CHARM_BEAT, "garde": Story.GARDE_OPEN + Story.GARDE_BEAT, "garde_late": Story.GARDE_OPEN + Story.GARDE_LATE.slice(1), "king_fall": Story.BOSS_BEATS[Story.DARK_KING],
 		"sena_fort": CTX["pages"], "sena_tower": CTX["pages"].slice(0, 6), "wake": CTX["pages"]}
 	for i in Story.FRAGMENTS.size():
 		want["frag:%d" % (i + 1)] = [Story.fragment(i + 1)]
@@ -165,7 +174,7 @@ func test_scenes_keep_all_the_words():
 
 func test_say_boxes_fit_three_lines():
 	for id in StoryScenes.all_ids():
-		for st in StoryScenes.build(id, CTX)["steps"]:
+		for st in StoryScenes.build(id, _ctx(id))["steps"]:
 			if String(st[0]).begins_with("say"):
 				assert_lte(String(st[2]).split("\n").size(), 3, "%s：%s" % [id, st[2]])
 

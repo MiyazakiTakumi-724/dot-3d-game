@@ -21,7 +21,7 @@ func _words(area_id: String, person_id: String) -> String:
 			return str(p["talk"]) + str(p.get("chat", []))
 	return ""
 
-## お守りは一つ。にげた夜に裏口で落とした「対のお守り」が、焼けた村の裏口に残っていて、霧を晴らす（もう片方は闇の王のかぶとの うら）
+## お守りは一つ。にげた夜に裏口で落とした「対のお守り」が、焼けた村の裏口に残っていて、霧を晴らす（もう片方は闇の王の首もと）
 func test_there_is_only_one_charm() -> void:
 	assert_eq(ItemCatalog.name_of(Story.KEEPSAKE), "対のお守り")
 	assert_false(str(Story.PEOPLE).contains("村のお守り"), "前の名前が残っていない")
@@ -47,8 +47,8 @@ func test_picking_up_the_charm_tells_whose_it_is() -> void:
 		for row in String(page).split("\n"):
 			assert_lte(row.length(), 20, row)
 
-## 村の前でセナが「王はガルドだ」と打ち明けたあとなので、だれなのか分からない、とは言わない
-func test_nobody_forgets_what_sena_told() -> void:
+## 戦いの途中で、お守りを見て「伯父さんだ」と知ったあとなので、だれなのか分からない、とは言わない
+func test_nobody_forgets_what_the_charm_told() -> void:
 	assert_false("".join(Story.BOSS_BEATS[Story.DARK_KING]).contains("だれなのか"))
 	assert_false("".join(Story.BAD_ENDING).contains("だれを 斬った"))
 

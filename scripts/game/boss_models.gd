@@ -19,7 +19,7 @@ const GOLD := Color("e8b83a")
 const BONE := Color("efe8d2")
 const POSES := ["", "walk0", "walk1", "walk2", "walk3", "wind", "hit", "follow", "cast", "hurt"]
 ## 闇の王だけの姿（2026-12-26）：目をかくす合図と、うらで左手が剣をつかむ振りかぶり（wind の代わり）
-const KING_POSES := ["cover", "hold"]
+const KING_POSES := ["cover", "hold"]  # 戦いで使う姿（strain・grip は場面だけ）
 const KNIGHTS := ["廃城の主", "闇の王"]
 
 static var _cache := {}
@@ -83,7 +83,7 @@ static func build(g: String, variant: String, pose: String) -> VoxelGrid:
 		"廃城の主":
 			return _castle_lord(pose, variant != "rest")
 		"闇の王":
-			return _dark_king(pose, variant == "", variant == "empty")
+			return _dark_king(pose, variant)
 		"溶岩洞のぬし":
 			return _salamander(pose)
 		"双子":
@@ -587,13 +587,15 @@ static func _castle_lord(pose: String, armed := true) -> VoxelGrid:
 
 ## 闇の王：黒い鎧と紫の光、とがった冠と長い角、すそのちぎれた長いマント。左手だけは、まだガルドのもの（手袋の色が違う）。
 ## かぶとは、最後まで割れない（ガルドの顔は出さない。ユーザーの決定）。armed が false なら、剣を地面に突き立てたあと、empty なら、中に だれも いない よろい（どちらも場面だけ）。
-static func _dark_king(pose: String, armed := true, empty := false) -> VoxelGrid:
+## variant：""（いま。外とうは、ちぎれている）・cloak（あの夜まで。外とうで二人をくるむ前）・rest（剣をはなした）・empty（からっぽの よろい）
+static func _dark_king(pose: String, variant := "") -> VoxelGrid:
+	var empty := variant == "empty"
 	var g := VoxelGrid.new(Vector3i(116, 118, 104))
 	var c := {"hand": Color("f2c890"), "armor": Color("3b3450"), "trim": Color("8a6ac0"), "cloth": Color("4c2164"), "cloth_dark": Color("2c1440"),
-		"glow": Color("231c30") if empty else Color("c77dff"), "s": 2.1, "crown": true, "hollow": empty}
+		"glow": Color("231c30") if empty else Color("c77dff"), "s": 2.1, "crown": true, "hollow": empty, "torn": variant != "cloak"}
 	if empty:
 		c["hand"] = c["trim"]
-	if armed:
+	if variant in ["", "cloak"]:
 		c.merge({"blade": 31.0, "blade_w": 2.8, "steel": Color("8f86c0")})
 	return EnemyModels.knight(g, pose, c)
 

@@ -680,13 +680,13 @@ func _on_boss_part_died(b: Boss) -> void:
 		if Story.true_route(fl):
 			notice("ブライトを倒した！", 4.0)
 	elif not seal_before and run.seal_broken():
-		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g), 6.0)
+		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g, fl["garde_known"]), 6.0)
 	elif g in RunState.REGION_BOSSES and run.mist_bosses_left() == 0 and RunState.REGION_BOSSES.size() - run.seal_bosses_left() == Story.MIST_BOSSES:
-		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g), 6.0)
+		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g, fl["garde_known"]), 6.0)
 	elif levels > 0:
-		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g), run.stats.level, _k("inventory")], 5.0)
+		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g, fl["garde_known"]), run.stats.level, _k("inventory")], 5.0)
 	else:
-		notice("%sを倒した！" % BossKind.title(g), 4.0)
+		notice("%sを倒した！" % BossKind.title(g, fl["garde_known"]), 4.0)
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
 	_last_boss_cell = cell
 	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
@@ -2919,7 +2919,7 @@ func _update_ui() -> void:
 	_message.text = ui_message()
 	_boss_bar.visible = b != null and not FieldScenes.playing(self)
 	if b != null:
-		_boss_label.text = BossKind.bar_text(b.group, b.phase == 2, b.guard.broken(), b.group == Story.DARK_KING and Story.fragment_count(run.flags) >= 8)
+		_boss_label.text = BossKind.bar_text(b.group, b.phase == 2, b.guard.broken(), Story.flags(run)["garde_known"])
 		_guard_fill.size.x = 148.0 * (b.guard.stagger / BossGuard.STAGGER if b.guard.broken() else b.guard.ratio())
 		_guard_fill.color = Color("ffd54a") if b.guard.broken() else Color("c8c0a0")
 		var twin_hp := 0
@@ -3437,7 +3437,7 @@ func show_prologue() -> void:
 
 ## 確認用：場面を1つ見せる（--scene=frag:1 など。StoryScenes.all_ids）。
 func _debug_scene(id: String) -> void:
-	var ctx := {"got": 12, "gift": true, "frags": true}
+	var ctx := {"got": 12, "gift": true, "known": not "--dark" in OS.get_cmdline_user_args()}  # --dark：王の正体を知る前（かけら7〜12は まっくら）
 	if id.contains("@"):  # mt_after@2：2番目の舞台から
 		ctx["from"] = int(id.get_slice("@", 1))
 		id = id.get_slice("@", 0)

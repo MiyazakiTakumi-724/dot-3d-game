@@ -1,7 +1,7 @@
 class_name ActorSprite
 extends StackSprite
 ## イベントシーンの人物の絵（2026-12-22）。SceneActor の位置・向き・姿を描く。
-## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王・king_rest 剣をはなした王・king_empty からっぽの よろい・bright ブライト・eye 目・lantern 灯り・
+## look：hero 主人公・町の人と ActorModels.PEOPLE の人・king 闇の王（あの夜まで。長い外とう）・king_torn いまの闇の王（外とうが ちぎれている）・king_rest 剣をはなした王・king_empty からっぽの よろい・bright ブライト・eye 目・lantern 灯り・
 ## giant・snake・magma・roland 地方のぬし（giant_free は手首に くさりの ない巨人、roland_rest は剣を置いた騎士）・boulder 大岩・pebble 小石・bread パン・plate 木の皿（2026-12-26）・
 ## snakelet 小さくもどった蛇・magmalet 小さくもどった溶岩・eyelet 小さな目・StoryProps.NAMES の物（つつみ・かぶと・くさり・鐘など。2026-12-26）・
 ## wolf／boar／knight／slime（敵の形）・mote_light／mote_dark（光る玉）・fire 炎・grave 墓。
@@ -13,6 +13,9 @@ const PROP_LOOKS := ["lantern", "lantern_off", "fire", "grave", "mote_light", "m
 const GIANT := "岩転がしの巨人"
 ## 地方のぬし（look → BossKind の id。2026-12-26）
 const BOSSES := {"giant": GIANT, "giant_free": GIANT, "roland_rest": "廃城の主", "snake": "草むらの大蛇", "magma": "満ち引きする溶岩", "roland": "廃城の主"}
+
+## 闇の王（look → BossModels の variant。2026-12-28）
+const KINGS := {"king": "cloak", "king_torn": "", "king_rest": "rest", "king_empty": "empty"}
 
 var actor: SceneActor
 var armor := ""
@@ -34,7 +37,7 @@ func setup(a: SceneActor, cam: StackCamera, map: HeightMap, armor_id := "") -> v
 	sync(0.0)
 
 static func scale_of(look: String) -> float:
-	if look in ["king", "king_rest", "king_empty", "bright", "boulder"] or BOSSES.has(look):
+	if KINGS.has(look) or look in ["bright", "boulder"] or BOSSES.has(look):
 		return BossModels.DRAW_SCALE
 	if ENEMIES.has(look):
 		return EnemyModels.DRAW_SCALE
@@ -55,8 +58,8 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 	if look == "hero":
 		var p: String = {"raise": "climb", "reach": "push", "sword": ""}.get(pose, pose)
 		return HeroModel.build("", armor_id, p)
-	if look in ["king", "king_rest", "king_empty"]:
-		return BossModels.model("闇の王", {"king_rest": "rest", "king_empty": "empty"}.get(look, ""), {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
+	if KINGS.has(look):
+		return BossModels.model("闇の王", KINGS[look], {"sword": "follow", "raise": "wind", "reach": "cast"}.get(pose, _walk4(pose)))
 	if BOSSES.has(look):
 		return BossModels.model(BOSSES[look], {"giant_free": "free", "roland_rest": "rest"}.get(look, ""), {"raise": "wind", "sword": "hit", "reach": "cast", "kneel": "kneel" if look.begins_with("roland") else "hurt"}.get(pose, _walk4(pose)))
 	if look in ["snakelet", "magmalet"]:
@@ -100,7 +103,7 @@ func sync(delta: float) -> void:
 		set_model(m)
 		var ne := m.non_empty()
 		top_px = (ne[-1] if not ne.is_empty() else 30) * voxel_scale
-		outline_color = Color(0, 0, 0, 0) if actor.look in ["fire", "mote_light", "mote_dark"] else (Tint.ENEMY_OUTLINE if ENEMIES.has(actor.look) or actor.look in ["king", "king_rest", "king_empty"] or BOSSES.has(actor.look) else Player.OUTLINE_COLOR)
+		outline_color = Color(0, 0, 0, 0) if actor.look in ["fire", "mote_light", "mote_dark"] else (Tint.ENEMY_OUTLINE if ENEMIES.has(actor.look) or KINGS.has(actor.look) or BOSSES.has(actor.look) else Player.OUTLINE_COLOR)
 		shadow_radius = 0.0 if actor.look in ["fire", "lantern", "lantern_off", "grave", "bread", "plate"] or StoryProps.no_shadow(actor.look) else (14.0 if actor.look == "eye" else (16.0 if BOSSES.has(actor.look) else (8.0 if voxel_scale > 0.6 else 4.0)))
 	world_pos = actor.pos
 	base_height = actor.height

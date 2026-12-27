@@ -35,7 +35,7 @@ def small(path, n=12):
 
 
 BIG = {"wolf_s": "wolf-stand-s", "wolf_f": "wolf-stand-f", "wolf_b": "wolf-stand-b", "lantern_f": "lantern-stand-f", "lantern_off_f": "lantern_off-stand-f", "boulder_f": "boulder-stand-f"}
-for who in ("king", "giant", "giant_free", "snake", "magma", "roland", "knight"):
+for who in ("king", "king_torn", "giant", "giant_free", "snake", "magma", "roland", "knight"):
     for side in "fsb":
         BIG["%s_%s" % (who, side)] = "%s-stand-%s" % (who, side)
     BIG[who + "_r"] = who + "-raise-f"
@@ -120,6 +120,18 @@ CHARM = """
 ........KK........
 """.split()
 CHARM_COLORS = {"K": "3a2430", "r": "e04848", "w": "f8e4b8", "o": "e0b478", "s": "b07c48", "S": "b07c48", "f": "f08830", "y": "f8c840", "W": "fff8d0"}
+# 墓にそなえた お守り（遠くから見る大きさ）
+CHARM_SET = """
+...KrK...
+..KrKrK..
+.KKKKKKK.
+KwwwwwwwK
+KwoofoosK
+KwofyfosK
+KwoffoosK
+KsssssssK
+.KKKKKKK.
+""".split()
 CHARM_CUT = [9, 9, 9, 9, 9, 10, 9, 8, 7, 8, 9, 10, 9, 8, 7, 8, 9, 9, 9]  # 行ごとの、割れ目の x
 
 
@@ -144,6 +156,7 @@ def main():
     chain.save(os.path.join(OUT, "big_chain_f.png"))
     chain.rotate(90, expand=True).save(os.path.join(OUT, "big_chain_s.png"))
     dots(CHARM, CHARM_COLORS).save(os.path.join(OUT, "big_charm_whole_f.png"))
+    dots(CHARM_SET, CHARM_COLORS).save(os.path.join(OUT, "big_charm_set_f.png"))
     charm_half(False).save(os.path.join(OUT, "big_charm_f.png"))
     charm_half(True).save(os.path.join(OUT, "big_charm_b_f.png"))
     for name, im in tiles.sky().items():

@@ -377,7 +377,7 @@ func test_full_screen_pages_fit() -> void:
 	var all: Array = Story.PROLOGUE + Story.BAD_ENDING + Story.TRUE_PRELUDE + Story.ENDING_BREAK + Story.ENDING_SLEEP
 	for b in Story.BRIGHT_VOICE:
 		all.append_array(b)
-	all.append_array(Story.GARDE_LATE)
+	all.append_array(Story.CHARM_BEAT + Story.GARDE_OPEN + Story.GARDE_BEAT + Story.GARDE_LATE)
 	for page in all:
 		var rows: PackedStringArray = String(page).split("\n")
 		assert_lte(rows.size(), 4, page)

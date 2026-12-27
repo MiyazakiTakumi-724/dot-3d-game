@@ -11,7 +11,7 @@ extends RefCounted
 const REACH_PX := 160.0  ## 声がとどく所（10マス）
 const POSES := ["", "raise", "reach"]  ## 立っている姿。ひざをつく・倒れている人は動かさない
 ## 人ではない look（物・けもの・ぬし・目）。守り神の小さな蛇は、人といっしょに向く
-const NOT_PEOPLE := ["eye", "eyelet", "king", "king_rest", "king_empty", "bright", "giant", "giant_free", "snake", "magma", "magmalet", "roland", "roland_rest", "wolf", "boar", "knight", "slime", "ghost"]
+const NOT_PEOPLE := ["eye", "eyelet", "king", "king_torn", "king_rest", "king_empty", "bright", "giant", "giant_free", "snake", "magma", "magmalet", "roland", "roland_rest", "wolf", "boar", "knight", "slime", "ghost"]
 
 static func is_person(look: String) -> bool:
 	return look not in NOT_PEOPLE and look not in ActorSprite.PROP_LOOKS and not StoryProps.has(look)

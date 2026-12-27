@@ -73,7 +73,7 @@ const MEET_RANGE := 72.0
 
 ## すべての場面の id（テストと画面の確認に使う）
 static func all_ids() -> Array:
-	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "king_intro", "bright_intro", "king_fall", "garde", "garde_late",
+	var out := ["prologue", "wake", "home", "sena_fort", "sena_tower", "king_intro", "charm", "bright_intro", "king_fall", "garde", "garde_late",
 		"boss_beat", "bad_end", "true_prelude", "end_break", "end_sleep"] + StoryRecall.all_ids() + StoryMina.all_ids() + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
 		out.append("frag:%d" % (i + 1))
@@ -81,12 +81,14 @@ static func all_ids() -> Array:
 		out.append("voice:%d" % (i + 1))
 	return out
 
-## 場面を作る。ctx：pages（人の言葉）・got（かけらの数）・frags（かけらを8つ以上持っている）・points（場所）
+## 場面を作る。ctx：pages（人の言葉）・got（かけらの数）・known（王がガルドだと知っている）・points（場所）
 static func build(id: String, ctx := {}) -> Dictionary:
 	var out := {}
 	var pts: Dictionary = ctx.get("points", {})
 	if id.begins_with("frag:"):
-		out = {"steps": _fragment(int(id.trim_prefix("frag:")), int(ctx.get("got", 1)))}
+		var n := int(id.trim_prefix("frag:"))
+		var known: bool = ctx.get("known", true)
+		out = {"steps": _dark_fragment(n, int(ctx.get("got", 1))) if Story.is_dark(n, known) else _fragment(n, int(ctx.get("got", 1))), "names": {"voice": Story.fragment_voice(n, known)}}
 	elif id.begins_with("voice:"):
 		out = {"steps": _voice(int(id.trim_prefix("voice:")))}
 	elif id.begins_with("prologue"):
@@ -105,10 +107,11 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"home": out = {"steps": _home()}
 			"sena_fort": out = {"steps": _sena_fort(ctx["pages"]), "people": ["sena_fort"]}
 			"sena_tower": out = {"steps": _sena_tower(ctx["pages"]), "people": ["sena_tower"]}
-			"king_intro": out = {"steps": StoryKing.intro(ctx.get("frags", false), pts), "hide_bosses": true}
+			"king_intro": out = {"steps": StoryKing.intro(pts), "hide_bosses": true}
+			"charm": out = {"steps": StoryKing.charm(), "names": StoryKing.CHARM_NAMES.duplicate()}
 			"bright_intro": out = {"steps": _bright_intro()}
-			"king_fall": out = {"steps": StoryKing.fall(pts), "names": {}}
-			"garde": out = {"steps": StoryKing.garde(pts), "names": StoryKing.NAMES.duplicate()}
+			"king_fall": out = {"steps": StoryKing.fall(pts), "names": StoryKing.NAMES.duplicate()}
+			"garde": out = {"steps": StoryKing.garde(), "names": StoryKing.NAMES.duplicate()}
 			"garde_late": out = {"steps": StoryKing.late(pts), "people": ["helmet"], "names": StoryKing.NAMES.duplicate()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}
 			"bad_end": out = {"steps": StoryEnding.steps(id, ctx)}
@@ -173,13 +176,15 @@ static func _home() -> Array:
 		["grains", "lina", GOLD, 24], ["vanish&", "lina", 1.0], ["vanish&", "dan", 1.0], ["vanish&", "elder", 1.0], ["vanish&", "granny", 1.0],
 		["face", "kid", "kid1"], ["face", "kid1", "kid"], ["wait", 0.5], ["vanish&", "kid1", 1.2], ["vanish", "kid", 1.2],
 		# いま：裏口をくぐった所。広場まで見わたすと、火の あとに 黒い王が立っている（2026-12-27）
-		["stage", {"set": "ruin", "cam": Vector2(11.6, 3.4), "angle": 0.14, "bgm": "mist", "actors": ruin_actors({"hero": ["hero", Vector2(11, 1.8), S], "king": ["king", Vector2(VillagePlaces.KING), N]})}],
+		["stage", {"set": "ruin", "cam": Vector2(11.6, 3.4), "angle": 0.14, "bgm": "mist", "actors": ruin_actors({"hero": ["hero", Vector2(11, 1.8), S], "king": ["king_torn", Vector2(VillagePlaces.KING), N]})}],
 		["wait", 0.5], ["walk", "hero", Vector2(12.8, 2.6), 30.0], ["emote", "hero", "dots", 1.6], ["cam", Vector2(14.5, 7.4), 2.4], ["wait", 0.7], ["shiver&", "king", 1.2], ["say", "", HOME_KING],
 		["cam", "hero", 1.2], ["emote", "hero", "tear", 1.4], ["wait", 0.3],
 	]
 
 static func _sena_fort(p: Array) -> Array:
 	var id := "sena_fort"
+	if p.size() <= 3:  # もう、王がガルドだと知っている（やられて もどってきたとき）
+		return [["emote", id, "!"], ["face", id, "hero"], ["say", id, p[0]], ["face", id, "exit"], ["emote&", id, "dots", 1.5], ["say", id, p[1]], ["walk", id, "hero", 30.0], ["say", id, p[2]], ["emote", "hero", "light"], ["hop", id]]
 	return [
 		["emote", "hero", "!"], ["cam", id, 0.6], ["face", id, "hero"], ["say", id, p[0]],
 		["walk&", "hero", id, 50.0], ["face", id, "exit"], ["emote&", id, "dots", 1.5], ["say", id, p[1]],
@@ -232,9 +237,20 @@ static func _memory(set_name: String, air: String, cam: Vector2, actors: Diction
 	st.merge(o, true)
 	return ["stage", st]
 
+static func _frag_title(n: int, got: int) -> Array:
+	return ["title&", "記憶のかけら %d（%d / %d）" % [n, got, Story.FRAGMENTS.size()], 2.2]
+
+## まっくらな記憶で聞こえる音（7つ目から。王がガルドだと知るまで。2026-12-28）
+const DARK_SOUNDS := {7: ["flash", "growl"], 8: ["land", "stomp"], 9: ["fire", "enemy_swing"], 10: ["stomp", "rest"], 11: ["block", "rest"], 12: ["land", "land"]}
+
+## 知る前の7つ目から：絵は黒くぬりつぶされていて、音と一言だけ。だれの記憶かも分からない。
+static func _dark_fragment(n: int, got: int) -> Array:
+	var bgm := "lullaby_sad" if n >= 11 else "mist"
+	return [["fade", 0.0, 0.6], ["bgm", bgm], _frag_title(n, got), ["wait", 1.6], ["say", "", Story.DARK_FRAG], ["sfx", DARK_SOUNDS[n][0], -4.0], ["wait", 0.8], ["sfx", DARK_SOUNDS[n][1], -4.0], ["wait", 0.6], ["say", "voice", Story.DARK_FRAGS[n]], ["wait", 0.5], ["fade", 1.0, 0.7], ["emote", "hero", "dots", 1.4]]
+
 static func _fragment(n: int, got: int) -> Array:
 	var t := Story.fragment(n)
-	var title := ["title&", "記憶のかけら %d（%d / %d）" % [n, got, Story.FRAGMENTS.size()], 2.2]
+	var title := _frag_title(n, got)
 	var lamp := {"lantern": ["lantern", Vector2(14.5, 8)]}
 	match n:
 		1:  # 灯りの村の騎士と、灯り守の妹
@@ -291,10 +307,10 @@ static func _fragment(n: int, got: int) -> Array:
 			return StoryValley.fragment(t, title)
 		_:  # 墓と霧。わたしを止めてくれ
 			var graves := Vector2(VillagePlaces.GRAVE_DAN) + Vector2(0.3, 1.5)  # 広場の火と重ならない所
-			return [_memory("ruin", "dusk", Vector2(14.5, 6.4), ruin_actors({"king": ["king", graves, N, "sword"]}), {"bgm": "lullaby_sad"}), title,
+			return [_memory("ruin", "dusk", Vector2(14.5, 6.4), ruin_actors({"king": ["king_torn", graves, N, "sword"]}), {"bgm": "lullaby_sad"}), title,
 				["sfx", "land", -8.0], ["shiver", "king", 1.2], ["wait", 0.7], ["pose", "king", "kneel"], ["say", "voice", t.get_slice("\n", 0)], ["air", "mist"], ["grains", "king", PALE, 90, 90.0, 14.0, 2.8], ["sfx", "magic", -8.0], ["wait", 1.0],
 				["pose", "king", ""], ["cam&", Vector2(16.4, 8.6), 2.4], ["walk", "king", Vector2(VillagePlaces.KING), 24.0], ["face", "king", N], ["shiver", "king", 2.0], ["say", "voice", t.get_slice("\n", 1)],
-				["pose", "king", "kneel"], ["spawn", "garde", "garde", Vector2(VillagePlaces.KING) + Vector2(0, 1.9), S], ["appear", "garde", 1.2], ["light", "garde", 60], ["turn&", 0.4, 5.0], ["pose", "garde", "reach"], ["grains", "garde", GOLD, 40], ["say", "voice", t.get_slice("\n", 2)], ["vanish", "garde", 1.4]]
+				["pose", "king", "strain"], ["zoom&", 1.6, 1.6], ["turn_to&", StoryRegions.BACK, 3.0], ["shiver", "king", 2.4], ["light", "king", 50], ["say", "voice", t.get_slice("\n", 2)], ["wait", 0.8]]
 
 # ---------------------------------------------------------------- ブライトの心の声（昔の世界）
 

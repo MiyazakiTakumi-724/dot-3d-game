@@ -71,7 +71,7 @@ func test_retro_text_has_name_and_quotes():
 ## 平らな場面の言葉の箱は、名前とかぎかっこを入れて1行20文字まで（こえると、変な所で折れる）
 func test_words_fit_the_retro_box():
 	for id in StoryScenes.all_ids():
-		var scene := StoryScenes.build(id, {"pages": ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"], "voice": 4})
+		var scene := StoryScenes.build(id, {"pages": ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"], "voice": 4})
 		var names: Dictionary = StoryScenes.NAMES.duplicate()
 		names.merge(scene.get("names", {}), true)
 		var on := false

@@ -176,17 +176,20 @@ func test_ten_years_have_passed_in_town():
 	assert_false("この町の 町長" in words, "十年いっしょに暮らしたので、名のらない")
 	assert_false("三日" in words, "三日 ねむっていた話は なくした")
 
-## セナは、黒い外とうのことを、かけら8つか村の裏口の前で話す。町で聞いていれば、そこでは別の話になる
-func test_sena_tells_about_the_cloak_once():
+## セナは、黒い外とうがガルドのものだと知っていて、戦う前は言えない。主人公がお守りを見て知ってから、打ち明ける（2026-12-28）
+func test_sena_keeps_the_cloak_to_herself_until_he_knows():
 	var sena: Dictionary = Story.people("town")[0]
 	var fort: Dictionary = Story.people("mv_4")[0]
-	assert_string_contains("".join(Story.lines(sena, {"frag8": true})), "外とう")
-	assert_string_contains("".join(Story.lines(fort, {})), "外とう")
-	assert_string_contains("".join(Story.lines(fort, {})), "ふたりとも", "ミナも いっしょに くるまれていた")
-	var again := "".join(Story.lines(fort, {"told": true}))
-	assert_false("外とう" in again)
-	assert_string_contains(again, "すべてじゃない")
-	assert_eq(Story.lines(fort, {"told": true}).size(), Story.lines(fort, {}).size(), "場面のページの数は同じ")
+	for f in [{}, {"frag4": true}, {"frag8": true}]:
+		assert_false("外とう" in "".join(Story.lines(sena, f)))
+	assert_string_contains("".join(Story.lines(sena, {"frag8": true})), "言えない")
+	var before := "".join(Story.lines(fort, {}))
+	assert_false("外とう" in before)
+	assert_string_contains(before, "帰って きたら、話す")
+	assert_string_contains("".join(Story.lines(fort, {"garde_known": true})), "札")
+	var after := "".join(Story.lines(sena, {"garde_known": true, "dark_king": true}))
+	assert_string_contains(after, "ガルドの 外とう")
+	assert_string_contains(after, "ふたりとも", "ミナも いっしょに くるまれていた")
 
 # ---------------------------------------------------------------- 2026-12-27 の決定（docs/superpowers/specs/2026-12-27-story-policy.md）
 

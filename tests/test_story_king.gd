@@ -16,14 +16,17 @@ func test_player_turns_or_walks_behind_the_king():
 	for id in ["garde", "garde_late"]:
 		var go := _ops(id, "go")
 		assert_eq(go.size(), 1, id + "：自分の足で うらへまわる")
-		assert_eq(go[0][1], "behind")
+		assert_eq(go[0][1], StoryKing.BEHIND)
+		assert_lt(StoryKing.BEHIND.y, StoryKing.AT.y, "王は南を向いているので、うらは北")
 
 func test_left_hand_is_seen_only_from_behind():
-	for id in ["king_intro", "garde", "garde_late"]:
-		assert_gt(_ops(id, "pose").filter(func(s): return s[2] == "hold").size(), 0, id)
+	assert_gt(_ops("king_intro", "pose").filter(func(s): return s[2] == "hold").size(), 0)
+	for id in ["garde", "garde_late"]:  # ひざをついて、まだ振りあげようとする右手を おさえている
+		assert_true(_ops(id, "stage").any(func(s): return s[1]["actors"].get("king", []).has("strain")), id)
 	assert_false(BossModels.model("闇の王", "", "hold").shape_hash() == BossModels.model("闇の王", "", "wind").shape_hash())
 
-func test_helmet_goes_to_sena():
+## 札がひとつに戻り、セナが「おかえり」と言う
+func test_sena_welcomes_him_home():
 	for id in ["garde", "garde_late"]:
 		var last: Array = _ops(id, "say").back()
 		assert_eq(last[1], "sena", id)

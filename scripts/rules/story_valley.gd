@@ -59,7 +59,7 @@ static func truth() -> Array:
 		["bgm", "lullaby"], ["ember", "kid1", 1.0], ["sfx", "seal"], ["light", "kid1", 50], ["wait", 0.9], ["flash", 0.15], ["grains", "hero", DARK, 50, 70.0, 40.0, 1.3], ["light", "hero", 34], ["ember", "hero", 0.7], ["wait", 0.8], ["say", "", t["small"]],
 		# すぐ そこにいる黒い王に、塔の目が、消せと言う
 		["bgm", "mist"], ["zoom&", 1.0, 1.0], ["cam&", FALL + Vector2(-0.9, -0.3), 1.0], ["say", "eye", t["put_out"]], ["sfx", "stomp", -4.0], ["shake", 1.0], ["walk", "king", REACH, 30.0], ["pose", "king", "raise"], ["sfx", "enemy_windup", -2.0], ["shiver", "king", 1.2], ["wait", 0.8],
-	] + _hold(t["king_no"]) + _wrap() + [
+	] + _hold(t["king_no"]) + cover_up() + [
 		["say", "eye", t["where"]], ["wait", 0.5], ["pose", "king", ""], ["face", "king", W], ["wait", 0.4], ["say", "king", t["nobody"]], ["wait", 0.4], ["face", "king", "hero"], ["pose", "king", "kneel"], ["say", "", t["warm"]], ["say", "", t["asleep"]],
 	] + _carry()
 
@@ -68,15 +68,19 @@ static func _hold(words := "") -> Array:
 	return [["bgm", ""], ["zoom&", 1.6, 0.9], ["cam&", REACH + Vector2(0.6, -0.8), 0.9], ["pose", "king", "hold"], ["sfx", "block", -4.0], ["shiver", "king", 2.0], ["wait", 1.4]] + ([["say", "king", words]] if words != "" else [])
 
 ## 外とうで、二人の灯りをかくす
-static func _wrap() -> Array:
+static func cover_up() -> Array:
 	return [["bgm", "lullaby_sad"], ["pose", "king", ""], ["walk", "king", SIDE, 20.0], ["face", "king", "hero"], ["pose", "king", "kneel"], ["wait", 0.6], ["morph", "hero", "bundle"], ["face", "hero", S], ["sfx", "rest", -8.0], ["light", "hero", 0], ["ember", "hero", 0.0], ["wait", 0.5],
-		["morph", "kid1", "bundle2"], ["face", "kid1", S], ["sfx", "rest", -8.0], ["light", "kid1", 0], ["ember", "kid1", 0.0], ["wait", 0.7]]
+		["morph", "kid1", "bundle2"], ["face", "kid1", S], ["sfx", "rest", -8.0], ["light", "kid1", 0], ["ember", "kid1", 0.0], ["morph", "king", "king_torn"], ["pose", "king", "kneel"], ["wait", 0.7]]  # 王の外とうは、ここで ちぎれる
+
+## たおれた子と、おおいかぶさるミナの前で、王の左手が 剣をつかんでいる所（ガルドの場面 StoryKing で、記憶が開くとき）
+static func wrap_stage(o := {}) -> Array:
+	return _stage({"hero": ["kid", FALL, E, "down"], "kid1": ["child", COVER, W, "kneel"], "king": ["king", REACH, E, "hold"]}, o)
 
 ## 夜明け前の、谷の入口。王が、二人を そっと おろした所（塔の上の五枚目の絵でも使う）
 static func door_stage(o := {}) -> Array:
 	var st := {"air": "mist", "cam": Vector2(6.4, 5.0), "bgm": "lullaby_sad", "angle": 0.1}
 	st.merge(o, true)
-	return _stage({"king": ["king", Vector2(6.8, 5.6), W, "kneel"], "a": ["bundle", DOOR_A, S], "b": ["bundle2", DOOR_B, S]}, st)
+	return _stage({"king": ["king_torn", Vector2(6.8, 5.6), W, "kneel"], "a": ["bundle", DOOR_A, S], "b": ["bundle2", DOOR_B, S]}, st)
 
 ## 谷の入口まで はこんで、王は もどっていく。夜が明けて、セナが見つける
 static func _carry() -> Array:
@@ -89,4 +93,4 @@ static func fragment(t: String, title: Array) -> Array:
 	return [
 		_stage({"hero": ["kid", FALL, E, "down"], "kid1": ["child", COVER, W, "kneel"], "king": ["king", KING, E]}, {"air": "mist", "tone": 0.75, "bgm": "lullaby_sad"}), title,
 		["light", "hero", 16], ["sfx", "stomp", -6.0], ["walk", "king", REACH, 28.0], ["say", "voice", t.get_slice("\n", 0)], ["pose", "king", "raise"], ["shiver", "king", 1.0], ["wait", 0.5],
-	] + _hold() + [["say", "voice", t.get_slice("\n", 1)]] + _wrap() + [["say", "voice", t.get_slice("\n", 2)]] + _carry()
+	] + _hold() + [["say", "voice", t.get_slice("\n", 1)]] + cover_up() + [["say", "voice", t.get_slice("\n", 2)]] + _carry()

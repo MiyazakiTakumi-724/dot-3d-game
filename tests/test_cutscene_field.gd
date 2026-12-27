@@ -113,7 +113,7 @@ func test_sena_calls_out_when_the_hero_comes_near():
 
 func test_boss_scenes_play_to_the_end():
 	f.enter_area("mv_5", Vector2i(18, 6))
-	for id in ["king_intro", "king_fall", "garde", "garde_late", "boss_beat"]:
+	for id in ["king_intro", "charm", "king_fall", "garde", "garde_late", "boss_beat"]:
 		FieldScenes.play(f, id, {"pages": ["一", "二", "三"]})
 		assert_true(_run_to_end(), id)
 		_back_to_play(id)
@@ -131,7 +131,7 @@ func test_king_fall_is_followed_by_brights_voice():
 		if f.cutscene.is_playing():
 			seen.append(f.cutscene.scene_id)
 			f.cutscene.skip_all()
-	assert_eq(seen, ["king_fall", "voice:5"])
+	assert_eq(seen, ["charm", "king_fall", "voice:5"], "一撃で倒しても、お守りを見て だれなのかを知ってから")
 
 func test_first_press_shows_all_the_words_and_second_goes_on():
 	FieldScenes.play(f, "frag:12")

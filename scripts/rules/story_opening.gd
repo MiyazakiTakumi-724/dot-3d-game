@@ -59,6 +59,9 @@ const LINES := {
 	"garde_custom": "旅に 出る ときはな、\n待っててくれる 人と、\nはんぶんずつ 持つんだ。",
 	"garde_join": "帰って きたら、\nもとの ひとつに 戻す。",
 	"garde_back": "だから 伯父さんは、\nかならず 帰って くる。",
+	"mina_more": "もう いっかい！\nもう いっかい、やろ！",
+	# 終わらなかった かくれんぼ。つづきは、十年後（StoryKing。2026-12-28）
+	"garde_next": "つづきは、帰って からだ。\nこんどは、もっと うまく\nかくれるぞ。",
 	"mina_bye": "おみやげ、わすれないでね！",
 	# 塔を上るガルドを、リナが見上げる（2026-12-27 のユーザーの決定）
 	"lina_torch": "あの 灯り……。\n兄さんの、たいまつね。",
@@ -97,7 +100,7 @@ const LINES := {
 	# 黒い王が来る
 	"granny_eye": "と、塔の 目が……！\nこっちを、見て おる！",
 	"mina_back": "あっ、だれか 来た！\nガルドおじさん！？",
-	"dan_who": "……ガルド？\nいや、ちがう。\nみんな、にげろ！",
+	"dan_who": "おまえは……？\nみんな、にげろ！",
 	"baker_gate": "だめだ、道が！\nかこまれてる！",
 	"dan_ask": "リナ、その子を たのむ。",
 	"lina_wait": "ダン、まって！",
@@ -164,6 +167,7 @@ static func _day() -> Array:
 		["cam&", Vector2(14, 7.5), 1.6], ["walk&", "hero", Vector2(13, 6), 76.0], ["wait", 0.35], ["walk", "garde", Vector2(13, 5), 76.0], ["walk&", "hero", Vector2(11, 9), 76.0], ["walk", "garde", Vector2(13, 9), 76.0], ["walk", "kid1", Vector2(11, 8), 72.0],
 		["face", "kid1", E], ["face", "hero", E], ["hop&", "kid1"], ["say", "kid1", t["mina_where"]], ["face", "garde", S], ["pose", "garde", "cover"], ["wait", 0.5], ["say", "garde", t["garde_motto"]], ["pose", "garde", ""], ["face", "garde", W], ["say", "garde", t["garde_still"]], ["hop&", "hero"], ["hop&", "kid1", 2], ["say", "kid1", t["mina_motto"]], ["hop", "garde"],
 		["spawn", "sena", "hunter", Vector2(14, 16), N], ["walk", "sena", Vector2(14, 11.4), 70.0], ["say", "sena", t["sena_go"]],
+		["face", "garde", W], ["hop&", "kid1", 2], ["say", "kid1", t["mina_more"]], ["hop&", "garde"], ["say", "garde", t["garde_next"]], ["hop&", "hero"],
 		# 母は、塔へ のぼるのが心配
 		["face", "garde", S], ["wait", 0.3], ["walk", "lina", Vector2(13, 8), 50.0], ["face", "lina", "garde"], ["say", "lina", t["lina_climb"]], ["face", "garde", N], ["say", "garde", t["garde_look"]], ["emote", "lina", "dots", 1.4], ["say", "garde", t["garde_fire"]],
 		# 行こうとすると、子が そでをつかむ。旅に出る人と 待つ人が はんぶんずつ持つ、対のお守り

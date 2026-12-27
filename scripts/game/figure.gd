@@ -211,7 +211,8 @@ func hair(c: Color, dark := Color(0, 0, 0, 0), fringe := 3.4, long_z := 0.0) -> 
 		g.front_rect(x - 1, x, roundi(head.z + fringe * s) - drop, roundi(head.z + fringe * s), d if k % 2 == 1 else c, int(head.y))
 
 ## マント：肩から後ろへ。歩き・攻撃でなびく（lift はすその後ろへの広がり）。
-func cape(c: Color, dark: Color, z_bottom := 3.0, w0 := 6.0, w1 := 8.5, hem := Color(0, 0, 0, 0)) -> void:
+## torn（0〜1）は、すそのちぎれ方（0 なら まっすぐ）。
+func cape(c: Color, dark: Color, z_bottom := 3.0, w0 := 6.0, w1 := 8.5, hem := Color(0, 0, 0, 0), torn := 0.0) -> void:
 	upper()
 	var top := shoulder_l.z + 1.5 * s
 	var trail := 2.0 + absf(float((p["foot_l"] as Vector2).x)) * 0.5 + maxf(0.0, float(p["lean"])) * 0.6
@@ -222,6 +223,8 @@ func cape(c: Color, dark: Color, z_bottom := 3.0, w0 := 6.0, w1 := 8.5, hem := C
 		var w := lerpf(w0, w1, t) * s
 		var y := cy - (3.8 + trail * t * t) * s
 		for k in range(-int(w), int(w) + 1):
+			if t > 1.0 - torn * (0.5 + 0.5 * sin(k * 0.9 + 0.6) * cos(k * 0.37)):
+				continue
 			var fold := sin(k * 1.15) * 0.8 * t
 			var edge := absf(k) / w
 			var yy := y + fold + edge * edge * 2.2 * s

@@ -25,7 +25,7 @@ func _spawned(steps: Array, look: String) -> int:
 
 func test_player_turns_all_five_pictures():
 	for id in ["bad_end", "true_prelude"]:
-		assert_eq(_count(_steps(id, {"got": 12}), "f_turn"), 5, "%s：四つの地方と、黒い王の絵" % id)
+		assert_eq(_count(_steps(id, {"got": 12}), "f_turn"), 5, "%s：四つの地方と、伯父の絵" % id)
 
 func test_second_visit_goes_straight_to_the_last_picture():
 	var again := {"again": true, "got": 12}
@@ -33,10 +33,10 @@ func test_second_visit_goes_straight_to_the_last_picture():
 	assert_string_contains(_says("true_prelude", again), "もう 見た")
 
 func test_eye_remembers_what_the_player_told_the_lava_traveler():
-	assert_string_contains(_says("true_prelude", {"lava": "show"}), "なぜ、見せた")
-	assert_string_contains(_says("true_prelude", {"lava": "hide"}), "うそを ついたな")
+	assert_string_contains(_says("true_prelude", {"lava": "show"}), "なぜ、話した")
+	assert_string_contains(_says("true_prelude", {"lava": "hide"}), "だまって いたな")
 	var none := _says("true_prelude", {"lava": ""})
-	assert_false(none.contains("なぜ、見せた") or none.contains("うそを ついたな"), "まだ話していなければ、ふれない")
+	assert_false(none.contains("なぜ、話した") or none.contains("だまって いたな"), "まだ話していなければ、ふれない")
 
 func test_missing_fragments_leave_empty_frames():
 	var steps := _steps("bad_end", {"got": 7})
@@ -55,7 +55,7 @@ func test_bad_end_names_the_nearest_bridge():
 
 func test_only_the_full_set_shows_the_left_hand():
 	var held := func(id: String) -> bool:
-		return _steps(id, {"got": 12}).any(func(s): return s[0] == "pose" and s[1] == "king" and s[2] == "hold")
+		return _steps(id, {"got": 12}).any(func(s): return s[0] == "pose" and s[1] == "king" and s[2] == "strain")
 	assert_true(held.call("true_prelude"))
 	assert_false(held.call("bad_end"), "欠けていると、左手は見えない")
 

@@ -377,13 +377,13 @@ func _check_phase() -> void:
 		_boom(3.0)
 		Sfx.play("phase")
 		Sfx.play("roar", walker.pos)
-		if group != "双子" or not hider:
+		if (group != "双子" or not hider) and group != "闇の王":
 			field.notice("%sが怒った！" % group, 2.0)
 		match group:
 			"廃城の主":
 				_call_minions(EnemyKind.Kind.GHOST, 2)
-			"闇の王":
-				_call_minions(EnemyKind.Kind.WOLF, 2)
+			"闇の王":  # 首もとから 対のお守りの片方が落ちる（2026-12-28）。狼は、そのあとに来る
+				FieldScenes.charm(field, func(): _call_minions(EnemyKind.Kind.WOLF, 2))
 			"宝箱の王":
 				_shuffle = minf(_shuffle, 0.5)
 

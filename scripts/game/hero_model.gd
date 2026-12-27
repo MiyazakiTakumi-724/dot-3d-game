@@ -186,6 +186,8 @@ static func _hands(held: String, pose: String) -> Dictionary:
 			return {"hand_l": Vector3(4.5, 6.5, -3.0), "hand_r": Vector3(4.5, 6.5, -3.0), "lean": 1.0}
 		"climb":
 			return {"hand_l": Vector3(1.0, 3.0, 11.5), "hand_r": Vector3(1.0, 3.0, 11.5), "foot_l": Vector2(1.5, 3.0), "foot_r": Vector2(0.5, 0.0)}
+		"cover":  # 両手で目をかくす（かくれんぼ。場面だけ）
+			return {"hand_l": Vector3(-3.2, 6.6, 5.0), "hand_r": Vector3(-3.2, 6.6, 5.0), "head": Vector2(0.3, -0.6), "lean": 0.6}
 		"push":
 			return {"hand_l": Vector3(-1.0, 9.0, -1.5), "hand_r": Vector3(-1.0, 9.0, -1.5), "lean": 3.0, "foot_l": Vector2(4.0, 0), "foot_r": Vector2(-5.0, 0.5)}
 	if pose in ["hurt", "dodge"]:

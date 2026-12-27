@@ -147,7 +147,7 @@ static func on_arrive(f) -> void:
 	if id == "":
 		return
 	f.run.flags[StoryScenes.seen_flag(id)] = true
-	play(f, id, {"frags": Story.flags(f.run)["frag8"]})
+	play(f, id)
 
 ## 毎フレーム：待っている人に近づいたら、向こうから話しかけてくる（1つの話につき1回）。
 static func step(f) -> void:
@@ -182,7 +182,7 @@ static func _spot(f) -> bool:
 	if id == "":
 		return false
 	f.run.flags[StoryScenes.seen_flag(id)] = true
-	play(f, id, {"frags": Story.flags(f.run)["frag8"]})
+	play(f, id)
 	return true
 
 ## 人との場面を始める。もう見た話なら false。
@@ -278,6 +278,9 @@ static func start_queued(f, id: String, ctx: Dictionary) -> void:
 	match id:
 		"true_prelude":
 			play(f, id, ctx, func(): f.dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES, true))
+		"charm":
+			f.run.flags[Story.GARDE_FLAG] = true
+			play(f, id, ctx)
 		"bad_end":
 			play(f, id, ctx, func():
 				FieldStory.after_bad_end(f)
@@ -312,6 +315,8 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 		return
 	if group == Story.DARK_KING:
 		var scene := "garde" if fl.get("all_frags", false) else "king_fall"
+		if not f.run.flags.get(Story.GARDE_FLAG, false):  # 一撃で倒して、札の落ちる所を まだ見ていない
+			f._story_queue.append([1.6, "@charm", {}])
 		f.run.flags[StoryScenes.seen_flag(scene)] = true
 		f._story_queue.append([2.0, "@" + scene, {}])
 	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す（2026-12-26 夜）
@@ -322,10 +327,25 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 	var voice := Story.voice_number(group, f.run)
 	if voice > 0:
 		f._story_queue.append([0.6, "@voice:%d" % voice, {}])
+	if group == Story.DARK_KING and not fl.get("all_frags", false) and Story.next_fragment(f.run.flags) > Story.DARK_FRAGS.keys().min():
+		f._story_queue.append([0.4, "", Story.DARK_OPENS, false])
+
+## 戦いの途中で、闇の王の首もとから 対のお守りの もう片方が落ちる（体力が半分。Boss._check_phase から）。場面のあとで then を呼ぶ。
+## はじめてのときだけ場面になる。やられて挑みなおしたときは、ひとことだけ。
+static func charm(f, then: Callable) -> void:
+	if f.run.flags.get(Story.GARDE_FLAG, false) or f.run.is_boss_defeated(Story.DARK_KING):
+		f.notice(Story.CHARM_AGAIN, 2.0)
+		then.call()
+		return
+	f.run.flags[Story.GARDE_FLAG] = true
+	if not f.scenes_on or playing(f):
+		then.call()
+		return
+	play(f, "charm", {}, then)
 
 ## 記憶のかけらを拾った。
 static func fragment(f, n: int, got: int) -> void:
-	play(f, "frag:%d" % n, {"got": got})
+	play(f, "frag:%d" % n, {"got": got, "known": Story.flags(f.run)["garde_known"]})
 
 ## 最後の選択のあと。
 static func ending(f, choice: String) -> void:
