@@ -252,7 +252,7 @@ static func _rise() -> Array:
 ## ふもとの子どもたちと ムートの、つなひき（塔の目が見た「くさりで引く」絵と、同じ場所・同じ向き）。
 static func _tug() -> Dictionary:
 	var out := {"beast": ["giant_free", StoryMountain.GIANT_AT, N], "k1": ["child", Vector2(7.7, 7.4), N], "k2": ["mt_kid", Vector2(9.3, 7.9), N], "friend": ["traveler", Vector2(7.7, 6.2), N], "k3": ["gr_kid", Vector2(9.3, 6.7), N],
-		"hero": ["hero", Vector2(12.6, 12.4), Vector2(-1, -0.6)], "eyelet": ["eyelet", Vector2(13.6, 12.1), Vector2(-1, -0.6), "open", 12.0]}
+		"hero": ["hero", Vector2(11.8, 10.2), Vector2(-1, -0.6)], "eyelet": ["eyelet", Vector2(12.8, 9.9), Vector2(-1, -0.6), "open", 12.0]}
 	for i in 5:
 		out["r%d" % i] = ["cord", StoryMountain.GIANT_AT + Vector2(0, -1.4 - i), N]
 	return out
@@ -279,9 +279,9 @@ static func _sleep() -> Array:
 		["spawn", "sena", "hunter", Vector2(13.6, 13.6), N], ["walk", "sena", GRAVES + Vector2(-0.8, 3.0), 60.0], ["face", "hero", "sena"], ["face", "mina", "sena"], ["emote", "hero", "!"], ["hop", "sena"], ["say", "sena", p[8]],
 		["bgm", "lullaby"], ["light", "hero", 50], ["ember", "hero", 1.0], ["say", "lina", LINES["lina_see"]], ["emote&", "hero", "heart", 1.8], ["wait", 0.8],
 		# ある日：目を起こして、いっしょに うらを見に行く
-		["stage", {"set": "foothill", "air": "dusk", "cam": Vector2(8.5, 9.8), "angle": 0.0, "bgm": "lullaby", "actors": _tug()}],
+		["stage", {"set": "foothill", "air": "dusk", "cam": Vector2(8.8, 9.4), "angle": 0.0, "bgm": "lullaby", "actors": _tug()}],
 		["title&", "ある日――", 2.2], ["wait", 0.6], ["sfx", "push"], ["shiver&", "beast", 0.8], ["hop&", "k1"], ["hop&", "friend"], ["wait", 0.5], ["hop", "eyelet"], ["say", "eye", LINES["wake"]], ["emote", "hero", "light", 1.2],
-		["look", BACK], ["zoom&", 1.6, 0.9], ["cam", Vector2(8.5, 7.8), 0.9], ["emote&", "k1", "note", 1.8], ["emote&", "k2", "note", 1.8], ["emote&", "friend", "note", 1.8], ["hop&", "k2", 2], ["wait", 0.7], ["emote", "beast", "heart", 1.6]] + _heave() + [
+		["look", BACK], ["turn_to&", PI * 0.66, 0.9], ["zoom&", 1.25, 0.9], ["cam", Vector2(8.5, 8.6), 0.9], ["emote&", "k1", "note", 1.8], ["emote&", "k2", "note", 1.8], ["emote&", "friend", "note", 1.8], ["hop&", "k2", 2], ["wait", 0.7], ["emote", "beast", "heart", 1.6]] + _heave() + [
 		["emote&", "k1", "heart", 1.6], ["hop&", "k1", 3], ["hop&", "k2", 3], ["say", "eye", LINES["seen"]], ["zoom&", 1.0, 2.4], ["turn&", 0.5, 4.0], ["say", "", p[9]], ["sync"], ["fade", 0.0, 0.8],
 		# さいごは、火のそば。わすれていく分は、そばにいる人が おぼえている（はじまりの、母の言葉のとおり）
 		["stage", {"set": "ruin", "air": "night", "cam": Vector2(14.4, 9.0), "angle": -0.2, "zoom": 2.0, "bgm": "lullaby", "actors": _graves({"hero": ["hero", Vector2(13.4, 9.6), E, "kneel"], "mina": ["mina", Vector2(15.4, 9.6), W, "kneel"], "charm": ["charm_set", GRAVES + Vector2(0.4, 0.7), S], "cloak": ["cloak", GRAVES + Vector2(1.1, 0.85), S]}, true)}],

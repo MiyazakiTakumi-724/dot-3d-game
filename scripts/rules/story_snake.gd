@@ -87,7 +87,7 @@ static func back() -> Array:
 	return [
 		# 同じ とき、土手のうらの 村の大人たち
 		["still", grown + ["mom"], true], ["bgm", "lullaby_sad"], ["cam", Vector2(11.5, 7.8), 1.0], ["emote&", "elder", "tear", 2.4], ["emote&", "man", "tear", 2.4], ["emote&", "g3", "tear", 2.4], ["wait", 0.7], ["say", "", t["gr_cry"]], ["fade", 0.0, 0.7],
-		["stage", {"set": "snake_village", "air": "dusk", "cam": Vector2(12.6, 6.6), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "lullaby", "actors": {"god": ["snake", GOD_AT, W], "son": ["gr_kid", Vector2(9.4, 6.9), E], "elder": ["elder", Vector2(9.0, 5.6), E], "mom": ["young", Vector2(8.2, 6.4), E], "man": ["smith", Vector2(17.4, 7.3), W], "bread": ["bread", Vector2(12.0, 7.4)]}}],
+		["stage", {"set": "snake_village", "air": "dusk", "cam": Vector2(12.6, 7.3), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "lullaby", "actors": {"god": ["snake", GOD_AT, W], "son": ["gr_kid", Vector2(9.4, 6.9), E], "elder": ["elder", Vector2(9.0, 5.6), E], "mom": ["young", Vector2(8.2, 6.4), E], "man": ["smith", Vector2(17.4, 7.3), W], "bread": ["bread", Vector2(12.0, 7.4)]}}],
 		["title&", "光が 落ちる 前の 日――", 2.0], ["wait", 0.7], ["say", "", t["gr_god"]], ["walk", "son", Vector2(11.6, 6.8), 40.0], ["spawn", "egg", "egg", Vector2(12.6, 6.8)], ["sfx", "pickup", -8.0], ["say", "son", t["gr_egg"]], ["emote", "god", "heart", 1.6], ["hop&", "son", 2], ["say", "", t["gr_deal"]],
 		["bgm", ""], ["air", "night"], ["sfx", "flash"], ["fx", "beam", "god"], ["flash", 0.25], ["emote&", "elder", "!"], ["emote&", "mom", "!"], ["grains", "god", StoryScenes.DARK, 70, 50.0, 40.0, 2.0], ["shiver", "god", 1.4], ["wait", 1.0], ["face", "god", "son"], ["bgm", "mist"], ["say", "god", t["gr_taste"]], ["emote", "son", "?", 1.2], ["fade", 0.0, 0.7],
 		# その夜：むすこを よこせ
@@ -137,6 +137,6 @@ static func truth(p: Array) -> Array:
 		["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(12.0, 7.0), "angle": 0.35, "zoom": 1.4, "bgm": "lullaby", "actors": {"god": ["snakelet", Vector2(12.6, 5.6), S], "old_mom": ["granny", Vector2(9.8, 5.6), E], "broom": ["broom", Vector2(10.15, 5.75), E], id: ["traveler", Vector2(13.7, 6.9), N], "hero": ["hero", Vector2(11.6, 8.8), N], "elder": ["elder", Vector2(14.6, 5.2), W], "man": ["miner", Vector2(15.4, 6.6), W]}}],
 		["wait", 0.5], ["watch", "god", ["old_mom", id, "elder", "man"]], ["say", "", p[9]], ["emote&", "old_mom", "anger", 1.4], ["hop&", "old_mom"], ["emote", "god", "dots", 1.6],
 		["go", Vector2(12.2, 7.0), "小さな 蛇の 前へ", {"range": 11.0, "sec": 20.0}],
-		["face", "hero", "god"], ["pose", "hero", "reach"], ["wait", 0.4], ["spawn", "egg", "egg", Vector2(12.5, 6.4)], ["sfx", "pickup", -6.0], ["pose", "hero", ""], ["zoom&", 2.0, 1.0], ["cam&", Vector2(12.6, 6.4), 1.0], ["emote", "god", "!"], ["wait", 0.5], ["say", id, p[10]], ["hop", "god", 2], ["emote", "god", "heart", 1.8], ["emote&", "old_mom", "dots", 1.6], ["wait", 0.8],
+		["face", "hero", "god"], ["pose", "hero", "reach"], ["wait", 0.4], ["spawn", "egg", "egg", Vector2(12.5, 6.4)], ["sfx", "pickup", -6.0], ["pose", "hero", ""], ["zoom&", 2.0, 1.0], ["cam&", Vector2(12.6, 5.8), 1.0], ["emote", "god", "!"], ["wait", 0.5], ["say", id, p[10]], ["hop", "god", 2], ["emote", "god", "heart", 1.8], ["emote&", "old_mom", "dots", 1.6], ["wait", 0.8],
 		["zoom&", 1.0, 1.4], ["turn", 0.3, 2.2],
 	]

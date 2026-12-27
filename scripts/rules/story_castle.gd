@@ -124,17 +124,17 @@ static func back() -> Array:
 		["stage", {"set": "wheat_yard", "air": "night", "tone": 0.4, "cam": Vector2(7.7, 3.0), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "lullaby_sad", "actors": ill}],
 		["title&", "その 夜――", 1.8], ["light", "window", 60], ["shiver", "king_kid", 1.0], ["wait", 0.7], ["emote&", "roland", "!"], ["say", "king_kid", t["cs_dont"]], ["say", "king_kid", t["cs_gift"]], ["face", "king_kid", "window"], ["wait", 0.3], ["say", "king_kid", t["cs_light"]], ["say", "king_kid", t["cs_look"]], ["face", "king_kid", "roland"], ["shiver", "king_kid", 0.8], ["wait", 0.6], ["pose", "king_kid", "down"], ["ember", "king_kid", 0.0], ["wait", 0.5], ["emote", "roland", "dots", 2.0], ["pose", "roland", ""], ["wait", 0.3], ["fade", 0.0, 0.8],
 		# 絵と同じ朝
-		["stage", {"set": "wheat_yard", "air": "castle", "tone": 0.3, "cam": Vector2(8.5, 9.8), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby_sad", "actors": there}],
+		["stage", {"set": "wheat_yard", "air": "castle", "tone": 0.3, "cam": Vector2(8.5, 10.5), "angle": StoryRegions.BACK, "zoom": 1.3, "bgm": "lullaby_sad", "actors": there}],
 		["title&", "そして、あの朝――", 2.0], ["watch", "roland", crowd], ["wait", 0.5], ["say", "p1", t["cs_hungry"]], ["say", "roland", t["cs_stop"]], ["emote&", "p1", "anger", 1.6], ["say", "p1", t["cs_lie"]], ["say", "people", t["cs_meet"]], ["emote", "roland", "dots", 2.0], ["say", "", t["cs_shut"]]] + _swing() + [["face", "roland", W]] + _burn(-1.0) + [
-		["say", "p1", t["cs_traitor"]], ["zoom&", 1.0, 1.0], ["sfx", "howl", -10.0], ["wait", 0.3], ["say", "", t["cs_road"]], ["watch", ""], ["walk&", "p1", Vector2(6, 17), 70.0], ["walk&", "p3", Vector2(11, 17), 70.0], ["walk&", "p4", Vector2(5, 17), 60.0], ["walk&", "p5", Vector2(9.6, 17), 60.0], ["walk", "people", Vector2(8.6, 17), 60.0], ["say", "", t["cs_alive"]], ["fade", 0.0, 0.8],
+		["say", "p1", t["cs_traitor"]], ["zoom&", 1.0, 1.0], ["cam&", Vector2(8.5, 11.2), 1.0], ["sfx", "howl", -10.0], ["wait", 0.3], ["say", "", t["cs_road"]], ["watch", ""], ["walk&", "p1", Vector2(6, 17), 70.0], ["walk&", "p3", Vector2(11, 17), 70.0], ["walk&", "p4", Vector2(5, 17), 60.0], ["walk&", "p5", Vector2(9.6, 17), 60.0], ["walk", "people", Vector2(8.6, 17), 60.0], ["hide", "p4"], ["hide", "p1"], ["hide", "p3"], ["hide", "p5"], ["hide", "people"], ["say", "", t["cs_alive"]], ["fade", 0.0, 0.8],
 		# 火が消えたあと、王の部屋で
-		["stage", {"set": "king_room", "air": "night", "cam": Vector2(8.0, 3.5), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby_sad", "actors": {"grave": ["grave", GRAVE_AT], "crown": ["crown", GRAVE_AT + Vector2(0, 0.05), S, "", 22.0], "window": ["lamp_off", WINDOW_AT], "roland": ["roland", Vector2(9.6, 4.4), E]}}],
+		["stage", {"set": "king_room", "air": "night", "cam": Vector2(8.0, 4.7), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby_sad", "actors": {"grave": ["grave", GRAVE_AT], "crown": ["crown", GRAVE_AT + Vector2(0, 0.05), S, "", 22.0], "window": ["lamp_off", WINDOW_AT], "roland": ["roland", Vector2(9.6, 4.4), E]}}],
 		["pose", "roland", "reach"], ["wait", 0.6], ["morph", "window", "lamp"], ["light", "window", 60], ["sfx", "seal", -6.0], ["pose", "roland", ""], ["wait", 0.5], ["walk", "roland", Vector2(8.0, 4.0), 24.0], ["face", "roland", "grave"], ["pose", "roland", "kneel"], ["ember", "roland", 0.8], ["say", "roland", t["cs_done"]], ["wait", 0.8],
 	]
 
 ## 塔の上で見せる みじかい うら（言葉なし）：壁のむこうに、麦を食べて 目をさまさない王
 static func short_back() -> Array:
-	return [["still", ["p1", "people", "p3", "p4", "p5", "roland"], true], ["bgm", "lullaby_sad"], ["zoom&", 1.8, 0.9], ["cam", Vector2(7.6, 4.6), 1.0], ["light", "king_kid", 40], ["wait", 1.4], ["cam&", Vector2(8.5, 7.8), 1.0], ["emote", "roland", "tear", 2.0]]
+	return [["still", ["p1", "people", "p3", "p4", "p5", "roland"], true], ["bgm", "lullaby_sad"], ["zoom&", 1.8, 0.9], ["cam", Vector2(7.6, 4.6), 1.0], ["light", "king_kid", 40], ["wait", 1.4], ["cam", Vector2(8.5, 7.8), 1.0], ["emote", "roland", "tear", 2.0]]
 
 # ---------------------------------------------------------------- 今
 
@@ -142,7 +142,7 @@ static func now() -> Array:
 	var t := LINES
 	return [
 		["stage", {"set": "king_room", "air": "castle", "cam": Vector2(9.0, 5.0), "angle": StoryRegions.BACK, "bgm": "lullaby_sad", "actors": {"grave": ["grave", GRAVE_AT], "crown": ["crown", GRAVE_AT + Vector2(0, 0.05), S, "", 22.0], "window": ["lamp", WINDOW_AT], "roland": ["roland", Vector2(9.9, 4.0), Vector2(0.6, 1), "kneel"], "hero": ["hero", Vector2(8.5, 5.4), N]}}],
-		["title&", "いま――", 1.8], ["light", "window", 64], ["walk", "hero", Vector2(7.4, 4.6), 30.0], ["face", "hero", "grave"], ["zoom&", 1.25, 1.2], ["cam", Vector2(8.2, 4.1), 1.2], ["say", "", t["cs_crown"]], ["face", "hero", "roland"], ["ember", "roland", 0.8], ["emote", "roland", "dots", 1.6], ["wait", 0.3], ["say", "", t["cs_who"]], ["wait", 0.4],
+		["title&", "いま――", 1.8], ["light", "window", 64], ["walk", "hero", Vector2(7.4, 4.6), 30.0], ["face", "hero", "grave"], ["zoom&", 1.15, 1.2], ["cam", Vector2(8.4, 5.0), 1.2], ["say", "", t["cs_crown"]], ["face", "hero", "roland"], ["ember", "roland", 0.8], ["emote", "roland", "dots", 1.6], ["wait", 0.3], ["say", "", t["cs_who"]], ["wait", 0.4],
 	]
 
 # ---------------------------------------------------------------- 話の続き
@@ -152,11 +152,11 @@ static func truth(p: Array) -> Array:
 	var id := "gord"
 	return [
 		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["emote&", "hero", "light", 1.4], ["say", "", StoryRegions.LINES["told_gord"]], ["bgm", "lullaby_sad"], ["emote", id, "?"], ["say", id, p[0]], ["emote", id, "dots", 1.6],
-		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["face", id, S], ["say", id, p[1]], ["say", id, p[2]], ["wait", 0.4], ["face", id, "hero"], ["say", id, p[3]], ["wait", 0.3],
+		["zoom&", 1.7, 1.0], ["cam", id, 0.8], ["face", id, S], ["say", id, p[1]], ["say", id, p[2]], ["wait", 0.4], ["face", id, "hero"], ["say", id, p[3]], ["wait", 0.3],
 		["stage", {"set": "king_room", "air": "night", "cam": Vector2(9.0, 5.2), "angle": StoryRegions.BACK, "bgm": "", "actors": {"grave": ["grave", GRAVE_AT], "crown": ["crown", GRAVE_AT + Vector2(0, 0.05), S, "", 22.0], "window": ["lamp", WINDOW_AT], "roland": ["roland", Vector2(8.4, 3.2), S, "kneel"], id: ["smith", Vector2(8.5, 9.4), N], "hero": ["hero", Vector2(8.5, 10.6), N]}}],
-		["light", "window", 70], ["walk&", "hero", Vector2(9.4, 6.0), 30.0], ["walk", id, Vector2(8.2, 5.2), 34.0], ["face", id, "roland"], ["wait", 0.4], ["zoom&", 1.25, 1.2], ["cam", Vector2(8.6, 4.1), 1.2], ["say", id, p[4]], ["emote", "roland", "!"], ["say", id, p[5]], ["emote", "roland", "dots", 1.8], ["say", id, p[6]], ["face", "roland", "window"], ["wait", 0.5],
+		["light", "window", 70], ["walk&", "hero", Vector2(7.35, 5.1), 34.0], ["walk", id, Vector2(8.2, 5.2), 34.0], ["sync"], ["face", id, "roland"], ["wait", 0.4], ["zoom&", 1.25, 1.2], ["cam", Vector2(8.6, 4.1), 1.2], ["say", id, p[4]], ["emote", "roland", "!"], ["say", id, p[5]], ["emote", "roland", "dots", 1.8], ["say", id, p[6]], ["face", "roland", "window"], ["wait", 0.5],
 		["go", Vector2(10.2, 4.6), "窓の 灯りへ", {"range": 10.0, "sec": 20.0}],
 		["face", "hero", "window"], ["pose", "hero", "reach"], ["watch", "window", [id]], ["wait", 0.7], ["morph", "window", "lamp_off"], ["light", "window", 0], ["sfx", "rest"], ["wait", 0.8], ["pose", "hero", ""], ["watch", ""], ["face", "hero", "roland"], ["face", id, "roland"], ["pose", id, "raise"], ["wait", 0.4], ["say", id, p[7]], ["pose", id, ""], ["wait", 0.4],
-		["bgm", "lullaby"], ["air", "dawn"], ["zoom&", 1.5, 1.0], ["cam&", Vector2(8.7, 3.5), 1.0], ["morph", "roland", "roland_rest"], ["spawn", "sword", "sword_down", Vector2(9.9, 3.5), Vector2(1, 0.4)], ["sfx", "stomp", -6.0], ["shake", 1.0], ["ember", "roland", 0.9], ["wait", 0.5], ["emote&", "roland", "zzz", 3.0], ["say", "", p[8]], ["emote&", id, "tear", 1.8], ["wait", 0.8],
+		["bgm", "lullaby"], ["air", "dawn"], ["zoom&", 1.4, 1.0], ["cam&", Vector2(8.7, 4.1), 1.0], ["morph", "roland", "roland_rest"], ["spawn", "sword", "sword_down", Vector2(9.9, 3.5), Vector2(1, 0.4)], ["sfx", "stomp", -6.0], ["shake", 1.0], ["ember", "roland", 0.9], ["wait", 0.5], ["emote&", "roland", "zzz", 3.0], ["say", "", p[8]], ["emote&", id, "tear", 1.8], ["wait", 0.8],
 		["zoom&", 1.0, 1.6], ["turn", 0.3, 2.4],
 	]

@@ -94,7 +94,7 @@ static func back() -> Array:
 	var t := LINES
 	var crowd := ["v1", "v2", "v3", "v4", "f_kid"]
 	# 光が落ちる前と、その夜
-	var play := {"beast": ["giant_free", Vector2(8.6, 6.4), W], "f_kid": ["mt_kid", Vector2(6.0, 6.5), E], "v3": ["young", Vector2(4.6, 7.8), E], "v1": ["smith", Vector2(11.6, 7.9), W]}
+	var play := {"beast": ["giant_free", Vector2(8.6, 6.4), W], "f_kid": ["mt_kid", Vector2(6.0, 6.5), E], "v3": ["young", Vector2(4.6, 7.8), E], "v1": ["smith", Vector2(11.4, 7.2), W]}
 	var morning := {"beast": ["giant_free", Vector2(9.4, 6.0), W, "kneel"], "f_kid": ["mt_kid", Vector2(6.4, 6.2), E], "w1": ["fence_broken", Vector2(6.8, 4.0), S], "w2": ["fence_broken", Vector2(9.0, 3.7), S], "chain": ["chain", Vector2(8.0, 7.6), E]}
 	var day := people()
 	day.merge(hidden())
@@ -102,24 +102,24 @@ static func back() -> Array:
 	return [
 		# 同じ とき、同じ所を、引く人の前から
 		["still", crowd, true], ["bgm", "lullaby_sad"], ["zoom&", 1.6, 1.0], ["cam", Vector2(8.5, 6.8), 1.0], ["emote&", "v1", "tear", 2.4], ["emote&", "v4", "tear", 2.4], ["emote&", "v3", "tear", 2.4], ["emote&", "f_kid", "tear", 2.4], ["wait", 0.8], ["say", "", t["mt_cry"]],
-		["cam", Vector2(8.6, 4.4), 1.4], ["light", "w2", 44], ["wait", 0.3], ["say", "", t["mt_fence"]], ["fade", 0.0, 0.7],
-		["stage", {"set": "foothill", "air": "dusk", "cam": Vector2(7.8, 6.6), "angle": StoryRegions.BACK, "zoom": 1.6, "bgm": "lullaby", "actors": play}],
+		["cam", Vector2(8.6, 3.0), 1.4], ["light", "w2", 44], ["wait", 0.3], ["say", "", t["mt_fence"]], ["fade", 0.0, 0.7],
+		["stage", {"set": "foothill", "air": "dusk", "cam": Vector2(7.8, 7.4), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby", "actors": play}],
 		["title&", "光が 落ちる 前の 日――", 2.0], ["wait", 0.6], ["say", "", t["mt_friend"]], ["walk", "f_kid", Vector2(7.2, 6.5), 40.0], ["hop", "f_kid", 2], ["pose&", "beast", "reach"], ["emote&", "beast", "heart", 1.6], ["mount", "f_kid", "beast"], ["float", "f_kid", 50.0, 0.7], ["say", "f_kid", t["mt_lift"]], ["emote&", "f_kid", "note", 1.6], ["hop&", "v3"], ["wait", 0.8],
 		["float", "f_kid", 0.0, 0.5], ["place", "f_kid", Vector2(6.8, 6.8)], ["face", "f_kid", E], ["pose", "beast", ""], ["wait", 0.3],
 		["bgm", ""], ["air", "night"], ["sfx", "flash"], ["fx", "beam", "beast"], ["flash", 0.25], ["emote&", "f_kid", "!"], ["grains", "beast", StoryScenes.DARK, 70, 50.0, 40.0, 2.0], ["shiver", "beast", 1.4], ["wait", 1.0], ["say", "", t["mt_light"]], ["walk&", "f_kid", Vector2(2.4, 8.6), 80.0], ["walk&", "v3", Vector2(2.0, 9.4), 80.0], ["walk&", "v1", Vector2(15.4, 9.4), 80.0],
 		["pose", "beast", "raise"], ["sfx", "roar"], ["shake", 3.0], ["wait", 0.5], ["pose", "beast", "sword"], ["sfx", "stomp"], ["shake", 4.0], ["wait", 0.3], ["fade", 0.0, 0.5], ["sfx", "break"], ["wait", 0.7],
-		["stage", {"set": "foothill", "air": "dawn", "cam": Vector2(7.8, 5.8), "angle": StoryRegions.BACK, "zoom": 1.6, "bgm": "lullaby_sad", "actors": morning}],
+		["stage", {"set": "foothill", "air": "dawn", "cam": Vector2(7.8, 6.8), "angle": StoryRegions.BACK, "zoom": 1.3, "bgm": "lullaby_sad", "actors": morning}],
 		["wait", 0.5], ["say", "", t["mt_forget"]], ["emote", "beast", "?", 1.4], ["walk", "f_kid", Vector2(7.0, 5.4), 34.0], ["face", "f_kid", "w2"], ["wait", 0.5], ["face", "f_kid", "beast"], ["say", "f_kid", t["mt_you"]], ["emote", "beast", "dots", 1.8],
-		["pose", "beast", "reach"], ["sfx", "chain"], ["cam&", Vector2(8.0, 5.7), 0.8], ["wait", 0.5], ["say", "beast", t["mt_bind"]], ["emote", "f_kid", "!"], ["say", "f_kid", t["mt_no"]], ["emote&", "f_kid", "tear", 1.6], ["wait", 0.4], ["say", "beast", t["mt_so"]], ["wait", 0.5], ["fade", 0.0, 0.7],
+		["pose", "beast", "reach"], ["sfx", "chain"], ["cam&", Vector2(8.0, 6.7), 0.8], ["wait", 0.5], ["say", "beast", t["mt_bind"]], ["emote", "f_kid", "!"], ["say", "f_kid", t["mt_no"]], ["emote&", "f_kid", "tear", 1.6], ["wait", 0.4], ["say", "beast", t["mt_so"]], ["wait", 0.5], ["fade", 0.0, 0.7],
 		# 絵と同じ日を、引く人の前から
 		["stage", {"set": "foothill", "air": "dusk", "tone": 0.4, "cam": Vector2(8.5, 7.6), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby_sad", "actors": day}],
-		["title&", "そして、あの日――", 2.0], ["wait", 0.6], ["still", crowd, true], ["cam&", Vector2(8.5, 9.4), 1.0], ["shiver", "beast", 0.7], ["say", "beast", t["mt_more"]], ["cam&", Vector2(8.5, 7.4), 1.0], ["emote", "v1", "tear", 1.6], ["say", "v1", t["mt_sorry"]], ["emote&", "f_kid", "tear", 2.0]] + pull(2) + [["fade", 0.0, 0.7],
+		["title&", "そして、あの日――", 2.0], ["wait", 0.6], ["still", crowd, true], ["cam", Vector2(8.5, 9.6), 1.0], ["shiver", "beast", 0.7], ["say", "beast", t["mt_more"]], ["cam&", Vector2(8.5, 7.4), 1.0], ["emote", "v1", "tear", 1.6], ["say", "v1", t["mt_sorry"]], ["emote&", "f_kid", "tear", 2.0]] + pull(2) + [["fade", 0.0, 0.7],
 		# 数日あとの夜：子が、くさりを ゆるめる
 		["stage", {"set": "foothill", "air": "night", "tone": 0.4, "cam": Vector2(8.0, 6.4), "angle": StoryRegions.BACK, "zoom": 2.0, "bgm": "lullaby", "actors": night}],
 		["title&", "なん日か あとの 夜――", 2.0], ["light", "f_kid", 60], ["emote&", "beast", "zzz", 2.6], ["walk", "f_kid", Vector2(7.2, 6.8), 34.0], ["face", "f_kid", "beast"], ["say", "f_kid", t["mt_wrist"]], ["pose", "f_kid", "kneel"], ["spawn", "rag", "rag", Vector2(7.7, 7.2)], ["ember", "f_kid", 0.8], ["wait", 0.8], ["say", "f_kid", t["mt_loose"]], ["sfx", "chain", -6.0], ["wait", 0.5], ["pose", "f_kid", ""], ["walk", "f_kid", Vector2(3.4, 7.4), 34.0], ["fade", 0.0, 0.7],
 		["bgm", ""], ["sfx", "unchain"], ["wait", 0.7], ["say", "", t["mt_broke"]], ["sfx", "roar"], ["shake", 3.0], ["wait", 0.5], ["sfx", "break"], ["shake", 4.0], ["wait", 0.9],
-		["stage", {"set": "foothill_broken", "air": "dawn", "tone": 0.4, "cam": Vector2(5.2, 5.7), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "lullaby_sad", "actors": {"home": ["rubble", HOME_AT], "f_kid": ["mt_kid", Vector2(4.2, 7.6), E, "down"], "beast": ["giant", Vector2(7.6, 6.8), W], "v3": ["young", Vector2(10.6, 9.0), W], "v1": ["smith", Vector2(11.6, 8.0), W]}}],
-		["wait", 0.5], ["emote", "beast", "?", 1.2], ["wait", 0.3], ["shiver", "beast", 0.8], ["pose", "beast", "kneel"], ["say", "beast", t["mt_me"]], ["walk&", "v3", Vector2(4.8, 8.4), 70.0], ["walk&", "v1", Vector2(3.4, 8.6), 70.0], ["pose", "beast", ""], ["walk", "beast", Vector2(13.6, 4.4), 30.0], ["wait", 0.3], ["fade", 0.0, 0.7],
+		["stage", {"set": "foothill_broken", "air": "dawn", "tone": 0.4, "cam": Vector2(6.2, 8.3), "angle": StoryRegions.BACK, "zoom": 1.0, "bgm": "lullaby_sad", "actors": {"home": ["rubble", HOME_AT], "f_kid": ["mt_kid", Vector2(4.2, 7.6), E, "down"], "beast": ["giant", Vector2(7.6, 6.8), W], "v3": ["young", Vector2(10.6, 9.0), W], "v1": ["smith", Vector2(11.6, 8.0), W]}}],
+		["wait", 0.5], ["emote", "beast", "?", 1.2], ["wait", 0.3], ["shiver", "beast", 0.8], ["pose", "beast", "kneel"], ["say", "beast", t["mt_me"]], ["walk&", "v3", Vector2(4.8, 8.4), 70.0], ["walk&", "v1", Vector2(3.4, 8.6), 70.0], ["pose", "beast", ""], ["walk", "beast", Vector2(11.2, 3.2), 30.0], ["wait", 0.3], ["fade", 0.0, 0.7],
 		# 岩棚
 		["stage", {"set": "ledge", "air": "dusk", "tone": 0.3, "cam": Vector2(8.5, 8.4), "cam_h": 13, "angle": 0.35, "bgm": "lullaby_sad", "actors": {"beast": ["giant", Vector2(8.5, 7.4), S], "t1": ["smith", Vector2(6.8, 13.4), N], "t2": ["miner", Vector2(9.2, 13.6), N]}}],
 		["wait", 0.4], ["say", "", t["mt_climb"]], ["walk&", "t1", Vector2(7.0, 11.8), 30.0], ["walk&", "t2", Vector2(9.0, 12.0), 30.0], ["wait", 0.8], ["emote", "beast", "!"], ["pose", "beast", "raise"], ["wait", 0.4], ["throw", "beast", Vector2(8, 10.4), "boulder", 0.6], ["wait", 0.6], ["fx", "ring", Vector2(8, 10.4)], ["sfx", "stomp"], ["shake", 3.0], ["pose", "beast", ""], ["walk&", "t1", Vector2(3, 13.4), 90.0], ["walk&", "t2", Vector2(14, 13.4), 90.0], ["say", "", t["mt_rocks"]],
@@ -128,7 +128,7 @@ static func back() -> Array:
 
 ## 塔の上で見せる みじかい うら（言葉なし）：引く人は みな泣いていて、巨人は うなずいている
 static func short_back() -> Array:
-	return [["still", ["v1", "v2", "v3", "v4", "f_kid"], true], ["bgm", "lullaby_sad"], ["zoom&", 1.5, 0.9], ["cam", Vector2(8.5, 7.6), 0.9], ["emote&", "v1", "tear", 2.0], ["emote&", "v3", "tear", 2.0], ["emote&", "v4", "tear", 2.0], ["emote&", "f_kid", "tear", 2.0], ["wait", 0.6], ["emote", "beast", "dots", 1.6]]
+	return [["still", ["v1", "v2", "v3", "v4", "f_kid"], true], ["bgm", "lullaby_sad"], ["zoom&", 1.5, 0.9], ["cam", Vector2(8.5, 7.6), 0.9], ["emote&", "v1", "tear", 2.0], ["emote&", "v3", "tear", 2.0], ["emote&", "v4", "tear", 2.0], ["emote&", "f_kid", "tear", 2.0], ["wait", 0.6], ["cam", Vector2(8.5, 9.6), 0.9], ["emote", "beast", "dots", 1.6]]
 
 # ---------------------------------------------------------------- 今
 
