@@ -363,7 +363,7 @@ func _check() -> void:
 	for b in f.bosses:
 		if is_instance_valid(b) and b.walker.alive:
 			var bc: Vector2i = b.walker.cell()
-			if not f.map.in_bounds(bc) or f.map.is_wall(bc) and not BossKind.flies(b.group):
+			if not f.map.in_bounds(bc) or f.map.is_wall(bc) and not BossKind.flies(b.group) and b._leap_time <= 0.0:  # 跳んでいる間は、柱の上を越える
 				_bad("ボスが壁の中", "%s %s" % [b.group, bc])
 	if immortal and p.hp > 0 and p.hp < p.max_hp / 2:
 		p.set_hp(p.max_hp)
