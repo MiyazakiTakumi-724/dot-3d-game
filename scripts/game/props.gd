@@ -691,19 +691,20 @@ static func statue(tint := Color("9a968e")) -> VoxelModel:
 	return _cache[key]
 
 ## ひびの入った岩：上から鉄球を落とすと砕ける（仕掛け）。黒い割れ目が上から入っている。
-static func crack_rock() -> VoxelModel:
-	if not _cache.has("crack"):
+static func crack_rock(prize := false) -> VoxelModel:
+	var key := "crack/%d" % int(prize)
+	if not _cache.has(key):
 		var m := VoxelModel.new()
 		m.size = Vector3i(30, 30, 26)
 		VoxelDraw.ellipsoid(m, Vector3(14.5, 14.5, 9), Vector3(14, 14, 15), Color("9a8f82"), func(p): return p.z >= 0)
 		for p: Vector3i in m.voxels().keys():
 			var on_crack := absi(p.x - 15 - int(sin(p.y * 0.5) * 2.0)) <= 0 or absi(p.y - 9 - p.x / 3) <= 0
 			if on_crack and p.z > 4:
-				m.set_voxel(p, Color("2a2420"))
+				m.set_voxel(p, Color("2a2420") if not prize else Color("ffd35a"))
 			elif (p.x + p.y + p.z) % 7 == 0:
 				m.set_voxel(p, Color("8a8074"))
-		_cache["crack"] = VoxelShade.apply(m)
-	return _cache["crack"]
+		_cache[key] = VoxelShade.apply(m)
+	return _cache[key]
 
 ## 茨：とげのある黒っぽい枝のからまり。炎の魔法で燃える（仕掛け）。
 static func thorns() -> VoxelModel:
@@ -1336,3 +1337,80 @@ static func home_rug() -> VoxelModel:
 		VoxelDraw.fill(m, Vector3i(13, 13, 0), Vector3i(18, 18, 0), Color("e6c87a"))
 		_cache["home_rug"] = m
 	return _cache["home_rug"]
+
+# ---- 2026-12-29：囲いのない仕掛け。宝が、仕掛けの中に入っている
+
+## 拾いもの item を、石の台にのせて、wrap（cage 鉄のかご・thorns 茨・vines つた）で包んだ模型。どの向きから見ても中が見える。
+static func around(item: VoxelModel, wrap: String, id: String) -> VoxelModel:
+	var key := "around/%s/%s" % [wrap, id if not item == chest() else "chest"]
+	if _cache.has(key):
+		return _cache[key]
+	var m := VoxelModel.new()
+	m.size = Vector3i(30, 30, 34)
+	match wrap:
+		"cage":
+			for i in 6:
+				var a := 2.0 + i * 5.0
+				for b in [2.0, 27.0]:
+					VoxelDraw.cylinder(m, Vector2(a, b), 0.9, 0, 28, Color("5a5f6a"))
+					VoxelDraw.cylinder(m, Vector2(b, a), 0.9, 0, 28, Color("646a76"))
+			for z in [1, 28]:
+				for k in range(1, 29):
+					for w in [1, 2, 27, 28]:
+						VoxelDraw.fill(m, Vector3i(k, w, z), Vector3i(k, w, z + 1), Color("444852"))
+						VoxelDraw.fill(m, Vector3i(w, k, z), Vector3i(w, k, z + 1), Color("444852"))
+			for k in range(2, 28):  # 上の十字
+				VoxelDraw.fill(m, Vector3i(k, 14, 29), Vector3i(k, 15, 29), Color("444852"))
+				VoxelDraw.fill(m, Vector3i(14, k, 29), Vector3i(15, k, 29), Color("444852"))
+		"thorns":
+			for i in 12:
+				var t := TAU * i / 12.0
+				var from := Vector3(14.5 + cos(t) * 13.0, 14.5 + sin(t) * 13.0, 0)
+				var to := Vector3(14.5 + cos(t + 1.9) * 12.0, 14.5 + sin(t + 1.9) * 12.0, 14 + VoxelDraw.hash3(i, 5, 0, 10))
+				VoxelDraw.rod(m, from, to, Color("4a3a4a") if i % 2 == 0 else Color("3a4a32"), 2)
+			for p: Vector3i in m.voxels().keys():
+				if VoxelDraw.hash3(p.x, p.y, p.z, 9) == 0:
+					m.set_voxel(p + Vector3i(0, 0, 1), Color("d9d0e0"))
+				elif VoxelDraw.hash3(p.x, p.y, p.z, 23) == 0:
+					m.set_voxel(p, Color("9a3a6a"))
+		"vines":
+			for i in 9:  # 地面からねじれて上でまとまる、つたのかご
+				var t0 := TAU * i / 9.0
+				for z in 32:
+					var r := 13.0 * cos(clampf((z - 6) / 26.0, 0.0, 1.0) * PI * 0.5) + 1.0
+					var t := t0 + z * 0.05 * (1 if i % 2 == 0 else -1)
+					var p := Vector3i(roundi(14.5 + cos(t) * r), roundi(14.5 + sin(t) * r), z)
+					VoxelDraw.fill(m, p, p + Vector3i(1, 1, 0), Color("3f8a3a") if (z + i) % 5 != 0 else Color("62b04a"))
+					if (z + i * 3) % 6 == 0:
+						VoxelDraw.fill(m, p + Vector3i(-1, 0, 0), p + Vector3i(-1, 1, 1), Color("7cc24c"))
+	VoxelDraw.fill(m, Vector3i(5, 7, 0), Vector3i(24, 22, 4), Color("7a7468"))  # 石の台
+	var out := VoxelShade.apply(m)
+	var at := Vector3i((30 - item.size.x) / 2, (30 - item.size.y) / 2, 5)
+	var vox := item.voxels()
+	for p: Vector3i in vox:
+		var q := p + at
+		if q.x >= 0 and q.y >= 0 and q.x < 30 and q.y < 30 and q.z < 34:
+			out.set_voxel(q, vox[p])
+	_cache[key] = out
+	return out
+
+## もろい壁の箱：四方がひびだらけのれんが。すきまから、中の宝の光がもれている。
+static func brittle_box() -> VoxelModel:
+	if not _cache.has("brittle_box"):
+		var m := VoxelModel.new()
+		m.size = Vector3i(28, 28, 30)
+		for z in 28:
+			for y in range(1, 27):
+				for x in range(1, 27):
+					if x > 3 and x < 24 and y > 3 and y < 24 and z < 25:
+						continue
+					var row := z / 5
+					var along := x if y <= 3 or y >= 24 else y
+					var off := 4 if row % 2 == 0 else 0
+					var mortar := z % 5 == 4 or (along + off) % 9 == 8
+					var c := Color("5a4a42") if mortar else (Color("9a7a64") if (row + (along + off) / 9) % 3 == 0 else Color("8a6a58"))
+					if absi(along - 14 - roundi(sin(z * 0.45) * 4.0)) <= 0 and z > 2:
+						c = Color("ffd35a")
+					m.set_voxel(Vector3i(x, y, z), c)
+		_cache["brittle_box"] = VoxelShade.apply(m)
+	return _cache["brittle_box"]

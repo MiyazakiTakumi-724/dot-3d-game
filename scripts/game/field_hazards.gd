@@ -423,7 +423,7 @@ static func use_hook(f, screen = null) -> bool:
 	if f.area != null:
 		for g: Gimmick in f.area.gimmicks:
 			if not f.run.is_gimmick_open(g.id) and g.kind in [Gimmick.Kind.CRYSTAL, Gimmick.Kind.PILLAR, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN, Gimmick.Kind.TARGET]:
-				for gc in g.cells:
+				for gc in g.cells + g.guard:
 					gimmick_blocked[gc] = true
 	var combined_blocked := phantom_cells.duplicate()
 	for gc in gimmick_blocked:

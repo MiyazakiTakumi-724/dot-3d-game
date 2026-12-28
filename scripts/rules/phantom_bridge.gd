@@ -125,7 +125,7 @@ static func find(m: HeightMap, reach: Dictionary, avoid: Dictionary, seed_value:
 				if not ok:
 					break
 				var g: Vector2i = s + d * (gap + 1)
-				if not _ground(m, g) or reach.has(g) or m.get_height(g) != h:
+				if not _ground(m, g) or reach.has(g) or avoid.has(g) or m.get_height(g) != h:
 					continue
 				var room := region(m, g, reach).size()
 				var key := [-room, gap, hash([seed_value, s.x, s.y, d.x, d.y]) % 100000]

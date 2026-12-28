@@ -430,6 +430,8 @@ def new_area(name, seed):
     g.theme = AREAS[name]['theme']
     g.gimmicks = []   # (id, 種類, ふさぐマス, 当てるマス)
     g.raise_to = {}   # CRYSTAL・PILLAR・SEESAW・DRAIN の高さ変更：マス → 開けたときの高さ
+    g.pockets = []    # 下ごしらえの囲い（open_pockets が、囲いのない形に置きかえる）
+    g.guard = {}      # gid → 閉じている間、鉤縄でかかれないマス（高い台）
     g.gimmick_extra = {}  # GAZE などの追加引数：gid → [数値, ...]
     g.bosses = []     # (x, y, 名前, 色)
     g.merchants = []  # (x, y, お店の id)
@@ -653,7 +655,9 @@ GIMMICK_CH = {'CRACK': 'X', 'THORNS': 'Y', 'VINES': 'V', 'PLATE': 'E', 'LEVER': 
 SWITCH_CH = {'PLATE': 'U', 'LEVER': 'J', 'CRYSTAL': 'Z', 'PILLAR': 'N', 'SEESAW': 'J', 'DRAIN': 'J'}
 
 def pocket(g, kind, x0, y0, x1, y1, side, reward, liquid='~'):
-    """囲われた小さな所（中に宝）。side の辺の真ん中が入口で、そこを仕掛けがふさぐ。"""
+    """囲われた小さな所（中に宝）。side の辺の真ん中が入口で、そこを仕掛けがふさぐ。
+    2026-12-29：これは下ごしらえの形。広げたあとの open_pockets が囲いをこわし、囲いのない小さな仕掛けに置きかえる。"""
+    shared = set(g.hedge)
     ox, oy = OUT_OF[side]
     mx, my = (x0 + x1) // 2, (y0 + y1) // 2
     gate = {'N': (mx, y0 - 1), 'S': (mx, y1 + 1), 'E': (x1 + 1, my), 'W': (x0 - 1, my)}[side]
@@ -796,6 +800,10 @@ def pocket(g, kind, x0, y0, x1, y1, side, reward, liquid='~'):
     pickup(g, rx, ry, reward[0], reward[1])
     g.locked.add((rx, ry))
     g.locked.add(gate)
+    room = set(allc) | ({sw, sw_mid} if sw else set())
+    if kind == 'SEESAW':
+        room |= {(ap[0] + oy, ap[1] + ox), (ap[0] - oy, ap[1] - ox)}
+    g.pockets.append({'gid': gid, 'kind': kind, 'cells': room - shared, 'item': len(g.pickups) - 1, 'liquid': liquid, 'gate': gate})
     return gid
 
 def north_alcove(g, cx, cy):
@@ -1701,7 +1709,7 @@ def write_gd(g):
     for x, y, shop in g.merchants:
         L.append('\t[Vector2i(%d, %d), "%s"],' % (x, y, shop))
     L.append(']')
-    L.append('## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]')
+    L.append('## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス, (開けたときの高さ), (閉じている間は鉤縄がかからないマス)]')
     L.append('const GIMMICKS := [')
     for gid, kind, cells, trig in g.gimmicks:
         if kind in ('CRYSTAL', 'PILLAR', 'SEESAW', 'DRAIN'):
@@ -1710,6 +1718,8 @@ def write_gd(g):
             extra = ', [%s]' % ', '.join(str(v) for v in g.gimmick_extra[gid])
         else:
             extra = ''
+        if g.guard.get(gid):
+            extra = (extra or ', []') + ', [%s]' % ', '.join(vec(c) for c in g.guard[gid])
         L.append('\t["%s", "%s", [%s], [%s]%s],' % (gid, kind, ', '.join(vec(c) for c in cells), ', '.join(vec(c) for c in trig), extra))
     L.append(']')
     L.append('## ボスの居場所 [マス, 名前, 色]')
@@ -2060,6 +2070,10 @@ def inflate_area(g, ox, oy, DX, DY):
     g.reserved = {c2 for c in g.reserved for c2 in copies(c)}
     g.hedge = {c2 for c in g.hedge for c2 in copies(c)}
     g.locked = {c2 for c in g.locked for c2 in copies(c)}
+    for p in g.pockets:
+        p['cells'] = {c2 for c in p['cells'] for c2 in copies(c)}
+        p['gate'] = first(p['gate'])
+    g.guard = {gid: [c2 for c in cells for c2 in copies(c)] for gid, cells in g.guard.items()}
     g.pads = [(nx(a), ny(b), copies((c, d))[-1][0], copies((c, d))[-1][1]) for a, b, c, d in g.pads]
     g.must_extra = [first(c) for c in g.must_extra]
     if getattr(g, 'campfire', None):
@@ -2195,6 +2209,221 @@ def open_arenas(g, hub):
     if g.enemies:
         print('  戦う広場：%s %d マスを平らにした' % (g.name, n))
 
+# ---------------------------------------------------------------- 仕掛けの囲いをなくす（2026-12-29、ユーザーの「仕掛けの囲いが戦いにくくしている」）
+# pocket の囲い（5×5の壁と、中の部屋）をこわして元の地面にもどし、同じ種類・同じ id・同じ宝の、囲いのない仕掛けを置く。
+# ・CRACK・THORNS・VINES・BRITTLE：岩・茨・つた・れんがの箱の1マスの中に、宝が入っている。
+# ・PLATE・LEVER：宝の入った鉄のかご1マス。板やレバーは少し離れた所。　・GAZE：像の後ろの、かご1マス。
+# ・CRYSTAL・SEESAW：宝ののった2×2の高台（3段）と、せり上がる足場2マス。開けると、鉄球を落とせる高い所になる。
+# ・PILLAR：支柱1マスで立っている2×2の岩棚（3段）。くずすと平らな地面になる。
+# ・DRAIN・TARGET：3×3の池のまん中に宝。
+# まわり1マスは同じ高さの、物のない地面にするので、どの向きからも回りこめて、戦いの間は柱や高台として使える。
+GIMMICK_ENEMY = 4   # 敵の居場所から仕掛けまで、少なくともこのマス数あける
+POND = [(x, y) for y in (0, 1, 2) for x in (0, 1, 2)]
+
+def _shapes(kind):
+    """仕掛けの形の案：{'item','cells','trig','top','step','pond'} を左上からのマスで。trig が None なら、あとで近くに置く。"""
+    out = []
+    if kind in ('CRACK', 'THORNS', 'VINES', 'BRITTLE'):
+        return [{'item': (0, 0), 'cells': [(0, 0)], 'trig': [(0, 0)]}]
+    if kind in ('PLATE', 'LEVER'):
+        return [{'item': (0, 0), 'cells': [(0, 0)], 'trig': None}]
+    if kind == 'GAZE':   # 像の正面（face）の反対がわに、かご
+        for face in ((0, 1), (1, 0), (-1, 0), (0, -1)):
+            st = (max(0, face[0]), max(0, face[1]))
+            box = (st[0] - face[0], st[1] - face[1])
+            out.append({'item': box, 'cells': [st, box], 'trig': [st], 'face': list(face)})
+        return out
+    if kind == 'DRAIN':
+        return [{'item': (1, 1), 'cells': [c for c in POND if c != (1, 1)], 'trig': None, 'pond': POND}]
+    if kind == 'TARGET':   # 的は、橋になる1マスの反対がわ、池の外
+        for bx, by in ((1, 2), (2, 1), (0, 1), (1, 0)):
+            out.append({'item': (1, 1), 'cells': [(bx, by)], 'trig': [(1 + (1 - bx) * 3, 1 + (1 - by) * 3)], 'pond': POND})
+        return out
+    # 2×2 の高台と、その横の2マス（足場）か1マス（支柱）
+    for flip in (False, True):
+        for far in (2, -1):
+            top = [(0, 0), (1, 0), (0, 1), (1, 1)]
+            side = [(far, 0), (far, 1)]
+            if flip:
+                side = [(y, x) for x, y in side]
+            for a, b in (side, side[::-1]):
+                near = min(top, key=lambda c: abs(c[0] - b[0]) + abs(c[1] - b[1]))
+                item = (1 - near[0], 1 - near[1])   # 登り口からいちばん遠い角
+                if kind == 'PILLAR':
+                    out.append({'item': item, 'cells': top, 'trig': [b], 'top': top})
+                else:
+                    out.append({'item': item, 'cells': [a, b], 'trig': None, 'top': top})
+    return out
+
+# 離して置く、動かす物：仕掛けからの近さと遠さ（マス）。板は鉄球を持って、水晶は魔法を当てに行く
+SWITCH_FAR = {'PLATE': (3, 6), 'LEVER': (3, 6), 'CRYSTAL': (3, 5), 'SEESAW': (2, 4), 'DRAIN': (2, 3)}
+
+def _near(c, cells):
+    return min(max(abs(c[0] - x), abs(c[1] - y)) for x, y in cells) if cells else 99
+
+def open_pockets(g, hub):
+    if not g.pockets:
+        return
+    must = [c for e in g.exits for c in exit_cells(g.name, *e[1:4]) if c not in g.locked]
+    must += [(x, y) for x, y, *_ in g.enemies]
+    # 1. 囲いをこわす。高さは、まわりの地面からなめらかに
+    gone = set().union(*(p['cells'] for p in g.pockets))
+    items = {p['item'] for p in g.pockets}
+    gids = {p['gid'] for p in g.pockets}
+    rim = {n: g.H[n[1]][n[0]] for c in gone for n in g.nb(*c) if n not in gone and g.H[n[1]][n[0]] >= 0}
+    base = sum(rim.values()) / len(rim)
+    f = {c: base for c in gone}
+    for _ in range(300):
+        for c in gone:
+            vs = [f[n] if n in gone else rim[n] for n in g.nb(*c) if n in gone or n in rim]
+            f[c] = sum(vs) / len(vs)
+    for x, y in gone:
+        g.H[y][x] = max(0, min(8, int(f[(x, y)] + 0.5)))
+        g.O[y][x] = '.'
+    g.reserved -= gone
+    g.hedge -= gone
+    g.locked -= gone
+    g.must_extra = [c for c in g.must_extra if c not in gone]
+    g.raise_to = {c: h for c, h in g.raise_to.items() if c not in gone}
+    for gid in gids:
+        g.gimmick_extra.pop(gid, None)
+    order = [gk[0] for gk in g.gimmicks]
+    g.gimmicks = [gk for gk in g.gimmicks if gk[0] not in gids]
+    must += [(x, y) for i, (x, y, *_) in enumerate(g.pickups) if i not in items and (x, y) not in g.locked] + g.must_extra
+    connect(g, hub, must)
+    fill_pockets(g, hub)
+    stabilize_liquids(g)
+    # 2. 小さな仕掛けを置く
+    exits = [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
+    spots = [(x, y) for i, (x, y, *_) in enumerate(g.pickups) if i not in items] + [hub]
+    if g.name in LESSONS:
+        spots += [LESSONS[g.name][1]]
+    if g.name == KEEPSAKE_AT[0]:
+        spots.append(g.moved(KEEPSAKE_AT[1:]))
+    foes = [(x, y) for x, y, *_ in g.enemies]
+    big = [(x, y) for x, y, *_ in g.bosses]
+    shops = [(x, y) for x, y, *_ in g.merchants] + ([g.campfire] if getattr(g, 'campfire', None) else [])
+    used = [c for _, _, cells, trig in g.gimmicks for c in cells + trig]
+    # 大きい形から先に
+    for p in sorted(g.pockets, key=lambda p: (-len(_shapes(p['kind'])[0].get('pond', _shapes(p['kind'])[0].get('top', []))), p['gid'])):
+        _place_open(g, hub, p, must, exits, spots, foes, big, shops, used)
+    g.gimmicks.sort(key=lambda gk: order.index(gk[0]))
+
+def _place_open(g, hub, p, must, exits, spots, foes, big, shops, used):
+    kind = p['kind']
+    gx, gy = p['gate']
+    low = 1 if kind in ('CRACK', 'DRAIN', 'TARGET') else 0
+    reach = set(bfs(g, hub)) & set(bfs(g, hub, reverse=True))
+    def free(c, margin=2):
+        x, y = c
+        return (c in reach and margin <= x < g.w - margin and margin <= y < g.h - margin
+                and c not in g.reserved and c not in g.locked and g.O[y][x] not in '~L=_')
+    def clear(c):   # まわり1マス：木や岩はどかせる
+        x, y = c
+        return (g.inside(x, y) and g.H[y][x] >= 0 and c not in g.reserved and c not in g.locked
+                and (g.O[y][x] not in BLOCK and g.O[y][x] != '=' or g.O[y][x] in CLUTTER))
+    cand = []
+    for shape in _shapes(kind):
+        solid = set(shape['cells']) | set(shape.get('top', [])) | set(shape.get('pond', [])) | set(shape['trig'] or [])
+        ring = {(x + i, y + j) for x, y in solid for i in (-1, 0, 1) for j in (-1, 0, 1)} - solid
+        for x0, y0 in g.cells():
+            body = [(x0 + x, y0 + y) for x, y in solid]
+            if not all(free(c) for c in body):
+                continue
+            edge = [(x0 + x, y0 + y) for x, y in ring]
+            if not all(clear(c) for c in edge):
+                continue
+            c = body[0]
+            if _near(c, exits) < 6 or _near(c, spots) < 4 or min(_near(b, used) for b in body) < 4 or _near(c, shops) < 6 or _near(c, big) < 8:
+                continue
+            foe = min(_near(b, foes) for b in body)
+            if foe < GIMMICK_ENEMY:
+                continue
+            hs = sorted(g.H[y][x] for x, y in body + edge)
+            A = max(low, hs[len(hs) // 2])
+            if A > (5 if 'top' in shape else 8) or any(abs(h - A) > 2 for h in hs):
+                continue
+            cost = math.hypot(c[0] - gx, c[1] - gy) + 0.4 * sum(abs(h - A) for h in hs) + 1.5 * max(0, 7 - foe)
+            cand.append((round(cost, 3), x0, y0, A, shape))
+    cand.sort(key=lambda t: t[:4])
+    saved = [r[:] for r in g.H], [r[:] for r in g.O]
+    for _, x0, y0, A, shape in cand[:400]:
+        at = lambda cs: [(x0 + x, y0 + y) for x, y in cs]
+        body = set(at(shape['cells']) + at(shape.get('top', [])) + at(shape.get('pond', [])) + at(shape['trig'] or []))
+        def ringed(cs):
+            return {(x + i, y + j) for x, y in cs for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        area = ringed(body)
+        switch = None
+        if shape['trig'] is None:   # 動かす物を、少し離れた同じ高さの所に
+            a, b = SWITCH_FAR[kind]
+            ss = [c for c in reach if a <= _near(c, body) <= b and free(c) and c not in area and abs(g.H[c[1]][c[0]] - A) <= 1
+                  and _near(c, foes) >= GIMMICK_ENEMY and _near(c, exits) >= 5 and _near(c, spots) >= 3 and _near(c, used) >= 3 and _near(c, shops) >= 4
+                  and all(clear(n) and abs(g.H[n[1]][n[0]] - A) <= 1 for n in ringed([c]))]
+            if not ss:
+                continue
+            switch = max(ss, key=lambda c: (_near(c, foes) >= 6, -abs(math.hypot(c[0] - x0, c[1] - y0) - (a + b) / 2), c))
+            area |= ringed([switch])
+        for x, y in area:
+            g.H[y][x] = A
+            g.O[y][x] = '.'
+        cells, item = at(shape['cells']), at([shape['item']])[0]
+        trig = at(shape['trig']) if shape['trig'] else [switch]
+        top, pond = at(shape.get('top', [])), at(shape.get('pond', []))
+        for x, y in top:
+            g.H[y][x] = A + 3
+        for x, y in pond:
+            g.H[y][x] = A - 1
+            g.O[y][x] = p['liquid']
+        if pond:
+            g.O[item[1]][item[0]] = '.'
+        up = {}
+        if kind in ('CRYSTAL', 'SEESAW'):
+            if kind == 'SEESAW':
+                g.H[cells[0][1]][cells[0][0]] = A + 2
+            up = {cells[0]: A + 1, cells[1]: A + 2}
+        elif kind == 'PILLAR':
+            up = {c: A for c in cells}
+        elif kind == 'DRAIN':
+            up = {c: A - 1 for c in cells}
+        elif kind == 'CRACK':
+            g.H[item[1]][item[0]] = A - 1   # くぼみの中の岩。まわりのどこからでも、上から鉄球を落とせる
+        if kind in SWITCH_CH:
+            g.O[trig[0][1]][trig[0][0]] = SWITCH_CH[kind]
+        elif kind == 'TARGET':
+            g.O[trig[0][1]][trig[0][0]] = 'Q'
+        if kind in GIMMICK_CH:
+            for x, y in cells:
+                g.O[y][x] = GIMMICK_CH[kind]
+        walk = [c for c in area if c not in body and c != (switch if kind != 'PLATE' else None)]
+        locked, raised, gimmicks = set(g.locked), dict(g.raise_to), list(g.gimmicks)
+        g.raise_to.update(up)
+        g.locked |= {item} | set(top) | (set(cells) if kind not in ('CRYSTAL', 'SEESAW') else set())
+        g.gimmicks.append((p['gid'], kind, cells, trig))
+        fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
+        ok = item not in fwd and all(c in fwd and c in back for c in must + walk) and all(c in back for c in fwd)
+        if ok:
+            try:
+                check_unlocked(g, hub)
+            except SystemExit:
+                ok = False
+        if not ok:
+            g.H, g.O = [r[:] for r in saved[0]], [r[:] for r in saved[1]]
+            g.locked, g.raise_to, g.gimmicks = locked, raised, gimmicks
+            continue
+        protect(g, body | {trig[0]})
+        g.reserved |= area
+        g.must_extra += walk
+        must += walk
+        used += list(body) + trig
+        if top:
+            g.guard[p['gid']] = top
+        if 'face' in shape:
+            g.gimmick_extra[p['gid']] = shape['face']
+        g.pickups[p['item']] = (*item, *g.pickups[p['item']][2:])
+        print('  囲いのない仕掛け:', g.name, kind, item, '元の所から %d マス' % math.hypot(item[0] - gx, item[1] - gy))
+        return
+    raise SystemExit('囲いのない仕掛けを置けない: %s %s（候補 %d）' % (g.name, kind, len(cand)))
+
 def _phantom_reach(g):
     """FieldStory.reachable_cells 相当。壁・水・仕掛け・崖3段超えを除く到達マス。"""
     locked_cells = set()
@@ -2295,7 +2524,7 @@ def _has_phantom_bridge(g):
                            and (s[0] + d[0] * i, s[1] + d[1] * i) not in avoid
                            for i in range(1, gap + 1)):
                         goal = (s[0] + d[0] * (gap + 1), s[1] + d[1] * (gap + 1))
-                        if ground(goal) and goal not in reach and g.H[goal[1]][goal[0]] == h:
+                        if ground(goal) and goal not in reach and goal not in avoid and g.H[goal[1]][goal[0]] == h:
                             return True
         if h >= 3:
             for d in dirs:
@@ -2735,6 +2964,7 @@ def seat_enemies(g, hub):
     fire = getattr(g, 'campfire', None)
     lesson = LESSONS.get(g.name, (None, None))[1]
     had_bridge = _has_phantom_bridge(g)
+    tools = [c for _, _, cells, trig in g.gimmicks for c in cells + trig] + [c for cs in g.guard.values() for c in cs]
     for i, e in enumerate(list(g.enemies)):
         x0, y0, d, kind = e[:4]
         if kind in KEEP_KINDS or (x0, y0) == lesson:
@@ -2751,6 +2981,8 @@ def seat_enemies(g, hub):
             if fire and max(abs(x - fire[0]), abs(y - fire[1])) < 5:
                 return False
             if any(max(abs(x - bx), abs(y - by)) < 7 for bx, by, *_ in g.bosses):
+                return False
+            if any(max(abs(x - cx), abs(y - cy)) < GIMMICK_ENEMY for cx, cy in tools):
                 return False
             # 敵どうしは広く離したまま（spawn の置き方。連戦にならないように）
             return all(k == i or dist2((x, y), o[:2]) >= SEAT_GAP ** 2 for k, o in enumerate(g.enemies))
@@ -2785,6 +3017,50 @@ def swap_region_enemies(g):
     swaps = REGION_SWAPS.get(g.name, {})
     g.enemies = [(*e[:3], swaps.get(e[3], e[3]), *e[4:]) for e in g.enemies]
 
+# 頼みごとの落とし物（Requests の find。FieldRequests.find_cell）は、北から見て木や段のかげになる所に落ちている。
+# 囲いをなくして、かげが足りなくなったエリアには、戦う所から離して木を足す（2026-12-29）。
+LOST_AREAS = ('hills', 'gr_3', 'cs_3', 'lv_3')
+HIDING = 3
+
+def ensure_hiding(g, hub):
+    if g.name not in LOST_AREAS:
+        return
+    must = [c for e in g.exits for c in exit_cells(g.name, *e[1:4]) if c not in g.locked] + g.must_extra
+    must += [(x, y) for x, y, *_ in g.enemies] + [(x, y) for x, y, *_ in g.pickups if (x, y) not in g.locked]
+    had = _has_phantom_bridge(g)
+    foes = [(x, y) for x, y, *_ in g.enemies]
+    exits = [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
+    avoid = _phantom_avoid(g)
+    def spots():
+        reach = _phantom_reach(g)
+        return [c for c in reach if c not in avoid and g.inside(c[0], c[1] + 1) and g.H[c[1] + 1][c[0]] >= 0
+                and (g.O[c[1] + 1][c[0]] in 'TPWRk' and g.H[c[1] + 1][c[0]] >= g.H[c[1]][c[0]]
+                     or g.O[c[1] + 1][c[0]] not in WALLS and g.H[c[1] + 1][c[0]] >= g.H[c[1]][c[0]] + 2)]
+    cand = sorted((c for c in _phantom_reach(g) if c not in avoid and c not in g.reserved and c not in g.hedge and g.O[c[1]][c[0]] in '.g'
+                   and _near(c, foes) >= 6 and _near(c, exits) >= 6 and (c[0], c[1] - 1) not in avoid
+                   and 3 <= c[0] < g.w - 3 and 3 <= c[1] < g.h - 3 and walkable(g, c[0], c[1] - 1) and g.H[c[1] - 1][c[0]] == g.H[c[1]][c[0]]),
+                  key=lambda c: (-_near(c, foes), c))
+    placed = []
+    for x, y in cand:
+        if len(spots()) >= HIDING:
+            break
+        if _near((x, y), placed) < 5:
+            continue
+        old = g.O[y][x]
+        g.O[y][x] = WALL_CH[g.theme]
+        fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
+        ok = all(c in fwd and c in back for c in must) and all(c in back for c in fwd) and (not had or _has_phantom_bridge(g))
+        if ok:
+            try:
+                check_unlocked(g, hub)
+            except SystemExit:
+                ok = False
+        if ok:
+            placed.append((x, y))
+        else:
+            g.O[y][x] = old
+    print('  かげの木：%s %s（かげ %d）' % (g.name, placed, len(spots())))
+
 def dist2(a, b):
     return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
 
@@ -2808,6 +3084,7 @@ def main():
         LESSONS[k] = (gs[k].moved(old), gs[k].moved(to), d)
     for k, g in gs.items():
         hubs[k] = hub_of(g)
+        open_pockets(g, hubs[k])
         if k == 'mv_5':
             village_ruin(g)
             continue
@@ -2823,6 +3100,7 @@ def main():
         seat_enemies(g, hubs[k])
         open_arenas(g, hubs[k])
         swap_region_enemies(g)
+        ensure_hiding(g, hubs[k])
     k = KEEPSAKE_AT[0]
     x, y = gs[k].moved(KEEPSAKE_AT[1:])
     if not walkable(gs[k], x, y) or (x, y) not in set(bfs(gs[k], hubs[k])):

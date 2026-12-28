@@ -192,7 +192,7 @@ func test_checkpoint_heals_in_town():
 ## 宝箱でない拾いものの番号（宝箱は F で開ける）
 func _loose_pickup() -> int:
 	for i in f.area.pickups.size():
-		if not f.is_chest(f.area.pickups[i][1]):
+		if not f.is_chest(f.area.pickups[i][1]) and not f.pickup_sealed(i):
 			return i
 	return -1
 

@@ -474,6 +474,8 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		var p = area.pickups[i]
 		if not run.is_picked(area.pickup_id(i)):
 			_pickup_nodes[i] = _marker(p[0], Props.pickup(p[1]), 1)
+			_pickup_nodes[i].force_hidden = pickup_sealed(i)  # かごや茨の模型の中に、いっしょに描いてある
+			_pickup_nodes[i].refresh()
 		elif is_chest(p[1]):
 			_marker(p[0], Props.chest_open(), 1)  # 開けた宝箱は、開いたまま残す
 	for ex in area.exits:
@@ -1508,7 +1510,7 @@ func _play_step() -> void:
 	var c := player.mover.cell()
 	for i in _pickup_nodes.keys():
 		var p = area.pickups[i]
-		if is_chest(p[1]):
+		if is_chest(p[1]) or pickup_sealed(i):
 			continue  # 宝箱は F で開ける（try_open_chest）
 		var reach := RunState.can_reach_pickup(player.mover.pos, player.mover.height, p[0], map.get_height(p[0]))
 		if reach and run.collect(area.pickup_id(i), p[1], p[2]):
@@ -2323,19 +2325,29 @@ func _place_gimmicks() -> void:
 					ns.append(st)
 				for c in g.cells:
 					if not g.trigger.has(c):
-						ns.append(_marker(c, Props.bars(), 1))
+						ns.append(_marker(c, gimmick_model(g.kind, _prize_at(c)), 1))
 			else:
-				var model: VoxelModel = {Gimmick.Kind.CRACK: Props.crack_rock(), Gimmick.Kind.THORNS: Props.thorns(),
-					Gimmick.Kind.VINES: Props.vines(), Gimmick.Kind.PLATE: Props.bars(), Gimmick.Kind.GUARD: Props.bars(), Gimmick.Kind.TWIN: Props.bars(), Gimmick.Kind.LEVER: Props.bars(),
-					Gimmick.Kind.BRITTLE: Props.brittle_wall()}[g.kind]
 				for c in g.cells:
-					ns.append(_marker(c, model, 1))
+					ns.append(_marker(c, gimmick_model(g.kind, _prize_at(c)), 1))
 			_gimmick_nodes[g.id] = ns
 	if has_gaze:
 		_gaze_overlay = _GazeOverlay.new()
 		_gaze_overlay.camera = camera
 		_gaze_overlay.z_index = 3950
 		_area_root.add_child(_gaze_overlay)
+
+## 仕掛けのふさぐマスの模型。prize（拾いものの id）があれば、宝が中に入った、どの向きから見ても同じ形（2026-12-29）。
+static func gimmick_model(kind: Gimmick.Kind, prize := "") -> VoxelModel:
+	match kind:
+		Gimmick.Kind.CRACK:
+			return Props.crack_rock(prize != "")
+		Gimmick.Kind.THORNS:
+			return Props.thorns() if prize == "" else Props.around(Props.pickup(prize), "thorns", prize)
+		Gimmick.Kind.VINES:
+			return Props.vines() if prize == "" else Props.around(Props.pickup(prize), "vines", prize)
+		Gimmick.Kind.BRITTLE:
+			return Props.brittle_wall() if prize == "" else Props.brittle_box()
+	return Props.bars() if prize == "" else Props.around(Props.pickup(prize), "cage", prize)
 
 ## 仕掛けの、武器を当てる所の模型（的・押し板・レバー・水晶・天秤・水門）。opened なら開けた後の姿。
 static func switch_model(kind: Gimmick.Kind, opened: bool) -> VoxelModel:
@@ -2444,6 +2456,12 @@ func open_gimmick(g: Gimmick) -> void:
 		if is_instance_valid(s):
 			s.queue_free()
 	_gimmick_nodes.erase(g.id)
+	for i in _pickup_nodes:  # 中の宝が見える。高台がくずれたら、宝もいっしょに下りる
+		var node: StackSprite = _pickup_nodes[i]
+		if is_instance_valid(node) and g.cells.has(area.pickups[i][0]):
+			node.force_hidden = pickup_sealed(i)
+			node.base_height = map.get_height(area.pickups[i][0])
+			node.refresh()
 	match g.kind:
 		Gimmick.Kind.CRACK:
 			notice("岩が砕けた！", 1.5)
@@ -2727,11 +2745,22 @@ const CHEST_REACH := 24.0
 static func is_chest(id: String) -> bool:
 	return ItemCatalog.exists(id) or Charms.is_charm(id) or id in ["skill_book", "elixir"]
 
+## 閉じた仕掛け（岩・茨・かごなど）のマスの中にある拾いものか。となりに立つと手が届いてしまうので、開けるまで取れない（2026-12-29）。
+func pickup_sealed(i: int) -> bool:
+	return map.is_wall(area.pickups[i][0])
+
+## 仕掛けのマス c の中にある、まだ取っていない拾いものの id（なければ ""）。
+func _prize_at(c: Vector2i) -> String:
+	for i in area.pickups.size():
+		if area.pickups[i][0] == c and not run.is_picked(area.pickup_id(i)):
+			return area.pickups[i][1]
+	return ""
+
 ## そばにある、まだ開けていない宝箱の番号（なければ -1）。
 func chest_here() -> int:
 	for i in _pickup_nodes.keys():
 		var p = area.pickups[i]
-		if is_chest(p[1]) and map.get_height(p[0]) == player.mover.height \
+		if is_chest(p[1]) and not pickup_sealed(i) and map.get_height(p[0]) == player.mover.height \
 				and player.mover.pos.distance_to(HeightMap.cell_center(p[0])) <= CHEST_REACH:
 			return i
 	return -1

@@ -33,6 +33,8 @@ var cells: Array[Vector2i] = []
 var trigger: Array[Vector2i] = []
 ## CRYSTAL：開けたときの cells の高さ（cells と同じ順）
 var heights: Array[int] = []
+## 閉じている間、鉤縄でかかれないマス（宝ののった高台。2026-12-29）
+var guard: Array[Vector2i] = []
 
 static func make(gid: String, k: Kind, c: Array, t: Array, h: Array = []) -> Gimmick:
 	var g := Gimmick.new()
@@ -43,9 +45,12 @@ static func make(gid: String, k: Kind, c: Array, t: Array, h: Array = []) -> Gim
 	g.heights.assign(h)
 	return g
 
-## エリアのデータ [id, 種類の名前, ふさぐマス, 当てるマス, (開けたときの高さ)] から作る。
+## エリアのデータ [id, 種類の名前, ふさぐマス, 当てるマス, (開けたときの高さ), (鉤縄がかからないマス)] から作る。
 static func from_data(d: Array) -> Gimmick:
-	return make(d[0], Kind[d[1]], d[2], d[3], d[4] if d.size() > 4 else [])
+	var g := make(d[0], Kind[d[1]], d[2], d[3], d[4] if d.size() > 4 else [])
+	if d.size() > 5:
+		g.guard.assign(d[5])
+	return g
 
 static func blocker(k: Kind) -> HeightMap.Blocker:
 	match k:
