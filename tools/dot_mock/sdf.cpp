@@ -99,14 +99,14 @@ static inline double prim(const Prim& q, V p) {
   }
   return 1e9;
 }
-static double gdist(const Near& nr, const Prim* const* act, V p, int* mat) {
+static double gdist(const Near& nr, const Prim* const* act, V p, int* mat, const double** who = nullptr) {
   const Group& g = *nr.g;
   double d = 1e9, best = 1e9;
   int m = 0;
   for (int i = nr.a; i < nr.b; i++) {
     const Prim& q = *act[i];
     double e = prim(q, p);
-    if (e < best) { best = e; m = q.mat; }
+    if (e < best) { best = e; m = q.mat; if (who) *who = q.v; }
     double k = q.v[25];
     if (k > 0 && d < 1e8) {
       double h = max(k - fabs(d - e), 0.0) / k;
@@ -212,7 +212,7 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
    }
    if (row.empty()) continue;      // out は、はじめから 0
    for (int i = 0; i < w * ss; i++) {
-    double* o = out + (j * w * ss + i) * 8;
+    double* o = out + (j * w * ss + i) * 9;
     double sx = ((i + 0.5) / ss - cam[0]) / cam[7];
     V org = right * sx + up * sy + fwd * FAR;
     double t = 0; int gi = -1; bool hit = false;
@@ -231,7 +231,7 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
     }
     if (!hit) { o[0] = 0; continue; }
     V p = org - fwd * t;
-    int m; gdist(near_[gi], act.data(), p, &m);
+    int m; const double* who = prims; gdist(near_[gi], act.data(), p, &m, &who);
     const double e = 0.12;
     double dx = gdist(near_[gi], act.data(), p + V{e, 0, 0}, 0) - gdist(near_[gi], act.data(), p - V{e, 0, 0}, 0);
     double dy = gdist(near_[gi], act.data(), p + V{0, e, 0}, 0) - gdist(near_[gi], act.data(), p - V{0, e, 0}, 0);
@@ -247,7 +247,7 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
       st += max(d, 0.35);
     }
     o[0] = 1; o[1] = m; o[2] = id; o[3] = FAR - t; // 手前ほど大きい
-    o[4] = dot(N, right); o[5] = dot(N, up); o[6] = dot(N, fwd); o[7] = sh;
+    o[4] = dot(N, right); o[5] = dot(N, up); o[6] = dot(N, fwd); o[7] = sh; o[8] = (who - prims) / P;   // [8] 何番目の形か（点の模様を、形にはりつけるため）
    }
   }
   return 0;

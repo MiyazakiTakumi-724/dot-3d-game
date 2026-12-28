@@ -59,6 +59,47 @@ def slash():
     k.append((st, {"sword": SW}, 90, None))
     return k
 
+def slash2():
+    """連続攻撃の2回目：振りぬいた左の低い所から、体を起こしながら、右の上へ切りかえす。"""
+    k = []
+    k.append((pose(twist=1.50, hip=0.55, lean=0.24, sink=3.2, y=0.0, rh=(-1.4, 6.4, -4.0), lh=(4.4, -3.2, -3.0), rf=(0.8, 2.6, 0), lf=(-0.8, -6.4, 0), look=-0.45, sway=0.8, swayx=-2.6, bounce=0.6, flare=0.8),
+              {"sword": (-0.86, -0.46, -0.22)}, 60, None))
+    k.append((pose(twist=1.72, hip=0.60, lean=0.28, sink=4.0, y=-0.6, rh=(-2.2, 5.4, -4.8), lh=(4.6, -3.8, -2.4), rf=(1.0, 2.6, 0), lf=(-1.0, -6.2, 0), look=-0.6, sway=0.4, swayx=-1.2, bounce=1.0, flare=0.4),
+              {"sword": (-0.66, -0.68, -0.30)}, 80, None))
+    k.append((pose(twist=0.35, hip=-0.05, lean=0.16, sink=1.6, y=2.6, rh=(1.4, 7.6, -1.4), lh=(3.0, 1.0, -5.0), rf=(0.8, -3.4, 0.4), lf=(-0.8, 3.6, 1.6), sway=-3.0, swayx=2.0, bounce=0.6, flare=0.8, mouth="open"),
+              {"sword": (-0.62, 0.78, 0.10), "arc3": (-2.3, -0.55, 1.0, 0.22)}, 35, None))
+    k.append((pose(twist=-0.55, hip=-0.40, lean=-0.02, sink=-0.2, y=4.4, rh=(5.0, 5.6, 3.4), lh=(3.6, -2.4, -4.4), rf=(0.8, -5.4, 1.0), lf=(-0.8, 5.6, 0), look=0.25, sway=-3.8, swayx=-1.4, bounce=-1.2, flare=1.4, mouth="open"),
+              {"sword": (0.74, 0.50, 0.46), "arc3": (-2.1, 1.05, 1.0, 0.22)}, 100, "hit"))
+    k.append((pose(twist=-0.95, hip=-0.45, lean=-0.08, sink=-0.4, y=4.6, rh=(5.2, 2.0, 5.2), lh=(3.4, -1.0, -5.0), rf=(0.8, -5.4, 0.4), lf=(-0.8, 5.6, 0), look=0.45, sway=-1.0, swayx=2.6, bounce=-0.4, flare=1.6),
+              {"sword": (0.84, -0.30, 0.48), "arc3": (-0.2, 1.95, 0.6, 0.22)}, 45, None))
+    k.append((pose(twist=-1.10, hip=-0.40, lean=-0.10, sink=0.6, y=4.6, rh=(4.8, 0.2, 5.4), lh=(3.0, 0.4, -5.6), rf=(0.8, -5.0, 0), lf=(-0.8, 5.4, 0), look=0.5, sway=1.2, swayx=2.8, bounce=0.8, flare=1.0),
+              {"sword": (0.55, -0.70, 0.52)}, 150, None))
+    k.append((pose(twist=-0.45, hip=-0.15, lean=0.02, sink=1.4, y=2.4, rh=(3.4, 2.6, -1.4), lh=(2.0, 0.8, -6.4), rf=(0.6, -2.6, 0), lf=(-0.6, 3.0, 0), look=0.2, sway=0.6, swayx=0.8),
+              {"sword": (0.62, 0.62, 0.40)}, 75, None))
+    k.append((pose(rh=(2.0, 3.6, -5.6), lh=(1.6, 0.6, -6.8), rf=(0.6, 2.0, 0), lf=(-0.4, -1.6, 0), sink=0.8, twist=0.1, swayx=0), {"sword": SW}, 90, None))
+    return k
+
+def slash3():
+    """連続攻撃の3回目（とどめ）：しずんで力をため、とび上がって、両手でまっすぐ振りおろす。"""
+    k = []
+    k.append((pose(twist=-0.70, hip=-0.30, lean=0.02, sink=2.8, y=0.0, over=0.7, rf=(0.8, -4.0, 0), lf=(-0.8, 3.2, 0), look=0.35, sway=0.8, swayx=1.4, bounce=0.8),
+              {"sword": (0.30, -0.80, 0.50)}, 60, None))
+    k.append((pose(twist=-0.30, hip=-0.15, lean=0.10, sink=4.6, y=-0.6, over=0.85, rf=(1.4, -2.6, 0), lf=(-1.4, 2.6, 0), look=0.15, nod=0.08, sway=0.4, bounce=1.4, flare=0.6),
+              {"sword": (0.14, -0.94, 0.28)}, 120, None))
+    k.append((pose(lean=-0.24, sink=-1.0, up=6.5, y=3.0, over=1.0, rf=(0.8, 3.0, 4.4), lf=(-0.8, -3.6, 3.0), nod=-0.08, sway=-2.4, swayx=0.6, bounce=-1.8, flare=1.2, mouth="open"),
+              {"sword": (0.05, -0.80, 0.60)}, 95, None))
+    k.append((pose(lean=0.30, sink=0.4, up=3.5, y=6.0, rh=(-1.6, 7.6, 4.0), lh=(-1.6, 7.0, 3.6), rf=(0.8, 5.0, 2.0), lf=(-0.8, -5.0, 2.4), sway=-3.4, bounce=-1.4, flare=1.6, mouth="open"),
+              {"sword": (0.0, 0.50, 0.86), "chop": (2.5, 0.95, 1.0)}, 35, None))
+    k.append((pose(lean=0.52, sink=4.2, y=8.0, rh=(-1.6, 8.4, -5.0), lh=(-1.6, 7.8, -5.2), rf=(1.0, 7.8, 0), lf=(-1.0, -6.4, 0.8), nod=0.04, sway=-4.4, swayx=0.8, bounce=1.8, flare=2.4, mouth="open"),
+              {"sword": (0.0, 0.97, -0.20), "chop": (2.35, -0.30, 1.0)}, 140, "hit"))
+    k.append((pose(lean=0.48, sink=4.0, y=8.0, rh=(-1.6, 8.2, -5.2), lh=(-1.6, 7.6, -5.4), rf=(1.0, 7.8, 0), lf=(-1.0, -6.4, 0.4), nod=0.10, sway=-1.4, swayx=-0.8, bounce=-1.0, flare=1.6),
+              {"sword": (0.0, 0.97, -0.24), "chop": (0.9, -0.30, 0.45)}, 60, None))
+    k.append((pose(lean=0.40, sink=3.4, y=8.0, rh=(-1.4, 7.8, -5.6), lh=(-1.2, 7.0, -5.8), rf=(1.0, 7.2, 0), lf=(-1.0, -5.8, 0), nod=0.08, sway=1.2, swayx=-0.4, bounce=0.6, flare=0.8),
+              {"sword": (0.0, 0.96, -0.28)}, 210, None))
+    k.append((pose(lean=0.20, sink=2.0, y=7.0, rh=(0.6, 5.6, -5.6), lh=(1.0, 3.4, -6.4), rf=(0.8, 4.4, 0), lf=(-0.6, -3.6, 0), sway=0.6), {"sword": (0.16, 0.94, -0.30)}, 90, None))
+    k.append((pose(rh=(2.0, 3.6, -5.6), lh=(1.6, 0.6, -6.8), rf=(0.6, 2.0, 0), lf=(-0.4, -1.6, 0), sink=0.8, y=6.0, twist=0.1, swayx=0), {"sword": SW}, 100, None))
+    return k
+
 def drop():
     """鉄球：重いので、しゃがんで勢いをつけ、頭の上から足もとの先へ落とす。"""
     H = dict(rh=(-1.6, 6.8, -4.6), lh=(-1.6, 6.8, -4.6), lean=-0.10, sink=1.0, rf=(0.8, 0.8, 0), lf=(-0.8, 0.8, 0))

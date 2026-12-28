@@ -178,6 +178,24 @@ def arc(s, a0, a1, k, o=(0, 2, 11), r=(11.0, 24.0), cols=((255, 255, 255), (196,
             s.rgb[y, x] = (*c, 255)
             s.dep[y, x] = dep
 
+def arc3(s, a0, a1, k, o, u, v, r=(11.0, 24.0), cols=((255, 255, 255), (196, 232, 255), (122, 178, 236)), side=(0, 0, 0)):
+    """かたむいた面の、剣の軌跡（連続攻撃の2回目と3回目）。u が角0の向き、v が角90度の向き。色と太さは arc と同じ。side は、横に見えて線にならないように少しずらす量。"""
+    H, W = s.full.shape
+    t, e = np.meshgrid(np.linspace(0, 1, 240), np.linspace(0, 1, 44))
+    th = a0 + (a1 - a0) * t
+    thick = (r[1] - r[0]) * k * t ** 0.8 * np.minimum(1.0, (1 - t) * 9 + 0.35)
+    q = r[1] - thick * e
+    u, v = (np.asarray(x, float) / np.linalg.norm(x) for x in (u, v))
+    p = [o[i] + q * (np.cos(th) * u[i] + np.sin(th) * v[i]) + side[i] * np.sin(th) * q for i in range(3)]
+    X, Y, D = project(p, s.yaw, s.cx, s.cy)
+    c = np.where(e < 0.42, 0, np.where(e < 0.75, 1, 2))
+    for j in (2, 1, 0):
+        m = (c == j) & (p[2] > 0.4)
+        x, y, d = np.floor(X[m]).astype(int), np.floor(Y[m]).astype(int), D[m]
+        a = (x >= 0) & (x < W) & (y >= 0) & (y < H); x, y, d = x[a], y[a], d[a]
+        a = ~(s.full[y, x] & (s.dep[y, x] > d))
+        s.rgb[y[a], x[a]] = [*cols[j], 255]
+
 # ---------------------------------------------------------------- 案A 伯父の外とうの旅人
 def hero_a(p, g):
     b = Body(p, leg=9.2, torso=8.6, w=4.5)

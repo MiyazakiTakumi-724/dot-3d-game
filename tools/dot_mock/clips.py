@@ -44,7 +44,7 @@ HOLD = {"granny": dict(rh=(0.4, 5.2, -3.4)), "bald": dict(rh=(1.4, 4.4, -4.2))}
 WALKP = {"hana": dict(n=8, ms=65, stride=4.4, lift=3.4, hop=1.5), "granny": dict(n=8, ms=120, stride=2.6, lift=1.4, hop=0.5, arm=1.6, lean=0.04), "bald": dict(n=8, ms=110, stride=3.2, lift=1.6, hop=0.6, arm=2.0, lean=0.03),
          "mina": dict(n=8, ms=80, stride=4.6, lift=3.2, hop=1.2), "lina": dict(n=8, ms=95, stride=4.0, lift=2.2, hop=0.7, arm=2.4), "dan": dict(n=8, ms=95, stride=5.4, lift=3.2, hop=0.9)}
 
-HERO = dict(idle=idle, walk=walk, slash=slash, drop=drop, leap=leap, hurt=hurt, shoot=shoot, cast=cast, drink=drink, crouch=crouch, dodge=dodge, die=die)
+HERO = dict(idle=idle, walk=walk, slash=slash, slash2=slash2, slash3=slash3, drop=drop, leap=leap, hurt=hurt, shoot=shoot, cast=cast, drink=drink, crouch=crouch, dodge=dodge, die=die)
 # 名前 → [部品のあるファイル, 関数, 動き, 大きさ, 敵か]
 CAST = {}
 for h in ("hero_b",):          # 主人公はユーザーが B（青い帽子と赤いえり巻き）に決めた。a（紺の外とう）と c（苔色のポンチョ）は hero.py に残してある

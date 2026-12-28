@@ -6,6 +6,7 @@ const HERO = 'hero_b';
 const ACTS = [['slash', '剣', 'J', '引いて、1コマで振り、止める'], ['shoot', '弓', 'U', '背中で引いて、はなした瞬間だけ速い'], ['cast', '杖', 'I', '体を小さくして火をため、つき出す'], ['drop', '鉄球', 'K', '頭の上から、体ごと落とす'],
   ['drink', '薬', 'O', '上を向いて飲み、ほっと息をつく'], ['dodge', 'よける', 'Space', '低くすべり、えり巻きがおくれる'], ['crouch', 'しゃがむ', 'C', 'ひざをかかえて、小さくなる'], ['leap', '飛び降り', 'L', '服がふくらみ、深くしずむ'],
   ['hurt', 'やられ', 'H', 'のけぞって、ふみとどまる'], ['die', '倒れる', 'G', 'ひざをつき、前へくずれる']];
+const SWORD = [['slash', '1回目：横に振る', '引いて、1コマで振り、止める'], ['slash2', '2回目：切りかえす', '左の低い所から、体を起こして右の上へ'], ['slash3', '3回目：とどめ', 'とび上がって、両手で振りおろす']];
 const PEOPLE = [['mina', 'ミナ', '手をふる'], ['sena', 'セナ', '見はりをする'], ['hana', 'ハナ', 'とびはねる'], ['miro', 'ミロ', '金づちをふるう'],
   ['granny', 'おばあさん', 'つえにもたれる'], ['bald', '町長バルド', 'ひげをなでる'], ['lina', 'リナ', '胸に手をそえる'], ['dan', 'ダン', 'こしに手をあてる']];
 // 敵とぬし。r 影の大きさ・v 速さ・reach 間合い・body 体の太さ・keep これより近いと下がる・shot 飛ばす物
@@ -147,6 +148,9 @@ function drawBit(b, T) {const [X, Y, d] = toScreen(b.x, b.y, b.h); dot(X + b.ox,
 let me, all = [], props = [], stop = 0, quake = 0;
 const keys = new Set; let goal = null;
 const RUN = 3.3, HP = o => isLord(o.k) ? 8 : F[o.k]?.hp || 3;
+// 剣の3連続：[次の動き, この動きを次へつなげられるコマ]。続けて押す（押したままでもよい）と、振りぬいた所から次へつながる
+const CHAIN = {slash: ['slash2', 6], slash2: ['slash3', 5]}, CHAIN_WAIT = 320;
+let queued = false, chain = null, chainT = 0;
 const make = (k, x, y, fx, fy) => {const o = {k, x, y, h: hAt(x, y), fx, fy, t: Math.random() * 500, clip: ATLAS[k].gest ? 'gest' : 'idle', r: F[k]?.r ?? 8, home: [x, y], mode: 'rest', wait: 600 + Math.random() * 1200}; o.hp = HP(o); return o};
 function setClip(o, c, loop = true) {if (o.clip !== c) {o.clip = c; o.t = 0; o.last = -1} o.loop = loop}
 function step(o, dx, dy, v, dt) {
@@ -165,37 +169,45 @@ function step(o, dx, dy, v, dt) {
   return moved;
 }
 function act(c) {
+  if (c === 'slash' && me?.busy && CHAIN[me.clip]) {queued = true; return}
   if (old || !me || me.busy && !(c === 'hurt' || c === 'die')) return;
+  if (c === 'slash' && chain && chainT > 0) c = chain;
+  queued = false; chain = null;
   // 近くの敵のほうを向く
-  const far = {slash: 2.2, drop: 1.6, shoot: 6.5, cast: 6.5}[c], o = far && !moving() && nearest(far); if (o) {const d = Math.hypot(o.x - me.x, o.y - me.y) || 1; me.fx = (o.x - me.x) / d; me.fy = (o.y - me.y) / d}
+  const far = {slash: 2.2, slash2: 2.2, slash3: 2.4, drop: 1.6, shoot: 6.5, cast: 6.5}[c], o = far && !moving() && nearest(far); if (o) {const d = Math.hypot(o.x - me.x, o.y - me.y) || 1; me.fx = (o.x - me.x) / d; me.fy = (o.y - me.y) / d}
   me.busy = true; goal = null; setClip(me, c, false); me.t = 0; me.last = -1;
 }
 const moving = () => ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some(k => keys.has(k));
 const nearest = r => all.filter(o => F[o.k] && !o.gone && !o.die && Math.hypot(o.x - me.x, o.y - me.y) < r).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
 function hurtMe(fx, fy) {if (me.busy && ['leap', 'dodge', 'hurt', 'die'].includes(me.clip)) return false; me.fx = -fx; me.fy = -fy; me.busy = false; act('hurt'); stop = 70; return true}
-function hit(o, fx, fy) {
-  o.flash = 90; o.shakeT = 180; stop = 80; quake = 160; sparks.push({x: o.x, y: o.y, h: o.h, t: 0});
-  if (!isLord(o.k)) {o.kx = fx * 5; o.ky = fy * 5; o.mode = 'stun'; o.wait = 420}
-  if (--o.hp <= 0) {o.die = MELT; stop = isLord(o.k) ? 260 : 120; burst(o.x, o.y, o.h, 14, isLord(o.k) ? 60 : 22, COL.dust, .16)}
+// p：強さ。剣の1・2回目は少しだけ押し（次も届く）、3回目は大きくはじく
+function hit(o, fx, fy, p = 1) {
+  const last = p > 1; o.flash = 90; o.shakeT = last ? 260 : 180; stop = last ? 150 : 80; quake = last ? 260 : 160; sparks.push({x: o.x, y: o.y, h: o.h, t: 0});
+  if (!isLord(o.k)) {const v = last ? 9 : p < 1 ? 2.2 : 5; o.kx = fx * v; o.ky = fy * v; o.mode = 'stun'; o.wait = last ? 620 : 520}
+  o.hp -= last ? 2 : 1;
+  if (o.hp <= 0) {o.die = MELT; stop = isLord(o.k) ? 260 : 120; burst(o.x, o.y, o.h, 14, isLord(o.k) ? 60 : 22, COL.dust, .16)}
 }
-// 動きの終わりに体が前に出ていたら、立つ所もそこへ
-function carry(o, m) {const y = m.y?.at(-1) / 32 || 0, nx = o.x + o.fx * y, ny = o.y + o.fy * y; if (y && okAt(nx, ny) && hAt(nx, ny) === o.h) {o.x = nx; o.y = ny}}
+// 動きの終わり（f は途中でつなげるときのコマ）に体が前に出ていたら、立つ所もそこへ
+function carry(o, m, f = -1) {const y = m.y?.at(f) / 32 || 0, nx = o.x + o.fx * y, ny = o.y + o.fy * y; if (y && okAt(nx, ny) && hAt(nx, ny) === o.h) {o.x = nx; o.y = ny}}
 function tickMe(dt) {
   const a = cam / A * TAU; let sx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), sy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
-  me.t += dt;
+  me.t += dt; chainT -= dt;
   if (me.busy) {
-    const m = ATLAS[me.k][me.clip], f = at(m, me.t, false);
+    const m = ATLAS[me.k][me.clip], f = at(m, me.t, false), to = CHAIN[me.clip];
+    if (to && f >= to[1] && (queued || keys.has('j'))) {carry(me, m, f); me.busy = false; act(to[0]); return}
     if (f !== me.last) {
       me.last = f; const fx = m.fx[f];
-      if (fx === 'hit') for (const o of all) if (F[o.k]) {const dx = o.x - me.x, dy = o.y - me.y, d = Math.hypot(dx, dy); if (!o.gone && !o.die && d < 1.1 + (F[o.k].body || .4) && dx * me.fx + dy * me.fy > -.1 * d) hit(o, me.fx, me.fy)}
+      if (fx === 'hit') for (const o of all) if (F[o.k]) {const dx = o.x - me.x, dy = o.y - me.y, d = Math.hypot(dx, dy); if (!o.gone && !o.die && d < (me.clip === 'slash3' ? 1.35 : 1.1) + (F[o.k].body || .4) && dx * me.fx + dy * me.fy > (me.clip === 'slash3' ? .3 : -.1) * d) hit(o, me.fx, me.fy, {slash: .5, slash2: .5, slash3: 2}[me.clip])}
+      if (fx === 'hit' && me.clip === 'slash3') {quake = Math.max(quake, 140); burst(me.x + me.fx * .9, me.y + me.fy * .9, me.h, 3, 12, COL.dust, .11)}
       if (fx === 'loose' || fx === 'bolt') fire(me, fx === 'bolt' ? 'fire' : 'arrow', me.x + me.fx * 5, me.y + me.fy * 5, true);
       if (fx === 'dash' || fx === 'skid') burst(me.x - me.fx * .2, me.y - me.fy * .2, me.h, 2, 7, COL.dust, .07);
       if (fx === 'slam') {quake = me.clip === 'die' ? 80 : 200; burst(me.x + me.fx * (me.clip === 'drop' ? .6 : 0), me.y + me.fy * (me.clip === 'drop' ? .6 : 0), me.h, 2, me.clip === 'drop' ? 14 : 8, COL.dust, .1); if (me.clip === 'drop') {const px = me.x + me.fx * .6, py = me.y + me.fy * .6; for (const o of all) if (F[o.k] && !o.gone && !o.die && Math.hypot(o.x - px, o.y - py) < .6 + (F[o.k].body || .4)) hit(o, me.fx, me.fy)}}
     }
     if (me.clip === 'dodge' && f < 4) step(me, me.fx, me.fy, 8.5, dt);
-    if (me.t >= clipLen(m)) {carry(me, m); me.busy = false; setClip(me, 'idle')}
+    if (me.t >= clipLen(m)) {if (to) {chain = to[0]; chainT = CHAIN_WAIT} carry(me, m); me.busy = false; setClip(me, 'idle')}
     return;
   }
+  if (keys.has('j')) {act('slash'); if (me.busy) return}   // 押したままなら、また1回目から
   let dx = 0, dy = 0;
   if (sx || sy) {goal = null; dx = sx * Math.cos(a) - sy * Math.sin(a); dy = sx * Math.sin(a) + sy * Math.cos(a)}
   else if (goal) {dx = goal[0] - me.x; dy = goal[1] - me.y; if (Math.hypot(dx, dy) < .1) {goal = null; dx = dy = 0}}
@@ -330,11 +342,21 @@ function drawMinis(dt) {
     if (m.t >= L * (L < 700 ? 3 : L < 1200 ? 2 : 1)) {m.t = 0; m.i = (m.i + 1) % m.clips.length}
     const n = a.ms.length, d = m.spin ? [1, 1, 1, 2, 4, 6, 8, 8, 10, 12, 14, 15][Math.floor(performance.now() / 420) % 12] : m.dir, r = a.r[d * n + at(a, m.t, true)], x = m.c.getContext('2d');
     x.clearRect(0, 0, m.c.width, m.c.height); if (!r) continue;
-    x.imageSmoothingEnabled = false; const z = m.z * 2, X = m.c.width / 2, Y = m.c.height * m.foot;
-    const yy = (a.y?.[at(a, m.t, true)] || 0) * z, th = d / N * TAU;
+    x.imageSmoothingEnabled = false; const z = m.z * 2, th = d / N * TAU, go = Math.round(a.off?.[at(a, m.t, true)] || 0) * z, X = m.c.width / 2 + Math.round(Math.sin(th) * go), Y = m.c.height * m.foot + Math.round(Math.cos(th) * go);
+    const yy = (a.y?.[at(a, m.t, true)] || 0) * z;
     x.fillStyle = 'rgba(8,10,30,.28)'; x.beginPath(); x.ellipse(X + Math.sin(th) * yy, Y + Math.cos(th) * yy, (F[m.k]?.r || 9) * z, (F[m.k]?.r || 9) * z * .55, 0, 0, 7); x.fill();
     x.drawImage(s.img, r[0], r[1], r[2], r[3], X + Math.round(r[4]) * z, Y + Math.round(r[5]) * z, r[2] * z, r[3] * z);
   }
+}
+
+// 動きをつなげて1つに見せる（図鑑の「剣の3連続」）。off は、前の動きで進んだ長さ
+function joined(a, list) {
+  const n = list.reduce((s, l) => s + l[1], 0), o = {ms: [], fx: [], y: [], off: [], r: Array(N * n)}; let base = 0, i = 0;
+  for (const [c, len] of list) {
+    const m = a[c]; for (let f = 0; f < len; f++, i++) {o.ms.push(m.ms[f]); o.fx.push(m.fx[f]); o.y.push(m.y?.[f] || 0); o.off.push(base); for (let d = 0; d < N; d++) o.r[d * n + i] = m.r[d * m.ms.length + f]}
+    base += m.y?.[len - 1] || 0;
+  }
+  o.off = o.off.map(v => v - base / 2); o.ms[n - 1] += 260; return o;
 }
 
 // ---- はじめる
@@ -372,7 +394,10 @@ Promise.all([fetch('a/atlas.json').then(r => r.json()), fetch('scenes.json').the
   ATLAS = a; SCENES = s;
   mini('moves', HERO, ['idle'], '向き', '16の向きを、1枚ずつ描く', {spin: 1, w: 208, h: 180, z: 2.5, foot: .82});
   mini('moves', HERO, ['walk'], '歩く', '沈んで、のび上がる', {dir: 3, w: 208, h: 180, z: 2.5, foot: .82});
-  for (const [c, n, , d] of ACTS) mini('moves', HERO, [c], n, d, {dir: c === 'die' ? 1 : 2, w: 208, h: 180, z: 2.5, foot: c === 'die' ? .66 : .78});
+  ATLAS[HERO].combo = joined(ATLAS[HERO], [['slash', 6], ['slash2', 5], ['slash3', 9]]);
+  mini('moves', HERO, ['combo'], '剣の3連続', 'J を続けて押す。押したままでもつながる', {dir: 2, w: 208, h: 180, z: 2.5, foot: .74});
+  for (const [c, n, d] of SWORD) mini('moves', HERO, [c], n, d, {dir: 2, w: 208, h: 180, z: 2.5, foot: .74});
+  for (const [c, n, , d] of ACTS) if (c !== 'slash') mini('moves', HERO, [c], n, d, {dir: c === 'die' ? 1 : 2, w: 208, h: 180, z: 2.5, foot: c === 'die' ? .66 : .78});
   for (const [k, n, d] of PEOPLE) mini('people', k, ['gest', 'walk'], n, d, {dir: 1, w: 132, h: 144, z: 3, foot: .9});
   for (const [id, l] of [['foes', FOES], ['lords', LORDS]]) for (const k in l) {
     const big = id === 'lords', f = mini(id, k, k === 'slime' ? ['idle', 'walk'] : ['idle', 'attack', 'walk'], l[k].n, l[k].d, {dir: 1, w: big ? 280 : 208, h: big ? 250 : 180, z: big ? 1.5 : 2, foot: big ? .72 : .70});

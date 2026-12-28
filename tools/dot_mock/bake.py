@@ -4,15 +4,28 @@ import numpy as np
 from multiprocessing import Pool
 from dotkit import *
 import hero, nature
+from skins import TEX, DEFAULT
 
 def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False):
     p, g, ms, fx = clip_item
     nature.YAW[0] = yaw
     sc = fn(p, dict(g))
+    t = TEX.get(fn.__name__, {})
+    for m in sc.mats:
+        k = t.get(m["name"]) or (foe and DEFAULT.get(m["name"]))
+        if k:
+            m["tex"], m["alt"] = (k[0], k[1] if len(k) > 1 else {}), k[2] if len(k) > 2 else "rock"
+            m["dith"] = 0.0 if k[0] in ("clump", "fur", "scale", "lava", "feather", "stone", "brick", "plank") else 0.08
     s = draw(sc, yaw, w=w, h=h, cy=h * 0.72 if cy is None else cy, outline=False, zoom=zoom)
     if "arc" in g:
         a0, a1, k = g["arc"]
         hero.arc(s, a0, a1, k, **{"o": (p.get("x", 0), p.get("y", 0) + 1, 12), **g.get("arco", {})})
+    if "arc3" in g:      # かたむいた横ぶり。4つめの数が、右へ上がる傾き
+        a0, a1, k, up = g["arc3"]
+        hero.arc3(s, a0, a1, k, (p["x"], p["y"] + 1, 13.5), (0, 1, 0), (1, 0, up))
+    if "chop" in g:      # たての振りおろし
+        t = 0.5 if math.sin(2 * yaw) <= 0 else -0.5
+        hero.arc3(s, *g["chop"], (p["x"], p["y"] + 3.0, 11.0), (0, 1, 0), (0, 0, 1), r=(12.0, 26.0), side=(t, 0, 0))
     if "varc" in g:
         varc(s, *g["varc"], **{"o": (p["x"] + 5, p["y"] + 4, 24), "r": (26.0, 54.0), **g.get("arco", {})})
     add_outline2(s, foe)
@@ -34,7 +47,11 @@ def varc(s, a0, a1, o, r, cols=((250, 240, 255), (206, 150, 255), (120, 62, 190)
     z = o[2] + rad * np.sin(th)
     X, Y, D = project((x, y, z), s.yaw, s.cx, s.cy)
     cols = np.array(cols, np.uint8)
-    k = np.where(u < 0.40, 0, np.where(u < 0.72, 1, 2))
+    row = np.floor(thick * u / 2.2).astype(int)                      # 風の筋：帯のふちと尾を、筋ごとに ずらす
+    j = np.modf(np.abs(np.sin(row * 12.9898 + 4.1) * 43758.5453))[0]
+    uu = u + (j - 0.5) * 0.22
+    k = np.where(uu < 0.40, 0, np.where(uu < 0.72, 1, 2))
+    k = np.where(t < j * 0.62 * (u > 0.12), 9, k)
     for j in (2, 1, 0):
         m = (k == j) & (z > 0.5)
         xi, yi, d = np.floor(X[m]).astype(int), np.floor(Y[m]).astype(int), D[m]

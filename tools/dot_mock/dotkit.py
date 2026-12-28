@@ -3,6 +3,7 @@
 色は材料ごとに6段（線・深いかげ・かげ・地・光・つや）だけ。形の重なる所には、下になる方の濃い色で線を入れる。"""
 import ctypes, math, os
 import numpy as np
+import grain
 
 P = 32
 _lib = ctypes.CDLL(os.environ.get("SDF_SO", "/tmp/sdf.so"))
@@ -175,11 +176,11 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
     cx = w / 2 if cx is None else cx
     cy = h - 10 if cy is None else cy
     prims = np.array(sc.prims, dtype=np.float64)
-    out = np.zeros((h * ss, w * ss, 8), dtype=np.float64)
+    out = np.zeros((h * ss, w * ss, 9), dtype=np.float64)
     cam = np.array([cx, cy, ELEV, yaw, *LIGHT, zoom], dtype=np.float64)
     _lib.render(prims.ctypes.data_as(_dp), len(prims), len(sc.groups), w, h, ss, cam.ctypes.data_as(_dp), out.ctypes.data_as(_dp))
     # 1点の中のいくつかの調べた結果から、多数決で材料と組を決める
-    o = out.reshape(h, ss, w, ss, 8).transpose(0, 2, 1, 3, 4).reshape(h, w, ss * ss, 8)
+    o = out.reshape(h, ss, w, ss, 9).transpose(0, 2, 1, 3, 4).reshape(h, w, ss * ss, 9)
     hit = o[..., 0] > 0
     cov = hit.sum(-1)
     full = cov * 2 >= ss * ss
@@ -192,6 +193,8 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
     lit = np.zeros((h, w))
     shd = np.zeros((h, w))
     nrm = np.zeros((h, w, 3))
+    who = np.zeros((h, w), int)
+    at = np.zeros((h, w, 3))      # 画面の右・上・手前の場所
     if full.any():
         K, O = key[full], o[full]
         n = (K[:, :, None] == K[:, None, :]).sum(2) * (K >= 0)      # 同じ答えの数（同じ数なら、小さい番号）
@@ -201,12 +204,19 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
         mat[full], grp[full] = kk // 1000, kk % 1000
         dep[full], lit[full], shd[full] = mean(O[..., 3]), mean(lam[full]), mean(O[..., 7])
         nrm[full] = np.stack([mean(O[..., i]) for i in (4, 5, 6)], 1)
+        order = [ss * ss // 2] + [i for i in range(ss * ss) if i != ss * ss // 2]      # 真ん中の答えを先に使う
+        j = np.array(order)[s[:, order].argmax(1)]; r = np.arange(len(K))
+        who[full] = O[r, j, 8].astype(int)
+        yy, xx = np.nonzero(full)
+        at[full] = np.stack([(xx + (j % ss + 0.5) / ss - cx) / zoom, (cy - yy - (j // ss + 0.5) / ss) / zoom, O[r, j, 3]], 1)
     tone = np.full((h, w), 3)
     for i, m in enumerate(sc.mats):
         a = mat == i
         if not a.any():
             continue
         l = lit + m["bias"]
+        if m.get("tex"):
+            l = l + (np.add.outer(np.arange(h), np.arange(w)) % 2 - 0.5) * m.get("dith", 0.10)      # 明るさの境目を、市松の点でつなぐ
         t = np.where(l > 0.86, 4, np.where(l > 0.30, 3, np.where(l > -0.28, 2, 1)))
         t = np.where((shd < 0.5) & (t > 2), 2, t)
         if m["hair"]:
@@ -220,7 +230,9 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
             t = np.where(l > 0.5, 5, np.where(l > -0.1, 4, 3))
         tone = np.where(a, t, tone)
     if clean:
-        tone = _clean(tone, mat, full)
+        tone = _clean(tone, mat, full, [i for i, m in enumerate(sc.mats) if m.get("tex")])
+    if any(m.get("tex") for m in sc.mats):
+        tone = _grain(sc, tone, mat, grp, full, who, at, lit, dep, yaw, zoom, nrm)
     # 形の重なりの線：手前の形のとなりで、奥にある方の点を濃くする
     line = np.full((h, w), -1)
     gl, gt = np.array([g["line"] for g in sc.groups] + [0.0]), np.array([g["tone"] for g in sc.groups] + [0])
@@ -255,12 +267,91 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
         add_outline(s, ink)
     return s
 
-def _clean(tone, mat, full):
+def _frames(sc):
+    """形ごとの、模様をはる向き。玉と箱は組の1つめの形に合わせ、長い形は軸にそわせて、つながった長さを足していく。"""
+    F, first, last = [], {}, {}
+    for p in sc.prims:
+        t, g = int(p[0]), int(p[1])
+        if t in (0, 2):
+            f = (p[16:25].reshape(3, 3), p[4:7].copy(), 0.0, 0.0, 0.0, 0.0)
+            F.append(first.setdefault(g, f) if int(p[3]) == 0 else f)
+        elif t == 1:
+            a, b = p[4:7], p[7:10]; L = float(np.linalg.norm(b - a)); w = (b - a) / max(L, 1e-6)
+            q = last.get(g); on = q is not None and np.linalg.norm(q[0] - a) < 0.05
+            e = q[2] if on else np.array((0.95, 0.27, 0.16))      # つながった形は、前の向きを引きつぐ（とちゅうで模様がひっくり返らない）
+            e = e - (e @ w) * w; n = np.linalg.norm(e); e = e / n if n > 0.05 else np.cross(w, (0, 0.6, 0.8)) / np.linalg.norm(np.cross(w, (0, 0.6, 0.8)))
+            s = q[1] if on else 0.0
+            last[g] = (b.copy(), s + L, e)
+            F.append((np.stack([e, np.cross(w, e), w], 1), a.copy(), s, L, p[10], p[11]))
+        elif t == 5:        # 板：根もとから先への向きにそわせる
+            a, b, c = p[4:7], p[7:10], p[10:13]
+            e = b - a if np.linalg.norm(b - a) > np.linalg.norm(c - a) else c - a
+            e = e / max(1e-6, np.linalg.norm(e)); n = np.cross(b - a, c - a); n = n / max(1e-6, np.linalg.norm(n))
+            F.append((np.stack([e, np.cross(n, e), n], 1), a.copy(), 0.0, 0.0, 0.0, 0.0))
+        else:
+            F.append((I3, p[4:7].copy() if t != 4 else np.zeros(3), 0.0, 0.0, 0.0, 0.0))
+    return F
+
+def _grain(sc, tone, mat, grp, full, who, at, lit, dep, yaw, zoom, nrm):
+    F = _frames(sc)
+    ca, sa, ce, se = math.cos(yaw), math.sin(yaw), math.cos(ELEV), math.sin(ELEV)
+    W = lambda X, D, Z: np.array([-X * ca + D * sa, X * sa + D * ca, Z])
+    right, up, fwd = W(1, 0, 0), W(0, -se, ce), W(0, ce, se)
+    U = up - right * 0.45; U /= np.linalg.norm(U)
+    h, w = tone.shape
+    crack, poke = np.zeros((h, w), bool), np.zeros((h, w), bool)
+    for i, m in enumerate(sc.mats):
+        if not m.get("tex"):
+            continue
+        a = mat == i
+        if not a.any():
+            continue
+        P0 = at[a]; p = P0[:, :1] * right + P0[:, 1:2] * up + P0[:, 2:] * fwd
+        k = who[a]; N0 = nrm[a]; N0 = N0[:, :1] * right + N0[:, 1:2] * up + N0[:, 2:] * fwd; nl = np.zeros((len(k), 3)); q = np.zeros((len(k), 3)); ul = np.zeros((len(k), 3)); ax = np.zeros((len(k), 3))
+        for j in np.unique(k):
+            R, c, s, L, r0, r1 = F[j]; b = k == j
+            v = (p[b] - c) @ R
+            if L:
+                r = r0 + (r1 - r0) * np.clip(v[:, 2] / L, 0, 1)
+                ax[b] = np.stack([(v[:, 2] + s) * zoom, np.arctan2(v[:, 1], v[:, 0]) + math.pi, np.full(b.sum(), max(r0, r1)) * zoom], 1)
+                v = v + (0, 0, s)
+            q[b] = v * zoom; ul[b] = U @ R; nl[b] = N0[b] @ R
+        c = grain.Ctx()
+        c.q, c.up, c.ax, c.n, c.t, c.l = q, ul, ax, nl, tone[a].copy(), lit[a] + m["bias"]
+        c.line, c.lit, c.soft, c.deep, c.alt, c.fringe = np.zeros(len(k), bool), False, False, False, None, 0.0
+        kind, kw = m["tex"]
+        grain.KIND[kind](c, **kw)
+        tone[a] = np.where(c.line, np.clip(c.t - 1, 1, 3) if c.soft else np.clip(c.t - 2, 1, 2) if c.deep else 1, c.t)
+        if c.lit:
+            z = np.zeros((h, w), bool); z[a] = c.line; crack |= z
+        if c.fringe:      # 葉や毛のふちは、ところどころ1点とび出させる
+            z = np.zeros((h, w), bool); z[a] = grain.cells(q, 2.6, 31, 0.9)[2] < c.fringe; poke |= z
+        if c.alt is not None and m.get("alt") in sc.names:
+            v = mat[a]; v[c.alt] = sc.names[m["alt"]]; mat[a] = v
+    for dy, dx in ((-1, 0), (0, -1), (0, 1), (1, 0)):
+        src = poke & full
+        to = np.roll(src, (dy, dx), (0, 1)) & ~full
+        if dy < 0 or dx:
+            for A in (mat, grp, dep, tone): A[to] = np.roll(A, (dy, dx), (0, 1))[to]
+            full |= to; poke &= ~to
+    # 割れ目のすぐ下（光のくる側のふち）は、1段明るい
+    e = np.roll(crack, (1, 0), (0, 1)) & ~crack & full & (mat == np.roll(mat, 1, 0))
+    tone = np.where(e & (tone < 4), tone + 1, tone)
+    # 組のふち：左上は明るい1点の線、右下は濃い線
+    tex = np.array([bool(m.get("tex")) and not m["glow"] for m in sc.mats] + [False])[mat] & full
+    def out(dy, dx):
+        g2, d2 = np.roll(grp, (dy, dx), (0, 1)), np.roll(dep, (dy, dx), (0, 1))
+        return ~np.roll(full, (dy, dx), (0, 1)) | ((g2 != grp) & (d2 < dep - 1.0))
+    a, b = out(1, 0) | out(0, 1), out(-1, 0) | out(0, -1)
+    tone = np.where(tex & a & ~b & (tone >= 2) & (tone < 5), tone + 1, tone)
+    return np.where(tex & b & ~a & (tone > 1), tone - 1, tone)
+
+def _clean(tone, mat, full, skip=()):
     """ひとりぼっちの点（まわりの同じ材料に、同じ明るさがない点）を、まわりに合わせる。"""
     h, w = tone.shape
     for _ in range(2):
         t2 = tone.copy()
-        for y, x in zip(*np.nonzero(full)):
+        for y, x in zip(*np.nonzero(full & ~np.isin(mat, skip) if len(skip) else full)):
             if 0 < y < h - 1 and 0 < x < w - 1:
                 n = [(y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)]
                 same = [tone[a] for a in n if full[a] and mat[a] == mat[y, x]]
