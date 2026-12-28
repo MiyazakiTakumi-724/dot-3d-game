@@ -11,9 +11,11 @@ cd ../.. && ./run_tests.sh test_areas_layout.gd
 ```
 
 - 大陸の上の置き方と出口のつながりは、`gen.py` の先頭の AREAS と LINKS（つながる2つのエリアと、大陸の上のマスの範囲）。EXITS は LINKS から作る。
-- エリアの作り方は MAKERS の関数（make_mt_1 など）。地方ごとの飾りは THEME_DECO。仕掛けは pocket（囲った宝）と barrier（帯を川で切り離す）、
+- エリアの作り方は MAKERS の関数（make_mt_1 など）。地方ごとの飾りは THEME_DECO。仕掛けは pocket（宝を守る仕掛け。囲いは下ごしらえで、広げたあとの open_pockets が囲いのない小さな形 `_shapes` に置きかえる。2026-12-29）と barrier（帯を川で切り離す）、
   たき火の広場は plaza、ボスの居場所は boss、商人は merchant（お店の id）。ふつうのエリアは area()、休憩所は rest()。
-  pocket の種類は CRACK・TARGET・THORNS・VINES と、2026-11-26 に足した PLATE（押し板 U と鉄格子 E）・LEVER（レバー J）・CRYSTAL（水晶 Z と、せり上がる足場 raise_to）・BRITTLE（もろい壁 N）。
+  pocket の種類は CRACK・TARGET・PLATE（押し板 U と鉄格子 E）・CRYSTAL（水晶 Z と、せり上がる足場 raise_to）・PILLAR・GAZE と、下ごしらえの間だけの `SCAFFOLD`（THORNS・VINES・LEVER・BRITTLE・SEESAW・DRAIN）。
+  2026-12-29：SCAFFOLD の23か所は、広げたあとの open_pockets・open_barriers が `NEW_KIND` の新しい仕掛け（TREE・LAUNCH・ARCH・GRASS・DAM・THIEF）に置きかえる（ゲームのデータに SCAFFOLD は出ない）。
+  形と置く条件は `_shapes` と、その上の説明。前の2つを入れかえても、ほかの地形・敵・拾いものは変わらない。
   敵は spawn（地方ごとの種類 REGION_ENEMIES、段差を登らない敵には平地を作る）、拾いものは loot（地方ごとの LOOT、品物の id）。仕掛けの先は locked に入れ、つながりの確かめから外す（check_unlocked が、開けたら行けるかを確かめる）。
 - 出口の両側の高さはそろえ、まわりへなだらかにつなぐ（ease_seam）。高さ -1 は島の外（塔の空）。
 - 乱数の種は固定なので、同じスクリプトからは毎回同じ地図になる。
@@ -29,4 +31,6 @@ cd ../.. && ./run_tests.sh test_areas_layout.gd
   村へ続く谷（mv_2。2026-12-27 までは村跡）は `keep_pad` で、広げたあとも広場をまるごと残す。
   灯りの村の跡（mv_5）は、広げたあとの地図に `village_ruin` が村を1マスずつ写す（場面の地図と同じ形。家や墓の場所は `VillagePlaces`）。
   エリアを足すときは、AREAS・LINKS・MAKERS と、`scripts/areas/continent.gd` の preload の並びに足す。
+- 2026-12-28：戦うエリアをもう一度広げる `widen_all`（変えない所は `KEEP_SIZE`）、敵のまわりを平らにする `open_arenas`、平らすぎる所に段を作る `break_flats`。
+  `LESSONS`・`KEEPSAKE_AT` のマスは、広げる前（inflate_all のあと）の数で書く。
 - preview_*.png は git に入れない。

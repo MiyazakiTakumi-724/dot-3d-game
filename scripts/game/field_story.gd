@@ -222,8 +222,8 @@ static func place_story(f, info: Dictionary) -> void:
 		f._people.append(entry)
 	FieldLight.place_things(f)
 
-static func hint_flag(kind: int) -> String:
-	return "hint_sign:%d" % kind
+static func hint_flag(kind: Gimmick.Kind) -> String:
+	return "hint_sign:" + String(Gimmick.Kind.keys()[kind])  # 番号だと、種類を入れかえたときに前のセーブとずれる
 
 static func walks(look: String) -> bool:
 	return not Story.is_object(look) and look != "spirit"
@@ -343,6 +343,10 @@ static func story_avoid(f, info: Dictionary) -> Dictionary:
 	for g in f.area.gimmicks:
 		spots.append_array(g.cells)
 		spots.append_array(g.trigger)
+		spots.append_array(g.guard)
+		if g.kind in [Gimmick.Kind.TREE, Gimmick.Kind.LAUNCH]:  # 倒れる所・飛ぶ所には、人も看板も立たせない
+			for i in range(1, 5):
+				spots.append((g.cells[2] if g.kind == Gimmick.Kind.LAUNCH else g.trigger[0]) + g.dir * i)
 	if info.has("checkpoint"):
 		spots.append(info["checkpoint"])
 	for c in spots:

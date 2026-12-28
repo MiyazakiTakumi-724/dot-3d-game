@@ -10,6 +10,7 @@ var world: WorldMap
 var rules := MovementRules.new()
 var maps := {}
 var open_maps := {}
+var gates := {}  # エリア → 重なる門のつながり（開いた地図だけで使う）
 
 func before_all():
 	world = Continent.build()
@@ -19,6 +20,7 @@ func before_all():
 		for g in world.area(id).gimmicks:
 			g.open(m)
 		open_maps[id] = m
+		gates[id] = Reach.links(world.area(id))
 
 ## エリアの中の出発点（たき火があればその南、なければ仕掛けで閉じていない出口）。
 func _hub(id: String) -> Vector2i:
@@ -53,11 +55,11 @@ func test_all_areas():
 		assert_not_null(world.area(id), id)
 	assert_null(world.area("camp"), "野営地は町に作り替えた")
 
-## 各ステージは敵どうしの間隔を保てる広さを持つ（最大でも 37×40 = 1480）
+## 広げすぎない（2026-12-28 に戦うエリアを縦横2割弱広げた。最大は丘陵の 45×48 = 2160）
 func test_areas_are_small():
 	for id in world.ids():
 		var s := world.area(id).size()
-		assert_lte(s.x * s.y, 1600, "%s %s" % [id, s])
+		assert_lte(s.x * s.y, 2200, "%s %s" % [id, s])
 
 ## 2026-11-26（3回目の直し）：町と休憩所のほかのエリアは、四角でない形（ふちが島の外になっている。gen.py の roughen）
 func test_area_shapes_are_not_rectangles():
@@ -105,8 +107,8 @@ func test_every_exit_reachable_both_ways():
 		var a := world.area(id)
 		var m: HeightMap = open_maps[id]
 		var hub := _hub(id)
-		var fwd := Reach.reachable(m, rules, hub)
-		var back := Reach.reachable(m, rules, hub, true)
+		var fwd := Reach.reachable(m, rules, hub, false, gates[id])
+		var back := Reach.reachable(m, rules, hub, true, gates[id])
 		for ex in a.exits:
 			for c in ex.cells(a.size()):
 				assert_true(fwd.has(c) and back.has(c), "%s %s" % [id, c])
@@ -115,7 +117,7 @@ func test_enemies_and_pickups_reachable():
 	for id in world.ids():
 		var a := world.area(id)
 		var m: HeightMap = open_maps[id]
-		var fwd := Reach.reachable(m, rules, _hub(id))
+		var fwd := Reach.reachable(m, rules, _hub(id), false, gates[id])
 		for e in a.enemies:
 			assert_true(fwd.has(e[0]), "%s enemy %s" % [id, e[0]])
 		for p in a.pickups:
@@ -125,8 +127,9 @@ func test_no_pocket_without_exit():
 	for id in world.ids():
 		for m: HeightMap in [maps[id], open_maps[id]]:
 			var hub := _hub(id)
-			var back := Reach.reachable(m, rules, hub, true)
-			for c in Reach.reachable(m, rules, hub):
+			var links: Dictionary = gates[id] if m == open_maps[id] else {}
+			var back := Reach.reachable(m, rules, hub, true, links)
+			for c in Reach.reachable(m, rules, hub, false, links):
 				assert_true(back.has(c), "%s pocket %s" % [id, c])
 
 func test_no_enemy_near_entries():
@@ -217,7 +220,7 @@ func _exits_from(id: String, cell: Vector2i, use_all: bool) -> Array[ExitDef]:
 		for g in a.gimmicks:
 			if g.kind == Gimmick.Kind.CRACK:
 				g.open(m)
-	var fwd := Reach.reachable(m, rules, cell)
+	var fwd := Reach.reachable(m, rules, cell, false, gates[id] if use_all else {})
 	var out: Array[ExitDef] = []
 	for ex in a.exits:
 		for c in ex.cells(a.size()):
@@ -321,7 +324,7 @@ func test_bonfire_has_room_to_respawn():
 			var c: Vector2i = info["checkpoint"] + Vector2i(0, 1)
 			assert_false(m.is_wall(c) or m.is_water(c) or m.is_pit(c), id)
 
-## 2026-11-26（3回目の直し）：仕掛けは8種類（押し板・レバー・魔法の水晶・もろい壁を足した）。どれも2か所以上
+## 仕掛けは、祠だけの2つのほかは、どの種類も2か所以上で使う（2026-12-29 に、同じ効果の6種類を新しい6種類へ入れかえた）
 func test_all_gimmick_kinds_are_used():
 	var kinds := {}
 	for id in world.ids():
@@ -331,18 +334,21 @@ func test_all_gimmick_kinds_are_used():
 	for k in kinds:
 		assert_gte(kinds[k], 2, Gimmick.Kind.keys()[k])
 
-## 仕掛けの宝は、閉じている間は取れず、開けると取れる
+## 仕掛けの宝は、閉じている間は取れず、開けると取れる（歩いて行けない所・ふさがったマス・prize のマスのどれか）
 func test_gimmick_rewards_locked_until_opened():
 	var locked := 0
 	for id in world.ids():
 		var a := world.area(id)
 		var closed := Reach.reachable(maps[id], rules, _hub(id))
-		var opened := Reach.reachable(open_maps[id], rules, _hub(id))
+		var opened := Reach.reachable(open_maps[id], rules, _hub(id), false, gates[id])
+		var held := {}
+		for g in a.gimmicks:
+			held[g.prize] = true
 		for p in a.pickups:
-			if not closed.has(p[0]):
+			if not closed.has(p[0]) or held.has(p[0]):
 				locked += 1
 				assert_true(opened.has(p[0]), "%s %s" % [id, p[0]])
-	assert_gt(locked, 8)
+	assert_gte(locked, 40)
 
 ## 霧の谷（2026-11-26）：沼の小道の南の霧の門の先。村の裏口のすぐ外に対のお守りがあり、裏口をふさぐ霧が晴れる（2026-12-27）
 func test_mist_valley():
@@ -385,7 +391,7 @@ func test_hills_teaches_dropping_from_above():
 	var fwd := Reach.reachable(m, rules, entry)
 	var found := false
 	for e in a.enemies:
-		if e[2] != EnemyKind.Kind.WEAK or Vector2(e[0] - entry).length() > 8.0:
+		if e[2] != EnemyKind.Kind.WEAK or Vector2(e[0] - entry).length() > 10.0:
 			continue
 		var lane: Array[Vector2i] = [e[0]]
 		for k in range(1, 4):
@@ -507,3 +513,35 @@ func test_enemies_have_comfortable_spacing():
 		nn_sum += area_nn / es.size()
 	assert_gt(area_count, 0)
 	assert_gte(nn_sum / area_count, 10.0, "敵の平均最近傍距離は10マス(160px)以上")
+
+## 戦いやすさ（2026-12-28、gen.py の open_arenas）：下から上へは1段でも攻撃できないので、
+## 敵のまわり（半径4マス）に、敵と同じ高さで歩いて行ける所が広くあること。
+func test_enemies_have_flat_ground_to_fight_on():
+	var sum := 0
+	var n := 0
+	var narrow := 0
+	for id in world.ids():
+		var m: HeightMap = maps[id]
+		for e in world.area(id).enemies:
+			var at: Vector2i = e[0]
+			var seen := {at: true}
+			var todo: Array[Vector2i] = [at]
+			while not todo.is_empty():
+				var c: Vector2i = todo.pop_back()
+				for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+					var k: Vector2i = c + d
+					if not seen.has(k) and Vector2(k - at).length() <= 4.0 and HeightPath.open(m, k, {}) and m.get_height(k) == m.get_height(at):
+						seen[k] = true
+						todo.append(k)
+			sum += seen.size()
+			n += 1
+			narrow += 1 if seen.size() < 12 else 0
+	assert_gte(float(sum) / n, 28.0, "敵と同じ高さで戦えるマスの平均（全部で49マス）")
+	assert_lte(narrow, 4, "せまい所にいる敵")
+
+## 町・宿場・休憩所・村の跡は、家や門や場面の立ち位置が決まっているので、大きさを変えない（2026-12-28）
+func test_places_without_fights_keep_their_size():
+	var want := {"town": Vector2i(37, 31), "gr_t": Vector2i(32, 22), "mv_5": Vector2i(37, 31), "mt_2": Vector2i(26, 24), "gr_2": Vector2i(25, 25),
+		"cs_2": Vector2i(24, 25), "lv_2": Vector2i(24, 24), "mv_2": Vector2i(25, 26), "tw_1": Vector2i(32, 28)}
+	for id in want:
+		assert_eq(world.area(id).size(), want[id], id)

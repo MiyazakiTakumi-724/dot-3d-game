@@ -42,7 +42,7 @@ const ROOMS := [
 	], "tide": [[0, 5.0], [1, 1.2], [2, 3.0], [1, 1.2]],
 		"bridges": [[Vector2i(12, 7), Vector2i.LEFT, 5], [Vector2i(6, 6), Vector2i.UP, 3]],
 		"sign": [Vector2i(9, 12), ["板は 炉の 底に ある。\n玉は、溶けない。", "格子を 開けたら、\n橋を さがして 渡れ。"]],
-		"lamps": [Vector2i(1, 13), Vector2i(13, 13), Vector2i(8, 0)],
+		"lamps": [Vector2i(1, 13), Vector2i(13, 13), Vector2i(8, 2)],
 		"gimmicks": [["shrine_lv_2:plate", "PLATE", [Vector2i(6, 1), Vector2i(7, 1), Vector2i(8, 1)], [Vector2i(2, 5)]]],
 		"pickups": [[Vector2i(13, 3), "bomb", 3]],
 		"in": [6, 8], "out": [6, 8]},

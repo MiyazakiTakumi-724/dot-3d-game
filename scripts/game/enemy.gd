@@ -110,6 +110,8 @@ const EXPOSE_MULT := 1.4
 
 ## 目を回している残り秒（イノシシ）・ひっくり返っている残り秒（甲虫）・体勢崩れ（追撃待ち）
 var stunned := 0.0
+## 跳ね台ではね飛ばされている間の、浮いている高さ（px）。飛んでいなければ -1（2026-12-29。場所は FieldGimmicks が動かす）
+var tossed := -1.0
 var flipped := 0.0
 var expose := 0.0
 ## 亡霊がすけているか
@@ -350,6 +352,15 @@ func _process(delta: float) -> void:
 	var prev_lunge := lunge_phase
 	var prev_charge := charge_phase
 	_track(delta)
+	if tossed >= 0.0:
+		_end_act()
+		_tint()
+		world_pos = walker.pos
+		base_height = walker.height
+		lift_px = tossed
+		_walk_dist = 0.0
+		super._process(delta)
+		return
 	if walker.knocking():
 		# 突き飛ばされている間は、技も歩きも止まる（2026-11-26 独自の開発1）
 		_end_act()

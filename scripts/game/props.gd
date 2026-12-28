@@ -691,55 +691,20 @@ static func statue(tint := Color("9a968e")) -> VoxelModel:
 	return _cache[key]
 
 ## ひびの入った岩：上から鉄球を落とすと砕ける（仕掛け）。黒い割れ目が上から入っている。
-static func crack_rock() -> VoxelModel:
-	if not _cache.has("crack"):
+static func crack_rock(prize := false) -> VoxelModel:
+	var key := "crack/%d" % int(prize)
+	if not _cache.has(key):
 		var m := VoxelModel.new()
 		m.size = Vector3i(30, 30, 26)
 		VoxelDraw.ellipsoid(m, Vector3(14.5, 14.5, 9), Vector3(14, 14, 15), Color("9a8f82"), func(p): return p.z >= 0)
 		for p: Vector3i in m.voxels().keys():
 			var on_crack := absi(p.x - 15 - int(sin(p.y * 0.5) * 2.0)) <= 0 or absi(p.y - 9 - p.x / 3) <= 0
 			if on_crack and p.z > 4:
-				m.set_voxel(p, Color("2a2420"))
+				m.set_voxel(p, Color("2a2420") if not prize else Color("ffd35a"))
 			elif (p.x + p.y + p.z) % 7 == 0:
 				m.set_voxel(p, Color("8a8074"))
-		_cache["crack"] = VoxelShade.apply(m)
-	return _cache["crack"]
-
-## 茨：とげのある黒っぽい枝のからまり。炎の魔法で燃える（仕掛け）。
-static func thorns() -> VoxelModel:
-	if not _cache.has("thorns"):
-		var m := VoxelModel.new()
-		m.size = Vector3i(30, 30, 26)
-		for i in 14:
-			var a := Vector3(VoxelDraw.hash3(i, 1, 0, 28) + 1, VoxelDraw.hash3(i, 2, 0, 28) + 1, 0)
-			var b := Vector3(VoxelDraw.hash3(i, 3, 0, 28) + 1, VoxelDraw.hash3(i, 4, 0, 28) + 1, 12 + VoxelDraw.hash3(i, 5, 0, 12))
-			VoxelDraw.rod(m, a, b, Color("4a3a4a") if i % 2 == 0 else Color("3a4a32"), 2)
-		for p: Vector3i in m.voxels().keys():
-			if VoxelDraw.hash3(p.x, p.y, p.z, 9) == 0:
-				m.set_voxel(p + Vector3i(0, 0, 1), Color("d9d0e0"))  # とげ
-			elif VoxelDraw.hash3(p.x, p.y, p.z, 23) == 0:
-				m.set_voxel(p, Color("9a3a6a"))  # 実
-		_cache["thorns"] = VoxelShade.apply(m)
-	return _cache["thorns"]
-
-## つた：上の枝から垂れた、太いつたの幕。剣で斬れる（仕掛け）。
-static func vines() -> VoxelModel:
-	if not _cache.has("vines"):
-		var m := VoxelModel.new()
-		m.size = Vector3i(30, 30, 40)
-		VoxelDraw.rod(m, Vector3(0, 14, 36), Vector3(29, 15, 37), Color("6e4526"), 3)  # 上の枝
-		for i in 12:
-			var x := 1 + i * 2.4
-			var y := 14.5 + sin(i * 1.7) * 3.0
-			var bottom := VoxelDraw.hash3(i, 7, 0, 5)
-			for z in range(bottom, 36):
-				var sway := sin(z * 0.35 + i) * 1.2
-				var c := Color("3f8a3a") if (z + i) % 5 != 0 else Color("62b04a")
-				m.set_voxel(Vector3i(roundi(x + sway * 0.3), roundi(y + sway), z), c)
-				if (z + i * 3) % 7 == 0:
-					m.set_voxel(Vector3i(roundi(x + sway * 0.3) + 1, roundi(y + sway), z), Color("7cc24c"))  # 葉
-		_cache["vines"] = VoxelShade.apply(m)
-	return _cache["vines"]
+		_cache[key] = VoxelShade.apply(m)
+	return _cache[key]
 
 ## 弓の的：杭の上の、赤と白の丸い的。hit なら当たった後（緑に変わり、矢が刺さっている）。
 static func target(hit := false) -> VoxelModel:
@@ -782,7 +747,7 @@ static func seal() -> VoxelModel:
 
 # ---- 2026-11-26（3回目の直し）：仕掛けを増やした
 
-## 鉄格子（押し板とレバーで上がる）：マスいっぱいの太い鉄の棒の列と、上下の横木。
+## 鉄格子（押し板で上がる）：マスいっぱいの太い鉄の棒の列と、上下の横木。
 static func bars() -> VoxelModel:
 	if not _cache.has("bars"):
 		var m := VoxelModel.new()
@@ -817,20 +782,6 @@ static func plate(down := false) -> VoxelModel:
 		_cache[key] = VoxelShade.apply(m)
 	return _cache[key]
 
-## レバー：石の台に立てた木の棒。on なら倒れている（引いた後）。
-static func lever(on := false) -> VoxelModel:
-	var key := "lever/%d" % int(on)
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(24, 24, 30)
-		VoxelDraw.fill(m, Vector3i(5, 7, 0), Vector3i(18, 16, 7), Color("7a7468"))
-		VoxelDraw.fill(m, Vector3i(6, 8, 8), Vector3i(17, 15, 8), Color("8f887a"))
-		var tip := Vector3(11.5, 3, 12) if on else Vector3(11.5, 20, 27)
-		VoxelDraw.rod(m, Vector3(11.5, 11.5, 8), tip, WOOD_DARK, 2)
-		VoxelDraw.ellipsoid(m, tip, Vector3(2.5, 2.5, 2.5), Color("e8463a") if not on else Color("5aa83a"))
-		_cache[key] = VoxelShade.apply(m)
-	return _cache[key]
-
 ## 魔法の水晶：台座の上に浮かぶ、とがった青い水晶。lit なら明るく光る（影なし）。
 static func crystal(lit := false) -> VoxelModel:
 	var key := "crystal/%d" % int(lit)
@@ -851,34 +802,6 @@ static func crystal(lit := false) -> VoxelModel:
 						m.set_voxel(Vector3i(x, y, z), c)
 		_cache[key] = VoxelShade.apply(m) if not lit else m
 	return _cache[key]
-
-## もろい壁：ひびだらけのレンガの壁。爆弾で崩れる。
-static func brittle_wall() -> VoxelModel:
-	if not _cache.has("brittle"):
-		var m := VoxelModel.new()
-		m.size = Vector3i(28, 28, 40)
-		for z in 40:
-			for y in range(6, 22):
-				for x in 28:
-					var row := z / 5
-					var off := 4 if row % 2 == 0 else 0
-					var mortar := z % 5 == 4 or (x + off) % 9 == 8
-					var c := Color("8a6a58") if not mortar else Color("5a4a42")
-					if (row + (x + off) / 9) % 3 == 0 and not mortar:
-						c = Color("9a7a64")
-					m.set_voxel(Vector3i(x, y, z), c)
-		# 大きなひび（黒い線）
-		for z in range(2, 38):
-			var x := 14 + roundi(sin(z * 0.45) * 4.0)
-			for y in range(6, 22):
-				if y == 6 or y == 21:
-					m.set_voxel(Vector3i(x, y, z), Color("1e1816"))
-		for x in range(4, 24):
-			var z := 20 + roundi(sin(x * 0.6) * 3.0)
-			m.set_voxel(Vector3i(x, 21, z), Color("1e1816"))
-			m.set_voxel(Vector3i(x, 6, z), Color("1e1816"))
-		_cache["brittle"] = VoxelShade.apply(m)
-	return _cache["brittle"]
 
 ## 町の人・旅人（形は ActorModels.person）。
 static func villager(look := "traveler") -> VoxelModel:
@@ -1195,39 +1118,6 @@ static func pillar_support() -> VoxelModel:
 		_cache["pillar_support"] = VoxelShade.apply(m)
 	return _cache["pillar_support"]
 
-## 天秤の仕掛け（SEESAW）：石の台と天秤の腕。on なら傾いて青白く光る。
-static func seesaw(on := false) -> VoxelModel:
-	var key := "seesaw/%d" % int(on)
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(24, 24, 26)
-		VoxelDraw.fill(m, Vector3i(6, 8, 0), Vector3i(17, 15, 10), STONE)
-		var l_z := 16 if not on else 9
-		var r_z := 9 if not on else 16
-		VoxelDraw.rod(m, Vector3(4, 11.5, l_z), Vector3(19, 11.5, r_z), WOOD_DARK, 2)
-		VoxelDraw.fill(m, Vector3i(2, 9, l_z - 1), Vector3i(6, 14, l_z + 2), GOLD if on else Color("9a9080"))
-		VoxelDraw.fill(m, Vector3i(17, 9, r_z - 1), Vector3i(21, 14, r_z + 2), Color("70e8ff") if on else Color("9a9080"))
-		_cache[key] = VoxelShade.apply(m)
-	return _cache[key]
-
-## 水門の栓（DRAIN）：鉄の車輪と枠。on なら開いて水色になる。
-static func sluice(on := false) -> VoxelModel:
-	var key := "sluice/%d" % int(on)
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(24, 24, 28)
-		VoxelDraw.fill(m, Vector3i(4, 9, 0), Vector3i(19, 14, 6), Color("58606c"))
-		VoxelDraw.fill(m, Vector3i(9, 10, 7), Vector3i(14, 13, 18), Color("404854"))
-		var rim := Color("78e0ff") if on else Color("c87038")
-		for dy in range(-5, 6):
-			for dx in range(-5, 6):
-				var d := Vector2(dx, dy).length()
-				if (d >= 3.2 and d <= 5.2) or dx == 0 or dy == 0:
-					if d <= 5.2:
-						m.set_voxel(Vector3i(11 + dx, 12, 18 + dy + (4 if on else 0)), rim)
-		_cache[key] = VoxelShade.apply(m)
-	return _cache[key]
-
 ## 視線の石像（GAZE）：監視している間（watching）は +y 側の目が赤く光る。横から見ると曇る。
 static func gaze_statue(watching := true) -> VoxelModel:
 	var key := "gaze/%d" % int(watching)
@@ -1336,3 +1226,38 @@ static func home_rug() -> VoxelModel:
 		VoxelDraw.fill(m, Vector3i(13, 13, 0), Vector3i(18, 18, 0), Color("e6c87a"))
 		_cache["home_rug"] = m
 	return _cache["home_rug"]
+
+# ---- 2026-12-29：囲いのない仕掛け。宝が、仕掛けの中に入っている
+
+## 拾いもの item を、石の台にのせて、wrap（cage 鉄のかご）で包んだ模型。どの向きから見ても中が見える。
+static func around(item: VoxelModel, wrap: String, id: String) -> VoxelModel:
+	var key := "around/%s/%s" % [wrap, id if not item == chest() else "chest"]
+	if _cache.has(key):
+		return _cache[key]
+	var m := VoxelModel.new()
+	m.size = Vector3i(30, 30, 34)
+	match wrap:
+		"cage":
+			for i in 6:
+				var a := 2.0 + i * 5.0
+				for b in [2.0, 27.0]:
+					VoxelDraw.cylinder(m, Vector2(a, b), 0.9, 0, 28, Color("5a5f6a"))
+					VoxelDraw.cylinder(m, Vector2(b, a), 0.9, 0, 28, Color("646a76"))
+			for z in [1, 28]:
+				for k in range(1, 29):
+					for w in [1, 2, 27, 28]:
+						VoxelDraw.fill(m, Vector3i(k, w, z), Vector3i(k, w, z + 1), Color("444852"))
+						VoxelDraw.fill(m, Vector3i(w, k, z), Vector3i(w, k, z + 1), Color("444852"))
+			for k in range(2, 28):  # 上の十字
+				VoxelDraw.fill(m, Vector3i(k, 14, 29), Vector3i(k, 15, 29), Color("444852"))
+				VoxelDraw.fill(m, Vector3i(14, k, 29), Vector3i(15, k, 29), Color("444852"))
+	VoxelDraw.fill(m, Vector3i(5, 7, 0), Vector3i(24, 22, 4), Color("7a7468"))  # 石の台
+	var out := VoxelShade.apply(m)
+	var at := Vector3i((30 - item.size.x) / 2, (30 - item.size.y) / 2, 5)
+	var vox := item.voxels()
+	for p: Vector3i in vox:
+		var q := p + at
+		if q.x >= 0 and q.y >= 0 and q.x < 30 and q.y < 30 and q.z < 34:
+			out.set_voxel(q, vox[p])
+	_cache[key] = out
+	return out

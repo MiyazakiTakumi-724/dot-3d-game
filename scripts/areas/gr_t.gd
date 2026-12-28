@@ -5,7 +5,7 @@ const ID := "gr_t"
 const TITLE := "霧見の宿場"
 const REGION := "草原"
 const THEME := "town"
-const ORIGIN := Vector2i(178, 71)
+const ORIGIN := Vector2i(228, 101)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [
@@ -73,7 +73,7 @@ const MERCHANTS := [
 	[Vector2i(13, 6), "inn"],
 	[Vector2i(19, 6), "weapon"],
 ]
-## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]
+## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス, (開けたときの高さ), (閉じている間は鉤縄がかからないマス), (向き), (開けるまで取れない宝のマス)]
 const GIMMICKS := [
 ]
 ## ボスの居場所 [マス, 名前, 色]

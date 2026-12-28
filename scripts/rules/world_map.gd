@@ -1,7 +1,10 @@
 class_name WorldMap
 extends RefCounted
-## 大陸。エリアは大陸の上で重ならない長方形で、出口でつながる2つのエリアは辺を接して並ぶ。
-## 出口は、相手のエリアの、大陸の上で同じ場所の出口とつながる。後で全体マップを描くときは、エリアの長方形を並べるだけでよい。
+## 大陸。エリアは大陸の上で重ならない長方形で、出口でつながる2つのエリアは向かい合って並ぶ。
+## 出口は、相手のエリアの、向かい合う同じ幅の出口とつながる。町や休憩所のまわりは、数マスまではなれていてよい（MAX_GAP）。後で全体マップを描くときは、エリアの長方形を並べるだけでよい。
+
+## つながる出口どうしの、大陸の上でのずれの上限（マス）
+const MAX_GAP := 6
 
 var _areas := {}
 ## 大陸に出さないエリア（祠。2026-12-24）。area() では引けるが、ids()（全体マップ・全エリアの確かめ）には入らない
@@ -35,12 +38,12 @@ func exit_through(area_id: String, cell: Vector2i, push: Vector2i) -> ExitDef:
 	return null
 
 ## 出口を出た先。{"area": 相手のエリア, "cell": 相手の出口の1マス内側}
+## 出口どうしは、はしから数えて同じ番目のマスがつながる（2026-12-28 から、大陸の上で数マスはなれていてもよい）。
 func arrival(area_id: String, exit: ExitDef, cell: Vector2i) -> Dictionary:
-	var a := area(area_id)
 	var b := area(exit.target)
-	var outside: Vector2i = a.origin + cell + exit.outward()
-	var local: Vector2i = outside - b.origin
-	return {"area": b.id, "cell": local + exit.outward()}
+	var p := partner(area_id, exit)
+	var along: int = cell.x if exit.outward().x == 0 else cell.y
+	return {"area": b.id, "cell": p.cells(b.size())[along - exit.from] + exit.outward()}
 
 ## 相手のエリアの、この出口とつながる出口。
 func partner(area_id: String, exit: ExitDef) -> ExitDef:
@@ -70,12 +73,12 @@ func problems() -> Array[String]:
 				out.append("%s→%s の出口に、向かい合う出口がない" % [a.id, ex.target])
 				continue
 			var b := area(ex.target)
-			var mine := {}
-			for c in ex.cells(a.size()):
-				mine[a.origin + c + ex.outward()] = true
-			var theirs := {}
-			for c in p.cells(b.size()):
-				theirs[b.origin + c] = true
-			if mine.keys().size() != theirs.keys().size() or not mine.keys().all(func(k): return theirs.has(k)):
-				out.append("%s→%s の出口が、相手の出口と大陸の上で重ならない" % [a.id, ex.target])
+			var mine: Array[Vector2i] = ex.cells(a.size())
+			var theirs: Array[Vector2i] = p.cells(b.size())
+			if mine.size() != theirs.size():
+				out.append("%s→%s の出口の幅が、相手の出口とちがう" % [a.id, ex.target])
+				continue
+			var gap: Vector2i = (b.origin + theirs[0]) - (a.origin + mine[0] + ex.outward())
+			if maxi(absi(gap.x), absi(gap.y)) > MAX_GAP:
+				out.append("%s→%s の出口が、相手の出口とはなれすぎている %s" % [a.id, ex.target, gap])
 	return out

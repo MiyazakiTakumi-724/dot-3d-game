@@ -104,6 +104,23 @@ func exit_marks() -> Array:
 			out.append({"from": id, "to": ex.target, "kind": kind, "door": ex.door_id, "edge": ex.edge, "cells": cells})
 	return out
 
+## 大陸の上ではなれている出口どうし（町や休憩所のまわり。2026-12-28）をつなぐ線 [[はし, はし]（大陸のマス）]
+func exit_gaps() -> Array:
+	var out: Array = []
+	for id in run.visited_ids():
+		var a := world.area(id)
+		for ex in a.exits:
+			var p := world.partner(id, ex)
+			if p == null or (run.has_visited(ex.target) and String(ex.target) < String(id)):
+				continue  # 両方に行ったことがあれば、片方からだけ引く
+			var ends: Array = []
+			for side in [[a, ex], [world.area(ex.target), p]]:
+				var cells: Array[Vector2i] = side[1].cells(side[0].size())
+				ends.append(Vector2(side[0].origin) + Vector2(cells[0] + cells[-1]) * 0.5 + Vector2(0.5, 0.5) + Vector2(side[1].outward()) * 0.5)
+			if ends[0].distance_to(ends[1]) > 0.5:
+				out.append(ends)
+	return out
+
 ## 行ったエリアと、そのとなりのまだ行っていないエリアがすべて入るように、大陸のマスから画面への倍率と位置を決める。
 func layout() -> Dictionary:
 	var bounds := Rect2i()
@@ -195,6 +212,8 @@ func _draw() -> void:
 	if current_id != "" and run.has_visited(current_id):
 		var cr := area_rect(current_id, lay)
 		draw_rect(cr.grow(1.0), Color("ffe27a"), false, 1.0)
+	for g in exit_gaps():
+		draw_line(_to_screen(g[0], lay), _to_screen(g[1], lay), Color(PATH_COLOR, 0.7), 1.0)
 	for m in exit_marks():
 		_draw_exit(m, lay)
 	_draw_player(lay)

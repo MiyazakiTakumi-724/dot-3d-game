@@ -5,7 +5,7 @@ const ID := "mv_5"
 const TITLE := "灯りの村の跡"
 const REGION := "霧の谷"
 const THEME := "mist"
-const ORIGIN := Vector2i(144, 164)
+const ORIGIN := Vector2i(188, 214)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [
@@ -90,7 +90,7 @@ const PICKUPS := [
 ## 商人 [マス, お店の id（Shop.NAMES）]。前（南）に立って F でお店が開く
 const MERCHANTS := [
 ]
-## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]
+## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス, (開けたときの高さ), (閉じている間は鉤縄がかからないマス), (向き), (開けるまで取れない宝のマス)]
 const GIMMICKS := [
 ]
 ## ボスの居場所 [マス, 名前, 色]

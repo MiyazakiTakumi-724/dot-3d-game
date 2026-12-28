@@ -422,8 +422,8 @@ static func use_hook(f, screen = null) -> bool:
 	var gimmick_blocked := {}
 	if f.area != null:
 		for g: Gimmick in f.area.gimmicks:
-			if not f.run.is_gimmick_open(g.id) and g.kind in [Gimmick.Kind.CRYSTAL, Gimmick.Kind.PILLAR, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN, Gimmick.Kind.TARGET]:
-				for gc in g.cells:
+			if not f.run.is_gimmick_open(g.id) and g.kind in [Gimmick.Kind.CRYSTAL, Gimmick.Kind.PILLAR, Gimmick.Kind.TARGET, Gimmick.Kind.TREE, Gimmick.Kind.ARCH]:
+				for gc in (g.guard if g.kind == Gimmick.Kind.ARCH else g.cells + g.guard):
 					gimmick_blocked[gc] = true
 	var combined_blocked := phantom_cells.duplicate()
 	for gc in gimmick_blocked:
@@ -587,7 +587,7 @@ static func boulder_crash(f, b: Boulder) -> void:
 	f._area_root.add_child(dust)
 	var at := HeightMap.cell_center(b.crash_cell)
 	for g in f._closed_gimmicks():
-		if g.kind in [Gimmick.Kind.CRACK, Gimmick.Kind.BRITTLE] and g.cells.has(b.crash_cell):
+		if g.kind == Gimmick.Kind.CRACK and g.cells.has(b.crash_cell):
 			f.try_open_gimmick(g)
 		elif g.kind in [Gimmick.Kind.PILLAR, Gimmick.Kind.GAZE] and g.trigger.has(b.crash_cell):
 			f.try_open_gimmick(g)

@@ -138,12 +138,12 @@ func test_hook_blocks_river_gimmick_and_memory_places():
 			m.set_height(Vector2i(x, y), 2)
 		m.set_water(Vector2i(3, y), true)
 	m.set_water(Vector2i(3, 2), false)
-	m.set_blocker(Vector2i(3, 2), HeightMap.Blocker.VINES)
+	m.set_blocker(Vector2i(3, 2), HeightMap.Blocker.DAM)
 	m.set_height(Vector2i(2, 1), 4)
 	m.set_height(Vector2i(2, 2), 4)
 	var from := HeightMap.cell_center(Vector2i(4, 2))
-	assert_eq(Hook.ledge(m, from, 2, HeightMap.cell_center(Vector2i(2, 2))), Vector2i(-1, -1), "つた越しに高台へ飛べない")
-	assert_eq(Hook.ledge(m, from, 2, HeightMap.cell_center(Vector2i(2, 1))), Vector2i(-1, -1), "川とつたの角を斜めに抜けられない")
+	assert_eq(Hook.ledge(m, from, 2, HeightMap.cell_center(Vector2i(2, 2))), Vector2i(-1, -1), "堤ごしに高台へ飛べない")
+	assert_eq(Hook.ledge(m, from, 2, HeightMap.cell_center(Vector2i(2, 1))), Vector2i(-1, -1), "川と堤の角を斜めに抜けられない")
 
 	# 2. 記憶の場所（幻の橋の高台）へ鉤縄で直接飛べない
 	var f = _field()

@@ -1,6 +1,6 @@
 extends SceneTree
 ## でたらめに操作して、壊れる所を探す（2026-12-24）。テスト（GUT）は決まった動きだけを確かめるので、その外を見る。
-##   godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000 [--area=mt_3] [--trial] [--every=900]
+##   godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000 [--area=mt_3] [--trial] [--bosses] [--gimmicks] [--every=900]
 ## every フレームごとに別のエリアへ移り、進み具合（ボス・レベル・装備・難易度）も変える。歩く・攻撃・道具・メニュー・店・会話・
 ## 場面・死ぬ・セーブと読み込みを混ぜる。おかしな状態は「NG 種類 エリア 中身」と出す（同じ種類は10回まで）。
 ## スクリプトのエラーはふつうに出力されるので、いっしょに grep する：grep -E "SCRIPT ERROR|NG "
@@ -49,6 +49,8 @@ func _run() -> void:
 	where = [only] if only != "" else Array(f.world.ids()) + Shrine.room_ids() + HomeArea.TOWNS.keys().map(func(t): return HomeArea.home_id(t))
 	if "--bosses" in OS.get_cmdline_user_args():
 		where = where.filter(func(id): return not HomeArea.is_home(id) and not f.world.area(id).bosses.is_empty())
+	if "--gimmicks" in OS.get_cmdline_user_args():  # 2026-12-29 の6つの仕掛けがあるエリアだけ
+		where = where.filter(func(id): return not HomeArea.is_home(id) and f.world.area(id).gimmicks.any(func(g): return FieldGimmicks.handles(g.kind)))
 	only_trial = "--trial" in OS.get_cmdline_user_args()
 	var every := int(_arg("every", "900"))
 	var total := int(_arg("frames", "20000"))
@@ -216,6 +218,39 @@ func _visit() -> void:
 			f.damage_target(e, 9999, f.player.mover.pos, "", Color.WHITE, ["sword", "ball", "bomb", "arrow", "magic"][rng.randi() % 5])
 			_count("一撃")
 
+## 大木・跳ね台・重なる門・枯れ草・池の堤・小鬼を、遊ぶときと同じ入口から動かす。向きや高さはでたらめ（2026-12-29）。
+func _gimmick() -> void:
+	if f.modal_open() or f.dialogue.is_open() or f.is_switching() or f.area_state.result != AreaState.Result.PLAYING or not f._hook_pull.is_empty():
+		return
+	var list: Array = f.area.gimmicks.filter(func(o): return FieldGimmicks.handles(o.kind))
+	if list.is_empty():
+		return
+	var g: Gimmick = list[rng.randi() % list.size()]
+	var near: Vector2i = ([Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT] as Array)[rng.randi() % 4]
+	var foes: Array = f.targets().filter(func(e): return e is Enemy and not e.walker.flying and not e.airborne() and e.tossed <= 0.0)
+	var foe_at: Vector2i = {Gimmick.Kind.TREE: g.trigger[0] - near * 2 if not g.trigger.is_empty() else Gimmick.NONE, Gimmick.Kind.LAUNCH: g.cells[-1],
+		Gimmick.Kind.GRASS: g.cells[rng.randi() % g.cells.size()], Gimmick.Kind.DAM: g.cells[0] + g.dir * 3}.get(g.kind, Gimmick.NONE)
+	if not foes.is_empty() and f.map.in_bounds(foe_at) and not f.map.is_wall(foe_at) and not f.map.is_water(foe_at):
+		var e: Enemy = foes[rng.randi() % foes.size()]
+		e.walker.pos = HeightMap.cell_center(foe_at)
+		e.walker.height = f.map.get_height(foe_at)
+	match g.kind:
+		Gimmick.Kind.TREE:
+			f.gims.cut(f, g, HeightMap.cell_center(g.trigger[0] + near))
+		Gimmick.Kind.LAUNCH:
+			f.gims.on_ball(f, HeightMap.cell_center(g.cells[0]), f.map.get_height(g.cells[0]), rng.randi_range(0, 4))
+		Gimmick.Kind.ARCH:
+			f.camera.angle = TwinArch.view_angle(HeightMap.cell_center(g.cells[0]), HeightMap.cell_center(g.cells[1])) + rng.randf_range(-0.3, 0.3)
+			f.player.mover.place(g.cells[rng.randi() % 2])
+		Gimmick.Kind.GRASS:
+			f._burn_gimmicks(HeightMap.cell_center(g.cells[rng.randi() % g.cells.size()]), 4.0)
+		Gimmick.Kind.DAM:
+			f._bombs.append([HeightMap.cell_center(g.trigger[0]) + Vector2(near) * 10.0, f.map.get_height(g.trigger[0]), 0.0, 10, f.player.mover.height])
+		Gimmick.Kind.THIEF:
+			if f.gims._thieves.has(g.id):
+				f.gims.on_ball(f, f.gims._thieves[g.id]["thief"].pos, f.gims._thieves[g.id]["thief"].height, 0)
+	_count("仕掛け" + Gimmick.Kind.keys()[g.kind])
+
 func _mouse_event(button: MouseButton, pressed: bool) -> void:
 	var ev := InputEventMouseButton.new()
 	ev.button_index = button
@@ -245,6 +280,8 @@ func _act() -> void:
 		return
 	if rng.randf() < 0.01:
 		_visit()
+	if rng.randf() < 0.01:
+		_gimmick()
 	for a in MOVES:
 		if rng.randf() < 0.03:
 			if held.get(a, false):
@@ -352,6 +389,8 @@ func _check() -> void:
 	for e in f.enemies:
 		if not is_instance_valid(e) or not e.walker.alive:
 			continue
+		if e.tossed > 0.0:
+			continue  # 跳ね台で飛んでいるところ
 		var w: EnemyWalker = e.walker
 		var ec := w.cell()
 		if not is_finite(w.pos.x):

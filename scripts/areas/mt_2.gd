@@ -5,7 +5,7 @@ const ID := "mt_2"
 const TITLE := "山小屋"
 const REGION := "山岳"
 const THEME := "mountain"
-const ORIGIN := Vector2i(-20, 28)
+const ORIGIN := Vector2i(-9, 51)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [
@@ -78,7 +78,7 @@ const PICKUPS := [
 const MERCHANTS := [
 	[Vector2i(9, 10), "山岳"],
 ]
-## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス]
+## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス, (開けたときの高さ), (閉じている間は鉤縄がかからないマス), (向き), (開けるまで取れない宝のマス)]
 const GIMMICKS := [
 ]
 ## ボスの居場所 [マス, 名前, 色]
