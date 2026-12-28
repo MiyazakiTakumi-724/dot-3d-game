@@ -96,11 +96,44 @@ func test_the_mother_decides_before_she_pushes():
 	assert_true(_before("gr", "gr_give", "gr_hate"))
 	assert_true(_before("gr", "gr_hate", "gr_never", true))
 
-## 溶岩：鐘が子守歌だと分かってから、どなり声で溶岩が起き、男が戻って鐘を鳴らす
-func test_the_shouting_wakes_the_lava():
-	assert_true(_before("lv", "lv_song", "lv_out"))
-	assert_true(_before("lv", "lv_out", "lv_wake"))
-	assert_true(_before("lv", "lv_wake", "lv_good"))
+## 山岳：ブライトの絵にも、人と巨人が友だちだった所がある（2026-12-28 15:32 のユーザーの決定）。くさりの絵より先、くさりのない巨人で
+func test_bright_also_saw_that_they_were_friends():
+	var steps := StoryRegions.front("mt")
+	var stages := steps.filter(func(st): return st[0] == "stage")
+	assert_eq(stages.size(), 2)
+	for st in stages:
+		assert_true(st[1].has("flat"), "塔の目が見た絵は、平らな絵")
+	assert_eq(stages[0][1]["actors"]["beast"][0], "giant_free")
+	assert_eq(stages[1][1]["actors"]["beast"][0], "giant")
+	var said := steps.filter(func(st): return st[0] == "say").map(func(st): return st[2])
+	assert_lt(said.find(StoryRegions.LINES["mt_day"]), said.find(StoryRegions.LINES["mt_pull"]))
+	assert_eq(_speaker(steps, StoryRegions.LINES["mt_day"]), "eye", "ブライトも、友だちだったと知っている")
+
+## 溶岩：昼間に わけを聞かれても、男も知らない（2026-12-28 15:32 のユーザーの指摘「真相を昼間に話せばいいだけ」への直し）。鐘がとまって、溶岩が起きる
+func test_the_bell_man_did_not_know_the_reason():
+	assert_true(_before("lv", "lv_dad", "lv_song"), "父も わけを知らない")
+	assert_true(_before("lv", "lv_ask", "lv_dunno"), "昼間に、わけを聞かれている")
+	assert_eq(_speaker(StoryRegions.back("lv"), StoryRegions.LINES["lv_dunno"]), "bell_man")
+	assert_true(_before("lv", "lv_dunno", "lv_out"))
+	assert_true(_before("lv", "lv_out", "lv_stop"))
+	assert_true(_before("lv", "lv_stop", "lv_wake"), "鐘がとまったから、起きる")
+	assert_true(_before("lv", "lv_call", "lv_know"), "町の人は、しずまる前に逃げてしまう")
+	assert_true(_before("lv", "lv_know", "lv_good"))
+	for id in StoryRegions.LINES:
+		assert_false(String(StoryRegions.LINES[id]).contains("静かにな"), id)
+
+## 廃城：麦は焼かない。鉄の格子を落として、城の中へ閉じこめる（2026-12-28 15:32 のユーザーの決定）
+func test_the_wheat_is_shut_in_not_burned():
+	for steps in [StoryRegions.front("cs"), StoryRegions.short_front("cs"), StoryRegions.back("cs")]:
+		assert_true(steps.any(func(st): return st[0] == "spawn" and st[2] == "bars"), "格子が落ちる")
+		assert_false(steps.any(func(st): return st[0] == "spawn" and st[2] == "fire"), "火は つけない")
+	for sack in StoryCastle.SACKS:
+		assert_lt(sack.y, StoryCastle.GATE_Y, "麦は、格子の中")
+	for text in StoryRegions.LINES.values() + [StoryEnding.LINES["cs"], str(Story.BRIGHT_VOICE), str(Story.PEOPLE)]:
+		assert_false(RegEx.create_from_string("麦[^。]*(焼い|焼き|もやし)").search(String(text).replace("\n", "")) != null, text.left(40))
+	assert_true(_before("cs", "cs_dont", "cs_keep"), "すてたり もやしたり できないわけを、先に言う")
+	assert_true(_before("cs", "cs_traitor", "cs_window"))
+	assert_true(_before("cs", "cs_road", "cs_alive"))
 
 ## 廃城：だれも毒と知らないうちに、王がさいしょに食べる（毒見ではない。2026-12-28 03:02 のユーザーの決定）
 func test_nobody_knew_the_wheat_was_poison():

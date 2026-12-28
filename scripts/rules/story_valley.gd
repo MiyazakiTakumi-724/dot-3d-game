@@ -63,7 +63,7 @@ static func truth() -> Array:
 		["say", "eye", t["where"]], ["wait", 0.5], ["pose", "king", ""], ["face", "king", W], ["wait", 0.4], ["say", "king", t["nobody"]], ["wait", 0.4], ["face", "king", "hero"], ["pose", "king", "kneel"], ["say", "", t["warm"]], ["say", "", t["asleep"]],
 	] + _carry()
 
-## 左手が、ふりあげた剣を つかむ
+## 剣をふりあげた右うでを、左手が つかむ
 static func _hold(words := "") -> Array:
 	return [["bgm", ""], ["zoom&", 1.6, 0.9], ["cam&", REACH + Vector2(0.6, -0.8), 0.9], ["pose", "king", "hold"], ["sfx", "block", -4.0], ["shiver", "king", 2.0], ["wait", 1.4]] + ([["say", "king", words]] if words != "" else [])
 
@@ -72,7 +72,7 @@ static func cover_up() -> Array:
 	return [["bgm", "lullaby_sad"], ["pose", "king", ""], ["walk", "king", SIDE, 20.0], ["face", "king", "hero"], ["pose", "king", "kneel"], ["wait", 0.6], ["morph", "hero", "bundle"], ["face", "hero", S], ["sfx", "rest", -8.0], ["light", "hero", 0], ["ember", "hero", 0.0], ["wait", 0.5],
 		["morph", "kid1", "bundle2"], ["face", "kid1", S], ["sfx", "rest", -8.0], ["light", "kid1", 0], ["ember", "kid1", 0.0], ["morph", "king", "king_torn"], ["pose", "king", "kneel"], ["wait", 0.7]]  # 王の外とうは、ここで ちぎれる
 
-## たおれた子と、おおいかぶさるミナの前で、王の左手が 剣をつかんでいる所（ガルドの場面 StoryKing で、記憶が開くとき）
+## たおれた子と、おおいかぶさるミナの前で、王の左手が 右うでを つかんでいる所（ガルドの場面 StoryKing で、記憶が開くとき）
 static func wrap_stage(o := {}) -> Array:
 	return _stage({"hero": ["kid", FALL, E, "down"], "kid1": ["child", COVER, W, "kneel"], "king": ["king", REACH, E, "hold"]}, o)
 

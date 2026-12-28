@@ -1,5 +1,5 @@
 extends GutTest
-## 闇の王（ガルド）の場面（2026-12-26 作り直し）：うらへまわると、左手が自分の剣をおさえている。
+## 闇の王（ガルド）の場面（2026-12-26 作り直し）：うらへまわると、剣をもつ右うでを、左手が つかんで とめている。
 
 func _ops(id: String, op: String, ctx := {}) -> Array:
 	return StoryScenes.build(id, ctx)["steps"].filter(func(s): return String(s[0]).trim_suffix("&") == op)
@@ -24,6 +24,24 @@ func test_left_hand_is_seen_only_from_behind():
 	for id in ["garde", "garde_late"]:  # ひざをついて、まだ振りあげようとする右手を おさえている
 		assert_true(_ops(id, "stage").any(func(s): return s[1]["actors"].get("king", []).has("strain")), id)
 	assert_false(BossModels.model("闇の王", "", "hold").shape_hash() == BossModels.model("闇の王", "", "wind").shape_hash())
+
+## 何をおさえているのかが、姿と言葉の両方で分かる（2026-12-28 15:32 のユーザーの指摘「何をおさえているの？」）：左手は、剣をふりあげた右うでの上にある。
+func test_the_left_hand_holds_the_right_arm():
+	for pose in ["hold", "strain"]:
+		var fg := KingModel.figure(VoxelGrid.new(Vector3i(140, 132, 122)), pose)
+		var near := Geometry3D.get_closest_point_to_segment(fg.hand_l, fg.shoulder_r, fg.hand_r)
+		assert_lt(fg.hand_l.distance_to(near), 4.5 * KingModel.S, pose + "：左手が 右うでに とどいている")
+		assert_gt(fg.hand_r.z, fg.head.z, pose + "：右うでは、頭より上に ふりあげている")
+		assert_lt(fg.hand_l.y, fg.head.y, pose + "：左手は、頭のうしろ（うらから見える）")
+	assert_string_contains(StoryKing.LEFT_HAND, "右うでを\nつかんで")
+	for id in ["garde", "garde_late"]:
+		assert_true(_ops(id, "say").any(func(s): return String(s[2]).contains("右うでを、\n左手が つかんで")), id)
+
+## ローランと見分けがつく（同じユーザーの指摘）：背の高さも、頭の上の形も違う
+func test_the_king_does_not_look_like_roland():
+	var king := BossModels.model("闇の王").non_empty()
+	var roland := BossModels.model("廃城の主").non_empty()
+	assert_gt(king[-1], roland[-1] + 16, "枝角のぶん、ずっと背が高い")
 
 ## 札がひとつに戻り、セナが「おかえり」と言う
 func test_sena_welcomes_him_home():
@@ -56,7 +74,7 @@ func test_king_covers_his_eyes_before_he_strikes():
 	b._ready_t = 0.0
 	assert_eq(b.pose_name(), "cover", "かくれんぼの合図")
 	b._ready_t = Boss.COVER_TIME + 0.01
-	assert_eq(b.pose_name(), "hold", "うらで、左手が剣をつかんでいる")
+	assert_eq(b.pose_name(), "hold", "うらで、左手が右うでを つかんでいる")
 	b._wind = -1.0
 	assert_false(b.pose_name() in ["cover", "hold"])
 

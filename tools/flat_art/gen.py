@@ -40,7 +40,7 @@ for who in ("king", "king_torn", "giant", "giant_free", "snake", "magma", "rolan
         BIG["%s_%s" % (who, side)] = "%s-stand-%s" % (who, side)
     BIG[who + "_r"] = who + "-raise-f"
     BIG[who + "_rb"] = who + "-raise-b"
-for thing in ("door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "bell", "sack", "ash"):
+for thing in ("door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "bell", "sack", "bars"):
     BIG[thing + "_f"] = thing + "-stand-f"
 
 

@@ -129,21 +129,8 @@ static func _flowers() -> VoxelGrid:
 
 ## 闇の王のかぶと：とがった冠と長い角。うら（-y）に、対のお守りの片方がむすんである。
 static func _helmet() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(36, 32, 32))
-	var c := Vector3(17.5, 15.5, 9.5)
-	g.ell(c, Vector3(8.6, 9.0, 9.4), DARK)
-	g.box(c + Vector3(0, 8.0, -1.0), Vector3(5.6, 1.6, 1.3), VoxelGrid.glow(Color("1a1024")))  # 目のすきま（光は もうない）
-	g.box(c + Vector3(0, 8.6, -5.0), Vector3(1.0, 1.4, 3.6), VIOLET, Basis.IDENTITY, 0.5)
-	for i in 30:
-		var a := i * TAU / 30.0
-		g.ell(c + Vector3(cos(a) * 8.6, sin(a) * 9.0, 2.6), Vector3(1.0, 1.0, 1.1), VIOLET)
-	for i in 5:
-		var a := PI * 0.5 + (i - 2) * 0.62
-		var p := c + Vector3(cos(a) * 8.2, sin(a) * 8.4, 3.0)
-		g.limb(p, p + Vector3(cos(a) * 1.2, sin(a) * 1.2, 7.0 - absf(i - 2.0) * 1.2), 1.4, 0.5, VIOLET)
-	for side: int in [-1, 1]:
-		g.limb(c + Vector3(side * 7.6, -1.0, 4.0), c + Vector3(side * 13.0, -3.0, 8.0), 2.0, 1.5, Color("d8ccb4"))
-		g.limb(c + Vector3(side * 13.0, -3.0, 8.0), c + Vector3(side * 14.4, -2.0, 15.0), 1.5, 0.5, Color("d8ccb4"))
+	var g := VoxelGrid.new(Vector3i(52, 36, 46))
+	KingModel.helm(g, Vector3(25.5, 17.5, 11.5), 1.7, true)  # 目のすきまの光は、もうない
 	return g
 
 ## 一つの木の札を、灯りの印のまん中で割ったもの。はんぶんどうしを合わせると、印がそろう。

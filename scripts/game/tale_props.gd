@@ -2,11 +2,11 @@ class_name TaleProps
 extends RefCounted
 ## 四つの地方とガルドの話だけに出る物の模型（2026-12-28 作り直し）【提案】。StoryProps から使う。前は +y、上は +z。
 ## 山岳：chain くさり（前へ長い1マスぶん。向きで回す）・cuff 外れた手かせ・rag 手首に巻いた布・fence_broken こわれた柵・rubble つぶれた小屋
-## 草原：egg 卵・broom ほうき　溶岩：bell 鐘つき台・bell_tilted 傾いた鐘つき台・rope とけかけた鐘のひも・cord つなひきの つな（1マスぶん）　廃城：sack 麦の袋・ash 燃えたあと・sword_down 床に置いた騎士の大剣　ガルド：sword_stand 地面に突き立てた王の剣
+## 草原：egg 卵・broom ほうき　溶岩：bell 鐘つき台・bell_tilted 傾いた鐘つき台・rope とけかけた鐘のひも・cord つなひきの つな（1マスぶん）　廃城：sack 麦の袋・bars 鉄の格子（1マスぶん）・sword_down 床に置いた騎士の大剣　ガルド：sword_stand 地面に突き立てた王の剣
 
-const NAMES := ["chain", "cuff", "rag", "fence_broken", "rubble", "egg", "broom", "bell", "bell_tilted", "rope", "cord", "sack", "ash", "sword_down", "sword_stand"]
+const NAMES := ["chain", "cuff", "rag", "fence_broken", "rubble", "egg", "broom", "bell", "bell_tilted", "rope", "cord", "sack", "bars", "sword_down", "sword_stand"]
 const TURNING := ["chain", "broom", "cord", "sword_down"]
-const NO_SHADOW := ["chain", "cord", "fence_broken", "rubble", "bell", "bell_tilted", "ash"]
+const NO_SHADOW := ["chain", "cord", "fence_broken", "rubble", "bell", "bell_tilted", "bars"]
 
 const IRON := Color("7c8494")
 const WOOD := Color("8a5a36")
@@ -29,7 +29,7 @@ static func build(name_: String) -> VoxelGrid:
 		"sack": return _sack()
 		"sword_down": return _sword(false)
 		"sword_stand": return _sword(true)
-	return _ash()
+	return _bars()
 
 ## くさりの輪ひとつ（だ円の輪。flat は ねかせた輪、でなければ立てた輪）。y の向きに長い。
 static func link(g: VoxelGrid, c: Vector3, flat: bool, r := 1.0) -> void:
@@ -183,31 +183,40 @@ static func _sack() -> VoxelGrid:
 		g.ell(tip, Vector3(1.9, 1.9, 3.0), Color("f2ca54"))
 	return g
 
-static func _ash() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(34, 30, 12))
-	for i in 9:
-		var a := i * 2.4
-		g.ell(Vector3(16.5 + cos(a) * (i % 4) * 3.0, 14.5 + sin(a) * (i % 4) * 2.6, 1.8), Vector3(5.4, 4.8, 2.6 + (i % 3)), Color("3a3238").lightened(0.07 * (i % 3)))
-	for i in 4:
-		g.dot(Vector3(9 + i * 5, 12 + (i % 2) * 5, 5), VoxelGrid.glow(Color("e8703a")))
+## 城の鉄の格子、1マスぶん：太い たて棒3本と、よこ棒3本。下は とがっている。
+static func _bars() -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(32, 9, 46))
+	for i in 3:
+		var x := 5.5 + i * 10.5
+		g.box(Vector3(x, 4.0, 24.0), Vector3(1.6, 1.6, 21.0), IRON.darkened(0.25))
+		g.limb(Vector3(x, 4.0, 4.0), Vector3(x, 4.0, 0.5), 1.8, 0.6, IRON.lightened(0.1))
+	for z: float in [9.0, 25.0, 41.0]:
+		g.box(Vector3(15.5, 4.0, z), Vector3(16.0, 1.2, 1.3), IRON.darkened(0.35))
+		for i in 3:
+			g.ell(Vector3(5.5 + i * 10.5, 5.6, z), Vector3.ONE * 1.6, IRON.lightened(0.18))
 	return g
 
-## 大剣：床に寝かせた騎士の剣（前へ長い）か、地面に突き立てた王の剣（刃の先は 土の中）。BossModels の剣と同じ大きさと色。
+## 大剣：床に寝かせた騎士の剣（前へ長い）か、地面に突き立てた王の剣（刃の先は 土の中）。BossModels・KingModel の剣と同じ大きさと色。
 static func _sword(standing: bool) -> VoxelGrid:
-	var steel := Color("8f86c0") if standing else Color("d4dae6")
-	var trim := Color("8a6ac0") if standing else Color("c9a85a")
 	var grip := Color("3a2430")
 	if standing:
-		var u := VoxelGrid.new(Vector3i(24, 24, 42))
-		u.box(Vector3(11.5, 11.5, 11.0), Vector3(2.8, 1.0, 11.5), steel)
-		u.box(Vector3(11.5, 11.5, 11.0), Vector3(0.9, 1.4, 11.0), steel.lightened(0.45))
-		u.box(Vector3(11.5, 11.5, 23.6), Vector3(5.0, 1.8, 1.4), trim)
-		u.limb(Vector3(11.5, 11.5, 25.0), Vector3(11.5, 11.5, 32.0), 1.5, 1.5, grip)
-		u.ell(Vector3(11.5, 11.5, 34.0), Vector3(2.2, 2.2, 2.2), trim)
+		var u := VoxelGrid.new(Vector3i(30, 24, 46))
+		var c := KingModel.CRYSTAL.lightened(0.2)
+		var edge := KingModel.EDGE.lerp(Color("cfd2e4"), 0.35)
+		for i in 7:  # ぎざぎざの黒い刃（光は 切れて、ふちが 鈍く のこる）
+			var w := 4.4 + (1.7 if i % 4 == 1 else 0.4)
+			u.box(Vector3(14.5, 11.5, 1.8 + i * 3.4), Vector3(w + 1.0, 0.9, 1.9), edge)
+			u.box(Vector3(14.5, 11.5, 1.8 + i * 3.4), Vector3(w, 1.5, 1.9), c)
+		for side: int in [-1, 1]:
+			u.limb(Vector3(14.5, 11.5, 25.5), Vector3(14.5 + side * 9.0, 11.5, 22.5), 1.9, 0.6, c)
+		u.limb(Vector3(14.5, 11.5, 25.0), Vector3(14.5, 11.5, 34.0), 1.7, 1.5, grip)
+		u.ell(Vector3(14.5, 11.5, 36.0), Vector3(2.4, 2.4, 2.4), edge)
 		for i in 7:  # 割れて もりあがった土
 			var a := i * TAU / 7.0
-			u.ell(Vector3(11.5 + cos(a) * 5.0, 11.5 + sin(a) * 4.4, 0.8), Vector3(2.4, 2.2, 1.6 + (i % 2)), Color("4a4252"))
+			u.ell(Vector3(14.5 + cos(a) * 6.4, 11.5 + sin(a) * 4.8, 0.8), Vector3(2.4, 2.2, 1.6 + (i % 2)), Color("4a4252"))
 		return u
+	var steel := Color("d4dae6")
+	var trim := Color("c9a85a")
 	var g := VoxelGrid.new(Vector3i(16, 52, 8))
 	g.box(Vector3(7.5, 31.0, 2.0), Vector3(3.2, 16.0, 1.0), steel)
 	g.box(Vector3(7.5, 48.0, 2.0), Vector3(1.6, 1.6, 1.0), steel)

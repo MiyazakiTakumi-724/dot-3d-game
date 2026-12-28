@@ -24,7 +24,7 @@ const LINES := {
 	"mt": "人は、友を\nくさりで つないだ。",
 	"gr": "母は、子を\n捨てた。",
 	"lv": "人は、気に 入らぬ 者を\n追い出した。",
-	"cs": "騎士は、飢えた 民の\n前で、麦を 焼いた。",
+	"cs": "騎士は、飢えた 民から\n麦を 取りあげた。",
 	"lava_show": "……あの 旅人は、泣いたぞ。\nなぜ、話した。",
 	"lava_hide": "……おまえは、だまって いたな。\nなぜだ。",
 	"shown": "胸の 灯りで、\n四つの 絵の うらを\n塔の目に 見せた。",
@@ -118,7 +118,7 @@ static func _fifth(ctx: Dictionary) -> Array:
 	var out: Array = [
 		["stage", {"set": "ruin", "air": "castle", "cam": KING_AT + Vector2(0, 0.6), "angle": 0.0, "bgm": "mist", "actors": actors, "flat": {"lens": 1.0, "tint": 0.9}}],
 		["title&", FIFTH_TITLE, 2.4], ["wait", 0.7], ["pose", "me", "raise"], ["wait", 0.45], ["hop&", "me"], ["walk", "me", StoryKing.HAND, 90.0], ["face", "me", "king"], ["pose", "me", "raise"], ["sfx", "sword"], ["flash", 0.15], ["shake", 2.0], ["shiver", "king", 0.7], ["wait", 0.4],
-		["say", "eye", LINES["cut"]], ["f_turn", BACK], ["bgm", ""], ["cam&", KING_AT + Vector2(0.6, -0.3), 0.8], ["wait", 0.5],
+		["say", "eye", LINES["cut"]], ["f_turn", BACK], ["bgm", ""], ["cam&", KING_AT + Vector2(0.4, 0.6), 0.8], ["wait", 0.5],
 	]
 	out.append_array(frames(got, func(i: int) -> Array: return [KING_AT + Vector2((i % 6 - 2.5) * 1.5, -1.8), 40.0 if i < 6 else 12.0]))
 	if not full:
@@ -126,10 +126,10 @@ static func _fifth(ctx: Dictionary) -> Array:
 	for i in Story.FRAGMENTS.size():
 		out.append_array([["flow", "frame%d" % (i + 1), "king", GOLD, 5], ["vanish&", "frame%d" % (i + 1), 0.7]])
 	return out + [
-		["sfx", "seal"], ["wait", 0.6], ["pose", "king", "strain"], ["pose", "me", "reach"], ["bgm", "lullaby_sad"], ["zoom&", 1.7, 0.9], ["cam&", KING_AT + Vector2(0.6, -0.3), 0.9], ["wait", 0.9], ["shiver", "king", 1.6], ["wait", 1.2],
+		["sfx", "seal"], ["wait", 0.6], ["pose", "king", "strain"], ["pose", "me", "reach"], ["bgm", "lullaby_sad"], ["zoom&", 1.7, 0.9], ["cam&", KING_AT + Vector2(0.2, 1.35), 0.9], ["wait", 0.9], ["shiver", "king", 1.6], ["wait", 1.2],
 		["morph", "king", "king_rest"], ["pose", "king", "kneel"], ["face", "king", "me"], ["spawn", "sword", "sword_stand", StoryKing.SWORD, S], ["sfx", "stomp"], ["shake", 1.2], ["light", "me", 40], ["wait", 0.8], ["say", "eye", Story.TRUE_PRELUDE[1]],
 		# 二人をくるんで、谷の入口へ。ガルドのほった墓。どちらも、上からは見えなかった
-		StoryValley.door_stage({"tone": 0.6, "angle": BACK, "zoom": 2.0, "cam": Vector2(6.2, 5.4)}), ["light", "a", 40], ["wait", 1.8],
+		StoryValley.door_stage({"tone": 0.6, "angle": BACK, "zoom": 1.6, "cam": Vector2(6.2, 6.2)}), ["light", "a", 40], ["wait", 1.8],
 		["stage", {"set": "ruin", "air": "mist", "tone": 0.6, "cam": Vector2(14.5, 6.4), "angle": 0.0, "bgm": "lullaby_sad", "actors": StoryScenes.ruin_actors({"king": ["king_torn", GRAVES + Vector2(-1.2, 1.5), N, "kneel"]})}],
 		["grains", "king", PALE, 60, 90.0, 14.0, 2.4], ["wait", 1.8],
 	]

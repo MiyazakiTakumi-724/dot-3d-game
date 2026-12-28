@@ -557,7 +557,7 @@ func pose_name() -> String:
 	if stunned > 0.0:
 		return "hurt"
 	if _wind >= 0.0 or _tele > 0.0:
-		if group == Story.DARK_KING:  # かくれんぼの合図のあと、振りかぶる。うらから見ると、左手が剣をつかんでいる（2026-12-26）
+		if group == Story.DARK_KING:  # かくれんぼの合図のあと、振りかぶる。うらから見ると、左手が右うでを つかんで とめている（2026-12-26）
 			return "cover" if _ready_t < COVER_TIME else "hold"
 		return "wind"
 	if _leap_time > 0.0 or _wind_kind == "leaping" and _dash_time > 0.0:

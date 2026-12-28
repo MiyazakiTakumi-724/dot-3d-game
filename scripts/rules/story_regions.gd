@@ -105,13 +105,21 @@ static func picture(r: String) -> Array:
 	var hidden: Dictionary = t.hidden()
 	var actors: Dictionary = t.people()
 	actors.merge(hidden)
-	var st := {"angle": 0.0, "bgm": "mist", "actors": actors, "flat": {"lens": 1.0, "tint": 0.9, "solid": hidden.keys(), "unseen": [unseen(r)], "carpet": [8, 9]}}
+	var st := {"actors": actors}
 	st.merge(t.stage())
+	return _flat(r, st, hidden.keys())
+
+static func _flat(r: String, st: Dictionary, solid: Array) -> Array:
+	st.merge({"angle": 0.0, "bgm": "mist", "flat": {"lens": 1.0, "tint": 0.9, "solid": solid, "unseen": [unseen(r)], "carpet": [8, 9]}})
 	return ["stage", st]
 
 ## 表（塔の目が見た絵。2D）
 static func front(r: String) -> Array:
-	return [picture(r), ["title&", "塔の目が 見た %s（十年前）" % PLACE[r], 2.6], ["wait", 0.6]] + tale(r).front() + [["say", "eye", LINES[r + "_eye"]]]
+	var title := ["title&", "塔の目が 見た %s（十年前）" % PLACE[r], 2.6]
+	var out: Array = [picture(r), title, ["wait", 0.6]]
+	if r == "mt":  # 山岳だけは、くさりの前の昼（人と友だちだった所）から
+		out = [_flat(r, StoryMountain.friends_stage(), []), title, ["wait", 0.6]] + StoryMountain.friends() + [picture(r), ["title&", "なん日か あと――", 2.0], ["wait", 0.6]]
+	return out + tale(r).front() + [["say", "eye", LINES[r + "_eye"]]]
 
 ## 表のみじかい形：塔の目が見た、その一瞬（大切なものの記憶と、塔の上の最後の場面で使う）。
 static func short_front(r: String) -> Array:

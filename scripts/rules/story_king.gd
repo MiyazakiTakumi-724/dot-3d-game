@@ -1,7 +1,8 @@
 class_name StoryKing
 extends RefCounted
 ## 闇の王（伯父のガルド）の場面（2026-12-28 作り直し。筋はユーザーの決定、言葉と動きは【提案】。設計は docs/superpowers/specs/2026-12-28-boss-stories.md の5章）。
-## 正面からは、剣を振りかぶる冷たい王。うらへまわると、左手が自分の剣をつかんで はなさない。
+## 正面からは、剣を振りかぶる冷たい王。うらへまわると、塔の光に のまれた右うでを、左手が つかんで とめている（KingModel の hold・strain。
+## 2026-12-28 15:32 のユーザーの指摘「何をおさえているの？」で、つかむ先を 剣から 右うでに変え、言葉でも はっきり言う）。
 ## ・戦う前（intro、その場）：だれなのかは、まだ分からない。
 ## ・戦いの途中（charm、舞台 ruin）：体力が半分になると、首もとの赤いひもが切れて、対のお守りの もう片方が落ちる。ここで、王がガルドだと知る。
 ## ・かけらが足りないまま倒した（fall、その場）：かぶとと札が残る。
@@ -18,7 +19,7 @@ const PALE := StoryScenes.PALE
 
 ## はじめて向かいあったとき
 const INTRO := "……灯りの においが する……。"
-const LEFT_HAND := "左手が、剣を つかんで\nふるえている。"
+const LEFT_HAND := "左手が、剣を もつ 右うでを\nつかんで、とめて いる。\n……なぜだ？"
 const NAMES := {"king": "ガルド", "far": "ガルドの 声", "voice": "ガルドの記憶"}
 const CHARM_NAMES := {"voice": "あの日の 伯父さん"}
 
@@ -66,7 +67,7 @@ static func fall(pts: Dictionary) -> Array:
 	return _kneel(pts) + [
 		["say", "", p[0]], ["shiver", "king", 1.6], ["pose", "king", "grip"], ["wait", 0.4], ["say", "king", p[1]], ["emote", "hero", "!"],
 		["pose", "king", "kneel"], ["grains", "king", DARK, 70, 70.0, 34.0, 2.2], ["sfx", "boss_die"], ["vanish&", "king", 1.6], ["shake", 2.0], ["wait", 0.9],
-		["spawn", "helmet", "helmet", "boss", _dir(pts)], ["spawn", "tag", "charm_b", ["boss", "before", 0.45], S], ["sfx", "land"], ["zoom&", 2.0, 0.8], ["say", "", p[2]],
+		["spawn", "helmet", "helmet", "boss", _dir(pts)], ["spawn", "tag", "charm_b", ["boss", "before", 0.45], S], ["sfx", "land"], ["zoom&", 1.6, 0.8], ["say", "", p[2]],
 		["emote&", "hero", "dots", 1.6], ["say", "", p[3]], ["emote", "hero", "tear", 1.4], ["say", "", p[4]], ["zoom", 1.0, 0.6],
 	]
 
@@ -75,8 +76,8 @@ static func fall(pts: Dictionary) -> Array:
 const AT := Vector2(VillagePlaces.KING)
 const HERO_AT := AT + Vector2(0, 2.1)  ## 主人公が、王の前に立つ所
 const BEHIND := AT + Vector2(0.4, -1.9)  ## うらへ まわった所
-const HAND := AT + Vector2(1.45, -0.55)  ## 王の左手に、手がとどく所
-const SWORD := AT + Vector2(0.95, -1.35)  ## ふたりで剣をつき立てた所
+const HAND := AT + Vector2(1.2, -0.45)  ## 王の左手に、手がとどく所
+const SWORD := AT + Vector2(-1.35, 0.3)  ## ふたりで剣をつき立てた所（王の右手の下。うらから見て、だれにも かくれない）
 const FACE := 0.16  ## 正面から見る向き
 const BACK := StoryRegions.BACK
 
@@ -90,12 +91,12 @@ static func charm() -> Array:
 	var p: Array = Story.CHARM_BEAT
 	var drop := AT + Vector2(-0.5, 1.1)
 	return [
-		_plaza({"king": ["king_torn", AT, S], "hero": ["hero", HERO_AT, N]}, {"bgm": "", "zoom": 1.4}),
+		_plaza({"king": ["king_torn", AT, S], "hero": ["hero", HERO_AT, N]}, {"bgm": "", "zoom": 1.3, "cam": AT + Vector2(0, -0.35)}),
 		["shiver&", "king", 0.8], ["sfx", "crack"], ["spawn", "half2", "charm_b", drop, S], ["float", "half2", 26.0, 0.01], ["float", "half2", 0.0, 0.45], ["sfx", "land", -4.0], ["emote&", "hero", "!"], ["say", "", p[0]],
 		# 主人公の片方が光って、となりに ならぶ
-		["light", "hero", 46], ["sfx", "seal"], ["spawn", "half", "charm", HERO_AT + Vector2(-0.2, -0.3), S], ["float", "half", 14.0, 0.3], ["zoom&", 3.0, 0.9], ["cam&", drop + Vector2(0.1, -0.7), 0.9], ["float&", "half2", 14.0, 0.8], ["walk", "half", drop + Vector2(-0.4, 0), 18.0], ["wait", 0.3], ["walk", "half", drop + Vector2(-0.02, 0), 8.0],
+		["light", "hero", 46], ["sfx", "seal"], ["spawn", "half", "charm", HERO_AT + Vector2(-0.2, -0.3), S], ["float", "half", 14.0, 0.3], ["zoom&", 2.4, 0.9], ["cam&", drop + Vector2(0.1, -0.7), 0.9], ["float&", "half2", 14.0, 0.8], ["walk", "half", drop + Vector2(-0.4, 0), 18.0], ["wait", 0.3], ["walk", "half", drop + Vector2(-0.02, 0), 8.0],
 		["light", "half2", 34], ["grains", "half2", GOLD, 24, 16.0, 18.0], ["flash", 0.12], ["say", "", p[1]], ["bgm", "lullaby_sad"], ["tone&", 0.6, 0.5], ["say", "voice", p[2]], ["tone&", 0.0, 0.5],
-		["zoom&", 1.4, 0.8], ["cam&", AT + Vector2(0, 0.25), 0.8], ["hide", "half"], ["light", "hero", 0], ["float&", "half2", 0.0, 0.3], ["shiver", "king", 1.4], ["say", "king", p[3]], ["emote", "hero", "!"], ["say", "", p[4]],
+		["zoom&", 1.3, 0.8], ["cam&", AT + Vector2(0, -0.35), 0.8], ["hide", "half"], ["light", "hero", 0], ["float&", "half2", 0.0, 0.3], ["shiver", "king", 1.4], ["say", "king", p[3]], ["emote", "hero", "!"], ["say", "", p[4]],
 		["walk", "king", AT + Vector2(0, 0.35), 20.0], ["pose", "king", "kneel"], ["wait", 0.35], ["hide", "half2"], ["light", "half2", 0], ["pose", "king", "grip"], ["sfx", "item"], ["shiver", "king", 1.0], ["say", "", p[5]],
 		["bgm", "last"], ["pose", "king", "raise"], ["sfx", "roar"], ["fx", "ring", "king"], ["shake", 3.0], ["wait", 0.4],
 	]
@@ -125,9 +126,9 @@ static func _open() -> Array:
 ## 左手に手を重ねる → 剣を地面に → 「もう いいよ」 → からっぽのよろい → セナ → 札が合わさる。
 static func _hands(p: Array) -> Array:
 	return [
-		_plaza({"king": ["king_torn", AT, S, "strain"], "hero": ["hero", HERO_AT, N]}, {"bgm": ""}), ["sfx", "stomp"], ["shake", 2.0], ["shiver&", "king", 1.6], ["zoom&", 1.5, 0.9], ["say", "", p[0]], ["shiver&", "king", 2.0],
+		_plaza({"king": ["king_torn", AT, S, "strain"], "hero": ["hero", HERO_AT, N]}, {"bgm": ""}), ["sfx", "stomp"], ["shake", 2.0], ["shiver&", "king", 1.6], ["zoom&", 1.4, 0.9], ["cam&", AT + Vector2(0, -0.4), 0.9], ["say", "", p[0]], ["shiver&", "king", 2.0],
 		["zoom", 1.0, 0.5], ["go", BEHIND, "うらへ まわろう", {"range": 15.0, "sec": 14.0}],
-		["face", "hero", "king"], ["turn_to&", BACK, 1.4], ["cam&", AT + Vector2(0.6, -0.3), 1.2], ["zoom", 1.7, 1.4], ["shiver&", "king", 2.4], ["say", "", p[1]], ["walk", "hero", HAND, 20.0], ["face", "hero", "king"], ["pose", "hero", "reach"], ["light", "hero", 40], ["sfx", "seal"], ["say", "", p[2]],
+		["face", "hero", "king"], ["turn_to&", BACK, 1.4], ["cam&", AT + Vector2(0.2, 1.35), 1.2], ["zoom", 1.7, 1.4], ["shiver&", "king", 2.4], ["say", "", p[1]], ["walk", "hero", HAND, 20.0], ["face", "hero", "king"], ["pose", "hero", "reach"], ["light", "hero", 40], ["sfx", "seal"], ["say", "", p[2]],
 		["bgm", "lullaby_sad"], ["emote", "king", "!"], ["say", "king", p[3]], ["wait", 0.3],
 		["morph", "king", "king_rest"], ["pose", "king", "kneel"], ["spawn", "sword", "sword_stand", SWORD, S], ["sfx", "stomp"], ["shake", 1.6], ["say", "", p[4]],
 		["fx", "dark", "king"], ["grains", "king", DARK, 70, 26.0, 70.0, 1.8], ["wait", 0.5], ["sfx", "crack"], ["flash", 0.3], ["say", "", p[5]], ["light", "hero", 0], ["pose", "hero", ""],
@@ -136,7 +137,7 @@ static func _hands(p: Array) -> Array:
 		["bgm", "lullaby"], ["pose", "hero", "cover"], ["say", "", p[9]], ["fade", 0.0, 1.0], ["say", "", p[10]], ["wait", 0.8], ["say", "far", p[11]],
 		["morph", "king", "king_empty"], ["pose", "king", "kneel"], ["face", "king", S], ["pose", "hero", ""], ["wait", 0.5], ["light", "king", 60], ["fade", 1.0, 1.2], ["sfx", "seal"], ["grains", "king", GOLD, 110, 26.0, 80.0, 3.0], ["wait", 1.0], ["say", "", p[12]], ["light", "king", 0], ["emote", "hero", "tear", 1.6],
 		# セナが、裏口から走ってくる
-		["air", "dawn"], ["zoom&", 1.4, 1.0], ["cam&", AT + Vector2(0.2, 0.7), 1.0], ["spawn", "sena", "hunter", AT + Vector2(-1.6, -6.4), S], ["walk", "sena", AT + Vector2(-1.7, -1.1), 84.0], ["face", "hero", "sena"], ["face", "sena", "king"], ["emote", "sena", "!"], ["wait", 0.5], ["face", "sena", "hero"], ["say", "sena", p[13]], ["face", "sena", "king"], ["emote&", "sena", "tear", 1.8], ["say", "sena", p[14]],
+		["air", "dawn"], ["zoom&", 1.2, 1.0], ["cam&", AT + Vector2(-0.2, 1.6), 1.0], ["spawn", "sena", "hunter", AT + Vector2(-1.6, -6.4), S], ["walk", "sena", AT + Vector2(-1.7, -1.1), 84.0], ["face", "hero", "sena"], ["face", "sena", "king"], ["emote", "sena", "!"], ["wait", 0.5], ["face", "sena", "hero"], ["say", "sena", p[13]], ["face", "sena", "king"], ["emote&", "sena", "tear", 1.8], ["say", "sena", p[14]],
 		# 帰ってきたら、もとの ひとつに 戻す
 		["face", "hero", "king"], ["pose", "hero", "kneel"], ["wait", 0.5], ["pose", "hero", "raise"], ["spawn", "half", "charm", HAND + Vector2(-0.45, 0.1), S], ["float", "half", 20.0, 0.01], ["spawn", "half2", "charm_b", HAND + Vector2(0.45, 0.1), S], ["float", "half2", 20.0, 0.01], ["wait", 0.5],
 		["walk&", "half", HAND + Vector2(0, 0.1), 10.0], ["walk", "half2", HAND + Vector2(0, 0.1), 10.0], ["hide", "half"], ["hide", "half2"], ["spawn", "tag", "charm_whole", HAND + Vector2(0, 0.1), S], ["float", "tag", 20.0, 0.01], ["sfx", "chest"], ["flash", 0.15], ["light", "tag", 50], ["grains", "tag", GOLD, 40], ["say", "", p[15]],

@@ -7,7 +7,7 @@ extends Node2D
 const CELL := 16
 const DIR := "res://art/flat/"
 const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid", "lina_kid", "baker"]
-const BIG := ["king", "king_torn", "giant", "giant_free", "chain", "bell", "sack", "ash", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole", "charm_set", "cloak"]
+const BIG := ["king", "king_torn", "giant", "giant_free", "chain", "bell", "sack", "bars", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole", "charm_set", "cloak"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
 const UNSEEN := Color("0b0912")

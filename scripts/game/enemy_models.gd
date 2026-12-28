@@ -571,7 +571,7 @@ static func _dark_knight(pose: String) -> VoxelGrid:
 	return knight(g, pose, {"armor": Color("454258"), "trim": Color("8d86ac"), "cloth": Color("5a2440"), "cloth_dark": Color("38162a"),
 		"glow": Color("c98aff"), "s": 1.12, "blade": 17.0, "blade_w": 1.9, "steel": Color("a9adc6")})
 
-## 鎧の騎士（黒騎士と、ボスの廃城の主・闇の王）。
+## 鎧の騎士（黒騎士と、ボスの廃城の主。闇の王は KingModel）。
 static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 	var armor: Color = c["armor"]
 	var trim: Color = c["trim"]
@@ -602,30 +602,14 @@ static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 		"kneel":
 			over = {"hand_r": Vector3(-3.0, 7.0, -3.0), "hand_l": Vector3(0.0, 4.0, -7.0), "lean": 4.0, "head": Vector2(1.5, -1.0)}
 			d = Vector3(0, 0.05, -1.0)
-		"cover":  # かくれんぼの合図：左手で目をかくす（闇の王。2026-12-26）
-			over = {"hand_l": Vector3(-5.4, 7.6, 5.2), "head": Vector2(0.4, -0.8), "lean": 0.8}
-		"hold":  # 振りかぶった剣を、背中がわで左手がつかんで はなさない（闇の王。うらから見ると分かる）
-			over = {"foot_l": Vector2(4.0, 0.0), "foot_r": Vector2(-4.0, 0.0), "sink": 2.0, "twist": -0.25, "lean": -1.0,
-				"hand_r": Vector3(1.0, -4.6, 6.6), "hand_l": Vector3(-5.2, -7.6, 5.4)}
-			d = Vector3(-0.96, -0.28, -0.08)
-		"strain":  # ひざをついても、右手は剣をふりあげようとし、左手がおさえている（闇の王。2026-12-28）
-			over = {"twist": -0.25, "lean": 1.5, "head": Vector2(0.8, -0.8), "hand_r": Vector3(1.0, -4.6, 5.6), "hand_l": Vector3(-5.2, -7.6, 4.4)}
-			d = Vector3(-0.96, -0.28, -0.08)
-		"grip":  # 左手が、対のお守りの片方を にぎりしめている（闇の王。2026-12-28）
-			over = {"hand_l": Vector3(-3.4, 7.2, 1.0), "head": Vector2(0.6, -0.6)}
 	var fg := Figure.new(g, {"pants": armor.darkened(0.2), "boots": armor, "leg": 9.0, "torso": 12.0, "width": 6.6, "depth": 4.8, "head_r": 6.0,
-		"leg_r": 2.5, "arm_r": 2.2, "s": s, "back": -1.0}, "kneel" if pose == "strain" else pose, over)
+		"leg_r": 2.5, "arm_r": 2.2, "s": s, "back": -1.0}, pose, over)
 	fg.legs()
 	fg.lower()
 	for side in 2:  # ひざ当て
 		var f: Vector2 = fg.p["foot_l"] if side == 0 else fg.p["foot_r"]
 		g.ell(Vector3(fg.cx + (-3.1 if side == 0 else 3.1) * s, fg.cy + (f.x * 0.5 + 2.2) * s, 5.5 * s), Vector3(2.4, 1.8, 2.4) * s, trim)
-	if c.get("hollow", false):
-		pass  # からっぽの よろいに、外とうは ない
-	elif c.get("torn", false):  # 二人をくるむのに、外とうをちぎった あと（闇の王。2026-12-28）
-		fg.cape(c["cloth"], c["cloth_dark"], 11.0 * s, 6.5, 8.0, Color(0, 0, 0, 0), 0.5)
-	else:
-		fg.cape(c["cloth"], c["cloth_dark"], 2.0 * s, 6.5, 9.5)
+	fg.cape(c["cloth"], c["cloth_dark"], 2.0 * s, 6.5, 9.5)
 	fg.torso(armor)
 	fg.skirt(armor.darkened(0.1), trim, fg.hip_z - 3.5 * s, 8.0 * s, 6.4 * s, fg.hip_z + 1.5 * s)
 	fg.belt(c["cloth"], c["glow"])
@@ -644,11 +628,6 @@ static func knight(g: VoxelGrid, pose: String, c: Dictionary) -> VoxelGrid:
 		fg.blade(fg.hand_r, d, c["blade"], c["blade_w"], c["steel"], trim, Color("3a2430"))
 	fg.upper()
 	g.ell(fg.hand_r, Vector3.ONE * 2.4 * s, trim.darkened(0.1))
-	if pose in ["hold", "cover", "strain", "grip"]:  # 左手は、よろいの色でなく地の色が見える（まだガルドのもの）
-		g.ell(fg.hand_l, Vector3.ONE * 2.6 * s, c.get("hand", trim))
-	if pose == "grip":  # にぎった札と、切れた赤いひも
-		g.box(fg.hand_l + Vector3(0, 1.6, 2.6) * s, Vector3(1.7, 0.8, 1.9) * s, Color("b98350"))
-		g.limb(fg.hand_l + Vector3(0.4, 1.8, -1.4) * s, fg.hand_l + Vector3(0.9, 2.2, -5.4) * s, 0.55 * s, 0.45 * s, Color("d8343c"))
 	return g
 
 ## かぶと：目のすき間が光る。後ろへ反る角
@@ -670,11 +649,6 @@ static func _helm(g: VoxelGrid, fg: Figure, c: Dictionary) -> void:
 		for i in 14:
 			var t := i / 13.0
 			g.ell(hd + Vector3(0, (3.0 - t * 14.0) * s, r.z + (2.6 - t * t * 10.0) * s), Vector3(1.4, 2.0, 2.6) * s, c["plume"])
-	if c.has("crown"):  # とがった冠
-		for i in 26:
-			var a := i * TAU / 26.0
-			var h := (1.6 + (4.6 if i % 5 == 0 else 0.0)) * s
-			g.box(hd + Vector3(cos(a) * (r.x + 0.8), sin(a) * (r.y + 0.8), r.z * 0.45 + h * 0.5), Vector3(1.0, 1.0, h * 0.5), GOLD.lerp(trim, 0.35))
 	var z := roundi(hd.z)
 	var lim := int(hd.y)
 	g.front_rect(roundi(hd.x - 4.6 * s), roundi(hd.x + 4.6 * s), z - 1, z + (1 if s < 1.4 else 2), VoxelGrid.glow(Color("120e1a")), lim)
@@ -682,7 +656,7 @@ static func _helm(g: VoxelGrid, fg: Figure, c: Dictionary) -> void:
 		var x := roundi(hd.x + side * 2.7 * s)
 		g.front_rect(x - 1, x + 1, z, z, VoxelGrid.glow(c["glow"]), lim)
 		g.front(x + side, z + 1, VoxelGrid.glow(c["glow"]), lim)
-		g.front(x, z, VoxelGrid.glow(c["glow"] if c.get("hollow", false) else Color("fff4ff")), lim)
+		g.front(x, z, VoxelGrid.glow(Color("fff4ff")), lim)
 
 
 # ---------------------------------------------------------------- 獣と虫

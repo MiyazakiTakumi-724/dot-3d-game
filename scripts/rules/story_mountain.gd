@@ -1,7 +1,7 @@
 class_name StoryMountain
 extends RefCounted
 ## 山岳：ムート（くさりの巨人）の話（2026-12-28 作り直し。筋はユーザーの決定、言葉と動きは【提案】。設計は docs/superpowers/specs/2026-12-28-boss-stories.md の1章）。
-## 塔の目が見た絵：ふもとの人たちが、友だちの巨人を くさりで引いていく。
+## 塔の目が見た絵：昼、ふもとの人たちと巨人が なかよく遊んでいる（friends。2026-12-28 15:32 のユーザーの決定）。なん日かあと、その友だちを くさりで引いていく。
 ## 本当のこと：塔の光で、夜になると暴れるようになった巨人が、友だちを傷つけないために、自分から「しばって くれ」と頼んだ。
 ## 友だちの子が、かわいそうで くさりをゆるめ、その夜に けがをした。巨人は ひとりで岩棚へ登り、岩を投げて だれも近づかせなかった。
 ## StoryRegions から使う（後ろの絵の形は、あちらの picture・memory）。
@@ -20,6 +20,9 @@ const HOME_AT := Vector2(3, 5.6)  ## 子の家（あの夜に こわれる）
 const HOLLOW := Vector2(6.4, 6.6)  ## 岩棚の、布をしまった くぼみ
 
 const LINES := {
+	"mt_day": "人と 巨人は、\n友だち だった。",
+	"mt_play": "ムート、あそぼ！",
+	"mt_thanks": "ムート、たすかるよ！",
 	"mt_more": "もっと、きつく。",
 	"mt_pull": "ひけ！ はなすな！",
 	"mt_eye": "人は、友を\nくさりで つないだ。\n……それだけだ。",
@@ -68,6 +71,15 @@ static func hidden() -> Dictionary:
 
 static func stage() -> Dictionary:
 	return {"set": "foothill", "air": "dusk", "cam": Vector2(8.5, 7.8)}
+
+## 塔の目が見た、もうひとつの絵：くさりの前の昼。みんなで薪をはこび、子を高く持ち上げて遊んでいる（ぬしを倒したあとの絵の はじめだけ）。
+static func friends_stage() -> Dictionary:
+	return {"set": "foothill", "air": "", "cam": Vector2(8.5, 8.4), "bgm": "lullaby", "actors": {
+		"beast": ["giant_free", Vector2(9.0, 8.4), S], "f_kid": ["mt_kid", Vector2(5.8, 10.2), E], "v1": ["smith", Vector2(12.4, 9.8), W], "v3": ["young", Vector2(6.8, 11.8), N], "v4": ["granny", Vector2(4.8, 7.8), E], "v2": ["miner", Vector2(12.6, 7.6), W]}}
+
+static func friends() -> Array:
+	var t := LINES
+	return [["walk", "beast", Vector2(10.2, 9.8), 26.0], ["pose", "beast", "raise"], ["wait", 0.3], ["spawn", "wood", "firewood", Vector2(11.4, 10.8)], ["pose", "beast", ""], ["sfx", "land"], ["emote&", "v1", "note", 1.6], ["hop&", "v1"], ["say", "v1", t["mt_thanks"]], ["emote&", "beast", "heart", 1.6], ["walk", "f_kid", Vector2(8.4, 10.6), 60.0], ["hop", "f_kid", 2], ["say", "f_kid", t["mt_play"]], ["face", "beast", "f_kid"], ["mount", "f_kid", "beast"], ["float", "f_kid", 38.0, 0.5], ["emote&", "f_kid", "note", 1.8], ["walk&", "f_kid", Vector2(8.0, 9.4), 30.0], ["walk&", "beast", Vector2(8.0, 9.4), 30.0], ["hop&", "v3", 2], ["hop&", "v4"], ["sync"], ["emote", "beast", "heart", 1.6], ["say", "eye", t["mt_day"]], ["fade", 0.0, 0.7], ["bgm", ""]]
 
 ## みんなで いっせいに引く（n 回に分けて）。
 static func pull(times := 2) -> Array:
