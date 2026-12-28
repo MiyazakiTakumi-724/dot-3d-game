@@ -5,7 +5,7 @@ const ID := "town"
 const TITLE := "はじまりの町"
 const REGION := "はじまりの地"
 const THEME := "town"
-const ORIGIN := Vector2i(44, 46)
+const ORIGIN := Vector2i(69, 73)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const START := Vector2i(18, 16)

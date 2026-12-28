@@ -83,7 +83,7 @@ func test_lava_platform_never_sinks_twice():
 
 func test_guardian_lobs_and_hops_up_beside_the_player():
 	var b := enter("らせん塔の番人")
-	var c := Vector2i(22, 15)
+	var c := Vector2i(26, 19)
 	assert_gt(f.map.get_height(c), b.walker.height)
 	stand(c)
 	run(BossHigh.LIMIT["らせん塔の番人"] + 3.0)
@@ -94,7 +94,7 @@ func test_guardian_lobs_and_hops_up_beside_the_player():
 func test_chest_king_jumps_up_and_opens_then_returns():
 	var b := enter("宝箱の王")
 	var floor_h: int = b.walker.height
-	var c := Vector2i(22, 9)
+	var c := Vector2i(27, 11)
 	assert_gt(f.map.get_height(c), floor_h)
 	stand(c)
 	for i in 240:
@@ -123,9 +123,9 @@ func test_normal_enemy_bullets_reach_any_lower_height():
 	var b := enter("らせん塔の番人")
 	b.set_process(false)
 	var p: Player = f.player
-	var from := Vector2i(24, 21)
+	var from := Vector2i(28, 26)
 	var bullet := Bullet.new()
-	p.mover.place(Vector2i(24, 6))
+	p.mover.place(Vector2i(29, 7))
 	bullet.aim(HeightMap.cell_center(from), f.map.get_height(from), p.mover.pos, p.mover.height, 80.0)
 	bullet.damage = 3
 	assert_gt(f.map.get_height(from), p.mover.height)

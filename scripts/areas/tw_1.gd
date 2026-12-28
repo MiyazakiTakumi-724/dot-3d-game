@@ -5,7 +5,7 @@ const ID := "tw_1"
 const TITLE := "塔のふもと"
 const REGION := "神秘の塔"
 const THEME := "tower"
-const ORIGIN := Vector2i(21, 77)
+const ORIGIN := Vector2i(42, 110)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [

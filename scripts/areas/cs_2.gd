@@ -5,7 +5,7 @@ const ID := "cs_2"
 const TITLE := "崩れた兵舎"
 const REGION := "廃城"
 const THEME := "castle"
-const ORIGIN := Vector2i(47, -31)
+const ORIGIN := Vector2i(72, -19)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [

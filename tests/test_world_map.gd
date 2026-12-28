@@ -46,6 +46,17 @@ func test_problems_reports_misaligned_exit():
 	world.area("b").exits[0].to = 0
 	assert_gt(world.problems().size(), 0)
 
+## 2026-12-28：町などの大きさを変えない所は、となりと数マスはなれている。出口のはしから同じ番目のマスへ着く
+func test_exits_may_be_a_few_cells_apart():
+	world.area("b").origin = Vector2i(6, 2)
+	assert_eq(world.problems(), [])
+	var ex := world.exit_through("a", Vector2i(3, 2), Vector2i(1, 0))
+	assert_eq_deep(world.arrival("a", ex, Vector2i(3, 2)), {"area": "b", "cell": Vector2i(1, 2)})
+
+func test_problems_reports_exits_too_far_apart():
+	world.area("b").origin = Vector2i(4 + WorldMap.MAX_GAP + 1, 0)
+	assert_gt(world.problems().size(), 0)
+
 func test_problems_reports_overlap():
 	world.area("b").origin = Vector2i(3, 0)
 	assert_gt(world.problems().size(), 0)

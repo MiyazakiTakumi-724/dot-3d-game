@@ -2011,64 +2011,70 @@ def pick_dups(lo, hi, seed):
             out.add(c)
     return out
 
+def inflate_area(g, ox, oy, DX, DY):
+    """1つのエリアの、大陸の列 DX・行 DY を2倍にする。元のマス → 新しいマス の関数を返す。"""
+    NX = lambda c: c + sum(1 for d in DX if d < c)
+    NY = lambda c: c + sum(1 for d in DY if d < c)
+    xs = []   # 新しい列 → (元の列, 写しか)
+    for x in range(g.w):
+        xs.append((x, False))
+        if ox + x in DX:
+            xs.append((x, True))
+    ys = []
+    for y in range(g.h):
+        ys.append((y, False))
+        if oy + y in DY:
+            ys.append((y, True))
+    nx = lambda x: NX(ox + x) - NX(ox)
+    ny = lambda y: NY(oy + y) - NY(oy)
+    def copies(c):
+        x, y = c
+        out = []
+        for xx in ([nx(x), nx(x) + 1] if ox + x in DX else [nx(x)]):
+            for yy in ([ny(y), ny(y) + 1] if oy + y in DY else [ny(y)]):
+                out.append((xx, yy))
+        return out
+    first = lambda c: (nx(c[0]), ny(c[1]))
+    g.H = [[g.H[y][x] for x, _ in xs] for y, _ in ys]
+    g.O = [['.' if (cx or cy) and g.O[y][x] in UNIQUE_CH else g.O[y][x] for x, cx in xs] for y, cy in ys]
+    g.w, g.h = len(xs), len(ys)
+    g.enemies = [(*first((x, y)), *rest) for x, y, *rest in g.enemies]
+    g.pickups = [(*first((x, y)), *rest) for x, y, *rest in g.pickups]
+    g.merchants = [(*first((x, y)), *rest) for x, y, *rest in g.merchants]
+    g.bosses = [(*first((x, y)), *rest) for x, y, *rest in g.bosses]
+    new_gimmicks = []
+    for gid, kind, cells, trig in g.gimmicks:
+        new_trig = [first(c) for c in trig]
+        if kind == 'VINES' and list(trig) == list(cells):
+            # つたは広げた両方のマスを斬れるようにする（2026-12-04 に Antigravity が cs_1・lv_4・mt_4 を手で直したのと同じ形）
+            new_trig = [c2 for c in trig for c2 in copies(c)]
+        if kind == 'PILLAR':
+            for c in trig:
+                fc = first(c)
+                for c2 in copies(c):
+                    if c2 != fc:
+                        g.O[c2[1]][c2[0]] = '.'
+        new_gimmicks.append((gid, kind, [c2 for c in cells for c2 in copies(c)], new_trig))
+    g.gimmicks = new_gimmicks
+    g.raise_to = {c2: h for c, h in g.raise_to.items() for c2 in copies(c)}
+    g.reserved = {c2 for c in g.reserved for c2 in copies(c)}
+    g.hedge = {c2 for c in g.hedge for c2 in copies(c)}
+    g.locked = {c2 for c in g.locked for c2 in copies(c)}
+    g.pads = [(nx(a), ny(b), copies((c, d))[-1][0], copies((c, d))[-1][1]) for a, b, c, d in g.pads]
+    g.must_extra = [first(c) for c in g.must_extra]
+    if getattr(g, 'campfire', None):
+        g.campfire = first(g.campfire)
+    if g.start:
+        g.start = (g.campfire[0], g.campfire[1] + 1) if getattr(g, 'campfire', None) else first(g.start)
+    return first
+
 def inflate_all(gs):
     x0, x1, y0, y1 = continent_bounds()
     DX, DY = pick_dups(x0, x1, GROW_SEED), pick_dups(y0, y1, GROW_SEED + 1)
     NX = lambda c: c + sum(1 for d in DX if d < c)
     NY = lambda c: c + sum(1 for d in DY if d < c)
     for name, g in gs.items():
-        ox, oy = AREAS[name]['origin']
-        xs = []   # 新しい列 → (元の列, 写しか)
-        for x in range(g.w):
-            xs.append((x, False))
-            if ox + x in DX:
-                xs.append((x, True))
-        ys = []
-        for y in range(g.h):
-            ys.append((y, False))
-            if oy + y in DY:
-                ys.append((y, True))
-        nx = lambda x: NX(ox + x) - NX(ox)
-        ny = lambda y: NY(oy + y) - NY(oy)
-        def copies(c):
-            x, y = c
-            out = []
-            for xx in ([nx(x), nx(x) + 1] if ox + x in DX else [nx(x)]):
-                for yy in ([ny(y), ny(y) + 1] if oy + y in DY else [ny(y)]):
-                    out.append((xx, yy))
-            return out
-        first = lambda c: (nx(c[0]), ny(c[1]))
-        g.H = [[g.H[y][x] for x, _ in xs] for y, _ in ys]
-        g.O = [['.' if (cx or cy) and g.O[y][x] in UNIQUE_CH else g.O[y][x] for x, cx in xs] for y, cy in ys]
-        g.w, g.h = len(xs), len(ys)
-        g.enemies = [(*first((x, y)), *rest) for x, y, *rest in g.enemies]
-        g.pickups = [(*first((x, y)), *rest) for x, y, *rest in g.pickups]
-        g.merchants = [(*first((x, y)), *rest) for x, y, *rest in g.merchants]
-        g.bosses = [(*first((x, y)), *rest) for x, y, *rest in g.bosses]
-        new_gimmicks = []
-        for gid, kind, cells, trig in g.gimmicks:
-            new_trig = [first(c) for c in trig]
-            if kind == 'VINES' and list(trig) == list(cells):
-                # つたは広げた両方のマスを斬れるようにする（2026-12-04 に Antigravity が cs_1・lv_4・mt_4 を手で直したのと同じ形）
-                new_trig = [c2 for c in trig for c2 in copies(c)]
-            if kind == 'PILLAR':
-                for c in trig:
-                    fc = first(c)
-                    for c2 in copies(c):
-                        if c2 != fc:
-                            g.O[c2[1]][c2[0]] = '.'
-            new_gimmicks.append((gid, kind, [c2 for c in cells for c2 in copies(c)], new_trig))
-        g.gimmicks = new_gimmicks
-        g.raise_to = {c2: h for c, h in g.raise_to.items() for c2 in copies(c)}
-        g.reserved = {c2 for c in g.reserved for c2 in copies(c)}
-        g.hedge = {c2 for c in g.hedge for c2 in copies(c)}
-        g.locked = {c2 for c in g.locked for c2 in copies(c)}
-        g.pads = [(nx(a), ny(b), copies((c, d))[-1][0], copies((c, d))[-1][1]) for a, b, c, d in g.pads]
-        g.must_extra = [first(c) for c in g.must_extra]
-        if getattr(g, 'campfire', None):
-            g.campfire = first(g.campfire)
-        if g.start:
-            g.start = (g.campfire[0], g.campfire[1] + 1) if getattr(g, 'campfire', None) else first(g.start)
+        inflate_area(g, *AREAS[name]['origin'], DX, DY)
     for name in AREAS:
         ox, oy = AREAS[name]['origin']
         g = gs[name]
@@ -2086,6 +2092,108 @@ def inflate_all(gs):
     for name, g in gs.items():
         g.exits = [e for e in EXITS if e[0] == name]
     print('  広げた：列 %d・行 %d' % (len(DX), len(DY)))
+
+# ---------------------------------------------------------------- 戦うエリアをもう少し広く（2026-12-28、ユーザーの「一つ一つのエリアを少し広げて戦いやすくしたい」）
+# inflate_all のあとの地図を、同じやり方（大陸の列・行を2倍）でもう一度、縦横2割弱だけ広げる。
+# 敵のいない所（町・宿場・休憩所・村の跡）は大きさを変えない（KEEP_SIZE）。家・祠の門・墓・場面の立ち位置が決まったマスにあるため。
+# そのぶん、変えない所ととなりの間に大陸の上で数マスのすきまができる。出口は辺と幅で合わせる（WorldMap.arrival）。
+WIDEN_RATE = 0.19
+KEEP_SIZE = {'town', 'gr_t', 'mv_5', 'mt_2', 'gr_2', 'cs_2', 'lv_2', 'mv_2', 'tw_1'}
+
+def pick_widen(lo, hi, ban):
+    """lo〜hi の列（行）から、ban（出口の範囲）をさけて、同じくらいの間隔で選ぶ。"""
+    out, acc = set(), 0.5
+    for c in range(lo, hi):
+        acc += WIDEN_RATE
+        if acc >= 1.0 and c not in ban:
+            acc -= 1.0
+            out.add(c)
+    return out
+
+def widen_all(gs):
+    x0, x1, y0, y1 = continent_bounds()
+    ban_x, ban_y = set(), set()
+    for name, g in gs.items():
+        ox, oy = AREAS[name]['origin']
+        for e in g.exits:
+            for x, y in exit_cells(name, *e[1:4]):
+                (ban_x if e[1] in ('NORTH', 'SOUTH') else ban_y).add(ox + x if e[1] in ('NORTH', 'SOUTH') else oy + y)
+    DX, DY = pick_widen(x0, x1, ban_x), pick_widen(y0, y1, ban_y)
+    NX = lambda c: c + sum(1 for d in DX if d < c)
+    NY = lambda c: c + sum(1 for d in DY if d < c)
+    for name, g in gs.items():
+        (ox, oy), (w, h) = AREAS[name]['origin'], AREAS[name]['size']
+        X, Y = NX(ox), NY(oy)
+        if name in KEEP_SIZE:   # 広がった場所の真ん中に、そのままの大きさで置く
+            AREAS[name]['origin'] = (X + (NX(ox + w) - X - w) // 2, Y + (NY(oy + h) - Y - h) // 2)
+            g.moved = lambda c: c
+            continue
+        g.moved = inflate_area(g, ox, oy, DX, DY)
+        AREAS[name]['origin'], AREAS[name]['size'] = (X, Y), (g.w, g.h)
+        g.exits = [(n, e, *((NX(ox + a) - X, NX(ox + b) - X) if e in ('NORTH', 'SOUTH') else (NY(oy + a) - Y, NY(oy + b) - Y)), *rest)
+                   for n, e, a, b, *rest in g.exits]
+    print('  もう一度広げた：列 %d・行 %d' % (len(DX), len(DY)))
+
+# 敵のまわりを戦える広場にする。下から上へは1段でも攻撃できない（Damage.can_hit）ので、細かい1段のでこぼこと、
+# ぽつんと立つ木や岩が、戦いのじゃまになっていた。2段以上の崖（上から鉄球を落とす所・見おろす所）はそのまま残す。
+ARENA_R = 3.3
+CLUTTER = set('TPBRkI')
+
+def open_arenas(g, hub):
+    fixed = set(g.locked) | set(g.hedge) | {hub}
+    for e in g.exits:
+        dx, dy = INWARD[e[1]]
+        fixed |= {(x + dx * k, y + dy * k) for x, y in exit_cells(g.name, *e[1:4]) for k in range(4)}
+    for x, y, *_ in g.pickups + g.merchants + g.bosses:
+        fixed.add((x, y))
+    for _, _, cells, trig in g.gimmicks:
+        fixed |= {(x + i, y + j) for x, y in cells + trig for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    for x, y in g.cells():   # 水と橋の岸の高さは、水とそろっている
+        if g.O[y][x] in '~L=_':
+            fixed |= {(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    if g.name in LESSONS:   # 高さを教えるスライムの溝は、そのまま
+        lx, ly = LESSONS[g.name][1]
+        fixed |= {(lx + i, ly + j) for i in range(-4, 5) for j in range(-4, 5)}
+    must = [c for e in g.exits for c in exit_cells(g.name, *e[1:4]) if c not in g.locked]
+    must += [(x, y) for x, y, *_ in g.enemies] + [(x, y) for x, y, *_ in g.pickups if (x, y) not in g.locked]
+    must += g.must_extra
+    had_bridge = _has_phantom_bridge(g)
+    def fine():
+        fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
+        if not all(c in fwd and c in back for c in must) or not all(c in back for c in fwd):
+            return False
+        if had_bridge and not _has_phantom_bridge(g):
+            return False
+        try:
+            check_unlocked(g, hub)
+        except SystemExit:
+            return False
+        return True
+    def change(cells, h0):
+        for x, y in cells:
+            if g.O[y][x] in CLUTTER:
+                g.O[y][x] = '.'
+            if abs(g.H[y][x] - h0) == 1:
+                g.H[y][x] = h0
+    n = 0
+    for ex, ey, _, kind, *_ in g.enemies:
+        h0 = g.H[ey][ex]
+        disc = [(x, y) for x, y in g.cells() if math.hypot(x - ex, y - ey) <= ARENA_R and (x, y) not in fixed and g.H[y][x] >= 0]
+        disc = [(x, y) for x, y in disc if g.O[y][x] in CLUTTER or abs(g.H[y][x] - h0) == 1]
+        disc.sort(key=lambda c: (dist2(c, (ex, ey)), c))
+        H, O = [r[:] for r in g.H], [r[:] for r in g.O]
+        change(disc, h0)
+        if not fine():   # まとめて直すとつながりが切れる：近い所から1マスずつ
+            g.H, g.O = H, O
+            for x, y in disc:
+                h, o = g.H[y][x], g.O[y][x]
+                change([(x, y)], h0)
+                if not fine():
+                    g.H[y][x], g.O[y][x] = h, o
+        n += sum(g.H[y][x] == h0 and g.O[y][x] not in BLOCK for x, y in disc)
+    break_flats(g, avoid={(x, y) for x, y in g.cells() for ex, ey, *_ in g.enemies if math.hypot(x - ex, y - ey) <= ARENA_R + 1}, size=10)
+    if g.enemies:
+        print('  戦う広場：%s %d マスを平らにした' % (g.name, n))
 
 def _phantom_reach(g):
     """FieldStory.reachable_cells 相当。壁・水・仕掛け・崖3段超えを除く到達マス。"""
@@ -2424,17 +2532,24 @@ def clean_island_edges(g, hub, saved_H, saved_O, must, allow_prune=True):
             if trapped and (x, y) not in g.reserved:
                 g.O[y][x] = fill_wall
     stabilize_liquids(g)
-    if not g.open_flat:
-        for _ in range(12):
-            bad = flats_ok(g, 12, exempt=lambda x, y: any(a <= x <= c and b <= y <= d for a, b, c, d in g.pads))
-            if not bad:
-                break
-            x0, y0 = bad
+    break_flats(g)
+
+def break_flats(g, avoid=(), size=12):
+    """同じ高さの size×size が残っていたら、中に1段高い所を作る（avoid のマスは変えない）。"""
+    if g.open_flat:
+        return
+    dead = set()   # 仕掛けや崖のふちで、どこも上げられなかった四角
+    for _ in range(40):
+        bad = flats_ok(g, size, exempt=lambda x, y: (x, y) in dead or any(a <= x <= c and b <= y <= d for a, b, c, d in g.pads))
+        if not bad:
+            return
+        x0, y0 = bad
+        m, k = size // 2 - 2, size - 5   # 真ん中と、はしから1マス内側
+        for ox, oy in [(m, m)] + ([(1, 1), (k, 1), (1, k), (k, k), (m, 1), (m, k), (1, m), (k, m)] if avoid else []):
             raised = False
-            for dy in range(4, 8):
-                for dx in range(4, 8):
-                    rx, ry = x0 + dx, y0 + dy
-                    if (rx, ry) in g.reserved or (rx, ry) in g.locked or (rx, ry) in g.hedge:
+            for ry in range(y0 + oy, y0 + oy + 4):
+                for rx in range(x0 + ox, x0 + ox + 4):
+                    if (rx, ry) in g.reserved or (rx, ry) in g.locked or (rx, ry) in g.hedge or (rx, ry) in avoid:
                         continue
                     if g.O[ry][rx] in ('~', 'L', '=') or g.H[ry][rx] < 0 or g.H[ry][rx] >= 8:
                         continue
@@ -2442,8 +2557,10 @@ def clean_island_edges(g, hub, saved_H, saved_O, must, allow_prune=True):
                         continue
                     g.H[ry][rx] += 1
                     raised = True
-            if not raised:
+            if raised:
                 break
+        if not raised:
+            dead.add((x0 + size // 2, y0 + size // 2))
 
 def roughen(g, hub):
     """ふちを島の外（深い谷）にして、形を四角でなくする。出口の道・物・仕掛け・広場のまわりは残す。
@@ -2683,6 +2800,12 @@ def main():
     for k, g in gs.items():
         place_hidden(g, hubs[k])
     inflate_all(gs)
+    widen_all(gs)
+    for y in range(11, 15):   # 奥の森の西の台地は、広げると平らすぎるので、まんなかに1段高い所を作る
+        for x in range(3, 7):
+            gs['forest'].H[y][x] += 1
+    for k, (old, to, d) in LESSONS.items():
+        LESSONS[k] = (gs[k].moved(old), gs[k].moved(to), d)
     for k, g in gs.items():
         hubs[k] = hub_of(g)
         if k == 'mv_5':
@@ -2698,8 +2821,10 @@ def main():
     place_lessons(gs)
     for k, g in gs.items():
         seat_enemies(g, hubs[k])
+        open_arenas(g, hubs[k])
         swap_region_enemies(g)
-    k, x, y = KEEPSAKE_AT
+    k = KEEPSAKE_AT[0]
+    x, y = gs[k].moved(KEEPSAKE_AT[1:])
     if not walkable(gs[k], x, y) or (x, y) not in set(bfs(gs[k], hubs[k])):
         raise SystemExit('対のお守りの置き場所へ行けない')
     gs[k].pickups.append((x, y, 'keepsake', 1))

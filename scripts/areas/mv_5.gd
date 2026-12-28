@@ -5,7 +5,7 @@ const ID := "mv_5"
 const TITLE := "灯りの村の跡"
 const REGION := "霧の谷"
 const THEME := "mist"
-const ORIGIN := Vector2i(144, 164)
+const ORIGIN := Vector2i(188, 214)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [

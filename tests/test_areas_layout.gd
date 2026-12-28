@@ -53,11 +53,11 @@ func test_all_areas():
 		assert_not_null(world.area(id), id)
 	assert_null(world.area("camp"), "野営地は町に作り替えた")
 
-## 各ステージは敵どうしの間隔を保てる広さを持つ（最大でも 37×40 = 1480）
+## 広げすぎない（2026-12-28 に戦うエリアを縦横2割弱広げた。最大は丘陵の 45×48 = 2160）
 func test_areas_are_small():
 	for id in world.ids():
 		var s := world.area(id).size()
-		assert_lte(s.x * s.y, 1600, "%s %s" % [id, s])
+		assert_lte(s.x * s.y, 2200, "%s %s" % [id, s])
 
 ## 2026-11-26（3回目の直し）：町と休憩所のほかのエリアは、四角でない形（ふちが島の外になっている。gen.py の roughen）
 func test_area_shapes_are_not_rectangles():
@@ -385,7 +385,7 @@ func test_hills_teaches_dropping_from_above():
 	var fwd := Reach.reachable(m, rules, entry)
 	var found := false
 	for e in a.enemies:
-		if e[2] != EnemyKind.Kind.WEAK or Vector2(e[0] - entry).length() > 8.0:
+		if e[2] != EnemyKind.Kind.WEAK or Vector2(e[0] - entry).length() > 10.0:
 			continue
 		var lane: Array[Vector2i] = [e[0]]
 		for k in range(1, 4):
@@ -507,3 +507,35 @@ func test_enemies_have_comfortable_spacing():
 		nn_sum += area_nn / es.size()
 	assert_gt(area_count, 0)
 	assert_gte(nn_sum / area_count, 10.0, "敵の平均最近傍距離は10マス(160px)以上")
+
+## 戦いやすさ（2026-12-28、gen.py の open_arenas）：下から上へは1段でも攻撃できないので、
+## 敵のまわり（半径4マス）に、敵と同じ高さで歩いて行ける所が広くあること。
+func test_enemies_have_flat_ground_to_fight_on():
+	var sum := 0
+	var n := 0
+	var narrow := 0
+	for id in world.ids():
+		var m: HeightMap = maps[id]
+		for e in world.area(id).enemies:
+			var at: Vector2i = e[0]
+			var seen := {at: true}
+			var todo: Array[Vector2i] = [at]
+			while not todo.is_empty():
+				var c: Vector2i = todo.pop_back()
+				for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+					var k: Vector2i = c + d
+					if not seen.has(k) and Vector2(k - at).length() <= 4.0 and HeightPath.open(m, k, {}) and m.get_height(k) == m.get_height(at):
+						seen[k] = true
+						todo.append(k)
+			sum += seen.size()
+			n += 1
+			narrow += 1 if seen.size() < 12 else 0
+	assert_gte(float(sum) / n, 28.0, "敵と同じ高さで戦えるマスの平均（全部で49マス）")
+	assert_lte(narrow, 4, "せまい所にいる敵")
+
+## 町・宿場・休憩所・村の跡は、家や門や場面の立ち位置が決まっているので、大きさを変えない（2026-12-28）
+func test_places_without_fights_keep_their_size():
+	var want := {"town": Vector2i(37, 31), "gr_t": Vector2i(32, 22), "mv_5": Vector2i(37, 31), "mt_2": Vector2i(26, 24), "gr_2": Vector2i(25, 25),
+		"cs_2": Vector2i(24, 25), "lv_2": Vector2i(24, 24), "mv_2": Vector2i(25, 26), "tw_1": Vector2i(32, 28)}
+	for id in want:
+		assert_eq(world.area(id).size(), want[id], id)

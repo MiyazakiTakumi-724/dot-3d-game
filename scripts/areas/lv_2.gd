@@ -5,7 +5,7 @@ const ID := "lv_2"
 const TITLE := "湯けむりの休み場"
 const REGION := "溶岩"
 const THEME := "lava"
-const ORIGIN := Vector2i(53, 102)
+const ORIGIN := Vector2i(79, 139)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [

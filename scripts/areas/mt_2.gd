@@ -5,7 +5,7 @@ const ID := "mt_2"
 const TITLE := "山小屋"
 const REGION := "山岳"
 const THEME := "mountain"
-const ORIGIN := Vector2i(-20, 28)
+const ORIGIN := Vector2i(-9, 51)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [

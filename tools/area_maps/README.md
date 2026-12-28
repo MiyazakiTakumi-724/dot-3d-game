@@ -29,4 +29,6 @@ cd ../.. && ./run_tests.sh test_areas_layout.gd
   村へ続く谷（mv_2。2026-12-27 までは村跡）は `keep_pad` で、広げたあとも広場をまるごと残す。
   灯りの村の跡（mv_5）は、広げたあとの地図に `village_ruin` が村を1マスずつ写す（場面の地図と同じ形。家や墓の場所は `VillagePlaces`）。
   エリアを足すときは、AREAS・LINKS・MAKERS と、`scripts/areas/continent.gd` の preload の並びに足す。
+- 2026-12-28：戦うエリアをもう一度広げる `widen_all`（変えない所は `KEEP_SIZE`）、敵のまわりを平らにする `open_arenas`、平らすぎる所に段を作る `break_flats`。
+  `LESSONS`・`KEEPSAKE_AT` のマスは、広げる前（inflate_all のあと）の数で書く。
 - preview_*.png は git に入れない。

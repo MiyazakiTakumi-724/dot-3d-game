@@ -5,7 +5,7 @@ const ID := "gr_2"
 const TITLE := "風見の休み場"
 const REGION := "草原"
 const THEME := "grass"
-const ORIGIN := Vector2i(153, 46)
+const ORIGIN := Vector2i(198, 71)
 ## 広場（たき火・町・ボスの間）。広い平地があってよい
 const OPEN_FLAT := true
 const HEIGHTS := [
