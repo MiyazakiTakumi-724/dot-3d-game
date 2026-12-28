@@ -23,7 +23,7 @@ def M3(*q): return v3(*q)
 # ---------------------------------------------------------------- 岩の巨人（ムート・ドルガン）
 def titan(p, g, o):
     sc = Scene(); G = p.get
-    sc.mat("rock", o["rock"], k=1.2); sc.mat("dark", o["dark"], k=1.15); sc.mat("top", o["top"], k=1.15); sc.mat("eye", o["eye"], glow=True); sc.mat("sock", "#2a2238", flat=True)
+    sc.mat("rock", o["rock"], k=1.45); sc.mat("dark", o["dark"], k=1.35); sc.mat("top", o["top"], k=1.35); sc.mat("eye", o["eye"], glow=True); sc.mat("sock", "#2a2238", flat=True)
     sd0 = o["seed"]
     y, z, lean, side, twist = G("y", 0), G("z", 0), G("lean", 0.10), G("side", 0), G("twist", 0)
     ball = G("ball")
@@ -92,7 +92,7 @@ def chest_crystal(sc):
     sc.mat("cry", "#a86cf0", k=1.35)
     for q, r in (((0, 12, 18), (2.2, 5, 5.2)), ((-4.6, 11, 14), (1.2, 5, 3.0)), ((4.8, 11, 15), (1.2, 5, 3.4))): sc.ell(q, r, "cry", op=2)
 MU = dict(rock="#a3a7ae", dark="#858a96", top="#77b04c", eye="#ffe6a0", seed=3, orn=orn_moss, chain=True, mossbrow=True, wide=True)
-DO = dict(rock="#6c6a86", dark="#4d4a68", top="#7d4fb8", eye="#ff5f7a", seed=17, orn=orn_crystal, chest=chest_crystal, dust="#b9a8d8")
+DO = dict(rock="#77749a", dark="#565276", top="#7d4fb8", eye="#ff5f7a", seed=17, orn=orn_crystal, chest=chest_crystal, dust="#b9a8d8")
 def mute(p, g): return titan(p, g, MU)
 def dorgan(p, g): return titan(p, g, DO)
 def t_idle(eyes_=lambda i: 0.0 if i == 6 else 0.75):
@@ -120,7 +120,7 @@ def dorgan_attack():
 # ---------------------------------------------------------------- シルヴァ（草原の大蛇）
 def snake(p, g):
     sc = Scene(); G = p.get
-    sc.mat("sc1", "#5fae4e", k=1.2); sc.mat("sc2", "#37803f", k=1.2); sc.mat("bel", "#f3e2a0"); sc.mat("dia", "#f0b93c"); sc.mat("mouth", "#c0405a"); sc.mat("fang", "#fff8e4"); sc.mat("leaf", "#a6d24a", k=1.1); sc.mat("flower", "#ff8fb0")
+    sc.mat("sc1", "#5fae4e", k=1.35); sc.mat("sc2", "#2f7a44", k=1.3); sc.mat("bel", "#f3e2a0"); sc.mat("dia", "#f0b93c"); sc.mat("mouth", "#c0405a"); sc.mat("fang", "#fff8e4"); sc.mat("leaf", "#a6d24a", k=1.1); sc.mat("flower", "#ff8fb0")
     f, sw = G("f", 0), G("sw", 0.0); y = G("y", 0)
     hd = v3(*G("head", (0, 12, 30))) + v3(0, y, 0)
     if G("slither") is not None:
@@ -149,7 +149,7 @@ def snake(p, g):
         if i % 4 == 0 or i == N - 1: sc.group(line=1.3, tone=0, k=0.6)
         sc.limb(body[i], body[i - 1], r(u), r(u - 1 / (N - 1)), "sc1")
         if i % 4 == 2:
-            q = body[i] + v3(0, 0, r(u) * 0.8); sc.ell(q, (3.6 * r(u) / 5.6, 3.6 * r(u) / 5.6, 3.6), "sc2", op=2); sc.ell(q, 1.7 * r(u) / 5.6, "dia", op=2)
+            q = body[i] + v3(0, 0, r(u) * 0.8); sc.ell(q, (4.6 * r(u) / 5.6, 4.6 * r(u) / 5.6, 4.0), "sc2", op=2); sc.ell(q, 2.3 * r(u) / 5.6, "dia", op=2)
     nk = spline(neck, 5); M = len(nk)
     sc.group(line=1.3, tone=0, k=0.8)
     for i in range(M - 1):
@@ -158,8 +158,8 @@ def snake(p, g):
         d = nk[i + 1] - nk[i - 1]; d /= np.linalg.norm(d); n = v3(0, 1, 0) - d * d[1]; n = n / max(1e-6, np.linalg.norm(n))
         if n[2] > 0.75: n = -n
         sc.ell(nk[i] + n * 5.6, (3.9, 3.9, 3.9), "bel", op=2)
-        if i % 3 == 1: sc.ell(nk[i] - n * 5.6, 2.9, "sc2", op=2); sc.ell(nk[i] - n * 5.6, 1.4, "dia", op=2)
-        if i % 2 == 0: sc.box(nk[i] + n * 6.0, (2.6, 2.6, 0.5), "dia", op=2)
+        if i % 4 == 1: sc.ell(nk[i] - n * 5.6, 3.8, "sc2", op=2); sc.ell(nk[i] - n * 5.6, 2.0, "dia", op=2)
+        if i % 4 == 0: sc.box(nk[i] + n * 6.0, (3.4, 2.6, 0.9), "dia", op=2)
     j = G("jaw", 0.0)
     with sc.at(rz(G("turn", 0)) @ rx(-G("hp", 0.12)), hd):
         sc.group(line=1.2, tone=0, k=2.0)
@@ -178,12 +178,12 @@ def snake(p, g):
             sc.group(line=0.5, tone=0); sc.limb((0, 13, -0.6), (0, 17.5, -1.0), 0.8, 0.6, "mouth")
             for sd in (1, -1): sc.limb((0, 17.5, -1.0), (sd * 2.2, 20.4, 0.2), 0.7, 0.3, "mouth")
         for sd in (1, -1):         # 葉のたてがみ
-            for i, (dy, dz, L) in enumerate(((-1.0, 3.6, 8.5), (-3.0, 0.6, 9.5), (-4.0, -2.4, 7.5))):
-                lock(sc, (sd * 5.0, dy, dz), (sd * (9.6 + L * 0.35), dy - L * 0.7, dz + 3.4 - i * 2.4 + 0.8 * S(f + i)), 2.7, "leaf", (sd * 0.8, 0, 0.6), r1=0.4, line=0.8, tone=0)
+            for i, (dy, dz, L) in enumerate(((-1.0, 3.6, 9.5), (-3.6, -1.6, 9.5))):
+                lock(sc, (sd * 5.0, dy, dz), (sd * (9.6 + L * 0.35), dy - L * 0.7, dz + 3.8 - i * 4.4 + 0.8 * S(f + i)), 3.4, "leaf", (sd * 0.8, 0, 0.6), r1=0.4, line=0.8, tone=0)
         sc.group(line=0.6, tone=0); 
         for i in range(5): a = i / 5 * TAU; sc.ell((-4.4 + 1.9 * S(a), -1.0, 6.2 + 1.7 * C(a) * 0.8 + 0.6), 1.35, "flower")
         sc.ell((-4.4, -0.2, 7.0), 1.1, "dia")
-        eyes(sc, 5.6, 4.4, 2.8, ["K...", "YYK.", "YKYY", ".YY."] if not G("shut") else ["....", "KKKK"], {"Y": "#ffe34a", "K": "#1f2a24"}, ["KK.", "YKY", ".YY"] if not G("shut") else ["KKK"], spread=0.7, lim=12)
+        eyes(sc, 5.6, 4.4, 2.8, ["KK.", "YKY"] if not G("shut") else ["KKK"], {"Y": "#ffe34a", "K": "#1f2a24"}, ["KK", "YK"] if not G("shut") else ["KK"], spread=0.7, lim=12)
     if "land" in g: puff(sc, (0, G("ly", 20), 0), g["land"], 9, 1.4)
     return sc
 def snake_idle(): return loop(8, 140, lambda f, i: dict(f=f, head=(2.2 * S(f), 12 + 0.8 * C(f), 40 + 1.2 * S(2 * f)), turn=0.10 * S(f), tg=1 if i in (2, 3, 6) else 0))
@@ -199,10 +199,13 @@ def igna(p, g):
     sc = Scene(); G = p.get
     sc.mat("lava", "#f98b34", ramp_=[hex2rgb(c) for c in LAVA]); sc.mat("rock", "#5a4654", k=1.25); sc.mat("hot", "#ffe27a", glow=True); sc.mat("void", "#4a0f22", flat=True); sc.mat("core", "#ffd35a", flat=True)
     f, h, y, lean = G("f", 0), G("h", 1.0), G("y", 0), G("lean", 0.06)
-    w = 1.0 / math.sqrt(h); T = v3(0, y, 0); top = T + rx(-lean) @ v3(0, 0, 33 * h)
+    w = 1.0 / math.sqrt(h); B0 = rx(-lean); sc.mat("hot2", "#ffc24e"); T = v3(0, y, 0); top = T + rx(-lean) @ v3(0, 0, 33 * h)
     sc.group(line=1.3, tone=1, k=5.0)
     sc.bell(T, top, 23 * w + 0.6 * S(f), 12.5 * w, "lava", bulge=1.0, flat=0.86, folds=7, depth=0.07, phase=f * 0.5, rag=0.6)
     sc.ell(top, (13.5 * w, 11.5 * w, 10.5), "lava")
+    for i, (a, h0, h1) in enumerate(((0.55, 25, 5), (-0.60, 23, 8), (1.45, 20, 4), (-1.55, 21, 3), (2.4, 27, 8), (-2.5, 25, 5), (3.1, 20, 3))):      # 流れ落ちる、明るい すじ
+        P = lambda t: T + B0 @ (v3(S(a + 0.10 * S(t * 5 + i)) * (15.0 + 8.5 * t) * w, C(a + 0.10 * S(t * 5 + i)) * (12.6 + 7.4 * t) * w, (h0 + (h1 - h0) * t) * h))
+        for j in range(4): sc.limb(P(j / 4), P((j + 1) / 4), 1.9 - 0.2 * j, 1.7 - 0.2 * j, "hot2", op=2)
     for i in range(9):         # 足もとの たまり
         a = i / 9 * TAU + 0.2; sc.ell(T + v3(S(a) * 20 * w, C(a) * 17 * w, 1.6), (6.4 + 0.9 * S(f + i * 1.9), 6.0, 3.0 + 0.8 * S(f + i * 2.3)), "lava", k=3.0)
     B = rx(-lean)
@@ -245,7 +248,7 @@ def igna_attack():
                (dict(f=5, h=1.05, lean=0.22, rh=(13, 24, 34), lh=(13, 24, 34)), {}, 45), (dict(f=5.5, h=0.78, lean=0.30, y=3, rh=(12, 27, 4), lh=(12, 27, 4), jaw=0.9, ly=22), {"splash": 0}, 130, "slam"), (dict(f=6, h=0.82), {"splash": 1}, 90), (dict(f=6.6, h=0.88), {"splash": 2}, 100), (dict(f=7.2, h=0.92, jaw=0.4), {"splash": 3}, 160), (dict(f=8, h=1.02, lean=0.1, y=1, brow=0, rh=(22, 12, 9), lh=(22, 12, 9)), {}, 140))
 
 # ---------------------------------------------------------------- ローラン（城主）
-RO = dict(s=1.42, hs=1.0, arm="#c3c8d8", dark="#5a5f7c", trim="#e8b445", cape="#c8323e", cape2="#7a1f38", eye="#ffd36a", top="plume", horn="#e2383e", gold=True, gem=True, rag=0.8, cz=1.8, L=25.0, w=2.3, blade="#e8edf8", edge="#ffffff")
+RO = dict(s=1.42, hs=1.0, arm="#c3c8d8", dark="#5a5f7c", trim="#e8b445", cape="#c8323e", cape2="#7a1f38", eye="#ffd36a", top="plume", horn="#e2383e", gold=True, gem=True, rag=0.8, cz=1.8, L=25.0, w=2.8, blade="#d3dcee", edge="#ffffff", big=True)
 def roland(p, g): return knight(p, g, RO)
 RH = dict(rw=(8.4, 6.0, -5.0), lw=(-10.4, 1.0, -11.0))
 def roland_idle():
@@ -278,7 +281,7 @@ def flame(sc, q, d, L, r, f, seed=0, mats=("f1", "f2", "f3")):
         sc.ell(o, r * k, m)
 def varga(p, g):
     sc = Scene(); G = p.get
-    sc.mat("scale", "#6a4152", k=1.3); sc.mat("dark", "#3f2c42", k=1.3); sc.mat("bel", "#ff9838", ramp_=[hex2rgb(c) for c in LAVA]); sc.mat("horn", "#ecd9b4"); sc.mat("fang", "#fff6e0"); sc.mat("void", "#5a1024", flat=True); sc.mat("hot", "#ffc83c", glow=True)
+    sc.mat("scale", "#7c4a5c", k=1.5); sc.mat("dark", "#48314c", k=1.4); sc.mat("bel", "#ff9838", ramp_=[hex2rgb(c) for c in LAVA]); sc.mat("horn", "#ecd9b4"); sc.mat("fang", "#fff6e0"); sc.mat("void", "#5a1024", flat=True); sc.mat("hot", "#ffc83c", glow=True)
     flat(sc, *FL)
     f, y, up, pit, low = G("f", 0), G("y", 0), G("up", 0), G("pitch", 0), G("low", 0)
     R = rx(pit); c = v3(0, y - 10, 12 - low + up)
@@ -305,7 +308,7 @@ def varga(p, g):
     sc.ell((hip + sho) / 2 + v3(0, 2, -9), (8.0, 17, 5.4), "bel", op=2)
     nk = sho + R @ v3(0, 11.0 + G("reach", 0), 4.4 + G("hz", 0)); sc.limb(sho + v3(0, 3, 0), nk, 8.0, 6.8, "scale")
     for sd in (1, -1):       # わき腹の、ひびから見える熱
-        for i in range(4): q = T((sd * 10.2, 13 - 5.6 * i, 1.4 - (i % 2) * 2)); sc.box(q, (2.4, 0.9, 3.0), "hot", op=2, R=rx(0.5 if i % 2 else -0.4))
+        for i in range(4): q = T((sd * 10.2, 13 - 5.6 * i, 1.4 - (i % 2) * 2)); sc.box(q, (2.4, 1.5, 3.4), "hot", op=2, R=rx(0.5 if i % 2 else -0.4))
     sp = [T((0, 18 - 4.6 * i, 7.0 + 1.6 * S(i / 6 * math.pi))) for i in range(6)] + [tl[1] + v3(0, 0, 5), tl[2] + v3(0, 0, 4.2), tl[3] + v3(0, 0, 3.4)]
     for i, q in enumerate(sp):
         L = 7.4 * (1 - abs(i - 2.5) * 0.10); sc.group(line=0.8, tone=0); sc.tri(q + v3(0, 2.6, -1), q + v3(0, -2.8, -1), q + R @ v3(0, -3.6, L), "dark", th=1.0)
@@ -322,8 +325,8 @@ def varga(p, g):
             for k in range(3 if j > 0.12 else 2): sc.group(line=0.5, tone=1); sc.limb((sd * (4.8 - 0.5 * k), 8 + 4.2 * k, -1.6), (sd * (4.9 - 0.5 * k), 8.4 + 4.2 * k, -4.6), 1.1, 0.2, "fang")
             sc.group(line=0.9, tone=0, k=0.6); sc.curve([(sd * 5.0, -2.0, 5.6), (sd * 8.0, -8.0, 9.4), (sd * 8.0, -13.0, 15.0)], [2.6, 1.9, 0.4], "horn", k=0.6)
             sc.group(line=0.8, tone=0); sc.limb((sd * 3.0, 7.6, 4.8), (sd * 7.8, 2.0, 6.4), 1.6, 1.8, "dark")
-        eyes(sc, 6.2, 5.6, 3.2, ["Y...", "YYK.", ".YKY", "..Y."], {"Y": "#ffd23c", "K": "#2a1018"}, ["Y..", "YK.", ".YY"], spread=0.8, lim=12)
-        decal(sc, (0, 19.2, 1.2), (0, 1, 0.2), ["K..K"], {"K": "#2a1424"}, ["K"])
+        eyes(sc, 6.2, 5.6, 3.2, ["YY.", ".YK"], {"Y": "#ffd23c", "K": "#2a1018"}, ["YY", ".K"], spread=0.8, lim=12)
+        decal(sc, (0, 19.2, 1.2), (0, 1, 0.2), ["K.K"], {"K": "#2a1424"}, ["K"])
         m = G("mouthfire", 0)
         if m: sc.group(line=9, tone=2); sc.ell((0, 13, -1.8), 3.0 * m, "f3"); sc.group(line=9, tone=2); sc.ell(v3(0, 13, -1.8) + front(2.0), 1.7 * m, "f4")
     b = G("breath")
@@ -369,17 +372,17 @@ def melissa(p, g):
                 r0 = v3(sd * 3.0, -2.4 - k, 6.0); e = r0 + v3(sd * L * C(an), bk, L * S(an)); ax = (e - r0) / np.linalg.norm(e - r0)
                 n = v3(0, 0.25, 1) - ax * (ax @ v3(0, 0.25, 1)); n /= np.linalg.norm(n); s = np.cross(n, ax)
                 sc.group(line=1.0, tone=2); sc.ell((r0 + e) / 2 + ax * 1.5, (L * 0.54, w, 0.7), "wing", R=np.stack([ax, s, n], 1))
-                for t in (-0.35, 0.35): sc.limb(r0 + ax * 4, r0 + ax * L * 0.82 + s * w * t * 1.4, 0.7, 0.4, "vein", op=2)
+                sc.limb(r0 + ax * 4, r0 + ax * L * 0.86, 1.1, 0.9, "vein", op=2)
         with sc.at(rx(G("hp", 0.0)), (0, 4.4 + G("reach", 0), 11.6 + G("hz", 0))):
             sc.group(line=1.1, tone=0, k=1.0); sc.ell((0, 0, 0), (7.6, 6.6, 7.0), "yel"); sc.ell((0, 5.0, -6.4), (4, 5, 3.2), "blk", op=2)
             for sd in (1, -1):
                 sc.group(line=0.8, tone=0); sc.ell((sd * 5.4, 2.8, 0.8), (3.2, 3.8, 5.0), "eye", R=ry(sd * 0.25)); 
                 sc.group(line=0.7, tone=0); sc.curve([(sd * 2.8, 2.0, 6.0), (sd * 6.0, 4.6, 12.0), (sd * 10.8, 7.6, 12.6), (sd * 13.0, 8.8, 9.4)], [1.0, 0.8, 0.8, 1.5], "blk")
                 sc.group(line=0.6, tone=0); sc.limb((sd * 1.8, 6.0, -4.2), (sd * 0.6, 9.4, -6.4), 1.3, 0.6, "blk")
-            eyes(sc, 4.6, 5.8, 2.4, ["W.", "W."], {"W": "#ffe3ea"}, ["W"], spread=0.6)
+            eyes(sc, 4.6, 5.8, 2.4, ["W"], {"W": "#ffe3ea"}, ["W"], spread=0.6)
             # 冠
             sc.group(line=0.8, tone=0); sc.bell((0, -1.0, 5.4), (0, -1.0, 8.6), 5.0, 5.8, "gold")
-            for i in range(6): a = i / 6 * TAU; sc.group(line=0.6, tone=0); sc.limb((S(a) * 5.0, -1 + C(a) * 5.0, 8.0), (S(a) * 6.6, -1 + C(a) * 6.6, 13.4), 1.7, 0.4, "gold")
+            for i in range(5): a = i / 5 * TAU; sc.group(line=0.6, tone=0); sc.limb((S(a) * 4.8, -1 + C(a) * 4.8, 8.0), (S(a) * 6.8, -1 + C(a) * 6.8, 14.6), 2.4, 0.5, "gold")
             sc.group(line=0.6, tone=0); sc.ell((0, 4.8, 7.2), (1.5, 1.2, 1.7), "gem")
     if "land" in g: puff(sc, (0, G("ly", 10), 0), g["land"], 9, 1.4)
     return sc
@@ -399,23 +402,23 @@ def midas(p, g):
         for fr in (1, -1): sc.group(line=1.0, tone=0, k=0.6); q = v3(sd * 15, fr * 9 + y + G("kick", 0) * fr, 2.6 + up * 0.8); sc.limb(q + v3(0, 0, 3), q, 3.6, 3.2, "foot"); sc.ell(q + v3(0, 1.6, -0.6), (3.6, 4.4, 2.0), "foot")
     def crown(sc, D, LR):
         sc.group(line=1.0, tone=0); sc.bell((0, D, LR - 1.4), (0, D, LR + 4.0), 8.2, 9.6, "gold"); sc.ell((0, D, LR + 3.4), (7.6, 7.6, 5.0), "velvet")
-        for i in range(8):
-            a = i / 8 * TAU; q = v3(S(a) * 8.8, D + C(a) * 8.8, LR + 3.4); e = v3(S(a) * 11.0, D + C(a) * 11.0, LR + 10.4 - (i % 2) * 2.4)
-            sc.group(line=0.7, tone=0); sc.limb(q, e, 2.4, 0.9, "gold"); sc.group(line=0.6, tone=0); sc.ell(e, 1.5, "gem" if i % 2 == 0 else "gold")
+        for i in range(5):
+            a = i / 5 * TAU; q = v3(S(a) * 8.6, D + C(a) * 8.6, LR + 3.4); e = v3(S(a) * 11.0, D + C(a) * 11.0, LR + 11.4)
+            sc.group(line=0.7, tone=0); sc.limb(q, e, 3.6, 1.2, "gold"); sc.group(line=0.6, tone=0); sc.ell(e, 2.2, "gem")
     sc.mat("ey", "#fff06a", glow=True); sc.mat("ek", "#3a1430", flat=True)
     def lid(sc, D, LR):
         crown(sc, D, LR)
         if G("open", 0.25) <= 0.1: return
         for sd in (1, -1):
             q = v3(sd * 8.6, D + LR * 0.74, LR * 0.66)
-            sc.group(line=0.8, tone=0); sc.ell(q, (4.0, 2.4, 3.0), "ey", R=ry(sd * 0.30)); sc.ell(q + v3(-sd * 0.8, 2.0, 0.4), (0.9, 2.0, 2.6), "ek", op=2)
-            sc.group(line=0.8, tone=0); sc.limb(q + v3(-sd * 4.2, 1.0, 0.6), q + v3(sd * 4.6, -1.0, 4.2), 1.7, 1.4, "gold")
+            sc.group(line=0.8, tone=0); sc.ell(q, (4.6, 2.6, 3.8), "ey", R=ry(sd * 0.30)); sc.ell(q + v3(-sd * 0.8, 2.0, 0.4), (1.5, 2.2, 3.0), "ek", op=2)
+            sc.group(line=0.8, tone=0); sc.limb(q + v3(-sd * 4.4, 1.0, 1.4), q + v3(sd * 4.8, -1.0, 5.0), 2.0, 1.7, "gold")
     sc.T = v3(0, y, 4.6 + up)
-    chest(sc, p, dict(s=1.95, crown=lid, eye=["."], eyec="#fff06a"))
+    chest(sc, p, dict(s=1.95, crown=lid, eye=["."], eyec="#fff06a", big=True))
     s = 1.95; W, D, H = 10.4 * s, 7.0 * s, 8.0 * s * (1 - G("sq", 0) * 0.3)
     if G("open", 0.25) > 0.1:         # 中は金貨の山
         for i in range(9): x = (i / 8 * 2 - 1) * W * 0.76; sc.group(line=0.6, tone=1); sc.ell((x, D * (0.10 + 0.35 * (i % 2)), H + 1.4 + (i % 3) * 0.8), (3.2, 3.2, 1.2), "gold")
-    for sd in (1, -1): sc.group(line=0.7, tone=0); sc.ell((sd * W * 0.36, D + 0.6, H * 0.5), (2.4, 1.4, 2.8), "gem2" if sd > 0 else "gem")
+    for sd in (1, -1): sc.group(line=0.7, tone=0); sc.ell((sd * W * 0.36, D + 0.6, H * 0.5), (3.0, 1.6, 3.4), "gem2" if sd > 0 else "gem")
     sc.T = v3(0, 0, 0)
     if "coins" in g:
         i = g["coins"]
@@ -441,7 +444,7 @@ def mask(p, g, o):
     sc.group(line=1.4, tone=0, k=1.0); sc.bell(tail + v3(0, -1, 1.5), nk + v3(0, -1, -1), 10.6 + G("flare", 0), 4.6, "in", bulge=-0.6, flat=0.84, folds=9, depth=0.12, phase=f * 0.4, rag=3.4)
     sc.group(line=1.2, tone=0, k=1.0); sc.bell(tail, nk + v3(0, 0.6, 0), 9.8 + G("flare", 0), 4.4, "robe", bulge=-0.8, flat=0.84, folds=8, depth=0.13, phase=f * 0.4, rag=2.6)
     sc.bell(tail + v3(0, 0, -1), tail + v3(0, 0, 3.0), 30, 30, "trim", op=2)
-    sc.box(T + B @ v3(0, 9, 15), (1.7, 10, 16), "trim", op=2, R=B)
+    sc.box(T + B @ v3(0, 9, 15), (2.2, 10, 16), "trim", op=2, R=B)
     for sd, k in ((1, "rh"), (-1, "lh")):
         h = T + v3(*G(k, (9.0, 7.0, 19))) * v3(sd, 1, 1); a = nk + B @ v3(sd * 4.6, 0, -2.4); m = (a + h) / 2 + v3(sd * 1.6, -1.4, -1.4)
         sc.group(line=1.0, tone=0, k=0.8); sc.curve([a, m, h], [2.8, 3.4, 4.6], "robe", k=0.8); d = (h - m) / np.linalg.norm(h - m); sc.limb(h - d * 0.6, h + d * 1.4, 4.8, 4.9, "trim"); sc.cut(d, h + d * 0.8); sc.group(line=0.6, tone=0); sc.ell(h + d * 1.8, 2.2, "hand")
@@ -452,13 +455,13 @@ def mask(p, g, o):
         sc.group(line=0.9, tone=0); sc.ell((0, 1.6, -0.4), (5.7, 5.2, 7.2), "mask")
         e = G("eye", 0)
         if not e: eyes(sc, 2.8, 6.2, 0.4, o["shut"], {"K": o["line"], "P": o["mark"]}, o["shut2"], spread=0.5, lim=10)
-        else: eyes(sc, 2.8, 6.2, 1.0, ["GGG", "GWG", "GGG"], {"G": o["glow"], "W": "#ffffff"}, ["GG", "GW", "GG"], spread=0.5, lim=10)
-        decal(sc, (0, 6.6, 4.2), (0, 1, 0), ["P", "P", "P"], {"P": o["mark"]}, ["P", "P"], lim=10); decal(sc, (0, 6.4, -4.0), (0, 1, 0), ["KK"], {"K": o["line"]}, ["K"], lim=10)
+        else: eyes(sc, 2.8, 6.2, 1.0, ["GG", "GW"], {"G": o["glow"], "W": "#ffffff"}, ["G", "W"], spread=0.5, lim=10)
+        decal(sc, (0, 6.6, 4.2), (0, 1, 0), ["P", "P"], {"P": o["mark"]}, ["P", "P"], lim=10)
         # 頭のうしろ：太陽の輪／三日月
         c = v3(0, -4.6, 3.6); sp = G("spin", 0)
         if o["kind"] == "sun":
-            for i in range(16): a, b = i / 16 * TAU, (i + 1) / 16 * TAU; sc.group(line=0.7, tone=1) if i == 0 else None; sc.limb(c + v3(S(a) * 11.4, 0, C(a) * 11.4), c + v3(S(b) * 11.4, 0, C(b) * 11.4), 1.4, 1.4, "trim")
-            for i in range(12): a = i / 12 * TAU + sp; L = 19.0 if i % 2 == 0 else 16.0; sc.group(line=0.6, tone=1); sc.limb(c + v3(S(a) * 12.0, 0, C(a) * 12.0), c + v3(S(a) * L, 0, C(a) * L), 1.8, 0.3, "trim")
+            for i in range(16): a, b = i / 16 * TAU, (i + 1) / 16 * TAU; sc.group(line=0.7, tone=1) if i == 0 else None; sc.limb(c + v3(S(a) * 11.4, 0, C(a) * 11.4), c + v3(S(b) * 11.4, 0, C(b) * 11.4), 1.9, 1.9, "trim")
+            for i in range(10): a = i / 10 * TAU + sp; L = 20.0 if i % 2 == 0 else 17.0; sc.group(line=0.6, tone=1); sc.limb(c + v3(S(a) * 12.0, 0, C(a) * 12.0), c + v3(S(a) * L, 0, C(a) * L), 2.6, 0.6, "trim")
         else:
             for i in range(16):
                 a, b = -2.35 + i / 16 * 4.7, -2.35 + (i + 1) / 16 * 4.7; w = lambda a: 0.4 + 3.4 * C(a / 4.7 * math.pi) ** 0.8 if abs(a) < 2.35 else 0.4
@@ -466,16 +469,16 @@ def mask(p, g, o):
                 P = lambda a: c + v3(S(a + math.pi + sp) * 13.0, 0, C(a + math.pi + sp) * 13.0 + 1.0); sc.limb(P(a), P(b), w(a), w(b), "trim", k=0.5)
     # つえ／手の光
     h = T + v3(*G("rh", (9.0, 7.0, 19))) + v3(0, 1.0, 0); d = v3(*G("staff", (0.06, 0.10, 1))); d /= np.linalg.norm(d); bt, tp = h - d * 20, h + d * 20
-    sc.group(line=0.8, tone=0); sc.limb(bt, tp, 1.0, 1.0, "trim"); sc.group(line=0.7, tone=0); sc.ell(tp + d * 3.0, 3.4, "glow"); 
+    sc.group(line=0.8, tone=0); sc.limb(bt, tp, 1.4, 1.4, "trim"); sc.group(line=0.7, tone=0); sc.ell(tp + d * 3.0, 3.8, "glow"); 
     s_ = np.cross(d, v3(0, 1, 0.2)); s_ /= np.linalg.norm(s_)
-    for i in range(10): a, b = i / 10 * TAU, (i + 1) / 10 * TAU; sc.limb(tp + d * 3 + (s_ * S(a) + d * C(a)) * 5.6, tp + d * 3 + (s_ * S(b) + d * C(b)) * 5.6, 0.9, 0.9, "trim")
+    for i in range(10): a, b = i / 10 * TAU, (i + 1) / 10 * TAU; sc.limb(tp + d * 3 + (s_ * S(a) + d * C(a)) * 5.6, tp + d * 3 + (s_ * S(b) + d * C(b)) * 5.6, 1.5, 1.5, "trim")
     r = G("ray", 0)
     if r:        # 地面の輪と、立ち上がる光
         o_ = v3(0, y + 20, 0)
         for i in range(12): a = i / 12 * TAU + r; q = o_ + v3(S(a) * (8 + 5 * r), C(a) * (8 + 5 * r), 0); sc.group(line=0.7, tone=1); sc.limb(q + v3(0, 0, 1), q + v3(0, 0, [0, 12, 26, 14][r] * (0.6 + 0.4 * (i % 2))), 2.0, 0.4, "glow")
     return sc
-LX = dict(robe="#f2ead8", inn="#e8a83c", trim="#f0b53a", mask="#fffaf0", glow="#ffe45a", hand="#fff3dc", line="#8a5a2a", mark="#f08a2a", sg=1, kind="sun", shut=["K...K", ".KKK."], shut2=["K.K", ".K."])
-NX = dict(robe="#3f4a8c", inn="#7a4fb0", trim="#c9d4f0", mask="#e2e8ff", glow="#8fd8ff", hand="#b8c4f0", line="#2a2f5c", mark="#7a5ae0", sg=-1, kind="moon", k=1.15, shut=[".KKK.", "K...K"], shut2=[".K.", "K.K"])
+LX = dict(robe="#f2ead8", inn="#e8a83c", trim="#f0b53a", mask="#fffaf0", glow="#ffe45a", hand="#fff3dc", line="#8a5a2a", mark="#f08a2a", sg=1, kind="sun", shut=["KKK"], shut2=["KK"])
+NX = dict(robe="#3f4a8c", inn="#7a4fb0", trim="#c9d4f0", mask="#e2e8ff", glow="#8fd8ff", hand="#b8c4f0", line="#2a2f5c", mark="#7a5ae0", sg=-1, kind="moon", k=1.15, shut=["KKK"], shut2=["KK"])
 def lux(p, g): return mask(p, g, LX)
 def nox(p, g): return mask(p, g, NX)
 def mask_idle(): return loop(8, 150, lambda f, i: dict(f=f, z=4 + 1.2 * S(f), rh=(14.0, 6, 15 + 0.6 * S(f - 0.6)), staff=(0.10, 0.0, 1), lh=(4.0, 9.0, 21 + 0.6 * S(f - 0.8)), spin=0.12 * S(f), nod=0.03 * S(f - 0.8)))
@@ -497,32 +500,32 @@ def chrono(p, g):
     B = rz(tw) @ rx(-lean) @ ry(side); T = v3(0, y, z)
     sc.group(line=1.2, tone=0); sc.bell(T + v3(0, 0, 0), T + v3(0, 0, 8), 2.4, 9.0, "st2"); sc.group(line=0.8, tone=0); sc.ell(T + v3(0, 0, -1.4), (2.6, 2.6, 3.4), "glow")
     with sc.at(B, T + v3(0, 0, 8)):
-        sc.group(line=1.2, tone=0); sc.box((0, 0, 4), (9.6, 7.6, 4.4), "st2", r=2.0); sc.box((0, 0, 7.8), (11, 9, 0.9), "gold", op=2)
-        sc.group(line=1.3, tone=0); sc.box((0, 0, 19), (15.6, 10.4, 11.4), "stone", r=3.4); sc.box((0, 0, 28.6), (17, 12, 1.3), "gold", op=2)
+        sc.group(line=1.2, tone=0); sc.box((0, 0, 4), (9.6, 7.6, 4.4), "st2", r=2.0); sc.box((0, 0, 7.8), (11, 9, 1.5), "gold", op=2)
+        sc.group(line=1.3, tone=0); sc.box((0, 0, 19), (15.6, 10.4, 11.4), "stone", r=3.4); sc.box((0, 0, 28.4), (17, 12, 1.8), "gold", op=2)
         for sd in (1, -1):
-            sc.box((sd * 12.6, 0, 18), (0.7, 12, 7), "rune", op=2); sc.box((sd * 12.6, 0, 18), (2.0, 12, 0.7), "rune", op=2)
+            sc.box((sd * 12.8, 0, 18), (1.1, 12, 6), "rune", op=2)
         sc.box((0, -11, 19), (5.0, 1.8, 7.0), "rune", op=2); sc.box((0, -11, 19), (3.0, 2.2, 5.0), "glow2", op=2)
         # 胸の時計
         cf = v3(0, 10.2, 18.4); sc.group(line=0.8, tone=0); sc.ell(cf, (9.0, 2.0, 9.0), "gold"); sc.ell(cf + v3(0, 1.4, 0), (7.4, 1.8, 7.4), "face", op=2)
-        for i in range(12): a = i / 12 * TAU; sc.ell(cf + v3(S(a) * 6.0, 1.8, C(a) * 6.0), (0.7, 1.4, 0.7), "void", op=2)
-        for a, L, w in ((G("hand1", 0.0), 5.6, 0.75), (G("hand2", 2.0), 3.8, 1.0)): sc.group(line=0.0, tone=0); sc.limb(cf + v3(0, 2.4, 0), cf + v3(-S(a) * L, 2.4, C(a) * L), w, w * 0.7, "void")
-        sc.ell(cf + v3(0, 2.8, 0), 1.5, "glow")
+        for i in range(4): a = i / 4 * TAU; sc.ell(cf + v3(S(a) * 5.8, 1.8, C(a) * 5.8), (1.0, 1.6, 1.0), "void", op=2)
+        for a, L, w in ((G("hand1", 0.0), 5.2, 1.1), (G("hand2", 2.0), 3.6, 1.3)): sc.group(line=0.0, tone=0); sc.limb(cf + v3(0, 2.4, 0), cf + v3(-S(a) * L, 2.4, C(a) * L), w, w * 0.7, "void")
+        sc.ell(cf + v3(0, 2.8, 0), 1.3, "glow")
         # 頭
         with sc.at(rz(G("look", 0)) @ rx(G("nod", 0)), (0, 1.0, 36.0 + G("hz", 0))):
             sc.group(line=1.1, tone=0); sc.box((0, 0, 0), (8.0, 7.4, 6.4), "stone", r=2.2); sc.box((0, 6, 0.4), (6.6, 4, 2.3), "void", op=2)
-            for sd in (1, -1): sc.box((sd * 3.4, 7, 0.4), (1.9, 3, 1.3 - G("squint", 0)), "glow", op=2)
-            sc.box((0, 0, 5.6), (9, 9, 0.9), "gold", op=2); sc.group(line=0.8, tone=0); sc.limb((0, 0, 6), (0, 0, 13), 1.7, 0.5, "gold"); sc.ell((0, 0, 10.0), 2.4, "glow")
+            for sd in (1, -1): sc.box((sd * 3.4, 7, 0.4), (2.0, 3, 1.6 - G("squint", 0)), "glow", op=2)
+            sc.box((0, 0, 5.4), (9, 9, 1.4), "gold", op=2); sc.group(line=0.8, tone=0); sc.limb((0, 0, 6), (0, 0, 13), 1.7, 0.5, "gold"); sc.ell((0, 0, 10.0), 2.4, "glow")
             for sd in (1, -1): sc.group(line=0.8, tone=0); sc.limb((sd * 6.0, 0, 5.0), (sd * 10.0, -1, 11.0), 1.8, 0.4, "gold")
     # 浮かぶ手
     for sd, k in ((1, "rh"), (-1, "lh")):
         h = v3(*G(k, (25, 6, 19))) * v3(sd, 1, 1) + v3(0, y, 0); hr = G(k + "r", 0.0)
         with sc.at(rx(-hr), h):
-            sc.group(line=1.2, tone=0); sc.box((0, 0, 0), (6.2, 6.6, 7.0), "stone", r=2.0); sc.box((0, 0, 5.4), (8, 8, 1.0), "gold", op=2); sc.ell((sd * 6.2, 0, 0), (1.8, 2.8, 2.8), "glow", op=2)
+            sc.group(line=1.2, tone=0); sc.box((0, 0, 0), (6.2, 6.6, 7.0), "stone", r=2.0); sc.box((0, 0, 5.2), (8, 8, 1.5), "gold", op=2); sc.ell((sd * 6.2, 0, 0), (1.8, 2.8, 2.8), "glow", op=2)
             for j in (-1, 0, 1): sc.group(line=0.7, tone=0); sc.box((j * 4.0, 2.0, -7.6), (1.7, 3.6, 2.6), "st2", r=0.8)
     # まわりを回る金の輪
     r1 = G("r1", 0.0)
-    sc.group(line=1.0, tone=0); ring(sc, T + v3(0, 0, 24), 24.0, 1.25, "gold", rx(0.30 * S(r1)) @ ry(0.34 * C(r1)), knobs=4, kmat="glow", ph=r1)
-    if G("two", 1): sc.group(line=1.0, tone=0); ring(sc, T + v3(0, 0, 11), 17.0, 1.05, "gold", rx(-0.26 * C(r1)) @ ry(0.26 * S(r1)), knobs=3, ph=-r1 * 1.4)
+    sc.group(line=1.0, tone=0); ring(sc, T + v3(0, 0, 24), 24.0, 1.7, "gold", rx(0.30 * S(r1)) @ ry(0.34 * C(r1)), knobs=4, kmat="glow", ph=r1)
+    if G("two", 1): sc.group(line=1.0, tone=0); ring(sc, T + v3(0, 0, 11), 17.0, 1.5, "gold", rx(-0.26 * C(r1)) @ ry(0.26 * S(r1)), knobs=3, ph=-r1 * 1.4)
     if "land" in g: puff(sc, (0, G("ly", 18), 0), g["land"], 12, 1.5)
     if G("wave", 0):
         w = G("wave"); sc.group(line=0.8, tone=1); ring(sc, (0, G("ly", 18), 1.4), 10 + 7 * w, 1.5, "glow", np.eye(3))
@@ -547,13 +550,13 @@ def bright(p, g):
     for sd in (1, -1):
         for k, (an, L, bz) in enumerate(((1.02, 36, 1.0), (0.30, 33, -3.0), (-0.42, 25, -7.0))):
             a0 = an + op_ * (0.24 - 0.10 * k) + 0.07 * S(f - k * 0.7); r0 = nk + B @ v3(sd * 3.0, -4.6 - k * 0.6, bz); d = v3(sd * C(a0), -0.34 + 0.1 * op_, S(a0)); d /= np.linalg.norm(d); dn = v3(sd * S(a0) * 0.9, -0.25, -C(a0)); dn /= np.linalg.norm(dn)
-            L = L * (0.82 + 0.18 * op_ if op_ >= 0 else 0.82 + 0.3 * op_); n = 6
+            L = L * (0.82 + 0.18 * op_ if op_ >= 0 else 0.82 + 0.3 * op_); n = 4
             for i in range(n - 1, -1, -1):       # 羽の1枚ずつ：付け根は短く、先は長い
                 u = (i + 0.4) / n; root = r0 + d * L * u * 0.62; e = root + (d * (0.35 + 0.65 * u) + dn * (1.15 - 0.75 * u)) * L * 0.46
-                sc.group(line=0.8, tone=1); m = (root + e) / 2; sc.curve([root, m, e], [2.4, 2.5, 0.6], "fea"); sc.ell(e, 2.6, "tip", op=2)
+                sc.group(line=0.8, tone=1); m = (root + e) / 2; sc.curve([root, m, e], [3.0, 3.3, 0.9], "fea"); sc.ell(e, 3.2, "tip", op=2)
             sc.group(line=0.9, tone=1); sc.curve([r0, r0 + d * L * 0.36 + v3(0, 0, 1.6), r0 + d * L * 0.70], [2.6, 2.4, 1.2], "fea")
     sc.group(line=1.4, tone=0, k=1.0); sc.bell(tail, nk + v3(0, 0.4, 0), 11.5 + G("flare", 0), 4.4, "robe", bulge=-2.2, flat=0.86, folds=10, depth=0.13, phase=f * 0.35, rag=2.0)
-    sc.bell(tail + v3(0, 0, -1), tail + v3(0, 0, 2.6), 30, 30, "gold", op=2); sc.box(T + B @ v3(0, 9, 16), (2.2, 10, 19), "inn", op=2, R=B); sc.box(T + B @ v3(0, 9, 16), (0.7, 10, 19), "gold", op=2, R=B)
+    sc.bell(tail + v3(0, 0, -1), tail + v3(0, 0, 2.6), 30, 30, "gold", op=2); sc.box(T + B @ v3(0, 9, 16), (2.2, 10, 19), "inn", op=2, R=B); sc.box(T + B @ v3(0, 9, 16), (1.1, 10, 19), "gold", op=2, R=B)
     sc.group(line=0.9, tone=0); sc.ell(nk + v3(0, 0, -0.8), (6.8, 5.6, 2.6), "gold")
     for sd, k in ((1, "rh"), (-1, "lh")):
         h = T + v3(*G(k, (2.2, 9.0, 23))) * v3(sd, 1, 1); a = nk + B @ v3(sd * 4.6, 0, -2.6); m = (a + h) / 2 + v3(sd * 3.0, -1.0, -2.4)
@@ -570,13 +573,13 @@ def bright(p, g):
             lock(sc, (sd * 3.0, -4.6, 1.0), (sd * 3.6, -6.0 + G("sway", 0) * 0.6, -12.0), 3.6, "hair", (sd * 0.6, -1.0, 0), r1=1.2, line=0.8)
         sc.group(line=0.7, tone=0); sc.ell((0, 1.8, -0.8), (5.5, 5.0, 6.2), "skin")
         lock(sc, (0.6, 3.6, 7.0), (4.8, 5.6, 0.8), 2.6, "hair", (0.8, 1.0, 0.6), r1=0.8); lock(sc, (-0.6, 3.6, 7.0), (-4.8, 5.6, 0.8), 2.6, "hair", (-0.8, 1.0, 0.6), r1=0.8)
-        if e < 0.5: eyes(sc, 2.6, 6.2, -1.0, ["K..K", ".KK."], {"K": "#6a4a8c"}, ["K.", ".K"], lim=9)
-        else: eyes(sc, 2.6, 6.2, -0.6, ["GGG", "GWG", "GGG"], {"G": "#ffb13c", "W": "#ffffff"}, ["GG", "WG"], lim=9)
-        decal(sc, (0, 6.4, -4.6), (0, 1, 0), ["RR"] if e < 0.5 else ["RR", "RR"], {"R": "#d88aa8"}, ["R"], lim=9); decal(sc, (0, 6.6, 2.8), (0, 1, 0), [".G.", "GGG", ".G."], {"G": "#f2c14a"}, ["G", "G"], lim=9)
+        if e < 0.5: eyes(sc, 2.6, 6.2, -1.0, ["KK"], {"K": "#6a4a8c"}, ["K"], lim=9)
+        else: eyes(sc, 2.6, 6.2, -0.6, ["GG", "GG"], {"G": "#ff9a2c"}, ["G", "G"], lim=9)
+        decal(sc, (0, 6.4, -4.6), (0, 1, 0), ["R"], {"R": "#d88aa8"}, ["R"], lim=9); decal(sc, (0, 6.6, 3.2), (0, 1, 0), ["G", "G"], {"G": "#f2c14a"}, ["G", "G"], lim=9)
     # 頭のうしろの光の輪
     c = hc + B @ v3(0, -6.0, 6.0); sp = G("spin", 0); r = 12.4 + G("halo", 0)
-    sc.group(line=0.7, tone=1); ring(sc, c, r, 1.25, "gold", rx(math.pi / 2), n=28)
-    for i in range(16): a = i / 16 * TAU + sp; L = r + (7.0 if i % 2 == 0 else 4.0); sc.group(line=0.6, tone=1); sc.limb(c + v3(S(a) * (r + 0.6), 0, C(a) * (r + 0.6)), c + v3(S(a) * L, 0, C(a) * L), 1.5, 0.3, "gold")
+    sc.group(line=0.7, tone=1); ring(sc, c, r, 1.7, "gold", rx(math.pi / 2), n=28)
+    for i in range(12): a = i / 12 * TAU + sp; L = r + (8.0 if i % 2 == 0 else 5.0); sc.group(line=0.6, tone=1); sc.limb(c + v3(S(a) * (r + 0.6), 0, C(a) * (r + 0.6)), c + v3(S(a) * L, 0, C(a) * L), 2.2, 0.6, "gold")
     b = G("beam", 0)
     if b:            # 空から落ちる光の槍（先を細くして、体をかくさない高さに）
         for i, (x, yy) in enumerate(((0, 44), (-32, 24), (32, 24))):

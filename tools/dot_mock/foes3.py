@@ -404,36 +404,36 @@ def beetle_attack():
 
 # ---------------------------------------------------------------- 擬態箱（と、宝箱の王の形）
 def chest(sc, p, o):
-    """宝箱：ふたが上あごになる。o は色と大きさ。"""
-    G = p.get; s = o.get("s", 1.0)
+    """宝箱：ふたが上あごになる。o は色と大きさ。big は、大きな点の絵（ぬし）用に、歯と金具を少なく太くする。"""
+    G = p.get; s = o.get("s", 1.0); big = o.get("big", False); bw, tw = (1.7, 1.75) if big else (1.3, 1.35)
     W, D, H, LR = 10.4 * s, 7.0 * s, 8.0 * s, 7.0 * s
     op_, sq = G("open", 0.25), G("sq", 0.0)
     H *= 1 - sq * 0.3
     with sc.at(rx(-G("pitch", 0)), (0, 0, 0)):
         sc.group(line=1.1, tone=0)
         sc.box((0, 0, H / 2), (W, D, H / 2), "wood", r=0.8 * s)
-        for x in (-W * 0.72, W * 0.72): sc.box((x, 0, H / 2), (1.3 * s, D + 2, H), "gold", op=2)
+        for x in (-W * 0.72, W * 0.72): sc.box((x, 0, H / 2), (bw * s, D + 2, H), "gold", op=2)
         sc.box((0, 0, 0.6 * s), (W + 2, D + 2, 1.3 * s), "gold", op=2)
         sc.box((0, 0, H), (W + 2, D + 2, 1.2 * s), "gold", op=2)
         sc.box((0, 0, H + 0.2 * s), (W - 1.8 * s, D - 1.6 * s, 0.9 * s), "void", op=2)
         with sc.at(rx(op_), (0, -D, H + 0.3)):
             sc.group(line=1.1, tone=0)
             sc.limb((-W - 4 * s, D, 0.6), (W + 4 * s, D, 0.6), LR, LR, "wood"); sc.cut((0, 0, -1), (0, 0, 0)); sc.cut((1, 0, 0), (W, 0, 0)); sc.cut((-1, 0, 0), (-W, 0, 0))
-            for x in (-W * 0.72, W * 0.72): sc.box((x, D, 4), (1.3 * s, D + 9, 9 * s), "gold", op=2)
+            for x in (-W * 0.72, W * 0.72): sc.box((x, D, 4), (bw * s, D + 9, 9 * s), "gold", op=2)
             sc.box((0, D, 0.7 * s), (W + 2, D + 2, 1.2 * s), "gold", op=2)
             sc.box((0, D, 0), (W - 1.8 * s, D - 1.6 * s, 0.6), "void", op=2)
             if op_ > 0.1:
-                n = 6
+                n = 4 if big else 6
                 for i in range(n):
                     x = (i + 0.5) / n * 2 - 1
-                    sc.group(line=0.6, tone=1); sc.limb((x * W * 0.88, 2 * D - 0.8 * s, 0), (x * W * 0.88, 2 * D - 0.6 * s, -(3.2 + (i % 2) * 1.2) * s), 1.35 * s, 0.25, "tooth")
+                    sc.group(line=0.6, tone=1); sc.limb((x * W * 0.88, 2 * D - 0.8 * s, 0), (x * W * 0.88, 2 * D - 0.6 * s, -(3.2 + (i % 2) * 1.2) * s), tw * s, 0.25, "tooth")
                 for sd in (1, -1):
-                    for k in (0.55, 0.85): sc.group(line=0.6, tone=1); sc.limb((sd * (W - 0.8 * s), 2 * D * k, 0), (sd * (W - 0.8 * s), 2 * D * k, -2.8 * s), 1.2 * s, 0.25, "tooth")
+                    for k in ((0.7,) if big else (0.55, 0.85)): sc.group(line=0.6, tone=1); sc.limb((sd * (W - 0.8 * s), 2 * D * k, 0), (sd * (W - 0.8 * s), 2 * D * k, -2.8 * s), 1.2 * s, 0.25, "tooth")
             if o.get("crown"): o["crown"](sc, D, LR)
         if op_ > 0.1:
-            for i in range(5):
-                x = (i + 0.5) / 5 * 2 - 1
-                sc.group(line=0.6, tone=1); sc.limb((x * W * 0.84, D - 0.9 * s, H), (x * W * 0.84, D - 0.7 * s, H + (2.8 + (i % 2) * 1.0) * s), 1.3 * s, 0.25, "tooth")
+            for i in range(3 if big else 5):
+                x = (i + 0.5) / (3 if big else 5) * 2 - 1
+                sc.group(line=0.6, tone=1); sc.limb((x * W * 0.84, D - 0.9 * s, H), (x * W * 0.84, D - 0.7 * s, H + (2.8 + (i % 2) * 1.0) * s), (1.7 if big else 1.3) * s, 0.25, "tooth")
             t, f = G("tongue", 0.0), G("f", 0)
             if t > 0:
                 q = [v3(0, -D * 0.2, H + 0.6), v3(0, D * 0.8, H + 1.8 * s), v3(S(f) * 2.0 * s, D + 4.0 * t * s, H - 0.6 * s), v3(S(f + 0.8) * 3.0 * s, D + 6.0 * t * s, H - 5.0 * t * s), v3(S(f + 1.6) * 3.6 * s, D + 8.6 * t * s, H - 6.4 * t * s)]

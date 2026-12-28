@@ -115,7 +115,7 @@ const COL = {fire: ['#fff6c0', '#ffc648', '#f5862a', '#d8432a'], orb: ['#ffffff'
 for (const k in COL) COL[k] = COL[k].map(abgr);
 const INK = abgr('#2a1424');
 function dot(x, y, r, c, T, h, d) {for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {if (r > 1 && i * i + j * j > r * r + .5) continue; const X = Math.round(x) + i, Y = Math.round(y) + j; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; const q = Y * W + X; if (T.th[q] > h + .1 && T.td[q] > d + .1) continue; buf[q] = c}}
-function burst(x, y, h, z, n, cols, v = .12) {for (let i = 0; i < n; i++) {const a = Math.random() * TAU, u = v * (.4 + Math.random()); bits.push({x, y, h, z, ox: 0, vx: Math.cos(a) * u, vy: Math.sin(a) * u * .5, vz: .06 + Math.random() * v, t: 0, life: 260 + Math.random() * 260, s: Math.random() < .4 ? 2 : 1, c: cols[i % cols.length], oy: 0})}}
+function burst(x, y, h, z, n, cols, v = .12, big = 1) {for (let i = 0; i < n; i++) {const a = Math.random() * TAU, u = v * (.4 + Math.random()); bits.push({x, y, h, z, ox: 0, vx: Math.cos(a) * u, vy: Math.sin(a) * u * .5, vz: .06 + Math.random() * v, t: 0, life: 260 + Math.random() * 260, s: big * (Math.random() < .4 ? 2 : 1), c: cols[i % cols.length], oy: 0})}}
 function fire(o, kind, tx, ty, mine) {
   const d = Math.hypot(tx - o.x, ty - o.y) || 1, ux = (tx - o.x) / d, uy = (ty - o.y) / d, s = {kind, mine, h: o.h, t: 0, ux, uy, x: o.x + ux * .5, y: o.y + uy * .5, z: 15};
   if (kind === 'rock') {s.z0 = 34; s.sx = s.x; s.sy = s.y; s.tx = tx; s.ty = ty; s.life = 620; s.h1 = Math.max(0, hAt(tx, ty))} else {s.v = kind === 'arrow' ? 11 : 7.5; s.life = 900}
@@ -185,7 +185,7 @@ function hit(o, fx, fy, p = 1) {
   const last = p > 1; o.flash = 90; o.shakeT = last ? 260 : 180; stop = last ? 150 : 80; quake = last ? 260 : 160; sparks.push({x: o.x, y: o.y, h: o.h, t: 0});
   if (!isLord(o.k)) {const v = last ? 9 : p < 1 ? 1.6 : 5; o.kx = fx * v; o.ky = fy * v; o.mode = 'stun'; o.wait = last ? 620 : 520}
   o.hp -= last ? 2 : 1;
-  if (o.hp <= 0) {o.die = MELT; stop = isLord(o.k) ? 260 : 120; burst(o.x, o.y, o.h, 14, isLord(o.k) ? 60 : 22, COL.dust, .16)}
+  if (o.hp <= 0) {o.die = MELT; stop = isLord(o.k) ? 260 : 120; burst(o.x, o.y, o.h, 14, isLord(o.k) ? 60 : 22, COL.dust, .16, isLord(o.k) ? 2 : 1)}
 }
 // 動きの終わり（f は途中でつなげるときのコマ）に体が前に出ていたら、立つ所もそこへ
 function carry(o, m, f = -1) {const y = m.y?.at(f) / 32 || 0, nx = o.x + o.fx * y, ny = o.y + o.fy * y; if (y && okAt(nx, ny) && hAt(nx, ny) === o.h) {o.x = nx; o.y = ny}}
@@ -239,7 +239,7 @@ function tickFoe(o, dt) {
     if (f !== o.last) {
       o.last = f; const x = m.fx[f];
       if (f0.shot && ['loose', 'bolt', 'throw'].includes(x)) fire(o, f0.shot, x === 'throw' ? me.x : o.x + o.fx * 5, x === 'throw' ? me.y : o.y + o.fy * 5, false);
-      else if (x === 'slam' || x === 'hit') {const u = f0.reach * .7, w = isLord(o.k); quake = w ? 260 : 60; burst(o.x + o.fx * u, o.y + o.fy * u, o.h, 2, w ? 26 : 8, f0.boom ? COL.fire : COL.dust, w ? .2 : .09); if (d < f0.reach + .25 && Math.abs(me.h - o.h) < 1) hurtMe(dx / d, dy / d)}
+      else if (x === 'slam' || x === 'hit') {const u = f0.reach * .7, w = isLord(o.k); quake = w ? 260 : 60; burst(o.x + o.fx * u, o.y + o.fy * u, o.h, 2, w ? 26 : 8, f0.boom ? COL.fire : COL.dust, w ? .2 : .09, w ? 2 : 1); if (d < f0.reach + .25 && Math.abs(me.h - o.h) < 1) hurtMe(dx / d, dy / d)}
     }
     if (o.t >= clipLen(m)) {carry(o, m); o.mode = 'rest'; o.wait = 900 + Math.random() * 900; setClip(o, 'idle'); if (f0.boom) o.gone = 1800}
     return;
