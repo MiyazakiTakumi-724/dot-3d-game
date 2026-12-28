@@ -10,6 +10,7 @@ var world: WorldMap
 var rules := MovementRules.new()
 var maps := {}
 var open_maps := {}
+var gates := {}  # エリア → 重なる門のつながり（開いた地図だけで使う）
 
 func before_all():
 	world = Continent.build()
@@ -19,6 +20,7 @@ func before_all():
 		for g in world.area(id).gimmicks:
 			g.open(m)
 		open_maps[id] = m
+		gates[id] = Reach.links(world.area(id))
 
 ## エリアの中の出発点（たき火があればその南、なければ仕掛けで閉じていない出口）。
 func _hub(id: String) -> Vector2i:
@@ -105,8 +107,8 @@ func test_every_exit_reachable_both_ways():
 		var a := world.area(id)
 		var m: HeightMap = open_maps[id]
 		var hub := _hub(id)
-		var fwd := Reach.reachable(m, rules, hub)
-		var back := Reach.reachable(m, rules, hub, true)
+		var fwd := Reach.reachable(m, rules, hub, false, gates[id])
+		var back := Reach.reachable(m, rules, hub, true, gates[id])
 		for ex in a.exits:
 			for c in ex.cells(a.size()):
 				assert_true(fwd.has(c) and back.has(c), "%s %s" % [id, c])
@@ -115,7 +117,7 @@ func test_enemies_and_pickups_reachable():
 	for id in world.ids():
 		var a := world.area(id)
 		var m: HeightMap = open_maps[id]
-		var fwd := Reach.reachable(m, rules, _hub(id))
+		var fwd := Reach.reachable(m, rules, _hub(id), false, gates[id])
 		for e in a.enemies:
 			assert_true(fwd.has(e[0]), "%s enemy %s" % [id, e[0]])
 		for p in a.pickups:
@@ -125,8 +127,9 @@ func test_no_pocket_without_exit():
 	for id in world.ids():
 		for m: HeightMap in [maps[id], open_maps[id]]:
 			var hub := _hub(id)
-			var back := Reach.reachable(m, rules, hub, true)
-			for c in Reach.reachable(m, rules, hub):
+			var links: Dictionary = gates[id] if m == open_maps[id] else {}
+			var back := Reach.reachable(m, rules, hub, true, links)
+			for c in Reach.reachable(m, rules, hub, false, links):
 				assert_true(back.has(c), "%s pocket %s" % [id, c])
 
 func test_no_enemy_near_entries():
@@ -217,7 +220,7 @@ func _exits_from(id: String, cell: Vector2i, use_all: bool) -> Array[ExitDef]:
 		for g in a.gimmicks:
 			if g.kind == Gimmick.Kind.CRACK:
 				g.open(m)
-	var fwd := Reach.reachable(m, rules, cell)
+	var fwd := Reach.reachable(m, rules, cell, false, gates[id] if use_all else {})
 	var out: Array[ExitDef] = []
 	for ex in a.exits:
 		for c in ex.cells(a.size()):
@@ -321,7 +324,7 @@ func test_bonfire_has_room_to_respawn():
 			var c: Vector2i = info["checkpoint"] + Vector2i(0, 1)
 			assert_false(m.is_wall(c) or m.is_water(c) or m.is_pit(c), id)
 
-## 2026-11-26（3回目の直し）：仕掛けは8種類（押し板・レバー・魔法の水晶・もろい壁を足した）。どれも2か所以上
+## 仕掛けは、祠だけの2つのほかは、どの種類も2か所以上で使う（2026-12-29 に、同じ効果の6種類を新しい6種類へ入れかえた）
 func test_all_gimmick_kinds_are_used():
 	var kinds := {}
 	for id in world.ids():
@@ -331,18 +334,21 @@ func test_all_gimmick_kinds_are_used():
 	for k in kinds:
 		assert_gte(kinds[k], 2, Gimmick.Kind.keys()[k])
 
-## 仕掛けの宝は、閉じている間は取れず、開けると取れる
+## 仕掛けの宝は、閉じている間は取れず、開けると取れる（歩いて行けない所・ふさがったマス・prize のマスのどれか）
 func test_gimmick_rewards_locked_until_opened():
 	var locked := 0
 	for id in world.ids():
 		var a := world.area(id)
 		var closed := Reach.reachable(maps[id], rules, _hub(id))
-		var opened := Reach.reachable(open_maps[id], rules, _hub(id))
+		var opened := Reach.reachable(open_maps[id], rules, _hub(id), false, gates[id])
+		var held := {}
+		for g in a.gimmicks:
+			held[g.prize] = true
 		for p in a.pickups:
-			if not closed.has(p[0]):
+			if not closed.has(p[0]) or held.has(p[0]):
 				locked += 1
 				assert_true(opened.has(p[0]), "%s %s" % [id, p[0]])
-	assert_gt(locked, 8)
+	assert_gte(locked, 40)
 
 ## 霧の谷（2026-11-26）：沼の小道の南の霧の門の先。村の裏口のすぐ外に対のお守りがあり、裏口をふさぐ霧が晴れる（2026-12-27）
 func test_mist_valley():

@@ -22,7 +22,7 @@ const ROOMS := [
 		"......222......",
 	], "twin": Vector2i(11, 9),
 		"sign": [Vector2i(4, 9), ["霧の むこうに、もうひとりの お前が いる。", "お前は 画面の 上へ。\n写し身は いつも 北へ。", "壁を 押せば、お前だけ とまる。\nふたり そろって 板に 乗れ。"]],
-		"lamps": [Vector2i(1, 13), Vector2i(1, 5), Vector2i(8, 0)],
+		"lamps": [Vector2i(1, 13), Vector2i(1, 5), Vector2i(8, 2)],
 		"gimmicks": [["shrine_mv_1:a", "TWIN", [Vector2i(6, 3), Vector2i(7, 3), Vector2i(8, 3)], [Vector2i(1, 8), Vector2i(13, 13)]]],
 		"out": [6, 8]},
 	{"title": "二の間", "heights": [
@@ -43,7 +43,7 @@ const ROOMS := [
 		"......222......",
 	], "twin": Vector2i(10, 10),
 		"sign": [Vector2i(4, 11), ["写し身も、段は 一段ずつしか のぼれぬ。", "階段の 下まで つれていき、\n高い 板へ みちびけ。"]],
-		"lamps": [Vector2i(1, 13), Vector2i(1, 1), Vector2i(8, 1)],
+		"lamps": [Vector2i(1, 13), Vector2i(1, 1), Vector2i(8, 2)],
 		"gimmicks": [["shrine_mv_2:a", "TWIN", [Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(6, 7)], [Vector2i(1, 10), Vector2i(13, 12)]],
 			["shrine_mv_2:b", "TWIN", [Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3), Vector2i(6, 3)], [Vector2i(6, 5), Vector2i(8, 4)]]],
 		"in": [6, 8], "out": [6, 8]},

@@ -41,6 +41,10 @@ var _seen_wrong_side := false
 static func handles(k: Gimmick.Kind) -> bool:
 	return k in KINDS
 
+## 葉のしげらない地方か（大木が枯れ木の絵になる）。
+static func is_dead_land(theme: String) -> bool:
+	return theme in ["lava", "mist", "castle"]
+
 # ---------------------------------------------------------------- 置く
 
 func clear() -> void:
@@ -68,7 +72,7 @@ func place(f) -> void:
 		var opened: bool = f.run.is_gimmick_open(g.id)
 		match g.kind:
 			Gimmick.Kind.TREE:
-				_place_tree(f, g, opened, theme in ["lava", "mist", "castle"])
+				_place_tree(f, g, opened, is_dead_land(theme))
 			Gimmick.Kind.LAUNCH:
 				_place_board(f, g, opened)
 			Gimmick.Kind.ARCH:
@@ -593,10 +597,10 @@ func _step_flood(f, fl: Dictionary, delta: float) -> bool:
 
 func _step_thief(f, th: Dictionary, delta: float) -> void:
 	var t: Thief = th["thief"]
-	var s: StackSprite = th["node"]
 	th["dodge"] = maxf(0.0, th["dodge"] - delta)
-	if t.state == Thief.State.CAUGHT or not is_instance_valid(s):
-		return
+	if t.state == Thief.State.CAUGHT or not is_instance_valid(th["node"]):
+		return  # つかまったあとは、絵がもう消えている（型の付いた変数に入れるとエラーになる）
+	var s: StackSprite = th["node"]
 	var mv: PlayerMover = f.player.mover
 	var was := t.state
 	var before := t.pos
@@ -647,7 +651,8 @@ func sprites() -> Array:
 
 # ---------------------------------------------------------------- 画面の確認（--gimmick=<id>）
 
-## 仕掛けを使う所に立ち、少ししてから動かす。効き目が見えるように、近くの敵を2体、当たる所へ連れてくる。立つマスを返す。
+## 仕掛けを使う所に立ち、0.6秒後に、遊ぶときと同じ操作（剣・鉄球・炎・爆弾・歩く）で動かす。
+## 効き目が見えるように、近くの敵を2体、当たる所へ連れてくる。立つマスを返す。
 func show_off(f, id: String, act: bool) -> Vector2i:
 	var g: Gimmick = null
 	for o: Gimmick in f.area.gimmicks:
@@ -655,33 +660,62 @@ func show_off(f, id: String, act: bool) -> Vector2i:
 			g = o
 	if g == null:
 		return f.player.mover.cell()
+	var inv: Inventory = f.run.inventory
+	for item in ["sword_1", "staff_fire_3"]:
+		inv.equipment.gain(item)
+	f.apply_stats()
+	var mv: PlayerMover = f.player.mover
 	var stand := g.cells[0]
 	var foes: Array[Vector2i] = []
+	var slot := Hotbar.Item.IRON_BALL
 	var go := Callable()
 	match g.kind:
 		Gimmick.Kind.TREE:
 			stand = g.trigger[0] - g.dir
 			foes = [g.trigger[0] + g.dir * 2]
-			go = func(): cut(f, g, HeightMap.cell_center(stand))
+			slot = Hotbar.Item.SWORD
+			go = func():
+				mv.facing = Vector2(g.dir)
+				f.swing_sword()
 		Gimmick.Kind.LAUNCH:
 			stand = g.cells[0] - g.dir
 			foes = [g.cells[2] + Vector2i(g.dir.y, g.dir.x)]
-			go = func(): on_ball(f, HeightMap.cell_center(g.cells[0]), f.map.get_height(g.cells[0]), 2)
-		Gimmick.Kind.ARCH:
-			f.camera.angle = TwinArch.view_angle(HeightMap.cell_center(g.cells[0]), HeightMap.cell_center(g.cells[1])) + (0.0 if act else 0.5)
+			go = func(): f.ball.rules_ball.drop_at(mv, f.map, HeightMap.cell_center(g.cells[0]))
+		Gimmick.Kind.ARCH:  # カメラを重なる向きまで回して、門へ歩いて入る
+			var view := TwinArch.view_angle(HeightMap.cell_center(g.cells[0]), HeightMap.cell_center(g.cells[1]))
+			f.camera.angle = view + 0.9
 			stand = g.cells[0] + Vector2i(1, 1)
+			go = func():
+				var t: Tween = f.create_tween()
+				t.tween_property(f.camera, "angle", view, 1.2)
+				t.tween_interval(0.5)
+				t.tween_method(func(_k): _walk_to(mv, HeightMap.cell_center(g.cells[0])), 0.0, 1.0, 0.6)
 		Gimmick.Kind.GRASS:
-			stand = g.cells[0] - g.dir
+			stand = g.cells[0] - g.dir * 2
 			foes = [g.cells[0] + g.dir * 2, g.prize]
-			go = func(): ignite(f, HeightMap.cell_center(g.cells[0]), 2.0)
+			slot = Hotbar.Item.STAFF
+			go = func():
+				f.player.anim.play_cast()
+				ignite(f, HeightMap.cell_center(g.cells[0]), 2.0)
 		Gimmick.Kind.DAM:
 			stand = g.cells[0] - g.dir * 3
+			var side := Vector2i(g.dir.y, g.dir.x)
+			for c: Vector2i in [g.trigger[0] - side * 3, g.trigger[1] + side * 3]:  # 流れが見える、横がわ
+				if f._walkable(c + g.dir) and f.map.get_height(c + g.dir) == f.map.get_height(g.cells[0]):
+					stand = c + g.dir
 			foes = [g.trigger[0] + g.dir * 2, g.trigger[1] + g.dir * 3]
-			go = func(): f.try_open_gimmick(g)
-		Gimmick.Kind.THIEF:
+			go = func(): FieldMagic.throw_bomb(f, HeightMap.cell_center(g.cells[0]) - Vector2(g.dir) * 12.0, 30)
+		Gimmick.Kind.THIEF:  # 追いかけて、息が切れたところをつかまえる
 			for d: Vector2i in HeightPath.DIRS:
 				if f._walkable(g.cells[0] + d * 3):
 					stand = g.cells[0] + d * 3
+			go = func():
+				var t: Tween = f.create_tween()
+				t.tween_method(func(_k):
+					if _thieves.has(g.id) and _thieves[g.id]["thief"].state != Thief.State.CAUGHT:
+						_walk_to(mv, _thieves[g.id]["thief"].pos), 0.0, 1.0, 8.0)
+	f.hotbar.select_slot(slot + 1, inv.equipment)
+	mv.facing = Vector2(g.dir) if g.dir != Vector2i.ZERO else Vector2.DOWN
 	f._start_hint_time = 0.0
 	var n := 0
 	for e in f.enemies:
@@ -694,6 +728,9 @@ func show_off(f, id: String, act: bool) -> Vector2i:
 		f.get_tree().create_timer(0.6).timeout.connect(go)
 	return stand
 
+static func _walk_to(mv: PlayerMover, to: Vector2) -> void:
+	mv.move((to - mv.pos).limit_length(2.0))
+
 # ---------------------------------------------------------------- 開いたとき（field.gd の open_gimmick から）
 
 ## 開ける前に、地図の形から決めておくこと（水の流れる道）。
@@ -705,7 +742,7 @@ func opened(f, g: Gimmick) -> void:
 	var i := _prize_index(f, g) if g.prize != Gimmick.NONE else -1
 	match g.kind:
 		Gimmick.Kind.TREE:
-			f.notice("大木が 倒れて、\n谷に 橋が かかった！", 2.0)
+			f.notice("大木が 倒れて、\nむこうへ 橋が かかった！", 2.0)
 			Sfx.play("bridge")
 			var tr: Dictionary = _trees[g.id]
 			tr["state"] = "open"

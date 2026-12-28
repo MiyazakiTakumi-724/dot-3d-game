@@ -9,7 +9,7 @@ enum State { WAIT, RUN, PANT, CAUGHT }
 const SPEED := 72.0      ## px/秒（主人公は60）
 const SIGHT := 62.0      ## これより近づかれると逃げる
 const RUN_TIME := 2.2
-const PANT_TIME := 1.5   ## 息を切らして止まっている秒
+const PANT_TIME := 1.0   ## 息を切らして止まっている秒（ただ追うだけだと、2回目に息が切れたところでつかまる：6秒ほど）
 const THINK := 0.35      ## 逃げる先を選び直す秒
 const RANGE := 9         ## 巣からこのマス数までしか離れない
 const CATCH := 11.0      ## さわってつかまる距離

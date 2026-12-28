@@ -25,6 +25,17 @@ func test_rooms_are_hidden_from_the_continent() -> void:
 			for line in String(page).split("\n"):
 				assert_lte(line.length(), 26, id)
 
+## 出口の3マスと、となりの部屋から来たときに着くマスには、明かりや石碑を置かない（着いたとたんに、体が物の中に入る。2026-12-29）
+func test_nothing_stands_where_the_hero_arrives() -> void:
+	var w := Continent.build()
+	for id in Shrine.room_ids():
+		var a := w.area(id)
+		var r := Shrine.room(id)
+		for ex in a.exits:
+			for c in ex.cells(a.size()):
+				for at: Vector2i in [c, c - ex.outward()]:
+					assert_false(r["lamps"].has(at) or r["sign"][0] == at, "%s %s" % [id, at])
+
 ## 仕掛けを使わないと抜けられず、使えば抜けられて、どこからでも行きづまらない。拾いものは全部取れる。
 ## 飛び降りられる段は、ふだん3・羽根のマントで5。写し身の部屋は状態が多いので3だけ。
 func test_rooms_need_the_puzzle_and_never_trap_the_hero() -> void:

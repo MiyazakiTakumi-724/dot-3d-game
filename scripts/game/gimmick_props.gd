@@ -12,6 +12,8 @@ const WATER := Color("4fb4dc")
 const RUNE := Color("7cf5ff")
 const STRAW := Color("d9b45a")
 
+const PITCH := [0.0, 0.42, 0.86, 1.3]  ## 倒れていく大木のかたむき（ラジアン）
+
 static var _cache := {}
 
 static func _keep(key: String, make: Callable) -> VoxelModel:
@@ -30,7 +32,23 @@ static func tree_falling(k: float, dead := false) -> VoxelModel:
 	var q := roundi(clampf(k, 0.0, 1.0) * 3.0)
 	if q == 0:
 		return tree(dead)
-	return _keep("fall/%d/%d" % [q, int(dead)], _tree.bind([0.0, 0.42, 0.86, 1.3][q], dead))
+	return _keep("fall/%d/%d" % [q, int(dead)], _tree.bind(PITCH[q], dead))
+
+## 組むのに時間がかかる絵（1つ60〜100ミリ秒）で、まだ作っていないもの：[名前, 組む関数, しまう関数]。
+## 木を切ったときに画面が止まらないように、field.gd が別のスレッドで先に作っておく。
+static func slow_ones(k: Gimmick.Kind, dead: bool) -> Array:
+	var out: Array = []
+	if k == Gimmick.Kind.TREE:
+		for q in [3, 2, 1]:  # 後ろから作る
+			if not _cache.has("fall/%d/%d" % [q, int(dead)]):
+				out.append(["fall/%d/%d" % [q, int(dead)], _tree.bind(PITCH[q], dead), store])
+		if not _cache.has("tree/%d" % int(dead)):
+			out.append(["tree/%d" % int(dead), _tree.bind(0.0, dead), store])
+	return out
+
+static func store(key: String, m: VoxelModel) -> void:
+	if not _cache.has(key):
+		_cache[key] = m
 
 static func _tree(pitch: float, dead: bool) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(56, 56, 92) if pitch == 0.0 else Vector3i(56, 190, 92))

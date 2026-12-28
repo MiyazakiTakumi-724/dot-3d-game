@@ -59,7 +59,9 @@ func test_beats_hints_and_ending() -> void:
 	for g in BossKind.DATA:
 		if g != "ブライト":
 			assert_gt(Story.boss_beat(g).size(), 0, "%s を倒したあとの言葉" % g)
-	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size())
+	for k in Gimmick.Kind.values():
+		assert_ne(Story.gimmick_hint(k), "", "仕掛けのヒント %s" % Gimmick.Kind.keys()[k])
+	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size(), "なくした仕掛けのヒントは残さない")
 	assert_eq(Story.PROLOGUE.size(), 1, "はじまりの黒い画面の言葉は、ユーザーが決めた1ページだけ（2026-12-26 夜）")
 	var a := Story.ending({"all_frags": true})
 	var b := Story.ending({"all_frags": false})

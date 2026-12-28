@@ -41,7 +41,7 @@ const ROOMS := [
 		"......111......",
 	], "winds": [Vector2i(12, 11), Vector2i(4, 11), Vector2i(3, 11), Vector2i(1, 11), Vector2i(1, 5), Vector2i(1, 3)],
 		"sign": [Vector2i(9, 13), ["高い 所の 風ほど、遠くへ はこぶ。", "一段 高ければ、ひとマス 遠く。\n上へは、一段までしか 上がれぬ。", "どの 段から、どちらへ 飛ぶ？"]],
-		"lamps": [Vector2i(13, 13), Vector2i(1, 13), Vector2i(12, 4), Vector2i(8, 1)],
+		"lamps": [Vector2i(13, 13), Vector2i(1, 13), Vector2i(12, 4), Vector2i(8, 2)],
 		"pickups": [[Vector2i(3, 6), "money", 60]],
 		"in": [6, 8], "out": [6, 8]},
 	{"title": "三の間", "heights": [

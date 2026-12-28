@@ -541,6 +541,8 @@ func _queue_warm() -> void:
 				var pose: String = EnemyModels.ALL_POSES[i]
 				if not EnemyModels.is_cached(k, pose):
 					_pose_queue.append([EnemyModels.key_of(k, pose), EnemyModels.build.bind(k, pose), EnemyModels.store])
+		for g: Gimmick in a.gimmicks:
+			_pose_queue.append_array(GimmickProps.slow_ones(g.kind, FieldGimmicks.is_dead_land(a.theme)))
 	for id in near:
 		var loaded := Continent.load_map(world.area(id))
 		for k in Terrain.model_keys(loaded[0], loaded[1]["deco"]):

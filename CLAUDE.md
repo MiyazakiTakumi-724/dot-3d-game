@@ -5,7 +5,8 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 ## まず読むもの
 
 1. `docs/design.md`：ゲーム全体の仕様。ここを正とする。【提案】が付いた項目はClaudeの提案で、ユーザーの明確な承認はまだない。
-2. `docs/superpowers/specs/2026-12-29-open-gimmicks.md`：仕掛けの囲い（壁の部屋）40か所をなくし、囲いのない小さな仕掛けに置きかえた（なくすことと仕掛けを残すことはユーザーの決定、形は【提案】）。いちばん新しい。
+2. `docs/superpowers/specs/2026-12-29-new-gimmicks.md`：同じ効果の仕掛け（茨・つた・もろい壁・レバー・天秤・水門）を消して、新しい6つ（倒れる大木・跳ね台・重なる門・枯れ草の原・高い池の堤・逃げる小鬼）に入れかえた（消すことと6つはユーザーの決定、数と置き場所は【提案】）。いちばん新しい。
+2. `docs/superpowers/specs/2026-12-29-open-gimmicks.md`：仕掛けの囲い（壁の部屋）40か所をなくし、囲いのない小さな仕掛けに置きかえた（なくすことと仕掛けを残すことはユーザーの決定、形は【提案】）。
 2. `docs/superpowers/specs/2026-12-28-wider-areas.md`：戦うエリアを縦横2割弱広げ、敵のまわりを戦える広場にした（広げるのはユーザーの決定、数は【提案】）。町・休憩所・村の跡は前の大きさのまま。
 2. `docs/superpowers/specs/2026-12-28-boss-stories.md`：ぬし4体とガルドの、倒したあとの話（いちばん新しい。2026-12-28 にユーザーが承認）。くさりの巨人・母が子を追い出したわけ・鐘の男・毒の麦・お守りで正体を知るガルド。ぬしとガルドの話は、ほかの文書よりこちらが優先。
 2. `docs/superpowers/specs/2026-12-27-story-policy.md`：ストーリーの設計方針（2026-12-27 にユーザーが承認）。灯りを受け継ぐと自分のもとの記憶が消えていく・灯りの決まり・灯りの村だけを広げてその跡でガルドと戦う・絵から立体へ変わるときの決まり。ほかのストーリーの文書と食い違う所はこちらが優先。
@@ -55,7 +56,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 
 2026-11-25 に大陸の全体を作った：はじまりの地と、山岳・草原・廃城・溶岩の各5エリア＋隠しボス2エリアと、神秘の塔の4エリア（同じ日の夕方に、町を真ん中にした30エリアへ作り直した）。
 地方ごとに地面の見た目が違う（`AreaDef.theme`：grass・mountain（高い所は雪）・lava（黒い土と溶岩）・castle（崩れた石の壁と石畳）・tower（石）・town（家・井戸・石畳））。
-武器で開く仕掛け（`Gimmick`：鉄球で割る岩・弓の的で下りる橋・炎で燃える茨・剣で斬るつた）は寄り道だけにあり、開けたものは `RunState` が覚える。
+武器で開く仕掛け（`Gimmick`。種類は 2026-12-29 の説明が新しい）は寄り道だけにあり、開けたものは `RunState` が覚える。
 たき火に近づくと、死んだときに戻る所になる（`RunState.set_checkpoint`・`respawn_cell`）。神秘の塔の封印の門（`RunState.SEAL_DOOR`、町の南西）は4つの地方のボスを倒すと開く。
 M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリアだけ）。
 
@@ -91,7 +92,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
   画面全体の空気（`Atmosphere`：雲の影・ふちの暗さ・溶岩／廃城／塔の暗さと明かり・舞うもの）。画面の文字はレイヤー2、空気はレイヤー1。
 - 操作の一覧は設定のページから（2026-11-29 からはキーを変えられる「操作とキーの割り当て」）。画面の右上にいつも方位。1920×1080（初めは全画面、F11 で切りかえ）。
 - 宝箱は F で開ける（`field.try_open_chest`）。お店はスクロール中に説明を出さず、行を2行にして見切れない。
-- 仕掛けは8種類：押し板（鉄球を置く）・レバー（F）・魔法の水晶（魔法で足場がせり上がる。`Gimmick.heights`）・もろい壁（爆弾）を足した。
+- 仕掛けに、押し板（鉄球を置く）・魔法の水晶（魔法で足場がせり上がる。`Gimmick.heights`）を足した（このときのレバーともろい壁は 2026-12-29 になくした）。
 
 2026-11-26（朝）に4回目の直しを入れた（設計は `2026-11-26-tuning-4.md`）：
 - グラフィック：地面の上の面をシェーダーで描く（草の葉・石畳・雪・黒い土・苔）、出口とたき火を結ぶ土の道（`Trails`）、風でゆれる草と葦と花、水の泡とさざ波、
@@ -138,7 +139,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 2026-12-01〜04 に Antigravity が直した（計画は `docs/superpowers/plans/2026-12-01-comprehensive-overhaul.md`、2026-12-05 に取り込んだ）：
 - 主人公の家（`HomeArea`）：町と霧見の宿場の家の戸で F、中のベッドで休む（収納箱は 2026-12-24 になくした）。
 - field.gd を分けた：`FieldMagic`（魔法・弓・弾き返し）・`FieldHazards`・`FieldStory`。敵とボスの技は `EnemyMoves`・`BossSpecials`。
-- 仕掛けを4つ足した（`Gimmick`）：PILLAR（崩れる支柱）・SEESAW（重りの板）・DRAIN（水門で水や溶岩を下げる）・GAZE（カメラの向きで視線を外す像）。
+- 仕掛けを足した（`Gimmick`）：PILLAR（崩れる支柱）・GAZE（カメラの向きで視線を外す像）（このときの SEESAW・DRAIN は 2026-12-29 になくした）。
 - 鉤縄はセナからもらう（`Story.HOOK_GIFT_PAGES`）。磨かれた欠片（Lv3以上）・技能の書・エリクサー。品物のカテゴリのタブ。地方の敵のレベルはどこも2（塔は5）。
 - 技能（`PlayerStats.SKILLS`）：剣は落下斬り強化・弾き返し・回転斬り、弓は矢の種類・走り撃ち・連射、体の動きはしゃがみ・受け身・回避ステップ。いのちとつよさにも技能。
   突き・高所射撃・よじ登りと装飾品の登山靴はなくなった（よじ登りの仕組み `PlayerMover.slow_climb` と `Sword` の thrust は残っている）。
@@ -241,7 +242,15 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 2026-12-29 に、仕掛けの囲いをなくした（設計は `2026-12-29-open-gimmicks.md`）：`gen.py` の `open_pockets` が、広げたあとの地図で囲いをこわし、同じ id・同じ宝の小さな仕掛けに置きかえる。
 宝は仕掛けのマスの中（`field.pickup_sealed`・`Props.around`）か高台・池の上にある。仕掛けを足すときも、壁で部屋を作らない（`tests/test_open_gimmicks.gd` が確かめる）。
 
-テストはGUTで1172件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
+2026-12-29 に、同じ効果の仕掛けを消して、新しい6つに入れかえた（設計は `2026-12-29-new-gimmicks.md`。ユーザーの決定。**同じ効果の仕掛けを2種類作らない**）：
+- 種類は14（`Gimmick.Kind`）：CRACK・TARGET・PLATE・CRYSTAL・PILLAR・GAZE、祠だけの GUARD・TWIN、新しい TREE（倒れる大木・剣）・LAUNCH（跳ね台・鉄球）・ARCH（重なる門・カメラ）・GRASS（枯れ草の原・炎）・DAM（高い池の堤・爆弾）・THIEF（逃げる小鬼）。
+  新しい6つは、宝を出すだけでなく、戦いの間に敵にも効く（押しつぶす・はね飛ばす・燃やす・押し流す）。
+- ルールは `TreeFall`・`LaunchBoard`・`TwinArch`・`GrassFire`・`Flood`・`Thief`（scripts/rules）、動きと絵は `FieldGimmicks`（field.gd の `gims`）と `GimmickProps`（scripts/game）。
+  宝のマスは `Gimmick.prize`、向きは `Gimmick.dir`。小鬼が落とした宝はデータと別の所にあるので、拾いものの場所は `gims.pickup_pos(f, i)` で聞く。
+- 地図では `gen.py` の `NEW_KIND` が、どの id を何にするか決める。前の6種類の名前は、gen.py の下ごしらえ（`SCAFFOLD`）にだけ残っている。
+- 壊れる所を探すときは `tools/soak.gd -- --gimmicks`（6つの仕掛けがあるエリアだけを回る）。
+
+テストはGUTで1203件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -251,7 +260,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 
 ### 操作（試作3）
 
-キーは設定で変えられる（2026-11-29、`KeyBinds`。下ははじめの割り当て。ゲームパッドのボタンは設定の「パッド」）。WASD・矢印：移動／左クリック：手に持つアイテムを使う（鉄球はカーソルの場所に落とす。届くのは1.5マス。剣はカーソルの方へ振る、押したままで連続。弓は押して溜め、離して撃つ。杖は押したままで魔法を続けて使う、ホイールで使う魔法を替える。弾の魔法は敵にカーソルを重ねるとその高さへ飛ぶ）／1〜5：手に持つアイテム（鉄球・剣・弓・杖・道具。持っていない武器は選べない。最初は鉄球だけ。道具はホイールで替える）／Tab：インベントリ（装備する品物を選ぶ、ポイントを振る。開いている間も世界は動く）／Space：回転斬り（技能）／C・左Ctrl：しゃがむ（技能。1.5秒まで、立ったら2秒待つ）／F：宝箱を開ける・レバーを引く・人と話す・看板を読む・たき火のそばで移動の画面・門を開ける・商人のそばでお店を開く（話す画面は F・Space・Enter・クリックで次へ、Esc で閉じる）／F11：全画面とウィンドウ／R：鉤縄（持っていれば）／G：おもかげ灯し（たき火のそばで、昔の日を見る。4つのぬしのあとに「こころ灯り」に目覚めたら、大切なもののそばで記憶を見る。離れて使うと行き先を教え、まわりの人の胸の灯りが見える）／Esc：止める画面（つづける・設定・セーブしてタイトルへ・おわる）／F：岩を押す・幻の橋の宝箱／右ドラッグ・Q/E：カメラ／鉄球は近く（12px）を歩いて拾う。落ちているものはマスの中心から14pxで拾う。試作1は X/Z のまま。
+キーは設定で変えられる（2026-11-29、`KeyBinds`。下ははじめの割り当て。ゲームパッドのボタンは設定の「パッド」）。WASD・矢印：移動／左クリック：手に持つアイテムを使う（鉄球はカーソルの場所に落とす。届くのは1.5マス。剣はカーソルの方へ振る、押したままで連続。弓は押して溜め、離して撃つ。杖は押したままで魔法を続けて使う、ホイールで使う魔法を替える。弾の魔法は敵にカーソルを重ねるとその高さへ飛ぶ）／1〜5：手に持つアイテム（鉄球・剣・弓・杖・道具。持っていない武器は選べない。最初は鉄球だけ。道具はホイールで替える）／Tab：インベントリ（装備する品物を選ぶ、ポイントを振る。開いている間も世界は動く）／Space：回転斬り（技能）／C・左Ctrl：しゃがむ（技能。1.5秒まで、立ったら2秒待つ）／F：宝箱を開ける・人と話す・看板を読む・たき火のそばで移動の画面・門を開ける・商人のそばでお店を開く（話す画面は F・Space・Enter・クリックで次へ、Esc で閉じる）／F11：全画面とウィンドウ／R：鉤縄（持っていれば）／G：おもかげ灯し（たき火のそばで、昔の日を見る。4つのぬしのあとに「こころ灯り」に目覚めたら、大切なもののそばで記憶を見る。離れて使うと行き先を教え、まわりの人の胸の灯りが見える）／Esc：止める画面（つづける・設定・セーブしてタイトルへ・おわる）／F：岩を押す・幻の橋の宝箱／右ドラッグ・Q/E：カメラ／鉄球は近く（12px）を歩いて拾う。落ちているものはマスの中心から14pxで拾う。試作1は X/Z のまま。
 
 ## コマンド
 
@@ -264,7 +273,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
 - 壊れる所を探す：`godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000`（出力の `NG ` と `SCRIPT ERROR` を見る。使い方はファイルの先頭）。
 - 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`garde`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--light` でこころ灯りの光の粒が行き先を教え、人の胸に小さな灯りが見えるところ、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
-`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
+`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--gimmick=mt_4:0` で仕掛けを使う所に立ち、0.6秒後に動かす（`,no` で動かさない）。`--after=秒` でその秒だけ進めてから写す（godot に `--fixed-fps 30` を付ける。`--screenshot` の代わりに `--noprologue` と `--write-movie out.avi` なら映像になる）。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
 
@@ -380,8 +389,10 @@ scripts/game/    ノード（ルールのクラスを持って描画するだけ
   ball.gd            鉄球の見た目。放すと手元から落とした点へ山なりに落ち、着くと土ぼこり（impact_dust.gd）と画面のゆれ
 fonts/           PixelMplus（M+ FONT LICENSE。商用利用・再配布が自由）とライセンスの文。*.import はぼかさない設定なので git に入れている
 scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物）と continent.gd（大陸をまとめる、START_AREA・START_CELL）
-  gimmick.gd（scripts/rules/）  武器で開く仕掛け（CRACK・TARGET・THORNS・VINES、2026-11-26 に PLATE・LEVER・CRYSTAL・BRITTLE）。close / open で地図を変え、
-                     by_ball・by_arrow・by_fire・by_sword・by_hand・by_magic・by_bomb で開くか決める。CRYSTAL は heights の高さまで足場がせり上がる
+  gimmick.gd（scripts/rules/）  仕掛け（14種。2026-12-29 に入れかえた）。close / open で地図を変え、by_ball・by_arrow・by_sword・by_spin・by_magic・by_bomb で開くか決める。
+                     CRYSTAL・PILLAR・TREE は heights の高さになる。guard は鉤縄がかからないマス、dir は向き、prize は宝のマス
+  tree_fall.gd・launch_board.gd・twin_arch.gd・grass_fire.gd・flood.gd・thief.gd（scripts/rules/）  新しい6つの仕掛けのルール（2026-12-29）
+  field_gimmicks.gd・gimmick_props.gd（scripts/game/）  その6つの、遊ぶときの動きと模型（2026-12-29）
   world_map_view.gd（scripts/game/）  M キーの全体マップ
   shop_menu.gd（scripts/game/）  お店と鍛冶屋の画面
   boss.gd（scripts/game/）  ボスの動き（名前で戦い方が変わる。phase 2 で技が増える。hit_rule・touch_hurts）。boss_models.gd が姿、boss_decoy.gd は宝箱の王のにせもの
@@ -398,7 +409,7 @@ field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_speci
 field_trial.gd・field_elite.gd・field_stars.gd（scripts/game/）  試練の階段・二つ名の魔物・★の挑戦と踏破のごほうびと装い（2026-12-24）
 field_requests.gd・field_shrine.gd・field_after.gd・steam_bridge.gd（scripts/game/）  頼みごと・祠・クリアのあとと実績・Steam へのつなぎ（2026-12-24）
 scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
-scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・レバー・UI・明かり）
+scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・UI・明かり）
 scenes/field.tscn     メインシーン（試作3）
 scenes/stage_01.tscn  試作1
 tests/           GUTのテスト（test_*.gd）。tests/helpers/ はテスト用の道具（経路探索など）

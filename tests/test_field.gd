@@ -1017,31 +1017,6 @@ func test_arrow_on_target_lowers_bridge():
 	for c in g.cells:
 		assert_false(f.map.is_water(c))
 
-func test_fire_burns_thorns():
-	var id := _gimmick_area(Gimmick.Kind.THORNS)
-	var g := _gimmick(id, Gimmick.Kind.THORNS)
-	f.enter_area(id, Continent.START_CELL)
-	f._burn_gimmicks(HeightMap.cell_center(g.cells[0]), 4.0)
-	assert_true(f.run.is_gimmick_open(g.id))
-	assert_false(f.map.is_wall(g.cells[0]))
-
-func test_sword_cuts_vines():
-	var id := _gimmick_area(Gimmick.Kind.VINES)
-	var g := _gimmick(id, Gimmick.Kind.VINES)
-	f.enter_area(id, Continent.START_CELL)
-	f.run.inventory.equipment.gain("sword_1")
-	var c := g.cells[0]
-	var stand := c
-	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var n: Vector2i = c + d
-		if not f.map.is_wall(n) and not f.map.is_water(n) and f.map.get_height(n) == f.map.get_height(c):
-			stand = n
-			break
-	f.player.mover.place(stand)
-	f.player.mover.facing = Vector2(c - stand)
-	assert_true(f.swing_sword())
-	assert_true(f.run.is_gimmick_open(g.id))
-
 # ---- 2026-11-26（3回目の直し）：仕掛けを増やした
 
 ## 押し板：鉄球を板に置くと鉄格子が上がり、板は沈んだ姿になる
@@ -1058,30 +1033,6 @@ func test_ball_on_plate_raises_bars():
 	assert_false(f.map.is_wall(g.cells[0]))
 	assert_eq(f.gimmick_markers(g.id), 0)
 
-## レバー：となりに立つと「F：レバーを引く」が出て、F で鉄格子が上がる
-func test_lever_pulled_with_f():
-	var id := _gimmick_area(Gimmick.Kind.LEVER)
-	var g := _gimmick(id, Gimmick.Kind.LEVER)
-	f.enter_area(id, Continent.START_CELL)
-	assert_false(f.try_pull_lever(), "遠いと引けない")
-	var lever := g.trigger[0]
-	var stand := lever
-	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var n: Vector2i = lever + d
-		if not f.map.is_wall(n) and not f.map.is_water(n) and absi(f.map.get_height(n) - f.map.get_height(lever)) <= 1:
-			stand = n
-			break
-	assert_ne(stand, lever)
-	f.player.mover.place(stand)
-	f._title_time = 0.0
-	assert_eq(f.ui_message(), "F：レバーを引く")
-	var ev := InputEventKey.new()
-	ev.pressed = true
-	ev.physical_keycode = KEY_F
-	f._unhandled_input(ev)
-	assert_true(f.run.is_gimmick_open(g.id))
-	assert_false(f.map.is_wall(g.cells[0]))
-
 ## 魔法の水晶：魔法を当てると、入口の足場が2段せり上がり、3段高い台へ登れる
 func test_magic_on_crystal_raises_steps():
 	var id := _gimmick_area(Gimmick.Kind.CRYSTAL)
@@ -1097,20 +1048,6 @@ func test_magic_on_crystal_raises_steps():
 	f.enter_area("town", Continent.START_CELL)
 	f.enter_area(id, Continent.START_CELL)
 	assert_eq(f.map.get_height(g.cells[0]), g.heights[0], "入り直しても上がったまま")
-
-## もろい壁：爆弾でだけ崩れる
-func test_bomb_breaks_brittle_wall():
-	var id := _gimmick_area(Gimmick.Kind.BRITTLE)
-	var g := _gimmick(id, Gimmick.Kind.BRITTLE)
-	f.enter_area(id, Continent.START_CELL)
-	assert_true(f.map.is_wall(g.cells[0]))
-	f.ball.rules_ball.fall_levels = 3
-	f._on_ball_landed(HeightMap.cell_center(g.cells[0]), 0)
-	assert_false(f.run.is_gimmick_open(g.id), "鉄球では崩れない")
-	f._bombs.append([HeightMap.cell_center(g.cells[0]) + Vector2(10, 0), f.map.get_height(g.cells[0]), 0.0, 10, 8])
-	f._process(0.016)
-	assert_true(f.run.is_gimmick_open(g.id))
-	assert_false(f.map.is_wall(g.cells[0]))
 
 func test_tower_seal_needs_four_bosses_and_the_dark_king():
 	f.enter_area("town", Vector2i(12, 13))
@@ -1620,32 +1557,25 @@ func test_ui_stats_modal_guards_and_new_material_tints():
 	for id in ["mist_moss", "dark_shard", "refined_shard", "power_crystal", "ancient_crystal", "seal_mist", "keepsake", Hook.ID, "skill_book", "elixir"]:
 		assert_gt(Props.pickup(id).voxels().size(), 0, id)
 
-## 回転斬りがつた・転がる岩に届く。
-func test_spin_slash_cuts_vines_and_pushes_boulders():
-	f.enter_area("hills", Continent.START_CELL)
-	var base := _open_cell()
-	f.player.mover.place(base)
+## 回転斬りが大木・転がる岩に届く。
+func test_spin_slash_cuts_trees_and_pushes_boulders():
+	f.enter_area("mt_4", Continent.START_CELL)
+	var g := _gimmick("mt_4", Gimmick.Kind.TREE)
+	var stand := g.trigger[0] - g.dir
+	f.player.mover.place(stand)
 	f.run.inventory.equipment.gain("sword_1")
 	f.select_slot(2)
 	f.run.stats.points += 9
 	for i in 9:
 		f.run.stats.allocate(PlayerStats.Stat.SWORD)
-
-	var vine_c := base + Vector2i(1, 0)
-	f.map.set_height(vine_c, f.map.get_height(base))
-	f.map.set_height(base + Vector2i(0, 1), f.map.get_height(base))
-	var gv := Gimmick.new()
-	gv.id = "test_vine"
-	gv.kind = Gimmick.Kind.VINES
-	gv.cells = [vine_c]
-	gv.trigger = [vine_c]
-	f.area.gimmicks.append(gv)
-	f.map.set_blocker(vine_c, HeightMap.Blocker.VINES)
-
-	var b: Boulder = f.add_boulder(base + Vector2i(0, 1))
+	var side := stand + Vector2i(g.dir.y, g.dir.x)
+	f.map.set_height(side, f.map.get_height(stand))
+	var b: Boulder = f.add_boulder(side)
 	assert_true(f.spin_slash())
-	assert_true(f.run.is_gimmick_open("test_vine"), "回転斬りでつたが切れる")
 	assert_true(b.rolling(), "回転斬りでそばの岩が転がる")
+	for i in 20:
+		f.gims.step(f, 0.05)
+	assert_true(f.run.is_gimmick_open(g.id), "回転斬りで大木が倒れて、橋がかかる")
 
 ## 幻の橋の上に置いた鉄球が、橋が消えたとき下の地面へ落ちる。
 func test_iron_ball_drops_when_phantom_bridge_vanishes():

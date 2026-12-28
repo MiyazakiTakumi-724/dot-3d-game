@@ -15,8 +15,12 @@ func _closed(a: AreaDef) -> HeightMap:
 		g.close(m)
 	return m
 
-## 仕掛けが守っている宝の番号（なければ -1）。
+## 仕掛けが守っている宝の番号（なければ -1）。新しい仕掛けはデータに宝のマスがある（2026-12-29）。
 func _prize(a: AreaDef, g: Gimmick) -> int:
+	if g.prize != Gimmick.NONE:
+		for i in a.pickups.size():
+			if a.pickups[i][0] == g.prize:
+				return i
 	var best := -1
 	var near := 1.5
 	for i in a.pickups.size():
@@ -64,7 +68,8 @@ func test_no_walls_around_a_gimmick():
 						continue
 					assert_true(m.in_bounds(n) and not m.is_wall(n) and not m.is_water(n) and not m.is_void(n), "%s %s のまわりは歩ける" % [g.id, n])
 					hs[m.get_height(n)] = true
-		if g.kind not in [Gimmick.Kind.PLATE, Gimmick.Kind.LEVER, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN]:
+		# 高さのちがいで解く仕掛け（段の上から落とす・足場を登る・谷にかける・遠くへ飛ばす・離れた2つの門）は、段のそばにある
+		if g.kind not in [Gimmick.Kind.PLATE, Gimmick.Kind.CRYSTAL, Gimmick.Kind.TREE, Gimmick.Kind.LAUNCH, Gimmick.Kind.ARCH]:
 			assert_eq(hs.size(), 1, "%s のまわりは同じ高さ" % g.id))
 
 ## 仕掛けの近くには敵がいない（敵のまわりは広く空ける）
@@ -97,6 +102,10 @@ func test_prize_cannot_be_taken_while_closed():
 			continue
 		f.enter_area(id, a.exits[0].cells(a.size())[0])
 		for g: Gimmick in todo:
+			if g.kind == Gimmick.Kind.THIEF:
+				continue  # さわれば つかまる（test_field_gimmicks.gd）
+			if g.kind == Gimmick.Kind.ARCH:  # 門が重ならない向き
+				f.camera.angle = TwinArch.view_angle(HeightMap.cell_center(g.cells[0]), HeightMap.cell_center(g.cells[1])) + PI / 2
 			var i := _prize(a, g)
 			var at: Vector2i = a.pickups[i][0]
 			var body := _solid(a, f.map, g, i)
@@ -120,6 +129,8 @@ func test_prize_cannot_be_taken_while_closed():
 					assert_false(f.use_hook(f.camera.world_to_screen(HeightMap.cell_center(c), f.map.get_height(c) * StackSprite.LEVEL_PX)), "%s 鉤縄" % g.id)
 			f._hook_pull = {}
 			f.open_gimmick(g)
+			for k in 20:  # おりが飛んで着くまで
+				f.gims.step(f, 0.05)
 			f.player.mover.place(at)
 			f._play_step()
 			assert_true(not f._pickup_nodes.has(i) or f.chest_here() == i, "%s 開けたら取れる" % g.id)
