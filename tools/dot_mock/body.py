@@ -7,7 +7,9 @@ from dotkit import Scene, rx, ry, rz, v3, I3, px, hex2rgb, mix, ramp
 REST = dict(x=0.0, y=0.0, z=0.0, sink=0.0, lean=0.0, side=0.0, twist=0.0, hip=0.0,
             hx=0.0, hy=0.0, hz=0.0, nod=0.0, look=0.0, tilt=0.0,
             rh=(1.2, 1.2, -7.2), lh=(1.2, 1.2, -7.2), rf=(0, 0, 0), lf=(0, 0, 0),
-            sway=0.0, swayx=0.0, bounce=0.0, blink=0, mouth="", turn=0.0, flare=0.0, up=0.0, over=0.0)
+            sway=0.0, swayx=0.0, bounce=0.0, blink=0, mouth="", turn=0.0, flare=0.0, up=0.0, over=0.0,
+            pitch=0.0,            # 体ごと前へ倒れる（足もとを中心に）
+            rw=None, lw=None)     # 手の場所を、首からの距離でじかに決める（弓を引くときなど。体のひねりに左右されない）
 
 def pose(**kw):
     p = dict(REST)
@@ -20,7 +22,7 @@ def lerp(a, b, t):
         u, w = a[k], b.get(k, a[k])
         if isinstance(u, tuple):
             out[k] = tuple(u[i] + (w[i] - u[i]) * t for i in range(3))
-        elif isinstance(u, str) or k == "blink":
+        elif isinstance(u, str) or k == "blink" or u is None or w is None:
             out[k] = u if t < 0.5 else w
         else:
             out[k] = u + (w - u) * t
@@ -40,7 +42,7 @@ class Body:
         sc.mat("skin", o.get("skin", "#f4c79c"))
         sc.mat("face", o.get("skin", "#f4c79c"), face=True)
         lean, side = p["lean"] + o.get("hunch", 0.0), p["side"]
-        self.root = rz(p["turn"])
+        self.root = rz(p["turn"]) @ rx(-p["pitch"])
         self.hipc = v3(p["x"], p["y"], self.leg - p["sink"] * s + p["z"])
         self.hipR = rz(p["hip"])
         self.R = rx(-lean) @ ry(side) @ rz(p["twist"])
@@ -50,13 +52,15 @@ class Body:
         self.headc = self.neck + v3(p["hx"], p["hy"] + 0.5, p["hz"]) + self.HR @ v3(0, 0.2, self.hr[2] * 0.80)
         self.sh = {}
         self.hand = {}
-        for sd, key in ((1, "rh"), (-1, "lh")):
+        for sd, key, w in ((1, "rh", p["rw"]), (-1, "lh", p["lw"])):
             h = p[key]
             a = self.chestT + self.R @ v3(sd * self.w, 0, self.torso - 1.6 * s)
             self.sh[sd] = a
             self.hand[sd] = a + self.R @ v3(sd * h[0] * s, h[1] * s, h[2] * s)
             if p["over"] > 0:   # 頭の上にかかげる
                 self.hand[sd] = self.headc + v3(sd * 4.4, 0.4, 9.6) * v3(1, 1, p["over"])
+            if w is not None:
+                self.hand[sd] = self.neck + v3(*w)
         sc.T = v3(0, 0, p["up"])
         sc.M = self.root
 

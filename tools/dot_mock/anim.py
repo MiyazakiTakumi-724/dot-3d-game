@@ -92,3 +92,79 @@ def leap():
             (pose(sink=4.2, lean=0.34, rh=(3.4, 3.0, -5.0), lh=(3.4, 3.0, -5.0), rf=(2.2, 1.4, 0), lf=(-2.2, 0.2, 0), y=7.0, bounce=-0.4, flare=2.0, nod=0.1), {"land": 1}, 100, None),
             (pose(sink=1.4, lean=0.10, rh=(2.0, 1.6, -6.8), lh=(2.0, 1.6, -6.8), rf=(0.8, 0.8, 0), lf=(-0.8, 0.2, 0), y=7.0, bounce=0.6), {"land": 2}, 110, None),
             (pose(y=7.0), {}, 180, None)]
+
+def _dir(*v):
+    return tuple(v)
+
+def shoot():
+    """弓：片足を引いて半身になり、背中で引く。はなした瞬間だけ速く、弓が前へはね、えり巻きがおくれて動く。"""
+    st = dict(twist=-0.95, hip=-0.55, rf=(0.8, -3.6, 0), lf=(-0.4, 3.0, 0), look=0.55)
+    k = [(pose(twist=-0.35, hip=-0.2, lean=0.10, sink=1.0, rw=(4.6, 4.0, -7.0), lw=(-1.0, 7.0, -5.6), nod=0.10), {"bow": dict(pull=True, bend=0.0, arrow=True, cant=0.9)}, 90, None),
+         (pose(**{**st, "sink": 1.4}, lean=0.04, rw=(1.0, 7.4, -1.6), lw=(-1.0, 10.6, -1.4), sway=0.8, bounce=0.5), {"bow": dict(pull=True, bend=0.05, arrow=True)}, 70, None),
+         (pose(**{**st, "sink": 2.0}, lean=-0.06, rw=(3.6, 2.6, -1.6), lw=(-1.2, 11.2, -1.4), sway=-0.6, bounce=0.2, y=-0.6), {"bow": dict(pull=True, bend=0.6, arrow=True)}, 80, None),
+         (pose(**{**st, "sink": 2.6}, lean=-0.12, rw=(5.6, -1.4, -1.6), lw=(-1.2, 11.4, -1.4), sway=0.6, bounce=-0.2, y=-1.2, blink=0), {"bow": dict(pull=True, bend=1.0, arrow=True)}, 170, "full"),
+         (pose(**{**st, "sink": 2.8}, lean=-0.13, rw=(5.9, -1.8, -1.5), lw=(-1.0, 11.4, -1.6), sway=0.2, swayx=0.5, bounce=0.1, y=-1.3), {"bow": dict(pull=True, bend=1.0, arrow=True)}, 130, None),
+         (pose(**{**st, "sink": 1.8}, lean=0.06, rw=(8.2, -5.4, -0.4), lw=(-1.6, 11.8, -1.0), sway=-3.6, swayx=1.8, bounce=1.0, flare=0.6, mouth="open"), {"bow": dict(bend=-0.35)}, 40, "loose"),
+         (pose(**{**st, "sink": 2.2}, lean=0.02, rw=(8.6, -5.8, -1.4), lw=(-1.8, 11.0, -2.4), sway=-2.0, swayx=-1.2, bounce=-0.6, y=-0.8, flare=0.4), {"bow": dict(bend=0.1, cant=0.55)}, 150, None),
+         (pose(**{**st, "sink": 1.8}, lean=0.02, rw=(6.6, -2.6, -5.0), lw=(-2.0, 10.0, -4.0), sway=0.8, swayx=-1.4, bounce=0.2), {"bow": dict(bend=0.0, cant=0.7)}, 110, None),
+         (pose(twist=-0.35, hip=-0.2, sink=0.8, rh=(1.6, 1.8, -6.8), lw=(-3.0, 7.0, -7.0)), {"bow": dict(bend=0.0, cant=0.9)}, 100, None)]
+    return k
+
+def cast():
+    """杖：体を小さくして火をため、のび上がってから、前へつき出す。"""
+    k = [(pose(twist=-0.3, hip=-0.1, sink=1.0, rw=(5.6, 5.0, -4.6), lh=(1.4, 1.6, -6.6)), {"staff": (_dir(0.05, 0.12, 1), 0.3)}, 80, None),
+         (pose(twist=-0.7, hip=-0.3, lean=0.20, sink=3.6, rw=(6.0, 0.6, -5.0), lw=(1.6, 5.6, -5.0), nod=0.16, rf=(1.0, -3.0, 0), lf=(-0.8, 2.6, 0), bounce=-0.8, sway=0.6, blink=1), {"staff": (_dir(0.10, -0.10, 1), 0.6)}, 120, None),
+         (pose(twist=-0.8, hip=-0.3, lean=0.24, sink=4.0, rw=(6.2, 0.2, -5.0), lw=(1.8, 5.6, -4.6), nod=0.18, rf=(1.0, -3.0, 0), lf=(-0.8, 2.6, 0), bounce=0.4, sway=1.4, swayx=0.8, blink=1), {"staff": (_dir(0.12, -0.16, 1), 1.1)}, 130, "gather"),
+         (pose(twist=-0.6, hip=-0.2, lean=-0.18, sink=-0.6, rw=(6.4, -1.6, 4.6), lw=(-5.0, 2.0, -1.4), nod=-0.08, rf=(1.0, -3.4, 1.0), lf=(-0.8, 2.8, 0), bounce=1.2, sway=-1.6), {"staff": (_dir(0.10, -0.50, 0.95), 1.4)}, 90, None),
+         (pose(twist=0.55, hip=0.3, lean=0.26, sink=2.2, y=2.4, rw=(2.4, 10.6, -0.6), lw=(-6.0, -4.0, -2.8), rf=(0.8, 4.8, 0.6), lf=(-0.8, -4.8, 0.8), look=-0.2, sway=-3.8, swayx=1.8, bounce=1.0, flare=1.0, mouth="open"), {"staff": (_dir(-0.04, 0.96, 0.34), 1.6)}, 40, "bolt"),
+         (pose(twist=0.72, hip=0.35, lean=0.32, sink=2.9, y=3.4, rw=(2.0, 11.0, -1.4), lw=(-6.4, -4.4, -2.4), rf=(0.8, 6.0, 0), lf=(-0.8, -5.6, 1.2), look=-0.25, sway=-4.2, swayx=1.0, bounce=1.4, flare=1.6, mouth="open"), {"staff": (_dir(-0.06, 0.98, 0.22), 0.7)}, 130, None),
+         (pose(twist=0.60, hip=0.3, lean=0.24, sink=2.4, y=3.0, rw=(2.6, 10.0, -2.6), lw=(-6.0, -3.0, -4.0), rf=(0.8, 5.4, 0), lf=(-0.8, -5.0, 0.2), look=-0.2, sway=0.4, swayx=-1.6, bounce=-0.6, flare=0.8), {"staff": (_dir(-0.04, 0.90, 0.45), 0.4)}, 130, None),
+         (pose(twist=0.1, hip=0.1, lean=0.08, sink=1.2, y=1.4, rw=(4.8, 6.4, -4.2), lh=(1.6, 1.0, -6.8), rf=(0.4, 2.4, 0), lf=(-0.4, -2.0, 0), sway=0.8, bounce=0.2), {"staff": (_dir(0.02, 0.4, 0.95), 0.3)}, 110, None)]
+    return k
+
+def drink():
+    """薬：びんを取り出し、上を向いて、ごくごくと飲む。飲みおわると、ほっと息をつく。"""
+    up = dict(rw=(3.4, 9.0, 4.0), lw=(-5.4, 3.0, -7.0), lean=-0.16, nod=-0.36, sink=0.4, blink=1)
+    tip = lambda z: ((-0.35, -0.75, z), -2.6)
+    k = [(pose(rw=(3.0, 7.6, -5.4), lw=(-1.2, 7.4, -6.0), nod=0.18, sink=0.8), {"bottle": ((0, 0.1, 1), 0.8)}, 130, None),
+         (pose(rw=(3.0, 9.0, -0.6), lw=(-4.6, 3.6, -6.8), nod=0.02, sink=0.5), {"bottle": ((0, -0.4, 1), 0.4)}, 70, None),
+         (pose(**up, bounce=0.6), {"bottle": tip(-0.60)}, 150, None),
+         (pose(**{**up, "nod": -0.40, "sink": 0.0}, bounce=-0.3), {"bottle": tip(-0.75)}, 110, None),
+         (pose(**up, bounce=0.5), {"bottle": tip(-0.60)}, 110, None),
+         (pose(**{**up, "nod": -0.42, "sink": 0.0}, bounce=-0.3), {"bottle": tip(-0.80)}, 130, "heal")]
+    for i in range(4):
+        n = 7
+        tw = [(12.0 * math.sin(j / n * TAU + 0.4), 12.0 * math.cos(j / n * TAU + 0.4), 4 + (j * 5 % 7) * 2.2 + i * 4.5, [1.8, 2.8, 2.2, 1.2][(i + j) % 4]) for j in range(n)]
+        k.append((pose(rh=(2.6, 1.6, -6.2), lh=(2.6, 1.6, -6.2), nod=[0.12, -0.04, 0.0, 0.0][i], sink=[1.8, 0.0, 0.5, 0.4][i], bounce=[-0.8, 0.9, 0.0, 0.0][i], blink=1 if i < 2 else 0, mouth="smile"), {"twinkle": tw}, 90, None))
+    return k
+
+def crouch():
+    """しゃがむ：ひざをかかえるほど小さくなり、ぼうしだけが残る。"""
+    lo = dict(sink=6.0, lean=0.46, nod=-0.16, rf=(1.8, 1.4, 0), lf=(-1.8, -1.0, 0), rh=(0.4, 4.6, -4.6), lh=(0.4, 4.6, -4.6))
+    k = [(pose(**{**lo, "sink": 4.0, "lean": 0.36}, bounce=1.4, sway=-0.6), {}, 45, None),
+         (pose(**{**lo, "sink": 6.6}, bounce=-1.0, flare=1.0), {}, 90, None)]
+    for i in range(4):
+        f = i / 4 * TAU
+        k.append((pose(**{**lo, "sink": 6.0 + 0.25 * math.cos(f), "look": 0.30 * math.sin(f)}, swayx=0.5 * math.sin(f - 0.6), blink=1 if i == 3 else 0), {}, 190 if i != 3 else 110, None))
+    k += [(pose(sink=2.4, lean=0.18, bounce=0.8, rh=(1.8, 1.6, -6.4), lh=(1.8, 1.6, -6.4)), {}, 60, None),
+          (pose(sink=-0.2, bounce=-0.6), {}, 80, None)]
+    return k
+
+def dodge():
+    """回避：ふみきって低くすべる。体は先に行き、えり巻きと荷物が一直線におくれる。"""
+    return [(pose(sink=3.8, lean=0.34, rh=(2.6, -3.6, -4.8), lh=(2.6, -3.6, -4.8), rf=(0.6, -2.6, 0), lf=(-0.6, 2.4, 0), bounce=-0.8, sway=0.6), {}, 40, "dash"),
+            (pose(sink=2.6, lean=0.66, rh=(3.4, -5.6, -2.6), lh=(3.4, -5.6, -2.6), rf=(0.4, -7.4, 2.4), lf=(-0.4, 4.6, 1.0), y=2.0, sway=-4.6, bounce=0.8, nod=-0.30, flare=0.4), {}, 60, None),
+            (pose(sink=2.2, lean=0.74, rh=(3.8, -6.2, -1.6), lh=(3.8, -6.2, -1.6), rf=(0.4, -8.4, 3.4), lf=(-0.4, 2.0, 2.2), y=3.0, sway=-5.4, bounce=0.0, nod=-0.36, flare=0.8, up=1.5), {}, 90, None),
+            (pose(sink=4.6, lean=0.10, side=0.08, twist=0.45, hip=0.3, rh=(4.6, 3.0, -3.0), lh=(4.2, -3.6, -3.4), rf=(1.0, 6.6, 0), lf=(-0.8, -4.6, 0), y=1.6, sway=-1.6, swayx=1.8, bounce=1.4, flare=1.4), {"land": 0}, 90, "skid"),
+            (pose(sink=3.6, lean=0.06, twist=0.25, hip=0.2, rh=(3.4, 2.4, -4.8), lh=(3.0, -2.0, -5.2), rf=(0.8, 5.0, 0), lf=(-0.8, -3.4, 0), y=1.0, sway=1.8, swayx=-1.2, bounce=-0.8), {"land": 1}, 90, None),
+            (pose(sink=1.2, sway=0.6), {"land": 2}, 70, None)]
+
+def die():
+    """倒れる：のけぞり、ひざをつき、前へゆっくりくずれる。"""
+    kn = dict(sink=6.2, rf=(1.2, -5.0, 0.6), lf=(-1.2, -5.4, 0.6))
+    return [hurt()[1], (pose(lean=-0.30, side=0.10, sink=1.6, y=-3.4, rh=(4.0, 3.6, -3.0), lh=(3.8, 4.0, -4.0), rf=(0.6, -1.0, 0), lf=(-0.6, -3.4, 0), nod=0.30, sway=1.2, blink=2, mouth="open"), {}, 170, None),
+            (pose(**kn, lean=0.06, y=-3.0, rh=(1.8, 1.4, -6.6), lh=(1.8, 1.4, -6.6), nod=0.12, bounce=1.4, sway=-0.4, blink=1), {}, 70, "slam"),
+            (pose(**{**kn, "sink": 6.8}, lean=0.16, y=-3.0, rh=(1.4, 2.0, -6.8), lh=(1.4, 2.0, -6.8), nod=0.34, bounce=-0.8, blink=1), {}, 330, None),
+            (pose(**kn, lean=0.52, y=-2.0, rh=(1.4, 5.0, -4.6), lh=(1.4, 5.0, -4.6), nod=0.30, bounce=0.8, sway=-1.0, blink=1), {}, 90, None),
+            (pose(pitch=1.40, up=5.2, y=0.0, sink=0.6, rh=(4.8, 1.6, 3.4), lh=(5.0, 1.6, 1.0), rf=(1.2, 0.6, 0.0), lf=(-1.6, 0.8, 0.4), look=1.3, bounce=1.2, blink=1, sway=0.6, swayx=1.4), {"cap": (7.0, 31.0, 7.5, 0.5, -0.5)}, 60, "slam"),
+            (pose(pitch=1.50, up=4.6, y=0.0, sink=0.6, rh=(5.0, 1.0, 3.6), lh=(5.2, 1.0, 1.2), rf=(1.6, 0.6, 0.0), lf=(-1.8, 0.8, 0.4), look=1.3, blink=1, sway=0.2, swayx=0.6), {"cap": (11.0, 33.0, 1.4, 0.9, 0.0)}, 1100, None)]

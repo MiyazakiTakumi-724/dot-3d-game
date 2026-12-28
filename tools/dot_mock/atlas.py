@@ -39,7 +39,9 @@ def build(name, c, out):
         meta[clip] = {"ms": [f[2] for f in fr], "fx": [f[3] for f in fr], "at": len(imgs)}
         for row in r:
             imgs += [(im, c["w"] / 2, cy) for im in row]
-    sheet, rects = pack(imgs)
+    cut = sum(bool(im[0, :, 3].any() or im[-1, :, 3].any() or im[:, 0, 3].any() or im[:, -1, 3].any()) for im, _, _ in imgs)
+    if cut: print("  はみ出し", name, cut, flush=True)
+    sheet, rects = pack(imgs, 2048 if c["w"] >= 230 else 1024)
     im = Image.fromarray(sheet, "RGBA")
     im.save(f"{out}/{name}.png")
     for m in meta.values():

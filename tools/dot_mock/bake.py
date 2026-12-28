@@ -12,27 +12,28 @@ def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False):
     s = draw(sc, yaw, w=w, h=h, cy=h * 0.72 if cy is None else cy, outline=False, zoom=zoom)
     if "arc" in g:
         a0, a1, k = g["arc"]
-        hero.arc(s, a0, a1, k, o=(p["x"], p["y"] + 1, 12))
+        hero.arc(s, a0, a1, k, **{"o": (p.get("x", 0), p.get("y", 0) + 1, 12), **g.get("arco", {})})
     if "varc" in g:
-        varc(s, *g["varc"], o=(p["x"] + 5, p["y"] + 4, 24), r=(26.0, 54.0))
+        varc(s, *g["varc"], **{"o": (p["x"] + 5, p["y"] + 4, 24), "r": (26.0, 54.0), **g.get("arco", {})})
     add_outline2(s, foe)
     if fx == "flash":
         a = s.rgb[..., 3] > 0
         s.rgb[a] = np.where((s.rgb[a][:, :3].sum(1) > 150)[:, None], np.array([255, 255, 255, 255], np.uint8), s.rgb[a])
     return s
 
-def varc(s, a0, a1, o, r):
+def varc(s, a0, a1, o, r, cols=((250, 240, 255), (206, 150, 255), (120, 62, 190)), tilt=0.30):
     """たてに振りおろす剣の軌跡（紫）。角は真上が PI/2、前が 0。面を少しかたむけて、正面からも見えるようにする。"""
     h, w = s.full.shape
+    tilt = -abs(tilt) if math.sin(2 * s.yaw) > 0 else abs(tilt)   # 真横から見て線にならない向きへ
     t, u = np.meshgrid(np.linspace(0, 1, 260), np.linspace(0, 1, 60))
     th = a0 + (a1 - a0) * t
     thick = (r[1] - r[0]) * t ** 0.8 * np.minimum(1, (1 - t) * 9 + 0.3)
     rad = r[1] - thick * u
-    x = o[0] + 0.30 * rad * np.sin(th)
+    x = o[0] + tilt * rad * np.sin(th)
     y = o[1] + rad * np.cos(th)
     z = o[2] + rad * np.sin(th)
     X, Y, D = project((x, y, z), s.yaw, s.cx, s.cy)
-    cols = np.array([[250, 240, 255], [206, 150, 255], [120, 62, 190]], np.uint8)
+    cols = np.array(cols, np.uint8)
     k = np.where(u < 0.40, 0, np.where(u < 0.72, 1, 2))
     for j in (2, 1, 0):
         m = (k == j) & (z > 0.5)

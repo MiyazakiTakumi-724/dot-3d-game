@@ -138,6 +138,10 @@ class Scene:
         RR = self.M @ (R if R is not None else I3)
         self._add(2, mat, op, [*self.pt(c), *h, r], RR.flatten(), k)
 
+    def tri(self, a, b, c, mat, th=0.6, op=0, k=None):
+        """三角の板。羽・ひれ・耳・きばに。th は厚みの半分。"""
+        self._add(5, mat, op, [*self.pt(a), *self.pt(b), *self.pt(c), th], None, k)
+
     def bell(self, bot, top, r0, r1, mat, bulge=0.0, flat=1.0, folds=0, depth=0.0, phase=0.0, gap=0.0, thick=0.0, rag=0.0, turn=0.0, op=0, k=None):
         """すそ。bot と top は真ん中の点、r0・r1 は下と上の半径。folds はひだの数、gap は前の開き。z は世界のまま。"""
         self._add(3, mat, op, [*self.pt(bot), *self.pt(top), r0, r1, bulge, flat, folds, depth, 0], [0, phase, gap, thick, rag, turn], k)

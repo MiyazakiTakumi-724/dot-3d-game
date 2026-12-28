@@ -9,7 +9,21 @@ for k, s in sc.items():
     s.update(json.load(open(f"{bg}/{k}.json")))
 json.dump(sc, open(f"{out}/scenes.json", "w"), separators=(",", ":"))
 shutil.copy(here + "/page.html", out + "/index.html"); shutil.copy(here + "/mock.js", out + "/mock.js")
-for f in glob.glob(atlas + "/*"): shutil.copy(f, out + "/a/")
+# 古い物から順に重ねる（atlas は , で区切って、いくつでも）
+J = {}
+for d in atlas.split(","):
+    J.update(json.load(open(d + "/atlas.json")))
+    for f in glob.glob(d + "/*.png"): shutil.copy(f, out + "/a/")
+# 踏みこみの長さ（画面の点）。ページで、影と立つ所を合わせるのに使う
+sys.path.insert(0, here)
+import clips
+for k in list(J):
+    if k in ("hero_a", "hero_c"): del J[k]; os.path.exists(f"{out}/a/{k}.png") and os.remove(f"{out}/a/{k}.png"); continue
+    if k not in clips.CAST: continue
+    for c, fn in clips.CAST[k]["clips"].items():
+        ys = [round(float(p.get("y", 0)) * clips.CAST[k]["zoom"], 1) for p, *_ in fn()]
+        if c in J[k] and max(map(abs, ys)) >= 1: J[k][c]["y"] = ys
+json.dump(J, open(out + "/a/atlas.json", "w"), separators=(",", ":"))
 if "--bg" in sys.argv:
     for f in glob.glob(f"{out}/bg/*"): os.remove(f)
     for k in sc:

@@ -166,3 +166,73 @@ def scarf(b, mat, tail=0.0, r=2.0, ring=4.0, dz=0.0, trail_side=-1):
             m = (q + e) / 2 + v3(p["swayx"] * 0.4, -1.4, 0.9)
             sc.group(line=1.0, tone=0, k=0.6)
             sc.curve([q, (q + m) / 2, m, (m + e) / 2, e], [1.5, 1.6, 1.6, 1.5, 1.1], mat, k=0.6)
+
+def long_scarf(b, mat, hem=None, L=16.5):
+    """長いえり巻きの2本のしっぽ。体よりおくれて、波打ちながら後ろへなびく（この主人公の動きを大きく見せる所）。
+    荷物にかくれないように、左の肩から外へ流す。先の近くに1本、帯を入れる。"""
+    sc, p = b.sc, b.p
+    wind = min(1.0, max(0.0, -p["sway"]) / 3.4)
+    for k, (z0, L1, ph) in enumerate(((0.6, L, 0.0), (-0.4, L * 0.68, 1.5))):
+        q = b.neck + b.R @ v3(-4.6, -2.6, z0)
+        d = v3(p["swayx"] * 0.6 - 1.4 * (1 - wind) + 0.5 * k * wind, p["sway"] * 1.5 - 1.0, -4.2 * (1 - wind) ** 1.4 + 0.3 * wind - p["bounce"] * 1.0 + (0.5 - 1.6 * wind) * k)
+        d = d / np.linalg.norm(d)
+        t0 = p["swayx"] * 1.1 + p["bounce"] * 0.9 + ph
+        pts = [q]
+        for i in range(1, 9):
+            t = i / 8
+            pts.append(q + d * L1 * t + v3(-0.35, 0, 1) * (math.sin(t * 4.6 + t0) * 2.3 * t * (0.25 + wind)) + v3(-1.2 * math.sin(t * math.pi), 0, 0.9 * math.sin(t * math.pi)))
+        sc.group(line=1.0, tone=0, k=0.6)
+        sc.curve(pts, [1.6, 1.7, 1.8, 1.85, 1.9, 1.95, 2.05, 2.15, 2.25], mat, k=0.6)
+        if hem:
+            sc.group(line=0.8, tone=1)
+            sc.limb(pts[6], pts[6] + (pts[7] - pts[6]) * 0.5, 2.3, 2.35, hem)
+
+def decal(sc, p, n, rows, pal, side=None, lo=0.12, mid=0.55, lim=5.0, dy=0):
+    """面にはりつく点の絵（目・口・もよう）。rows は文字の行、pal は文字→色。まわって横を向いたら side（細い絵）に替わる。
+    rows・side は、面が画面の右を向くとき左右を返す（左右のちがう絵は、画面の左を向いた形で書く）。"""
+    P0, N = sc.pt(p), sc.M @ np.asarray(n, float)
+    N = N / np.linalg.norm(N)
+    def fn(s, X, Y, D, face_, lim_):
+        f = N[0] * math.sin(s.yaw) + N[1] * math.cos(s.yaw)
+        h = math.hypot(N[0], N[1]) or 1
+        if f / h < lo: return
+        r = rows if (f / h > mid or side is None) else side
+        w = len(r[0])
+        rt = -N[0] * math.cos(s.yaw) + N[1] * math.sin(s.yaw)
+        x0, y0 = int(math.floor(X - w / 2 + 0.5)), int(math.floor(Y - len(r) / 2 + 0.5)) + dy
+        for j, row in enumerate(r):
+            for i, c in enumerate(row if rt <= 0 else row[::-1]):
+                if c in pal: px(s, x0 + i, y0 + j, pal[c], D, lim)
+    sc.stamps.append((fn, P0, None, lim))
+
+def eyes(sc, x, y, z, rows, pal, side=None, spread=0.45, **k):
+    """左右の目。rows は、画面で左がわに見える目の形（もう片方は左右を返す）。"""
+    for sd in (1, -1):
+        r = rows if sd > 0 else [q[::-1] for q in rows]
+        s_ = None if side is None else (side if sd > 0 else [q[::-1] for q in side])
+        P0, N = sc.pt((sd * x, y, z)), sc.M @ v3(sd * spread, 1, 0)
+        N = N / np.linalg.norm(N)
+        def fn(s, X, Y, D, face_, lim_, r=r, s_=s_, N=N):
+            f = N[0] * math.sin(s.yaw) + N[1] * math.cos(s.yaw)
+            if f < k.get("lo", 0.10): return
+            q = r if f > k.get("mid", 0.55) or s_ is None else s_
+            x0, y0 = int(math.floor(X - len(q[0]) / 2 + 0.5)), int(math.floor(Y - len(q) / 2 + 0.5))
+            for j, row in enumerate(q):
+                for i, c in enumerate(row):
+                    if c in pal: px(s, x0 + i, y0 + j, pal[c], D, k.get("lim", 5.0))
+        sc.stamps.append((fn, P0, None, 5.0))
+
+def rockpiece(sc, c, r, mat, seed=0, cuts=9, lo=0.70, hi=0.86, line=1.3, floor=None):
+    """平らに けずった岩。"""
+    import random
+    rnd = random.Random(seed)
+    sc.group(line=line, tone=0)
+    c = v3(*c); r = v3(r, r, r) if np.isscalar(r) else v3(*r)
+    sc.ell(c, r, mat)
+    for i in range(cuts):
+        a = i / cuts * math.tau + rnd.random() * 0.5
+        e = rnd.uniform(-0.5, 0.9)
+        n = v3(math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))
+        sc.cut(n, c + n * r * rnd.uniform(lo, hi))
+    sc.cut((0, 0, 1), c + v3(0, 0, r[2] * 0.82))
+    if floor is not None: sc.cut((0, 0, -1), (0, 0, floor))

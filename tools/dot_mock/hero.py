@@ -42,6 +42,71 @@ def ball(sc, c, r=5.0, col="#6d7484"):
     sc.group(line=1.0, tone=0)
     sc.ell(c, r, "ball")
 
+def bow(sc, grip, nock, bend=1.0, L=12.5, arrow=True, cant=0.30, tip=13.0):
+    """弓。grip は左手、nock は弦を引く右手（None なら弦はまっすぐ）。少しかたむけて、どの向きからも弓の形が見えるようにする。"""
+    sc.mat("bowwood", "#ecd6a4"); sc.mat("bowgrip", "#cf5140"); sc.mat("string", "#f2ead8", flat=True)
+    sc.mat("shaft", "#d9b47a"); sc.mat("steel", "#d3deea", k=0.9); sc.mat("feather", "#f5efe0")
+    grip = np.asarray(grip, float)
+    f = v3(0, 1, 0) if nock is None else grip - np.asarray(nock, float)
+    f = f / np.linalg.norm(f)
+    u = v3(math.sin(cant), 0, math.cos(cant)); u = u - f * float(u @ f); u /= np.linalg.norm(u)
+    tips = []
+    sc.group(line=0.8, tone=0)
+    for sd in (1, -1):
+        pts = [grip + u * sd * L * t + f * (1.2 * math.sin(t * math.pi) * 1.4 - (2.2 + 3.4 * bend) * t ** 2 + (1.6 * max(0, t - 0.75) * 4 * 0.5)) for t in (0, 0.25, 0.5, 0.75, 1.0)]
+        sc.curve(pts, [0.85, 0.85, 0.75, 0.65, 0.5], "bowwood")
+        tips.append(pts[-1])
+    sc.group(line=0.6, tone=0)
+    sc.limb(grip - u * 1.5, grip + u * 1.5, 1.35, 1.35, "bowgrip")
+    sc.group(line=9, tone=0)
+    n = (tips[0] + tips[1]) / 2 if nock is None else np.asarray(nock, float)
+    for t in tips:
+        sc.limb(t, n, 0.42, 0.42, "string")
+    if arrow:
+        sc.group(line=0.8, tone=0)
+        e = n + f * tip
+        sc.limb(n, e, 0.55, 0.55, "shaft")
+        sc.limb(e, e + f * 2.0, 1.1, 0.4, "steel")
+        sc.group(line=0.6, tone=1)
+        sc.limb(n + f * 0.6, n + f * 2.6, 1.05, 0.8, "feather")
+
+def staff(sc, h, d, glow=1.0, L=9.5, down=9.0, orb="#ff9a3c"):
+    """木の杖。先に、火の玉をはさんだ、まがった枝。glow で火の大きさが変わる。"""
+    sc.mat("stick", "#8a6242"); sc.mat("orb", orb, glow=True); sc.mat("orbcore", "#fff1b8", glow=True)
+    h, d = np.asarray(h, float), np.asarray(d, float); d = d / np.linalg.norm(d)
+    s = np.cross(d, v3(0, 1, 0.01)); s = s / np.linalg.norm(s)
+    n = np.cross(s, d)
+    sc.group(line=0.8, tone=0)
+    sc.limb(h - d * down, h + d * L, 0.85, 1.05, "stick")
+    t = h + d * L
+    c = t + d * 3.0
+    for q in (s, -s * 0.9):
+        sc.curve([t, t + q * 2.6 + d * 1.2, c + q * 3.0 + d * 0.8, c + q * 1.6 + d * 3.0], [1.05, 0.95, 0.8, 0.45], "stick")
+    sc.group(line=9, tone=0)
+    sc.ell(c, 1.7 + 0.9 * glow, "orb")
+    if glow > 0.8:
+        sc.limb(c, c + v3(0, 0, 2.4 + 2.2 * glow), 1.5 + 0.6 * glow, 0.4, "orb")
+    sc.ell(c + n * 0.4, 0.8 + 0.7 * glow, "orbcore")
+    return c
+
+def bottle(sc, h, d, off=0.6):
+    """回復の薬。d は口の向き、off は手から びんの真ん中まで（マイナスだと、口のそばを持つ）。"""
+    sc.mat("glass", "#e2574c", k=0.9); sc.mat("neck", "#f2ead8")
+    h, d = np.asarray(h, float), np.asarray(d, float); d = d / np.linalg.norm(d)
+    sc.group(line=0.8, tone=0)
+    sc.ell(h + d * off, 2.5, "glass")
+    sc.group(line=0.6, tone=0)
+    sc.limb(h + d * (off + 1.8), h + d * (off + 3.6), 0.95, 0.95, "neck")
+
+def twinkle(sc, pts, col="#fff3b0"):
+    """きらめき：十字の光。"""
+    sc.mat("twk", col, glow=True)
+    for (x, y, z, r) in pts:
+        sc.group(line=9, tone=0)
+        for d in (v3(1, 0, 0), v3(0, 1, 0), v3(0, 0, 1)):
+            sc.limb(v3(x, y, z) - d * r, v3(x, y, z) + d * r, 0.35, 0.35, "twk")
+        sc.ell((x, y, z), r * 0.45, "twk")
+
 def items(b, g, lamp=(-6.2, 3.2, 0.2)):
     sc, p = b.sc, b.p
     if lamp is not None:
@@ -49,6 +114,16 @@ def items(b, g, lamp=(-6.2, 3.2, 0.2)):
         lantern(sc, q, s=0.95)
     if "sword" in g:
         sword(sc, b.hand[1], np.asarray(g["sword"], float))
+    if "bow" in g:
+        o = g["bow"]
+        bow(sc, b.hand[-1], b.hand[1] if o.get("pull") else None, bend=o.get("bend", 0.0), arrow=o.get("arrow", False), cant=o.get("cant", 0.30))
+    if "staff" in g:
+        d, k = g["staff"]
+        staff(sc, b.hand[1], d, k)
+    if "bottle" in g:
+        bottle(sc, b.hand[1], *g["bottle"])
+    if "twinkle" in g:
+        twinkle(sc, g["twinkle"])
     if "ball" in g:
         c = g["ball"]
         m = (b.hand[1] + b.hand[-1]) / 2
@@ -149,6 +224,7 @@ def hero_b(p, g):
     sc.mat("coat2", "#a37d44")
     sc.mat("shirt", "#efe6d2")
     sc.mat("red", "#cf5140")
+    sc.mat("red2", "#f2e2c4")
     sc.mat("pants", "#6b5a4c", bias=0.25)
     sc.mat("boots", "#7a5640", bias=0.2)
     sc.mat("pack", "#96653f")
@@ -169,7 +245,8 @@ def hero_b(p, g):
     belt(b, "boots", z=0.4, h=1.5, r=4.9)
     for sd in (1, -1):
         b.arm(sd, "coat", r=1.95, cuff="coat2")
-    scarf(b, "red", tail=6.0, r=2.1, ring=4.4, dz=-0.6)
+    scarf(b, "red", r=2.1, ring=4.4, dz=-0.6)
+    long_scarf(b, "red", "red2")
     b.head(iris="#4f7a5a", mouth="dot", eye="#2b2030")
     with b.headf():
         cap(b, "hair", grow=(0.6, 0.4, 0.2), fr=(0, 3.4, 1.4))
@@ -179,14 +256,20 @@ def hero_b(p, g):
         for sd in (1, -1):
             lock(sc, (sd * 6.0, -0.8, 1.8), (sd * 8.2 + sw, 0.0, -4.0 + bo), 2.2, "hair", (sd * 0.6, 0, 0), **F)
         b_(b, "hair", -4.6, bo * 0.8, sw)
-        # 平たいぼうし（少しかたむけてかぶる）
-        with sc.at(ry(0.14) @ rx(0.10), (0.5, -0.6, 4.6 - bo * 0.3)):
+    # 平たいぼうし（少しかたむけてかぶる）。倒れると、ぬげて転がる
+    off = g.get("cap")
+    if off:
+        sc.M, keep, sc.T, keepT = I3, sc.M, v3(0, 0, 0), sc.T
+    with (sc.at(rz(off[3]) @ rx(off[4]), off[:3]) if off else b.headf()):
+        with sc.at(ry(0.14) @ rx(0.10), (0.5, -0.6, 4.6 + p["bounce"] * 0.3) if not off else (0, 0, 0)):
             sc.group(line=1.0, tone=0, k=0.6)
             sc.ell((0, -0.6, 1.8), (9.2, 8.8, 2.9), "cap")
             sc.group(line=0.8, tone=0)
             sc.ell((0, 6.4, -0.2), (5.4, 3.6, 1.0), "cap")
             sc.group(line=0.8, tone=1)
             sc.ell((0, -0.6, 4.6), (1.1, 1.1, 0.8), "cap")
+    if off:
+        sc.M, sc.T = keep, keepT
     items(b, g, lamp=(-6.4, -6.0, 2.0))
     return sc
 

@@ -72,12 +72,27 @@ static double bell(V p, const double* v, const double* R) {
   }
   return d;
 }
+// 三角の板（羽・ひれ・きば）：v = 3つの角と、厚みの半分
+static inline V cross(V a, V b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+static double tri(V p, const double* v) {
+  V a{v[0], v[1], v[2]}, b{v[3], v[4], v[5]}, c{v[6], v[7], v[8]};
+  V ba = b - a, pa = p - a, cb = c - b, pb = p - b, ac = a - c, pc = p - c, n = cross(ba, ac);
+  auto sg = [](double x) { return x < 0 ? -1.0 : 1.0; };
+  auto cl = [](double x) { return min(1.0, max(0.0, x)); };
+  auto d2 = [](V q) { return dot(q, q); };
+  double d;
+  if (sg(dot(cross(ba, n), pa)) + sg(dot(cross(cb, n), pb)) + sg(dot(cross(ac, n), pc)) < 2.0)
+    d = min(min(d2(ba * cl(dot(ba, pa) / d2(ba)) - pa), d2(cb * cl(dot(cb, pb) / d2(cb)) - pb)), d2(ac * cl(dot(ac, pc) / d2(ac)) - pc));
+  else d = dot(n, pa) * dot(n, pa) / d2(n);
+  return sqrt(d) - v[9];
+}
 static inline double prim(const Prim& q, V p) {
   switch (q.type) {
     case 0: return ell(p, q.v + 4, q.v + 16);
     case 1: return cone(p, q.v + 4);
     case 2: return box(p, q.v + 4, q.v + 16);
     case 3: return bell(p, q.v + 4, q.v + 17);
+    case 5: return tri(p, q.v + 4);
     case 4: return dot(p, {q.v[4], q.v[5], q.v[6]}) - q.v[7];
   }
   return 1e9;
@@ -107,6 +122,10 @@ static void bound(Prim& q) {
   if (q.type == 0) { q.c = {v[0], v[1], v[2]}; q.br = max(v[3], max(v[4], v[5])); }
   else if (q.type == 1) { q.c = {(v[0] + v[3]) / 2, (v[1] + v[4]) / 2, (v[2] + v[5]) / 2}; q.br = len(V{v[0] - v[3], v[1] - v[4], v[2] - v[5]}) / 2 + max(v[6], v[7]); }
   else if (q.type == 2) { q.c = {v[0], v[1], v[2]}; q.br = sqrt(v[3] * v[3] + v[4] * v[4] + v[5] * v[5]); }
+  else if (q.type == 5) {
+    q.c = {(v[0] + v[3] + v[6]) / 3, (v[1] + v[4] + v[7]) / 3, (v[2] + v[5] + v[8]) / 3}; q.br = 0;
+    for (int i = 0; i < 3; i++) q.br = max(q.br, len(V{v[i * 3], v[i * 3 + 1], v[i * 3 + 2]} - q.c) + v[9]);
+  }
   else { q.c = {(v[0] + v[3]) / 2, (v[1] + v[4]) / 2, (v[2] + v[5]) / 2}; double r = max(v[6], v[7]) + fabs(v[8]); q.br = len(V{v[0] - v[3], v[1] - v[4], v[2] - v[5]}) / 2 + r * (1 + fabs(v[11])) * max(1.0, v[9]); }
 }
 extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int ss, const double* cam, double* out) {
@@ -140,11 +159,20 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
   V fwd = toWorld(0, ce, se), up = toWorld(0, -se, ce), right = toWorld(1, 0, 0);
   V L = right * cam[4] + up * cam[5] + fwd * cam[6];
   L = L * (1 / len(L));
+  // 光の通り道にかからない組は、はじめに外しておく（速さのため。結果は同じ）
+  vector<int> near_; near_.reserve(ngroup);
+  auto pick = [&](V o, V d) {
+    near_.clear();
+    for (int i = 0; i < ngroup; i++) {
+      if (gs[i].add.empty()) continue;
+      V q = gs[i].c - o; double t = dot(q, d), r = gs[i].br + 0.1;
+      if (dot(q, q) - t * t <= r * r) near_.push_back(i);
+    }
+  };
   auto map = [&](V p, int* gi) {
     double d = 1e9; int b = -1;
-    for (int i = 0; i < ngroup; i++) {
+    for (int i : near_) {
       const Group& g = gs[i];
-      if (g.add.empty()) continue;
       double lb = len(p - g.c) - g.br;
       if (lb > d) continue;
       if (lb > 6) { if (lb < d) { d = lb; b = i; } continue; }
@@ -160,6 +188,8 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
     double sx = ((i + 0.5) / ss - cam[0]) / cam[7], sy = (cam[1] - (j + 0.5) / ss) / cam[7];
     V org = right * sx + up * sy + fwd * FAR;
     double t = 0; int gi = -1; bool hit = false;
+    pick(org, fwd);
+    if (near_.empty()) { o[0] = 0; continue; }
     for (int s = 0; s < 130 && t < FAR * 2; s++) {
       double d = map(org - fwd * t, &gi);
       if (d < 0.03) { hit = true; break; }
@@ -175,6 +205,7 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
     V N{dx, dy, dz}; double nl = len(N); if (nl > 1e-9) N = N * (1 / nl);
     // かげ
     double sh = 1; double st = 0.8;
+    pick(p, L);
     for (int s = 0; s < 26 && st < 40; s++) {
       double d = map(p + N * 0.25 + L * st, nullptr);
       if (d < 0.05) { sh = 0; break; }
