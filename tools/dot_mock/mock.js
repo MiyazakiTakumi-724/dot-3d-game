@@ -183,7 +183,7 @@ function hurtMe(fx, fy) {if (me.busy && ['leap', 'dodge', 'hurt', 'die'].include
 // p：強さ。剣の1・2回目は少しだけ押し（次も届く）、3回目は大きくはじく
 function hit(o, fx, fy, p = 1) {
   const last = p > 1; o.flash = 90; o.shakeT = last ? 260 : 180; stop = last ? 150 : 80; quake = last ? 260 : 160; sparks.push({x: o.x, y: o.y, h: o.h, t: 0});
-  if (!isLord(o.k)) {const v = last ? 9 : p < 1 ? 2.2 : 5; o.kx = fx * v; o.ky = fy * v; o.mode = 'stun'; o.wait = last ? 620 : 520}
+  if (!isLord(o.k)) {const v = last ? 9 : p < 1 ? 1.6 : 5; o.kx = fx * v; o.ky = fy * v; o.mode = 'stun'; o.wait = last ? 620 : 520}
   o.hp -= last ? 2 : 1;
   if (o.hp <= 0) {o.die = MELT; stop = isLord(o.k) ? 260 : 120; burst(o.x, o.y, o.h, 14, isLord(o.k) ? 60 : 22, COL.dust, .16)}
 }
@@ -203,6 +203,7 @@ function tickMe(dt) {
       if (fx === 'dash' || fx === 'skid') burst(me.x - me.fx * .2, me.y - me.fy * .2, me.h, 2, 7, COL.dust, .07);
       if (fx === 'slam') {quake = me.clip === 'die' ? 80 : 200; burst(me.x + me.fx * (me.clip === 'drop' ? .6 : 0), me.y + me.fy * (me.clip === 'drop' ? .6 : 0), me.h, 2, me.clip === 'drop' ? 14 : 8, COL.dust, .1); if (me.clip === 'drop') {const px = me.x + me.fx * .6, py = me.y + me.fy * .6; for (const o of all) if (F[o.k] && !o.gone && !o.die && Math.hypot(o.x - px, o.y - py) < .6 + (F[o.k].body || .4)) hit(o, me.fx, me.fy)}}
     }
+    if ((me.clip === 'slash2' || me.clip === 'slash3') && !m.fx.slice(0, f + 1).includes('hit')) {const o = nearest(2.4); if (o && Math.hypot(o.x - me.x, o.y - me.y) > .75 + (F[o.k].body || .4) / 2) step(me, me.fx, me.fy, 2.4, dt)}   // 2・3回目は、相手に少しよる
     if (me.clip === 'dodge' && f < 4) step(me, me.fx, me.fy, 8.5, dt);
     if (me.t >= clipLen(m)) {if (to) {chain = to[0]; chainT = CHAIN_WAIT} carry(me, m); me.busy = false; setClip(me, 'idle')}
     return;
@@ -395,7 +396,7 @@ Promise.all([fetch('a/atlas.json').then(r => r.json()), fetch('scenes.json').the
   mini('moves', HERO, ['idle'], '向き', '16の向きを、1枚ずつ描く', {spin: 1, w: 208, h: 180, z: 2.5, foot: .82});
   mini('moves', HERO, ['walk'], '歩く', '沈んで、のび上がる', {dir: 3, w: 208, h: 180, z: 2.5, foot: .82});
   ATLAS[HERO].combo = joined(ATLAS[HERO], [['slash', 6], ['slash2', 5], ['slash3', 9]]);
-  mini('moves', HERO, ['combo'], '剣の3連続', 'J を続けて押す。押したままでもつながる', {dir: 2, w: 208, h: 180, z: 2.5, foot: .74});
+  mini('moves', HERO, ['combo'], '剣の3連続', '横に振る、切りかえす、とび上がって振りおろす', {dir: 2, w: 208, h: 180, z: 2.5, foot: .74});
   for (const [c, n, d] of SWORD) mini('moves', HERO, [c], n, d, {dir: 2, w: 208, h: 180, z: 2.5, foot: .74});
   for (const [c, n, , d] of ACTS) if (c !== 'slash') mini('moves', HERO, [c], n, d, {dir: c === 'die' ? 1 : 2, w: 208, h: 180, z: 2.5, foot: c === 'die' ? .66 : .78});
   for (const [k, n, d] of PEOPLE) mini('people', k, ['gest', 'walk'], n, d, {dir: 1, w: 132, h: 144, z: 3, foot: .9});
