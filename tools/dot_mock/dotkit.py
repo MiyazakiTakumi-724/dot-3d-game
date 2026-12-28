@@ -192,16 +192,15 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
     lit = np.zeros((h, w))
     shd = np.zeros((h, w))
     nrm = np.zeros((h, w, 3))
-    for y, x in zip(*np.nonzero(full)):
-        ks = key[y, x][hit[y, x]]
-        u, c = np.unique(ks, return_counts=True)
-        kk = u[c.argmax()]
-        s = key[y, x] == kk
-        mat[y, x], grp[y, x] = kk // 1000, kk % 1000
-        dep[y, x] = o[y, x, s, 3].mean()
-        lit[y, x] = lam[y, x, s].mean()
-        shd[y, x] = o[y, x, s, 7].mean()
-        nrm[y, x] = o[y, x, s, 4:7].mean(0)
+    if full.any():
+        K, O = key[full], o[full]
+        n = (K[:, :, None] == K[:, None, :]).sum(2) * (K >= 0)      # 同じ答えの数（同じ数なら、小さい番号）
+        kk = K[np.arange(len(K)), np.lexsort((K, -n), axis=1)[:, 0]]
+        s = K == kk[:, None]; c = s.sum(1)
+        mean = lambda v: (v * s).sum(1) / c
+        mat[full], grp[full] = kk // 1000, kk % 1000
+        dep[full], lit[full], shd[full] = mean(O[..., 3]), mean(lam[full]), mean(O[..., 7])
+        nrm[full] = np.stack([mean(O[..., i]) for i in (4, 5, 6)], 1)
     tone = np.full((h, w), 3)
     for i, m in enumerate(sc.mats):
         a = mat == i
@@ -224,13 +223,13 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
         tone = _clean(tone, mat, full)
     # 形の重なりの線：手前の形のとなりで、奥にある方の点を濃くする
     line = np.full((h, w), -1)
+    gl, gt = np.array([g["line"] for g in sc.groups] + [0.0]), np.array([g["tone"] for g in sc.groups] + [0])
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         d2 = np.roll(dep, (dy, dx), (0, 1))
         g2 = np.roll(grp, (dy, dx), (0, 1))
         f2 = np.roll(full, (dy, dx), (0, 1))
-        for gi, g in enumerate(sc.groups):
-            a = full & f2 & (g2 == gi) & (grp != gi) & (d2 - dep > g["line"])
-            line = np.where(a & ((line < 0) | (line > g["tone"])), g["tone"], line)
+        a = full & f2 & (g2 != grp) & (d2 - dep > gl[g2])
+        line = np.where(a & ((line < 0) | (line > gt[g2])), gt[g2], line)
     # ひとりぼっちの線の点は消す
     if clean:
         on = line >= 0
@@ -261,10 +260,8 @@ def _clean(tone, mat, full):
     h, w = tone.shape
     for _ in range(2):
         t2 = tone.copy()
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                if not full[y, x]:
-                    continue
+        for y, x in zip(*np.nonzero(full)):
+            if 0 < y < h - 1 and 0 < x < w - 1:
                 n = [(y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)]
                 same = [tone[a] for a in n if full[a] and mat[a] == mat[y, x]]
                 if len(same) >= 2 and tone[y, x] not in same:
@@ -276,21 +273,20 @@ def _clean(tone, mat, full):
 def add_outline(s, ink=0.62, foe=False):
     h, w = s.full.shape
     solid = s.rgb[..., 3] > 0
-    for y in range(h):
-        for x in range(w):
-            if solid[y, x]:
-                continue
-            best = None
-            for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                if 0 <= a < h and 0 <= b < w and solid[a, b]:
-                    m = s.mat[a, b]
-                    if m >= 0 and (best is None or s.dep[a, b] > best[0]):
-                        best = (s.dep[a, b], m)
-                    elif best is None:
-                        best = (-1e8, -1)
-            if best is not None:
-                c = INK if best[1] < 0 else (mix(s.sc.mats[best[1]]["ramp"][0], FOE_INK, 0.86) if foe else mix(s.sc.mats[best[1]]["ramp"][0], INK, ink))
-                s.rgb[y, x] = (*c, 255)
+    pad = np.pad(solid, 1)
+    edge = ~solid & (pad[2:, 1:-1] | pad[:-2, 1:-1] | pad[1:-1, 2:] | pad[1:-1, :-2])
+    for y, x in zip(*np.nonzero(edge)):
+        best = None
+        for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= a < h and 0 <= b < w and solid[a, b]:
+                m = s.mat[a, b]
+                if m >= 0 and (best is None or s.dep[a, b] > best[0]):
+                    best = (s.dep[a, b], m)
+                elif best is None:
+                    best = (-1e8, -1)
+        if best is not None:
+            c = INK if best[1] < 0 else (mix(s.sc.mats[best[1]]["ramp"][0], FOE_INK, 0.86) if foe else mix(s.sc.mats[best[1]]["ramp"][0], INK, ink))
+            s.rgb[y, x] = (*c, 255)
 
 def px(s, x, y, c, D=None, lim=2.5):
     h, w = s.full.shape

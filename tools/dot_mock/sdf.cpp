@@ -16,6 +16,8 @@ static inline double len(V a) { return sqrt(dot(a, a)); }
 static const int P = 32;
 struct Prim { int type, group, mat, op; const double* v; V c; double br; };
 struct Group { vector<Prim> add, sub, paint, cut; double k; V c; double br; };
+// 光1本の通り道に近い形だけの一覧（組ごと）
+struct Near { const Group* g; int id, a, b; };
 
 static double ell(V p, const double* v, const double* R) {
   V q = p - V{v[0], v[1], v[2]};
@@ -97,10 +99,12 @@ static inline double prim(const Prim& q, V p) {
   }
   return 1e9;
 }
-static double gdist(const Group& g, V p, int* mat) {
+static double gdist(const Near& nr, const Prim* const* act, V p, int* mat) {
+  const Group& g = *nr.g;
   double d = 1e9, best = 1e9;
   int m = 0;
-  for (auto& q : g.add) {
+  for (int i = nr.a; i < nr.b; i++) {
+    const Prim& q = *act[i];
     double e = prim(q, p);
     if (e < best) { best = e; m = q.mat; }
     double k = q.v[25];
@@ -159,36 +163,66 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
   V fwd = toWorld(0, ce, se), up = toWorld(0, -se, ce), right = toWorld(1, 0, 0);
   V L = right * cam[4] + up * cam[5] + fwd * cam[6];
   L = L * (1 / len(L));
-  // 光の通り道にかからない組は、はじめに外しておく（速さのため。結果は同じ）
-  vector<int> near_; near_.reserve(ngroup);
+  // 光の通り道にかからない形は、はじめに外しておく（速さのため。見える面は同じ）
+  vector<Near> near_; vector<const Prim*> act;
   auto pick = [&](V o, V d) {
-    near_.clear();
+    near_.clear(); act.clear();
     for (int i = 0; i < ngroup; i++) {
       if (gs[i].add.empty()) continue;
       V q = gs[i].c - o; double t = dot(q, d), r = gs[i].br + 0.1;
-      if (dot(q, q) - t * t <= r * r) near_.push_back(i);
+      if (dot(q, q) - t * t > r * r) continue;
+      int a = act.size();
+      for (auto& m : gs[i].add) {
+        V u = m.c - o; double t2 = dot(u, d), r2 = m.br + m.v[25] + 1.0;
+        if (m.type == 4 || dot(u, u) - t2 * t2 <= r2 * r2) act.push_back(&m);
+      }
+      if ((int)act.size() > a) near_.push_back({&gs[i], i, a, (int)act.size()});
     }
   };
   auto map = [&](V p, int* gi) {
     double d = 1e9; int b = -1;
-    for (int i : near_) {
-      const Group& g = gs[i];
+    for (int i = 0; i < (int)near_.size(); i++) {
+      const Group& g = *near_[i].g;
       double lb = len(p - g.c) - g.br;
       if (lb > d) continue;
       if (lb > 6) { if (lb < d) { d = lb; b = i; } continue; }
-      double e = gdist(g, p, nullptr);
+      double e = gdist(near_[i], act.data(), p, nullptr);
       if (e < d) { d = e; b = i; }
     }
     if (gi) *gi = b;
     return d;
   };
   const double FAR = 160;
-  for (int j = 0; j < h * ss; j++) for (int i = 0; i < w * ss; i++) {
+  // 画面からの光は全部おなじ向きなので、横1列ごとに、かかる組と形を先に選んでおく
+  struct Flat { double x, y, r; const Prim* q; };
+  struct Row { int id; double x, r; vector<Flat> ps; };
+  vector<Row> all(ngroup), row;
+  for (int i = 0; i < ngroup; i++) {
+    all[i].id = i;
+    for (auto& m : gs[i].add) all[i].ps.push_back({dot(m.c, right), dot(m.c, up), m.type == 4 ? 1e9 : m.br + m.v[25] + 1.0, &m});
+  }
+  for (int j = 0; j < h * ss; j++) {
+   const double sy = (cam[1] - (j + 0.5) / ss) / cam[7];
+   row.clear();
+   for (auto& g : all) {
+     if (g.ps.empty() || fabs(dot(gs[g.id].c, up) - sy) > gs[g.id].br + 0.1) continue;
+     Row r{g.id, dot(gs[g.id].c, right), gs[g.id].br + 0.1, {}};
+     for (auto& f : g.ps) if (fabs(f.y - sy) <= f.r) r.ps.push_back(f);
+     if (!r.ps.empty()) row.push_back(r);
+   }
+   if (row.empty()) continue;      // out は、はじめから 0
+   for (int i = 0; i < w * ss; i++) {
     double* o = out + (j * w * ss + i) * 8;
-    double sx = ((i + 0.5) / ss - cam[0]) / cam[7], sy = (cam[1] - (j + 0.5) / ss) / cam[7];
+    double sx = ((i + 0.5) / ss - cam[0]) / cam[7];
     V org = right * sx + up * sy + fwd * FAR;
     double t = 0; int gi = -1; bool hit = false;
-    pick(org, fwd);
+    near_.clear(); act.clear();
+    for (auto& r : row) {
+      if (fabs(r.x - sx) > r.r) continue;
+      int a = act.size();
+      for (auto& f : r.ps) if ((f.x - sx) * (f.x - sx) + (f.y - sy) * (f.y - sy) <= f.r * f.r) act.push_back(f.q);
+      if ((int)act.size() > a) near_.push_back({&gs[r.id], r.id, a, (int)act.size()});
+    }
     if (near_.empty()) { o[0] = 0; continue; }
     for (int s = 0; s < 130 && t < FAR * 2; s++) {
       double d = map(org - fwd * t, &gi);
@@ -197,11 +231,12 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
     }
     if (!hit) { o[0] = 0; continue; }
     V p = org - fwd * t;
-    int m; gdist(gs[gi], p, &m);
+    int m; gdist(near_[gi], act.data(), p, &m);
     const double e = 0.12;
-    double dx = gdist(gs[gi], p + V{e, 0, 0}, 0) - gdist(gs[gi], p - V{e, 0, 0}, 0);
-    double dy = gdist(gs[gi], p + V{0, e, 0}, 0) - gdist(gs[gi], p - V{0, e, 0}, 0);
-    double dz = gdist(gs[gi], p + V{0, 0, e}, 0) - gdist(gs[gi], p - V{0, 0, e}, 0);
+    double dx = gdist(near_[gi], act.data(), p + V{e, 0, 0}, 0) - gdist(near_[gi], act.data(), p - V{e, 0, 0}, 0);
+    double dy = gdist(near_[gi], act.data(), p + V{0, e, 0}, 0) - gdist(near_[gi], act.data(), p - V{0, e, 0}, 0);
+    double dz = gdist(near_[gi], act.data(), p + V{0, 0, e}, 0) - gdist(near_[gi], act.data(), p - V{0, 0, e}, 0);
+    const int id = near_[gi].id;
     V N{dx, dy, dz}; double nl = len(N); if (nl > 1e-9) N = N * (1 / nl);
     // かげ
     double sh = 1; double st = 0.8;
@@ -211,8 +246,9 @@ extern "C" int render(const double* prims, int n, int ngroup, int w, int h, int 
       if (d < 0.05) { sh = 0; break; }
       st += max(d, 0.35);
     }
-    o[0] = 1; o[1] = m; o[2] = gi; o[3] = FAR - t; // 手前ほど大きい
+    o[0] = 1; o[1] = m; o[2] = id; o[3] = FAR - t; // 手前ほど大きい
     o[4] = dot(N, right); o[5] = dot(N, up); o[6] = dot(N, fwd); o[7] = sh;
+   }
   }
   return 0;
 }

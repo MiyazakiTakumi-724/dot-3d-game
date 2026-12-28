@@ -10,12 +10,12 @@ const PEOPLE = [['mina', 'ミナ', '手をふる'], ['sena', 'セナ', '見は�
   ['granny', 'おばあさん', 'つえにもたれる'], ['bald', '町長バルド', 'ひげをなでる'], ['lina', 'リナ', '胸に手をそえる'], ['dan', 'ダン', 'こしに手をあてる']];
 // 敵とぬし。r 影の大きさ・v 速さ・reach 間合い・body 体の太さ・keep これより近いと下がる・shot 飛ばす物
 const FOES = {
-  slime: {n: 'スライム', d: 'つぶれて、のびて、はねる', r: 11, v: 1.3, reach: 0}, goblin: {n: 'ゴブリン', d: 'こん棒で体ごとたたく', r: 8, v: 2, reach: 1.15}, wolf: {n: '狼', d: 'ふせてから、とびつく', r: 10, v: 4.2, reach: 2.3},
-  archer: {n: '射手', d: '大きなずきん。引いたまま、ねらう', r: 8, v: 1.7, reach: 5, keep: 2.4, shot: 'arrow'}, shield: {n: '盾持ち', d: '盾のかげから、つき飛ばす', r: 10, v: 1.4, reach: 1.2}, spear: {n: '槍兵', d: '広いかぶと。長い槍でふみこむ', r: 8, v: 2, reach: 1.9},
-  lobber: {n: '投石兵', d: '岩を頭の上にかついで投げる', r: 10, v: 1.2, reach: 4.6, keep: 2.2, shot: 'rock'}, mage: {n: '魔術師', d: '帽子とひげ。青い火をうつ', r: 9, v: 1.5, reach: 4.8, keep: 2.6, shot: 'orb'}, shadow: {n: '影', d: 'のび上がって、つめでなぐ', r: 10, v: 2.4, reach: 1.4},
-  ghost: {n: '亡霊', d: 'かくれてから、口をあけて驚かす', r: 8, v: 1.6, reach: 1.4}, bomber: {n: '火の玉', d: 'ふくらんで、はじける', r: 9, v: 2.4, reach: 1, boom: 1}, bat: {n: 'コウモリ', d: '高く上がって、急降下', r: 8, v: 2.8, reach: 1.5},
-  wasp: {n: '蜂', d: '針を前へまげて、つきさす', r: 7, v: 2.8, reach: 1.4}, boar: {n: 'イノシシ', d: '地面をけってから、走りぬける', r: 12, v: 2.2, reach: 2.6}, goat: {n: '岩ヤギ', d: '立ち上がって、角をぶつける', r: 10, v: 2.2, reach: 1.3},
-  beetle: {n: '甲虫', d: '角ですくい上げる', r: 13, v: 1.5, reach: 1.4}, mimic: {n: '擬態箱', d: '宝箱のふりをして、かみつく', r: 11, v: 2, reach: 1.4}, gazer: {n: '石まなこ', d: 'まぶたを開いて、両手でたたく', r: 13, v: .9, reach: 1.4}, dark_knight: {n: '黒騎士', d: '体ごとひねって、横になぐ', r: 11, v: 1.4, reach: 1.7, hp: 4}};
+  slime: {n: 'スライム', d: 'つぶれて、のびて、はねる', r: 13, v: 1.3, reach: 0}, goblin: {n: 'ゴブリン', d: 'こん棒で体ごとたたく', r: 9, v: 2, reach: 1.15}, wolf: {n: '狼', d: 'ふせてから、とびつく', r: 12, v: 4.2, reach: 2.3},
+  archer: {n: '射手', d: '大きなずきん。引いたまま、ねらう', r: 9, v: 1.7, reach: 5, keep: 2.4, shot: 'arrow'}, shield: {n: '盾持ち', d: '盾のかげから、つき飛ばす', r: 12, v: 1.4, reach: 1.2}, spear: {n: '槍兵', d: '広いかぶと。長い槍でふみこむ', r: 9, v: 2, reach: 1.9},
+  lobber: {n: '投石兵', d: '岩を頭の上にかついで投げる', r: 12, v: 1.2, reach: 4.6, keep: 2.2, shot: 'rock'}, mage: {n: '魔術師', d: '帽子とひげ。青い火をうつ', r: 10, v: 1.5, reach: 4.8, keep: 2.6, shot: 'orb'}, shadow: {n: '影', d: 'のび上がって、つめでなぐ', r: 11, v: 2.4, reach: 1.4},
+  ghost: {n: '亡霊', d: 'かくれてから、口をあけて驚かす', r: 10, v: 1.6, reach: 1.4}, bomber: {n: '火の玉', d: 'ふくらんで、はじける', r: 11, v: 2.4, reach: 1, boom: 1}, bat: {n: 'コウモリ', d: '高く上がって、急降下', r: 9, v: 2.8, reach: 1.5},
+  wasp: {n: '蜂', d: '針を前へまげて、つきさす', r: 8, v: 2.8, reach: 1.4}, boar: {n: 'イノシシ', d: '地面をけってから、走りぬける', r: 16, v: 2.2, reach: 2.6}, goat: {n: '岩ヤギ', d: '立ち上がって、角をぶつける', r: 12, v: 2.2, reach: 1.3},
+  beetle: {n: '甲虫', d: '角ですくい上げる', r: 18, v: 1.5, reach: 1.4}, mimic: {n: '擬態箱', d: '宝箱のふりをして、かみつく', r: 15, v: 2, reach: 1.4}, gazer: {n: '石まなこ', d: 'まぶたを開いて、両手でたたく', r: 17, v: .9, reach: 1.4}, dark_knight: {n: '黒騎士', d: '体ごとひねって、横になぐ', r: 12, v: 1.4, reach: 1.7, hp: 4}};
 const LORDS = {
   mute: {n: 'ムート', d: '山岳のぬし。背中に草が生え、切れたくさりを引きずる', r: 26, v: .9, reach: 1.9, body: .9}, snake: {n: 'シルヴァ', d: '草原のぬし。葉のたてがみの大蛇', r: 27, v: 1.4, reach: 2.6, body: .85}, igna: {n: 'イグナ', d: '溶岩のぬし。冷えた岩をかぶった、生きた溶岩', r: 30, v: .7, reach: 1.9, body: .95},
   roland: {n: 'ローラン', d: '廃城のぬし。大剣を肩にかつぐ城主', r: 13, v: 1.3, reach: 2.3, body: .5}, dorgan: {n: 'ドルガン', d: '岩窟のぬし。丸まって転がる', r: 26, v: .9, reach: 2.6, body: .9}, varga: {n: 'ヴァルガ', d: '溶岩洞のぬし。しっぽと口に炎', r: 21, v: 1.5, reach: 2.8, body: .8},
@@ -263,7 +263,7 @@ function render() {
   lx.putImageData(frame, 0, 0);
   cx.imageSmoothingEnabled = false;
   const q = quake > 0 ? Math.round(quake / 60) * (Math.floor(quake / 25) % 2 ? 2 : -2) : 0;
-  if (near) {let [X, Y] = old ? toScreen(S.hero[0], S.hero[1], hAt(...S.hero)) : toScreen(me.x, me.y, me.h); const boss = all.find(o => isLord(o.k)); if (boss && !boss.gone) {const [u, v] = old ? toScreen(...boss.home, S.level) : toScreen(boss.x, boss.y, boss.h); X = (X + u) / 2; if (v < Y) Y = Math.max(Y - 70, v + 17)}const x = Math.max(0, Math.min(W - 320, Math.round(X - 160))), y = Math.max(0, Math.min(H - 180, Math.round(Y - 105))); view = [x, y, 320, 180]; cx.drawImage(low, x, y, 320, 180, 0, q * 2, 1280, 720)}
+  if (near) {let [X, Y] = old ? toScreen(S.hero[0], S.hero[1], hAt(...S.hero)) : toScreen(me.x, me.y, me.h); const boss = all.find(o => isLord(o.k)); if (boss && !boss.gone) {const [u, v] = old ? toScreen(...boss.home, S.level) : toScreen(boss.x, boss.y, boss.h); X = (X + u) / 2; if (v < Y) Y = Math.max(Y - 72, v - 8)}const x = Math.max(0, Math.min(W - 320, Math.round(X - 160))), y = Math.max(0, Math.min(H - 180, Math.round(Y - 105))); view = [x, y, 320, 180]; cx.drawImage(low, x, y, 320, 180, 0, q * 2, 1280, 720)}
   else {view = [0, 0, W, H]; cx.drawImage(low, 0, 0, W, H, 0, q, 1280, 720)}
 }
 function tick(dt) {
@@ -301,7 +301,7 @@ function lineup(foe) {const [a, b] = S.chars; if (!foe) return S.chars; if (foe 
 const fight = k => go(k ? isLord(k) ? 'ruin' : 'field' : place, k);
 async function warm() {const p = place, o = old; for (let i = 1; i <= A / 2; i++) for (const s of [1, -1]) {if (p !== place || o !== old) return; await bg(bgKey(p, ((cam + s * i) % A + A) % A, o)).ready}}
 function turn(s) {cam = (cam + s + A) % A; bg(bgKey(place, cam, old))}
-function setOld(v) {old = v; $('cmp').setAttribute('aria-pressed', v); $('cmp').firstChild.data = v ? 'モックにもどす' : '今のゲームにする'; $('tag').textContent = v ? '今のゲーム' : 'モック'; $('tag').classList.toggle('old', v); bg(bgKey(place, cam, v)); warm()}
+function setOld(v) {old = v; if (v && rival) go(place); $('cmp').setAttribute('aria-pressed', v); $('cmp').firstChild.data = v ? 'モックにもどす' : '今のゲームにする'; $('tag').textContent = v ? '今のゲーム' : 'モック'; $('tag').classList.toggle('old', v); bg(bgKey(place, cam, v)); warm()}
 function setNear(v) {near = v; $('zoom').setAttribute('aria-pressed', v)}
 
 // ---- 下の大きな絵
@@ -358,7 +358,7 @@ stage.onblur = () => {keys.clear(); spin = 0};
 let last = 0, held = false;
 function advance(dt) {spinT += dt; if (spin && spinT > 70) {spinT = 0; turn(spin)} tick(dt); render(); drawMinis(dt)}
 function loop(t) {if (!held) {const dt = Math.min(50, t - last); if (dt >= 15) {last = t; advance(dt)}} requestAnimationFrame(loop)}
-window.mock = {hold: v => held = v, len: k => clipLen(ATLAS[k].attack), advance, act, go, fight, F, shots, setOld, setNear, turn, key: (k, d) => d ? keys.add(k) : keys.delete(k), get me() {return me}, get all() {return all}, cam: v => {cam = v}, ready: k => bg(bgKey(place, cam, old)).ready, warm};
+window.mock = {hold: v => held = v, len: k => clipLen(ATLAS[k].attack), fxAt: o => {const m = ATLAS[o.k][o.clip]; return ['slam', 'hit', 'loose', 'bolt', 'throw'].includes(m.fx[at(m, o.t, false)])}, advance, act, go, fight, F, shots, setOld, setNear, turn, key: (k, d) => d ? keys.add(k) : keys.delete(k), get me() {return me}, get all() {return all}, cam: v => {cam = v}, ready: k => bg(bgKey(place, cam, old)).ready, warm};
 Promise.all([fetch('a/atlas.json').then(r => r.json()), fetch('scenes.json').then(r => r.json())]).then(([a, s]) => {
   ATLAS = a; SCENES = s;
   mini('moves', HERO, ['idle'], '向き', '16の向きを、1枚ずつ描く', {spin: 1, w: 208, h: 180, z: 2.5, foot: .82});
