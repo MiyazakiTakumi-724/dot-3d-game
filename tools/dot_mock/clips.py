@@ -68,5 +68,6 @@ BIG = dict(slime=1.2, goblin=1.1, wolf=1.25, archer=1.1, shield=1.15, spear=1.1,
 for n, z in BIG.items():
     c_ = CAST[n]; c_.update(zoom=c_["zoom"] * z, w=int(c_["w"] * z + 1) // 2 * 2, h=int(c_["h"] * z + 1) // 2 * 2, cy=int(c_["cy"] * z))
 # ぬし11体
-for n, z in (("mute", 1.4), ("snake", 1.45), ("igna", 1.45), ("roland", 1.35), ("dorgan", 1.4), ("varga", 1.5), ("melissa", 1.4), ("midas", 1.3), ("lux", 1.35), ("nox", 1.35), ("chrono", 1.4), ("bright", 1.35)):
-    CAST[n] = dict(mod="bosses", fn=n, clips=_three(bosses, n), w=300, h=300, cy=190, foe=True, zoom=z)
+for n, z in (("mute", 1.65), ("snake", 1.45), ("igna", 1.45), ("roland", 1.35), ("dorgan", 1.65), ("varga", 1.5), ("melissa", 1.4), ("midas", 1.3), ("lux", 1.35), ("nox", 1.35), ("chrono", 1.5), ("bright", 1.65)):
+    big = z > 1.55
+    CAST[n] = dict(mod="bosses", fn=n, clips=_three(bosses, n), w=350 if big else 300, h=350 if big else 300, cy=226 if big else 190, foe=True, zoom=z)

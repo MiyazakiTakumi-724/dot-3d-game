@@ -17,10 +17,10 @@ const FOES = {
   wasp: {n: '蜂', d: '針を前へまげて、つきさす', r: 8, v: 2.8, reach: 1.4}, boar: {n: 'イノシシ', d: '地面をけってから、走りぬける', r: 16, v: 2.2, reach: 2.6}, goat: {n: '岩ヤギ', d: '立ち上がって、角をぶつける', r: 12, v: 2.2, reach: 1.3},
   beetle: {n: '甲虫', d: '角ですくい上げる', r: 18, v: 1.5, reach: 1.4}, mimic: {n: '擬態箱', d: '宝箱のふりをして、かみつく', r: 15, v: 2, reach: 1.4}, gazer: {n: '石まなこ', d: 'まぶたを開いて、両手でたたく', r: 17, v: .9, reach: 1.4}, dark_knight: {n: '黒騎士', d: '体ごとひねって、横になぐ', r: 12, v: 1.4, reach: 1.7, hp: 4}};
 const LORDS = {
-  mute: {n: 'ムート', d: '山岳のぬし。背中に草が生え、切れたくさりを引きずる', r: 26, v: .9, reach: 1.9, body: .9}, snake: {n: 'シルヴァ', d: '草原のぬし。葉のたてがみの大蛇', r: 27, v: 1.4, reach: 2.6, body: .85}, igna: {n: 'イグナ', d: '溶岩のぬし。冷えた岩をかぶった、生きた溶岩', r: 30, v: .7, reach: 1.9, body: .95},
-  roland: {n: 'ローラン', d: '廃城のぬし。大剣を肩にかつぐ城主', r: 13, v: 1.3, reach: 2.3, body: .5}, dorgan: {n: 'ドルガン', d: '岩窟のぬし。丸まって転がる', r: 26, v: .9, reach: 2.6, body: .9}, varga: {n: 'ヴァルガ', d: '溶岩洞のぬし。しっぽと口に炎', r: 21, v: 1.5, reach: 2.8, body: .8},
+  mute: {n: 'ムート', d: '山岳のぬし。背中に草が生え、切れたくさりを引きずる', r: 31, v: .9, reach: 2.1, body: 1.0}, snake: {n: 'シルヴァ', d: '草原のぬし。葉のたてがみの大蛇', r: 27, v: 1.4, reach: 2.6, body: .85}, igna: {n: 'イグナ', d: '溶岩のぬし。冷えた岩をかぶった、生きた溶岩', r: 30, v: .7, reach: 1.9, body: .95},
+  roland: {n: 'ローラン', d: '廃城のぬし。大剣を肩にかつぐ城主', r: 13, v: 1.3, reach: 2.3, body: .5}, dorgan: {n: 'ドルガン', d: '岩窟のぬし。丸まって転がる', r: 31, v: .9, reach: 2.9, body: 1.0}, varga: {n: 'ヴァルガ', d: '溶岩洞のぬし。しっぽと口に炎', r: 21, v: 1.5, reach: 2.8, body: .8},
   melissa: {n: 'メリッサ', d: '女王蜂。冠と白いえり巻き', r: 14, v: 1.8, reach: 1.6, body: .6}, midas: {n: 'ミダス', d: '宝箱の王。金貨をまきちらす', r: 25, v: 1.4, reach: 1.7, body: .9}, lux: {n: 'ルクス', d: 'ふたごの昼。太陽の輪', r: 12, v: 1.4, reach: 1.7, body: .5}, nox: {n: 'ノクス', d: 'ふたごの夜。三日月', r: 12, v: 1.4, reach: 1.7, body: .5},
-  chrono: {n: 'クロノ', d: '時の番人。胸の時計と、まわりを回る金の輪', r: 18, v: 1, reach: 1.7, body: .8}, king: {n: '闇の王', d: 'ふり上げた右うでを、左手がつかんで止める', r: 19, v: 1.1, reach: 2.3, body: .75}, bright: {n: 'ブライト', d: '目をとじた白い顔。うしろに、大きな目', r: 14, v: 1.1, reach: 2.7, body: .6}};
+  chrono: {n: 'クロノ', d: '時の番人。胸の時計と、まわりを回る金の輪', r: 19, v: 1, reach: 1.8, body: 0.83}, king: {n: '闇の王', d: 'ふり上げた右うでを、左手がつかんで止める', r: 19, v: 1.1, reach: 2.3, body: .75}, bright: {n: 'ブライト', d: '目をとじた白い顔。うしろに、大きな目', r: 17, v: 1.1, reach: 3.1, body: 0.68}};
 const NATURE = [['tree', '木'], ['pine', 'とがった木'], ['bush', '茂み'], ['rock', '岩'], ['fire', 'たき火']];
 const F = {...FOES, ...LORDS}, isLord = k => k in LORDS;
 const PLACES = [['town', '町'], ['field', '草原'], ['ruin', '灯りの村の跡']];
@@ -81,6 +81,7 @@ function blit(o, T, tint) {
       if (melt && ((i >> 1) * 37 + (j >> 1) * 71 + (i >> 1) * (j >> 1) * 13) % 97 < melt * 97) continue;   // 点がばらけて消える
       const q = y * W + x; if (T.th[q] > base && T.td[q] > d + .1) continue;
       if (fl && !king) {buf[q] = 0xffffffff; continue}
+      if ((c & 255) > 249 && (c >> 8 & 255) > 190 && (c >> 16 & 255) < 215) {buf[q] = c; continue}   // 火と光は、暗い所でも光ったまま
       buf[q] = (0xff000000 | Math.min(255, (c >> 16 & 255) * kb + ab) << 16 | Math.min(255, (c >> 8 & 255) * kg + ag) << 8 | Math.min(255, (c & 255) * kr + ar)) >>> 0;
     }
   }
@@ -137,7 +138,7 @@ function tickShots(dt) {
 function drawShot(s, T) {
   const [X, y0, d] = toScreen(s.x, s.y, s.h), Y = y0 - s.z, C = COL[s.kind];
   if (s.kind === 'arrow') {const [X1, Y1] = toScreen(s.x + s.ux * .1, s.y + s.uy * .1, s.h), l = Math.hypot(X1 - X, Y1 - y0) || 1, a = (X1 - X) / l, b = (Y1 - y0) / l; for (let i = -15; i <= 3; i++) dot(X + a * i, Y + b * i + 1, 0, INK, T, s.h, d); for (let i = -15; i <= 3; i++) dot(X + a * i, Y + b * i, i > 0 || i < -11 ? 1 : 0, i > 0 ? C[0] : i < -11 ? C[3] : C[1], T, s.h, d); return}
-  if (s.kind === 'rock') {dot(X, Y, 8, INK, T, s.h + 2, d); dot(X, Y, 7, C[2], T, s.h + 2, d); dot(X - 1, Y - 1, 5, C[1], T, s.h + 2, d); dot(X - 2, Y - 3, 2, C[0], T, s.h + 2, d); return}
+  if (s.kind === 'rock') {if (s.t < 45) return; dot(X, Y, 8, INK, T, s.h + 2, d); dot(X, Y, 7, C[2], T, s.h + 2, d); dot(X - 1, Y - 1, 5, C[1], T, s.h + 2, d); dot(X - 2, Y - 3, 2, C[0], T, s.h + 2, d); return}
   const w = Math.floor(s.t / 60) % 2; dot(X, Y, 6 + w, C[3], T, s.h, d); dot(X, Y, 5, C[2], T, s.h, d); dot(X, Y, 3 + w, C[1], T, s.h, d); dot(X, Y, 1, C[0], T, s.h, d);
 }
 function drawBit(b, T) {const [X, Y, d] = toScreen(b.x, b.y, b.h); dot(X + b.ox, Y + b.oy - b.z, b.t > b.life * .6 ? 0 : b.s - 1, b.c, T, b.h + 1, d)}
@@ -245,7 +246,7 @@ function tickFoe(o, dt) {
 }
 
 // ---- 描く
-let shown = '', view = [0, 0, W, H];
+let shown = '', view = [0, 0, W, H], eye = null;
 function render() {
   const k = bgKey(place, cam, old), b = bg(k);
   if (!b.p) {if (!shown) return} else shown = k;
@@ -263,7 +264,15 @@ function render() {
   lx.putImageData(frame, 0, 0);
   cx.imageSmoothingEnabled = false;
   const q = quake > 0 ? Math.round(quake / 60) * (Math.floor(quake / 25) % 2 ? 2 : -2) : 0;
-  if (near) {let [X, Y] = old ? toScreen(S.hero[0], S.hero[1], hAt(...S.hero)) : toScreen(me.x, me.y, me.h); const boss = all.find(o => isLord(o.k)); if (boss && !boss.gone) {const [u, v] = old ? toScreen(...boss.home, S.level) : toScreen(boss.x, boss.y, boss.h); X = (X + u) / 2; if (v < Y) Y = Math.max(Y - 72, v - 8)}const x = Math.max(0, Math.min(W - 320, Math.round(X - 160))), y = Math.max(0, Math.min(H - 180, Math.round(Y - 105))); view = [x, y, 320, 180]; cx.drawImage(low, x, y, 320, 180, 0, q * 2, 1280, 720)}
+  if (near) {
+    // 主人公と、相手（ぬしか、いちばん近い敵）の間を、なめらかに追う
+    let [X, Y] = old ? toScreen(S.hero[0], S.hero[1], hAt(...S.hero)) : toScreen(me.x, me.y, me.h);
+    const boss = all.find(o => isLord(o.k) && !o.gone), o = boss || !old && nearest(5);
+    if (o) {const [u, v] = old ? toScreen(...o.home, S.level) : toScreen(o.x, o.y, o.h); X += (u - X) * (boss ? .5 : .4); Y = boss ? Math.min(Y, Math.max(Y - 64, v - 22)) : Y + Math.max(-50, Math.min(50, (v - Y) * .45))}
+    const c = (v, m) => Math.max(0, Math.min(m, v)), tx = c(X - 160, W - 320), ty = c(Y - 105, H - 180);
+    eye = eye ? [eye[0] + (tx - eye[0]) * .14, eye[1] + (ty - eye[1]) * .14] : [tx, ty];
+    const [x, y] = eye.map(Math.round); view = [x, y, 320, 180]; cx.drawImage(low, x, y, 320, 180, 0, q * 2, 1280, 720);
+  }
   else {view = [0, 0, W, H]; cx.drawImage(low, 0, 0, W, H, 0, q, 1280, 720)}
 }
 function tick(dt) {
@@ -284,7 +293,7 @@ function tick(dt) {
 }
 const press = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === v));
 async function go(p, foe = '') {
-  place = p; rival = foe; S = SCENES[p]; press('places', p); $('foe').value = foe; shown = ''; shots.length = bits.length = sparks.length = 0;
+  place = p; rival = foe; S = SCENES[p]; press('places', p); $('foe').value = foe; shown = ''; eye = null; shots.length = bits.length = sparks.length = 0;
   S.top ??= Math.max(...S.heights.join('').replace(/\./g, '0').split('').map(c => parseInt(c, 16)));
   S.solid = S.fire ? [[...S.fire, .45]] : [];
   props = S.props.map((o, i) => ({k: o[0], x: o[1], y: o[2], h: o[3], fx: [0, 1, 0, -1][i * 7 % 4], fy: [1, 0, -1, 0][i * 7 % 4], t: i * 137, clip: 'idle', r: 0}));
@@ -300,9 +309,9 @@ async function go(p, foe = '') {
 function lineup(foe) {const [a, b] = S.chars; if (!foe) return S.chars; if (foe === 'lux' || foe === 'nox') return [['lux', a[1] - 1.1, ...a.slice(2)], ['nox', a[1] + 1.1, ...a.slice(2)]]; return isLord(foe) ? [[foe, ...a.slice(1)]] : [[foe, ...a.slice(1)], [foe, ...b.slice(1)]]}
 const fight = k => go(k ? isLord(k) ? 'ruin' : 'field' : place, k);
 async function warm() {const p = place, o = old; for (let i = 1; i <= A / 2; i++) for (const s of [1, -1]) {if (p !== place || o !== old) return; await bg(bgKey(p, ((cam + s * i) % A + A) % A, o)).ready}}
-function turn(s) {cam = (cam + s + A) % A; bg(bgKey(place, cam, old))}
+function turn(s) {cam = (cam + s + A) % A; eye = null; bg(bgKey(place, cam, old))}
 function setOld(v) {old = v; if (v && rival) go(place); $('cmp').setAttribute('aria-pressed', v); $('cmp').firstChild.data = v ? 'モックにもどす' : '今のゲームにする'; $('tag').textContent = v ? '今のゲーム' : 'モック'; $('tag').classList.toggle('old', v); bg(bgKey(place, cam, v)); warm()}
-function setNear(v) {near = v; $('zoom').setAttribute('aria-pressed', v)}
+function setNear(v) {near = v; eye = null; $('zoom').setAttribute('aria-pressed', v)}
 
 // ---- 下の大きな絵
 const minis = [];
@@ -358,7 +367,7 @@ stage.onblur = () => {keys.clear(); spin = 0};
 let last = 0, held = false;
 function advance(dt) {spinT += dt; if (spin && spinT > 70) {spinT = 0; turn(spin)} tick(dt); render(); drawMinis(dt)}
 function loop(t) {if (!held) {const dt = Math.min(50, t - last); if (dt >= 15) {last = t; advance(dt)}} requestAnimationFrame(loop)}
-window.mock = {hold: v => held = v, len: k => clipLen(ATLAS[k].attack), fxAt: o => {const m = ATLAS[o.k][o.clip]; return ['slam', 'hit', 'loose', 'bolt', 'throw'].includes(m.fx[at(m, o.t, false)])}, advance, act, go, fight, F, shots, setOld, setNear, turn, key: (k, d) => d ? keys.add(k) : keys.delete(k), get me() {return me}, get all() {return all}, cam: v => {cam = v}, ready: k => bg(bgKey(place, cam, old)).ready, warm};
+window.mock = {hold: v => held = v, len: k => clipLen(ATLAS[k].attack), fxAt: o => {const m = ATLAS[o.k][o.clip]; return ['slam', 'hit', 'loose', 'bolt', 'throw'].includes(m.fx[at(m, o.t, false)])}, advance, act, go, fight, F, shots, setOld, setNear, turn, key: (k, d) => d ? keys.add(k) : keys.delete(k), get me() {return me}, get all() {return all}, cam: v => {cam = v; eye = null}, snap: () => {eye = null}, ready: k => bg(bgKey(place, cam, old)).ready, warm};
 Promise.all([fetch('a/atlas.json').then(r => r.json()), fetch('scenes.json').then(r => r.json())]).then(([a, s]) => {
   ATLAS = a; SCENES = s;
   mini('moves', HERO, ['idle'], '向き', '16の向きを、1枚ずつ描く', {spin: 1, w: 208, h: 180, z: 2.5, foot: .82});

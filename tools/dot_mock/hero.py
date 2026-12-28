@@ -261,7 +261,8 @@ def hero_b(p, g):
     if off:
         sc.M, keep, sc.T, keepT = I3, sc.M, v3(0, 0, 0), sc.T
     with (sc.at(rz(off[3]) @ rx(off[4]), off[:3]) if off else b.headf()):
-        with sc.at(ry(0.14) @ rx(0.10), (0.5, -0.6, 4.6 + p["bounce"] * 0.3) if not off else (0, 0, 0)):
+        up = min(1.3, max(-0.25, -p["bounce"] * 0.3))     # 落ちるときは、ぼうしがふわっと浮く。下げすぎると髪がつきぬける
+        with sc.at(ry(0.14) @ rx(0.10), (0.5, -0.6, 4.6 + up) if not off else (0, 0, 0)):
             sc.group(line=1.0, tone=0, k=0.6)
             sc.ell((0, -0.6, 1.8), (9.2, 8.8, 2.9), "cap")
             sc.group(line=0.8, tone=0)

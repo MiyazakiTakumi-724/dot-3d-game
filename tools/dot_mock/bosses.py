@@ -578,10 +578,10 @@ def bright(p, g):
     sc.group(line=0.7, tone=1); ring(sc, c, r, 1.25, "gold", rx(math.pi / 2), n=28)
     for i in range(16): a = i / 16 * TAU + sp; L = r + (7.0 if i % 2 == 0 else 4.0); sc.group(line=0.6, tone=1); sc.limb(c + v3(S(a) * (r + 0.6), 0, C(a) * (r + 0.6)), c + v3(S(a) * L, 0, C(a) * L), 1.5, 0.3, "gold")
     b = G("beam", 0)
-    if b:            # 空から落ちる光の柱
+    if b:            # 空から落ちる光の槍（先を細くして、体をかくさない高さに）
         for i, (x, yy) in enumerate(((0, 44), (-32, 24), (32, 24))):
             w = [0, 1.2, 5.4, 4.0, 1.6][b] * (1.0 if i == 0 else 0.7); q = v3(x, yy + y, 0)
-            sc.group(line=9, tone=2); sc.limb(q + v3(0, 0, 1), q + v3(0, 0, 90), w, w, "glow"); sc.group(line=0.6, tone=1); ring(sc, q + v3(0, 0, 1), w + 3 + b, 1.0, "gold", np.eye(3), n=18)
+            sc.group(line=9, tone=2); sc.limb(q + v3(0, 0, 1), q + v3(0, 0, 62 if i == 0 else 50), w, 0.4, "glow"); sc.group(line=0.6, tone=1); ring(sc, q + v3(0, 0, 1), w + 3 + b, 1.0, "gold", np.eye(3), n=18)
     return sc
 def bright_idle(): return loop(10, 140, lambda f, i: dict(f=f, z=6 + 1.6 * S(f), wing=0.12 * S(f - 0.5), spin=f / 8, nod=0.05 * S(f - 0.8), rh=(2.2, 9.0, 23 + 0.4 * S(f)), lh=(2.2, 9.0, 23 + 0.4 * S(f))))
 def bright_walk(): return loop(10, 100, lambda f, i: dict(f=f, z=7 + 1.8 * S(f), wing=0.30 * S(f), spin=f / 8, lean=0.16, sway=-4.0, rh=(6, 8, 21), lh=(6, 8, 21)))
