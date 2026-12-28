@@ -300,12 +300,12 @@ def greatsword(sc, h, d, L=26.0, w=2.0, blade="#c8d0e2", edge=None, guard="gold"
         if edge: sc.box((0, 4 * s + L * 0.45, 0), (w * 0.22, L * 0.42, 3.0), "edge", op=2)
 
 def knight(p, g, o):
-    S = o["s"]; big = o.get("big", False)      # big：大きな点の絵（ぬし）用に、細い金の線をへらして太くする
+    S = o["s"]
     b = Body(p, leg=9.6, torso=9.6, w=5.4, s=S, head=(7.4 * o["hs"], 7.2 * o["hs"], 7.6 * o["hs"]))
     sc = b.sc
     sc.mat("arm", o["arm"], k=1.2); sc.mat("dark", o["dark"], k=1.1); sc.mat("trim", o["trim"], bias=0.1); sc.mat("cape", o["cape"], k=1.1); sc.mat("in", o["cape2"]); sc.mat("void", "#150f1e", flat=True)
     q = lambda *a: b.R @ (v3(*a) * S)
-    b.legs("dark", "arm", r=2.5, cuff="trim" if o.get("gold") and not big else "arm", gap=2.9)
+    b.legs("dark", "arm", r=2.5, cuff="trim" if o.get("gold") else "arm", gap=2.9)
     # マント
     sc.group(line=1.4, tone=0)
     bot = v3(p["x"] * 0.5 + p["swayx"] * S, p["y"] * 0.6 - 3.0 * S + p["sway"] * S, o.get("cz", 2.4) * S - p["bounce"] * S)
@@ -316,18 +316,18 @@ def knight(p, g, o):
     skirt(b, "dark", z=5.4 * S, r0=6.8 * S, r1=4.9 * S, folds=7, depth=0.12, top=2.4 * S, flat=0.86, bulge=0.2, hem="trim" if o.get("gold") else None)
     belt(b, "trim", r=4.9)
     for sd in (1, -1):
-        b.arm(sd, "dark", glove="arm", r=2.15, hand_r=2.3, cuff="trim" if o.get("gold") and not big else None)
+        b.arm(sd, "dark", glove="arm", r=2.15, hand_r=2.3, cuff="trim" if o.get("gold") else None)
         sc.group(line=1.0, tone=0, k=0.6)
         c = b.sh[sd] + q(sd * 1.4, 0, 1.0)
         sc.ell(c, (4.2 * S, 4.2 * S, 3.2 * S), "arm", R=b.R @ ry(sd * 0.35))
-        sc.group(line=0.8, tone=0); sc.ell(c + q(sd * 0.5, 0, -1.6), (4.6 * S, 4.5 * S, (1.7 if big else 1.2) * S), "trim", R=b.R @ ry(sd * 0.35))
+        sc.group(line=0.8, tone=0); sc.ell(c + q(sd * 0.5, 0, -1.6), (4.6 * S, 4.5 * S, 1.2 * S), "trim", R=b.R @ ry(sd * 0.35))
         if o.get("spike"): sc.group(line=0.8, tone=0); sc.limb(c + q(sd * 1.6, 0, 1.6), c + q(sd * 5.2, 0, 5.4), 1.4 * S, 0.3, "trim")
     r = b.hr
     with b.headf():
         sc.group(line=1.1, tone=0, k=1.4)
         sc.ell((0, 0, 0), r, "arm"); sc.limb((0, r[1] * 0.5, r[2] * 0.2), (0, r[1] * 0.80, -r[2] * 0.72), r[0] * 0.52, r[0] * 0.34, "arm")
-        sc.box((0, r[1], 0.2 * r[2] - 0.6), (r[0] * 0.76, r[1] * 0.6, (1.5 if big else 1.1) * S ** 0.5), "void", op=2)
-        if not big: sc.box((0, r[1], -r[2] * 0.42), (0.5 * S, r[1] * 0.5, r[2] * 0.42), "trim" if o.get("gold") else "void", op=2)
+        sc.box((0, r[1], 0.2 * r[2] - 0.6), (r[0] * 0.76, r[1] * 0.6, 1.1 * S ** 0.5), "void", op=2)
+        sc.box((0, r[1], -r[2] * 0.42), (0.5 * S, r[1] * 0.5, r[2] * 0.42), "trim" if o.get("gold") else "void", op=2)
         if o.get("gold"): sc.box((0, 0, r[2] * 0.52), (r[0] * 1.3, r[1] * 1.3, 0.8 * S ** 0.5), "trim", op=2)
         k = "E" * (2 if S < 1.5 else 3)
         eyes(sc, r[0] * 0.40, r[1] * 0.92, 0.2 * r[2] - 0.6, [k], {"E": o["eye"]}, ["E"], lim=7)

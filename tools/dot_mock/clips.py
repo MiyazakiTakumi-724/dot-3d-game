@@ -71,5 +71,3 @@ for n, z in BIG.items():
 for n, z in (("mute", 1.65), ("snake", 1.45), ("igna", 1.45), ("roland", 1.35), ("dorgan", 1.65), ("varga", 1.5), ("melissa", 1.4), ("midas", 1.3), ("lux", 1.35), ("nox", 1.35), ("chrono", 1.5), ("bright", 1.65)):
     big = z > 1.55
     CAST[n] = dict(mod="bosses", fn=n, clips=_three(bosses, n), w=350 if big else 300, h=350 if big else 300, cy=226 if big else 190, foe=True, zoom=z)
-# ぬしの点は2倍（半分の細かさ）。ユーザーの感想「ドット感ないのは解像度が高すぎるから」（2026-12-29 06:25）。形も、細かい部品をへらして大きな点に合わせてある
-for n in ("mute", "snake", "igna", "roland", "dorgan", "varga", "melissa", "midas", "lux", "nox", "chrono", "bright", "king"): CAST[n].update(dot=2, w=CAST[n]["w"] // 4 * 4, h=CAST[n]["h"] // 4 * 4)

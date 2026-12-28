@@ -35,7 +35,7 @@ def build(name, c, out):
     cy = c["cy"]
     for clip, fn in c["clips"].items():
         fr = fn()
-        r = bake.bake(c["mod"], c["fn"], fr, yaws, c["w"], c["h"], cy, c["zoom"], c["foe"], c.get("dot", 1))
+        r = bake.bake(c["mod"], c["fn"], fr, yaws, c["w"], c["h"], cy, c["zoom"], c["foe"])
         meta[clip] = {"ms": [f[2] for f in fr], "fx": [f[3] for f in fr], "at": len(imgs)}
         for row in r:
             imgs += [(im, c["w"] / 2, cy) for im in row]

@@ -6,9 +6,7 @@ from dotkit import *
 import hero, nature
 from skins import TEX, DEFAULT
 
-def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False, dot=1):
-    """dot：1点の大きさ（本当の画面の px）。2 なら半分の細かさで描く。返す絵は、描いたままの大きさ。"""
-    if dot > 1: w, h, cy, zoom = w // dot, h // dot, cy / dot, zoom / dot
+def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False):
     p, g, ms, fx = clip_item
     nature.YAW[0] = yaw
     sc = fn(p, dict(g))
@@ -18,7 +16,7 @@ def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False, dot=1):
         if k:
             m["tex"], m["alt"] = (k[0], k[1] if len(k) > 1 else {}), k[2] if len(k) > 2 else "rock"
             m["dith"] = 0.0 if k[0] in ("clump", "fur", "scale", "lava", "feather", "stone", "brick", "plank") else 0.08
-    s = draw(sc, yaw, w=w, h=h, cy=h * 0.72 if cy is None else cy, outline=False, zoom=zoom, low=dot > 1)
+    s = draw(sc, yaw, w=w, h=h, cy=h * 0.72 if cy is None else cy, outline=False, zoom=zoom)
     if "arc" in g:
         a0, a1, k = g["arc"]
         hero.arc(s, a0, a1, k, **{"o": (p.get("x", 0), p.get("y", 0) + 1, 12), **g.get("arco", {})})
@@ -70,18 +68,17 @@ def add_outline2(s, foe=False):
     s.rgb[fx] = keep[fx]
 
 def _job(a):
-    mod, name, item, yaw, w, h, cy, zoom, foe, dot = a
+    mod, name, item, yaw, w, h, cy, zoom, foe = a
     import importlib
     fn = getattr(importlib.import_module(mod), name)
-    r = frame(fn, item, yaw, w, h, cy, zoom, foe, dot).rgb
-    return r if dot == 1 else r.repeat(dot, 0).repeat(dot, 1)
+    return frame(fn, item, yaw, w, h, cy, zoom, foe).rgb
 
 _pool = None
-def bake(mod, name, clip, yaws, w=96, h=96, cy=None, zoom=1.0, foe=False, dot=1):
+def bake(mod, name, clip, yaws, w=96, h=96, cy=None, zoom=1.0, foe=False):
     global _pool
     if _pool is None:
         _pool = Pool(4)
-    jobs = [(mod, name, it, y, w, h, cy, zoom, foe, dot) for y in yaws for it in clip]
+    jobs = [(mod, name, it, y, w, h, cy, zoom, foe) for y in yaws for it in clip]
     r = _pool.map(_job, jobs, chunksize=2)
     n = len(clip)
     return [r[i * n:(i + 1) * n] for i in range(len(yaws))]

@@ -171,7 +171,7 @@ def project(p, yaw, cx, cy):
 class Sprite:
     pass
 
-def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, clean=True, zoom=1.0, low=False):
+def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, clean=True, zoom=1.0):
     ZOOM[0] = zoom
     cx = w / 2 if cx is None else cx
     cy = h - 10 if cy is None else cy
@@ -233,8 +233,6 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
         tone = _clean(tone, mat, full, [i for i, m in enumerate(sc.mats) if m.get("tex")])
     if any(m.get("tex") for m in sc.mats):
         tone = _grain(sc, tone, mat, grp, full, who, at, lit, dep, yaw, zoom, nrm)
-    if low:
-        tone = _rim(sc, tone, mat, grp, full, dep)
     # 形の重なりの線：手前の形のとなりで、奥にある方の点を濃くする
     line = np.full((h, w), -1)
     gl, gt = np.array([g["line"] for g in sc.groups] + [0.0]), np.array([g["tone"] for g in sc.groups] + [0])
@@ -341,16 +339,6 @@ def _grain(sc, tone, mat, grp, full, who, at, lit, dep, yaw, zoom, nrm):
     tone = np.where(e & (tone < 4), tone + 1, tone)
     # 組のふち：左上は明るい1点の線、右下は濃い線
     tex = np.array([bool(m.get("tex")) and not m["glow"] for m in sc.mats] + [False])[mat] & full
-    def out(dy, dx):
-        g2, d2 = np.roll(grp, (dy, dx), (0, 1)), np.roll(dep, (dy, dx), (0, 1))
-        return ~np.roll(full, (dy, dx), (0, 1)) | ((g2 != grp) & (d2 < dep - 1.0))
-    a, b = out(1, 0) | out(0, 1), out(-1, 0) | out(0, -1)
-    tone = np.where(tex & a & ~b & (tone >= 2) & (tone < 5), tone + 1, tone)
-    return np.where(tex & b & ~a & (tone > 1), tone - 1, tone)
-
-def _rim(sc, tone, mat, grp, full, dep):
-    """点を大きくした絵（ぬし）用：形ごとに、左上のふちに1点の光、右下のふちに1点のかげを入れて、面を手で打ったように見せる。"""
-    tex = np.array([not (m["glow"] or m["flat"] or m["face"]) for m in sc.mats] + [False])[mat] & full
     def out(dy, dx):
         g2, d2 = np.roll(grp, (dy, dx), (0, 1)), np.roll(dep, (dy, dx), (0, 1))
         return ~np.roll(full, (dy, dx), (0, 1)) | ((g2 != grp) & (d2 < dep - 1.0))
