@@ -1,0 +1,245 @@
+"""主人公の案（モック）。勇者ではなく「灯り守」。剣や鉄球を持っても、旅人か村の子に見えるように。"""
+import math
+import numpy as np
+from dotkit import *
+from body import *
+from parts import *
+
+def lantern(sc, p, R=I3, s=1.0):
+    """腰の灯り。"""
+    sc.mat("iron", "#5a5266", bias=0.2)
+    sc.mat("flame", "#ffc94a", glow=True)
+    with sc.at(R, p):
+        sc.group(line=1.0, tone=0)
+        sc.ell((0, 0, 1.0 * s), (1.9 * s, 1.9 * s, 1.1 * s), "iron")
+        sc.limb((0, 0, 1.6 * s), (0, 0, 2.6 * s), 0.6 * s, 0.6 * s, "iron")
+        sc.group(line=9, tone=0)
+        sc.ell((0, 0, -1.2 * s), (1.9 * s, 1.9 * s, 2.2 * s), "flame")
+        sc.group(line=9, tone=0)
+        sc.ell((0, 0, -3.4 * s), (2.0 * s, 2.0 * s, 0.9 * s), "iron")
+
+def sword(sc, h, d, L=14.5, w=1.25, steel="#d3deea", hilt="#6a4630", guard="#a08a5a", up=(0, 0, 1)):
+    """古い、まっすぐな剣。"""
+    sc.mat("steel", steel, k=0.9); sc.mat("hilt", hilt); sc.mat("guard", guard)
+    d = np.asarray(d, float); d = d / np.linalg.norm(d)
+    sd = np.cross(d, np.asarray(up, float))
+    if np.linalg.norm(sd) < 0.2:
+        sd = np.cross(d, v3(0, 1, 0.01))
+    sd /= np.linalg.norm(sd)
+    n = np.cross(sd, d)
+    R = np.stack([sd, d, n], 1)
+    sc.group(line=0.8, tone=0)
+    with sc.at(R, h):
+        sc.limb((0, -2.4, 0), (0, 1.6, 0), 0.9, 0.9, "hilt")
+        sc.group(line=0.8, tone=0)
+        sc.box((0, 2.2, 0), (2.7, 0.75, 0.9), "guard", r=0.3)
+        sc.group(line=0.8, tone=0)
+        sc.box((0, 2.6 + L / 2, 0), (w, L / 2, 0.8), "steel", r=0.2)
+        sc.ell((0, 2.6 + L, 0), (w, 2.2, 0.75), "steel")
+
+def ball(sc, c, r=5.0, col="#6d7484"):
+    sc.mat("ball", col, k=1.25)
+    sc.group(line=1.0, tone=0)
+    sc.ell(c, r, "ball")
+
+def items(b, g, lamp=(-6.2, 3.2, 0.2)):
+    sc, p = b.sc, b.p
+    if lamp is not None:
+        q = b.chestT + b.R @ v3(*lamp) + v3(p["swayx"] * 0.6, p["sway"] * 0.5, 0)
+        lantern(sc, q, s=0.95)
+    if "sword" in g:
+        sword(sc, b.hand[1], np.asarray(g["sword"], float))
+    if "ball" in g:
+        c = g["ball"]
+        m = (b.hand[1] + b.hand[-1]) / 2
+        if isinstance(c, str):
+            c = m + (b.R @ v3(0, 1.8, 0.6) if c == "hands" else v3(0, 0.0, 3.2))
+        elif "streak" in g:
+            sc.mat("ballblur", "#8d95a6", flat=True)
+            sc.group(line=1.0, tone=0)
+            sc.limb(c, g["streak"], 4.4, 1.0, "ballblur")
+        ball(sc, c)
+    if "dust" in g or "land" in g:
+        i = g.get("dust", g.get("land"))
+        o = v3(0, 19, 0) if "dust" in g else v3(p["x"], p["y"], 0)
+        dust(sc, o, i, 6.0 if "dust" in g else 5.0)
+
+def dust(sc, o, i, r0):
+    """土ぼこり：輪になって広がり、小さくなって消える。"""
+    sc.mat("dust", "#e9ddc0")
+    n = 9
+    for k in range(n):
+        a = k / n * math.tau + 0.3
+        r = r0 + [0.5, 4.0, 6.5, 8.0][i] + (k % 3) * 0.8
+        s = [2.4, 2.2, 1.5, 0.8][i] * (1 - (k % 2) * 0.25)
+        sc.group(line=1.0, tone=1)
+        sc.ell(o + v3(math.sin(a) * r, math.cos(a) * r, s * 0.7 + i * 0.8), s, "dust")
+
+def arc(s, a0, a1, k, o=(0, 2, 11), r=(11.0, 24.0), cols=((255, 255, 255), (196, 232, 255), (122, 178, 236))):
+    """剣の軌跡：しっぽが細い三日月。外が白く、中が青い。角は前が0、右手の側が正。"""
+    h, w = s.full.shape
+    ce, se = math.cos(ELEV), math.sin(ELEV)
+    ca, sa = math.cos(s.yaw), math.sin(s.yaw)
+    for y in range(h):
+        for x in range(w):
+            X = x + 0.5 - s.cx
+            D = (y + 0.5 - s.cy + o[2] * ce) / se
+            wx, wy = -X * ca + D * sa, X * sa + D * ca
+            dx, dy = wx - o[0], wy - o[1]
+            rr = math.hypot(dx, dy)
+            if rr < r[0] * 0.5 or rr > r[1]:
+                continue
+            t = (math.atan2(dx, dy) - a0) / (a1 - a0)      # 0 しっぽ → 1 剣の先
+            if t < 0 or t > 1:
+                continue
+            thick = (r[1] - r[0]) * k * (t ** 0.8) * min(1.0, (1 - t) * 9 + 0.35)
+            e = r[1] - rr
+            if e > thick:
+                continue
+            dep = D * ce + o[2] * se
+            if s.full[y, x] and s.dep[y, x] > dep:
+                continue
+            c = cols[0] if e < thick * 0.42 else (cols[1] if e < thick * 0.75 else cols[2])
+            s.rgb[y, x] = (*c, 255)
+            s.dep[y, x] = dep
+
+# ---------------------------------------------------------------- 案A 伯父の外とうの旅人
+def hero_a(p, g):
+    b = Body(p, leg=9.2, torso=8.6, w=4.5)
+    sc = b.sc
+    sc.mat("hair", "#d58f3c", k=1.1, hair=True)
+    sc.mat("cloak", "#454c78")
+    sc.mat("lining", "#b04c40")
+    sc.mat("shirt", "#efe3c8")
+    sc.mat("pants", "#8a6a50", bias=0.25)
+    sc.mat("boots", "#6e5040", bias=0.2)
+    sc.mat("belt", "#9a6236")
+    sc.mat("gold", "#f5c95c", bias=0.3)
+    b.legs("pants", "boots", r=2.2, cuff="belt")
+    b.trunk("shirt")
+    belt(b, "belt")
+    for sd in (1, -1):
+        b.arm(sd, "shirt", r=1.75)
+    # 外とう：肩から すその広い形。前が開いて、中のシャツが見える
+    sc.group(line=1.2, tone=0, k=0.0)
+    top = b.neck + v3(0, -0.6, -0.2)
+    bot = v3(p["x"] * 0.5 + p["swayx"], p["y"] * 0.5 - 1.6 + p["sway"], 6.0 + p["z"] * 0.6 - p["bounce"])
+    sc.bell(bot, top, 8.6 + p["flare"], 4.4, "cloak", bulge=1.7, flat=0.90, folds=9, depth=0.17, phase=0.4 + p["swayx"] * 0.2, gap=0.80, thick=1.5, rag=1.4)
+    sc.bell(bot - v3(0, 0, 0.1), bot + v3(0, 0, 2.6), 14, 14, "lining", op=2)
+    # おろしたフード（首のまわりの大きなかたまり）
+    sc.group(line=1.0, tone=0, k=1.6)
+    n = b.neck
+    for a in range(-4, 5):
+        t = a / 4 * 2.25
+        sc.ell(n + b.R @ v3(math.sin(t) * 4.8, -math.cos(t) * 4.2 + 0.3, 0.2 + math.cos(t) * 0.9), 2.3 if abs(a) < 4 else 1.8, "cloak")
+    sc.group(line=0.6, tone=1)   # 留め具＝対のお守り
+    sc.ell(n + b.R @ v3(0.0, 4.6, -1.4), (1.5, 0.9, 1.5), "gold")
+    b.head(iris="#a8642c", mouth="dot")
+    hair_mop(b, "hair")
+    items(b, g)
+    return sc
+
+# ---------------------------------------------------------------- 案B 火の番の子（平たいぼうしと、大きな荷物）
+def hero_b(p, g):
+    b = Body(p, leg=8.8, torso=8.4, w=4.4)
+    sc = b.sc
+    sc.mat("hair", "#6a4a3a", k=1.1, hair=True)
+    sc.mat("cap", "#4d5f8c")
+    sc.mat("coat", "#c9a35c")
+    sc.mat("coat2", "#a37d44")
+    sc.mat("shirt", "#efe6d2")
+    sc.mat("red", "#cf5140")
+    sc.mat("pants", "#6b5a4c", bias=0.25)
+    sc.mat("boots", "#7a5640", bias=0.2)
+    sc.mat("pack", "#96653f")
+    sc.mat("roll", "#d9cfb4")
+    b.legs("pants", "boots", r=2.3, cuff="boots")
+    # 荷物
+    q = b.chestT + b.R @ v3(0, -6.6, 5.4) + v3(p["swayx"] * 0.2, p["sway"] * 0.12, -p["bounce"] * 0.5)
+    sc.group(line=1.0, tone=0)
+    sc.box(q, (4.6, 2.9, 4.8), "pack", R=b.R, r=1.4)
+    sc.group(line=0.8, tone=0)
+    sc.box(q + b.R @ v3(0, -0.6, 2.4), (4.8, 3.0, 2.0), "coat2", R=b.R, r=1.0)
+    sc.group(line=0.8, tone=0)
+    u = q + b.R @ v3(0, 0.2, -6.2)
+    sc.limb(u + b.R @ v3(-4.8, 0, 0), u + b.R @ v3(4.8, 0, 0), 2.0, 2.0, "roll")
+    b.trunk("shirt")
+    sc.ell(b.chestT + b.R @ v3(0, -2.0, 4.2), (8, 5.6, 7), "coat", op=2)
+    skirt(b, "coat", z=6.6, r0=5.8, r1=4.5, folds=5, depth=0.06, top=3.0, bulge=0.2, hem="coat2")
+    belt(b, "boots", z=0.4, h=1.5, r=4.9)
+    for sd in (1, -1):
+        b.arm(sd, "coat", r=1.95, cuff="coat2")
+    scarf(b, "red", tail=6.0, r=2.1, ring=4.4, dz=-0.6)
+    b.head(iris="#4f7a5a", mouth="dot", eye="#2b2030")
+    with b.headf():
+        cap(b, "hair", grow=(0.6, 0.4, 0.2), fr=(0, 3.4, 1.4))
+        bo = -p["bounce"]; sw = p["swayx"] * 0.25
+        for x, y, z in ((-5.6, 4.4, 0.4), (-2.6, 7.2, 0.8), (0.8, 7.6, 1.8), (3.6, 6.6, 0.6), (6.4, 3.6, 0.4)):
+            lock(sc, (x * 0.7, 3.6, 4.0), (x + sw, y, z + bo * 0.6), 2.0, "hair", (0, 1.1, 0.3), **F)
+        for sd in (1, -1):
+            lock(sc, (sd * 6.0, -0.8, 1.8), (sd * 8.2 + sw, 0.0, -4.0 + bo), 2.2, "hair", (sd * 0.6, 0, 0), **F)
+        b_(b, "hair", -4.6, bo * 0.8, sw)
+        # 平たいぼうし（少しかたむけてかぶる）
+        with sc.at(ry(0.14) @ rx(0.10), (0.5, -0.6, 4.6 - bo * 0.3)):
+            sc.group(line=1.0, tone=0, k=0.6)
+            sc.ell((0, -0.6, 1.8), (9.2, 8.8, 2.9), "cap")
+            sc.group(line=0.8, tone=0)
+            sc.ell((0, 6.4, -0.2), (5.4, 3.6, 1.0), "cap")
+            sc.group(line=0.8, tone=1)
+            sc.ell((0, -0.6, 4.6), (1.1, 1.1, 0.8), "cap")
+    items(b, g, lamp=(-6.4, -6.0, 2.0))
+    return sc
+
+# ---------------------------------------------------------------- 案C 村のポンチョの子
+def hero_c(p, g):
+    b = Body(p, leg=9.0, torso=8.2, w=4.3)
+    sc = b.sc
+    sc.mat("hair", "#4a4a6e", k=1.15, hair=True)
+    sc.mat("poncho", "#cf6f45")
+    sc.mat("band", "#f2dfae")
+    sc.mat("band2", "#3f7f86")
+    sc.mat("shirt", "#e8dcc6")
+    sc.mat("pants", "#4f6a78", bias=0.25)
+    sc.mat("wrap", "#e0cfa8", bias=0.15)
+    sc.mat("boots", "#8a5d3c", bias=0.2)
+    sc.mat("straw", "#e6bf62")
+    sc.mat("straw2", "#b07f3a")
+    b.legs("pants", "boots", r=2.15, cuff="wrap")
+    b.trunk("shirt")
+    for sd in (1, -1):
+        b.arm(sd, "shirt", r=1.7)
+    # ポンチョ：ひざの上までの三角。すその2本の帯
+    sc.group(line=1.2, tone=0, k=0.0)
+    top = b.neck + v3(0, 0, 0.4)
+    bot = v3(p["x"] * 0.5 + p["swayx"] * 0.9, p["y"] * 0.6 - 0.2 + p["sway"] * 0.6, 8.2 + p["z"] * 0.6 - p["bounce"])
+    sc.bell(bot, top, 8.8 + p["flare"], 3.0, "poncho", bulge=1.9, flat=0.86, folds=4, depth=0.10, phase=math.pi, rag=1.8)
+    sc.bell(bot - v3(0, 0, 0.5), bot + v3(0, 0, 1.6), 14, 14, "band", op=2)
+    sc.bell(bot + v3(0, 0, 3.4), bot + v3(0, 0, 5.0), 14, 14, "band", op=2)
+    # 麦わら帽を背中に
+    with sc.at(b.R @ rx(1.12), b.neck + b.R @ v3(p["swayx"] * 0.3, -6.4 + p["sway"] * 0.15, -1.6 - p["bounce"] * 0.4)):
+        sc.group(line=1.0, tone=0, k=0.8)
+        sc.ell((0, 0, 0), (8.0, 8.0, 0.9), "straw")
+        sc.ell((0, 0, 1.6), (4.2, 4.2, 3.0), "straw")
+        sc.ell((0, 0, 1.0), (4.9, 4.9, 0.9), "straw2", op=2)
+    scarf(b, "band2", tail=0, r=1.7, ring=4.0, dz=-0.2)
+    b.head(iris="#5a78a8", mouth="dot")
+    hair_mop_c(b, "hair")
+    items(b, g, lamp=(-7.6, 1.0, -2.2))
+    return sc
+
+def hair_mop_c(b, mat):
+    """まっすぐで重めの髪。後ろを短く結ぶ。"""
+    sc, p = b.sc, b.p
+    bo, sw = -p["bounce"], p["swayx"] * 0.25
+    with b.headf():
+        cap(b, mat, grow=(0.7, 0.5, 0.6), fr=(0, 3.2, 1.0))
+        lock(sc, (2.6, 2.4, 6.2), (-6.4 + sw, 4.4, 0.4 + bo), 2.9, mat, (-1.0, 3.0, 1.2), **F)
+        lock(sc, (1.6, 3.0, 6.0), (-1.6 + sw, 7.8, 0.6 + bo), 2.5, mat, (0, 1.6, 0.8), **F)
+        lock(sc, (3.2, 2.0, 6.0), (6.8 + sw, 3.6, 0.2 + bo), 2.5, mat, (0.8, 1.8, 0.6), **F)
+        for sd in (1, -1):
+            lock(sc, (sd * 6.0, -0.6, 2.4), (sd * 7.6 + sw, 0.8, -5.2 + bo), 2.1, mat, (sd * 0.6, 0, 0), r1=0.6, **F)
+        for x in (-3.0, 3.0, 0):
+            lock(sc, (x, -4.4, 1.6), (x * 1.0, -7.2, -3.6), 2.9, mat, (0, -0.8, 0), **F)
+    hair_tail(b, mat, "band", long=5.0, high=-1.0)
+
+HEROES = {"hero_a": "伯父の外とうの旅人", "hero_b": "火の番の子", "hero_c": "村のポンチョの子"}
