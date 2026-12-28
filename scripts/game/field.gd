@@ -67,6 +67,8 @@ var _terrain_root: Node2D
 var _deco := {}
 ## 仕掛けの小物（id → StackSprite の列）。的は開けた後も残す
 var _gimmick_nodes := {}
+## 2026-12-29 に入れかえた6つの仕掛け（倒れる大木・跳ね台・重なる門・枯れ草の原・池の堤・逃げる小鬼）
+var gims := FieldGimmicks.new()
 var _target_nodes := {}
 ## 商人とボスの像 [マス, 言葉]（近づくと真ん中に出す）
 var _talkers: Array = []
@@ -386,6 +388,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_pickup_nodes.clear()
 	_gate_nodes.clear()
 	_gimmick_nodes.clear()
+	gims.clear()
 	_target_nodes.clear()
 	_talkers.clear()
 	_people.clear()
@@ -433,7 +436,9 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		_deco["puddles"] = _puddle_cells(map, _deco)
 	_terrain_root = Node2D.new()
 	_area_root.add_child(_terrain_root)
+	FieldGimmicks.before_terrain(self)
 	Terrain.build(map, camera, _terrain_root, _deco)
+	FieldGimmicks.after_terrain(self)
 	_sync_occluder_map()
 	_bonfire_node = null
 	_campfire_cell = Vector2i(-1, -1)
@@ -474,7 +479,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		var p = area.pickups[i]
 		if not run.is_picked(area.pickup_id(i)):
 			_pickup_nodes[i] = _marker(p[0], Props.pickup(p[1]), 1)
-			_pickup_nodes[i].force_hidden = pickup_sealed(i)  # かごや茨の模型の中に、いっしょに描いてある
+			_pickup_nodes[i].force_hidden = pickup_sealed(i)  # 岩やかごの模型の中に、いっしょに描いてある
 			_pickup_nodes[i].refresh()
 		elif is_chest(p[1]):
 			_marker(p[0], Props.chest_open(), 1)  # 開けた宝箱は、開いたまま残す
@@ -1415,6 +1420,7 @@ func _process(delta: float) -> void:
 		FieldStars.step(self, delta)
 		FieldElite.step(self, delta)
 		_step_gaze(delta)
+		gims.step(self, delta)
 		_step_people(delta)
 		_step_pits(delta)
 		FieldHazards.step_ledge_hint(self)
@@ -1512,7 +1518,8 @@ func _play_step() -> void:
 		var p = area.pickups[i]
 		if is_chest(p[1]) or pickup_sealed(i):
 			continue  # 宝箱は F で開ける（try_open_chest）
-		var reach := RunState.can_reach_pickup(player.mover.pos, player.mover.height, p[0], map.get_height(p[0]))
+		var pc := gims.pickup_cell(self, i)
+		var reach := RunState.can_reach_pickup(player.mover.pos, player.mover.height, pc, map.get_height(pc))
 		if reach and run.collect(area.pickup_id(i), p[1], p[2]):
 			_pickup_nodes[i].queue_free()
 			_pickup_nodes.erase(i)
@@ -1617,7 +1624,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		# キーの割り当て（KeyBinds。設定の「操作とキー」で変える。2026-11-29）
 		if KeyBinds.event_is(event, "interact"):
-			if not try_open_shop() and not try_use_house() and not FieldShrine.try_use(self) and not FieldTrial.try_use(self) and not try_open_chest() and not try_pull_lever() and not try_talk() and not try_use_campfire() \
+			if not try_open_shop() and not try_use_house() and not FieldShrine.try_use(self) and not FieldTrial.try_use(self) and not try_open_chest() and not try_talk() and not try_use_campfire() \
 					and not try_push_boulder():
 				try_open_door()
 		elif KeyBinds.event_is(event, "inventory"):
@@ -1691,6 +1698,7 @@ func swing_sword() -> bool:
 	for g in _closed_gimmicks():
 		if g.by_sword(mv.pos, mv.height, mv.facing, map, false, reach):
 			try_open_gimmick(g)
+	gims.on_sword(self, reach)
 	if parry:
 		FieldMagic.parry_bullets(self, false, reach)
 	var hi_fall := fall >= PRAISE_LEVELS
@@ -1813,6 +1821,7 @@ func spin_slash() -> bool:
 	for g in _closed_gimmicks():
 		if g.by_spin(mv.pos, mv.height, map, reach):
 			try_open_gimmick(g)
+	gims.on_sword(self, reach, true)
 	FieldMagic.parry_bullets(self, true, reach)
 	for e in targets():
 		if Sword.hits_around(mv.pos, mv.height, e.walker.pos, e.walker.height, reach + body_extra(e) / Sword.REACH):
@@ -2219,6 +2228,7 @@ func _on_ball_landed(land_pos: Vector2, _legacy_damage: int) -> void:
 	Sfx.play("ball_land", land_pos, 0.0, 0.04)
 	if area_state.result != AreaState.Result.PLAYING:
 		return  # 死んでいる間に着いた鉄球は何も壊さない
+	gims.on_ball(self, land_pos, ball.rules_ball.height, ball.rules_ball.fall_levels)
 	for g in _closed_gimmicks():
 		if g.by_ball(land_pos, ball.rules_ball.fall_levels):
 			try_open_gimmick(g)
@@ -2276,19 +2286,12 @@ func _marker(cell: Vector2i, model: VoxelModel, bias: int, outline := true) -> S
 
 # ---------------------------------------------------------------- 仕掛け・商人・ボスの像・全体マップ（2026-11-25）
 
-## 開いた仕掛けの形を地図に書く（的の橋は、橋の絵にする。水門の溶岩は石床にする）。
+## 開いた仕掛けの形を地図に書く（的の橋は、橋の絵にする）。
 func _apply_open(g: Gimmick) -> void:
 	g.open(map)
 	if g.kind == Gimmick.Kind.TARGET:
 		for c in g.cells:
 			_deco[c] = "bridge"
-	elif g.kind == Gimmick.Kind.DRAIN:
-		for c in g.cells:
-			if _deco.get(c, "") == "lava":
-				_deco[c] = "paving"
-				_lava_cells.erase(c)
-			else:
-				_deco.erase(c)
 
 func _closed_gimmicks() -> Array[Gimmick]:
 	var out: Array[Gimmick] = []
@@ -2301,16 +2304,19 @@ func _closed_gimmicks() -> Array[Gimmick]:
 
 func _place_gimmicks() -> void:
 	var has_gaze := false
+	gims.place(self)
 	for g in area.gimmicks:
+		if FieldGimmicks.handles(g.kind):
+			continue
 		var opened := run.is_gimmick_open(g.id)
-		if g.kind in [Gimmick.Kind.TARGET, Gimmick.Kind.PLATE, Gimmick.Kind.LEVER, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN, Gimmick.Kind.TWIN]:
+		if g.kind in [Gimmick.Kind.TARGET, Gimmick.Kind.PLATE, Gimmick.Kind.CRYSTAL, Gimmick.Kind.TWIN]:
 			var ts := []
 			for c in g.trigger:
 				var flat := g.kind in [Gimmick.Kind.PLATE, Gimmick.Kind.TWIN]
 				var lit := g.kind == Gimmick.Kind.CRYSTAL and opened
 				ts.append(_marker(c, switch_model(g.kind, opened), 0 if flat else 1, not lit))
 			_target_nodes[g.id] = ts
-		if not opened and g.kind not in [Gimmick.Kind.TARGET, Gimmick.Kind.CRYSTAL, Gimmick.Kind.SEESAW, Gimmick.Kind.DRAIN]:
+		if not opened and g.kind not in [Gimmick.Kind.TARGET, Gimmick.Kind.CRYSTAL]:
 			var ns := []
 			if g.kind == Gimmick.Kind.PILLAR:
 				for t in g.trigger:
@@ -2338,30 +2344,17 @@ func _place_gimmicks() -> void:
 
 ## 仕掛けのふさぐマスの模型。prize（拾いものの id）があれば、宝が中に入った、どの向きから見ても同じ形（2026-12-29）。
 static func gimmick_model(kind: Gimmick.Kind, prize := "") -> VoxelModel:
-	match kind:
-		Gimmick.Kind.CRACK:
-			return Props.crack_rock(prize != "")
-		Gimmick.Kind.THORNS:
-			return Props.thorns() if prize == "" else Props.around(Props.pickup(prize), "thorns", prize)
-		Gimmick.Kind.VINES:
-			return Props.vines() if prize == "" else Props.around(Props.pickup(prize), "vines", prize)
-		Gimmick.Kind.BRITTLE:
-			return Props.brittle_wall() if prize == "" else Props.brittle_box()
+	if kind == Gimmick.Kind.CRACK:
+		return Props.crack_rock(prize != "")
 	return Props.bars() if prize == "" else Props.around(Props.pickup(prize), "cage", prize)
 
-## 仕掛けの、武器を当てる所の模型（的・押し板・レバー・水晶・天秤・水門）。opened なら開けた後の姿。
+## 仕掛けの、武器を当てる所の模型（的・押し板・水晶）。opened なら開けた後の姿。
 static func switch_model(kind: Gimmick.Kind, opened: bool) -> VoxelModel:
 	match kind:
 		Gimmick.Kind.PLATE, Gimmick.Kind.TWIN:
 			return Props.plate(opened)
-		Gimmick.Kind.LEVER:
-			return Props.lever(opened)
 		Gimmick.Kind.CRYSTAL:
 			return Props.crystal(opened)
-		Gimmick.Kind.SEESAW:
-			return Props.seesaw(opened)
-		Gimmick.Kind.DRAIN:
-			return Props.sluice(opened)
 	return Props.target(opened)
 
 const GAZE_RANGE := 88.0
@@ -2390,6 +2383,9 @@ func is_gaze_frontal(g: Gimmick) -> bool:
 	return cos(angle_difference(camera.angle, Gimmick.gaze_view_angle(g))) > 0.5
 
 func try_open_gimmick(g: Gimmick) -> bool:
+	if g.kind == Gimmick.Kind.TREE:
+		gims.cut(self, g, player.mover.pos)  # 倒れてから、橋になるか決まる
+		return false
 	if g.kind == Gimmick.Kind.GAZE and is_gaze_frontal(g):
 		var tc: Vector2i = g.trigger[0]
 		var at := HeightMap.cell_center(tc)
@@ -2446,11 +2442,12 @@ func _step_gaze(delta: float) -> void:
 		_gaze_overlay.beams = _gaze_beams
 		_gaze_overlay.queue_redraw()
 
-## 仕掛けを開ける（岩が砕ける・橋が下りる・茨が燃える・つたが切れる）。死んでも開いたまま。
+## 仕掛けを開ける（岩が砕ける・橋が下りる・足場がせり上がる…）。死んでも開いたまま。
 func open_gimmick(g: Gimmick) -> void:
 	if run.is_gimmick_open(g.id):
 		return
 	run.open_gimmick(g.id)
+	gims.before_open(self, g)
 	_apply_open(g)
 	for s in _gimmick_nodes.get(g.id, []):
 		if is_instance_valid(s):
@@ -2458,10 +2455,13 @@ func open_gimmick(g: Gimmick) -> void:
 	_gimmick_nodes.erase(g.id)
 	for i in _pickup_nodes:  # 中の宝が見える。高台がくずれたら、宝もいっしょに下りる
 		var node: StackSprite = _pickup_nodes[i]
-		if is_instance_valid(node) and g.cells.has(area.pickups[i][0]):
+		if is_instance_valid(node) and g.cells.has(area.pickups[i][0]) and not FieldGimmicks.handles(g.kind):
 			node.force_hidden = pickup_sealed(i)
 			node.base_height = map.get_height(area.pickups[i][0])
 			node.refresh()
+	if FieldGimmicks.handles(g.kind):
+		gims.opened(self, g)
+		return
 	match g.kind:
 		Gimmick.Kind.CRACK:
 			notice("岩が砕けた！", 1.5)
@@ -2471,14 +2471,6 @@ func open_gimmick(g: Gimmick) -> void:
 				var dust := ImpactDust.new()
 				dust.setup(camera, HeightMap.cell_center(c), map.get_height(c), 4)
 				_area_root.add_child(dust)
-		Gimmick.Kind.THORNS:
-			notice("茨が燃えつきた！", 1.5)
-			Sfx.play("burn")
-			for c in g.cells:
-				_effect_sprite(Props.flame(rng.randi() % 3), HeightMap.cell_center(c), map.get_height(c), 0.0, 0.8)
-		Gimmick.Kind.VINES:
-			notice("つたを斬った！", 1.5)
-			Sfx.play("snip")
 		Gimmick.Kind.TARGET:
 			notice("的に当たった！\n橋が下りた", 2.0)
 			Sfx.play("bridge")
@@ -2486,8 +2478,8 @@ func open_gimmick(g: Gimmick) -> void:
 				s.set_model(Props.target(true))
 			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
 			_sync_occluder_map()
-		Gimmick.Kind.PLATE, Gimmick.Kind.LEVER:
-			notice(("押し板が沈んだ！" if g.kind == Gimmick.Kind.PLATE else "レバーを引いた！") + "\n鉄格子が上がった", 2.0)
+		Gimmick.Kind.PLATE:
+			notice("押し板が沈んだ！\n鉄格子が上がった", 2.0)
 			Sfx.play("switch")
 			Sfx.play("lift", HeightMap.cell_center(g.cells[0]), -4.0)
 			for s in _target_nodes.get(g.id, []):
@@ -2515,14 +2507,6 @@ func open_gimmick(g: Gimmick) -> void:
 			var pc := player.mover.cell()
 			if pc in g.cells:
 				player.mover.height = map.get_height(pc)
-		Gimmick.Kind.BRITTLE:
-			notice("もろい壁が崩れた！", 1.5)
-			camera.shake(3.0)
-			Sfx.play("break")
-			for c in g.cells:
-				var dust := ImpactDust.new()
-				dust.setup(camera, HeightMap.cell_center(c), map.get_height(c), 5)
-				_area_root.add_child(dust)
 		Gimmick.Kind.PILLAR:
 			notice("支柱が崩れ、高台が落ちた！", 2.0)
 			camera.shake(3.5)
@@ -2548,29 +2532,6 @@ func open_gimmick(g: Gimmick) -> void:
 			var pcp := player.mover.cell()
 			if pcp in g.cells:
 				player.mover.height = map.get_height(pcp)
-		Gimmick.Kind.SEESAW:
-			notice("天秤が動き、足場が入れ替わった！", 2.0)
-			Sfx.play("switch")
-			Sfx.play("lift", HeightMap.cell_center(g.cells[0]))
-			camera.shake(2.0)
-			for s in _target_nodes.get(g.id, []):
-				s.set_model(switch_model(g.kind, true))
-			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
-			_sync_occluder_map()
-			var pcs := player.mover.cell()
-			if pcs in g.cells:
-				player.mover.height = map.get_height(pcs)
-			for e in targets():
-				if is_instance_valid(e) and e.walker.alive and not e.walker.flying and g.cells.has(e.walker.cell()):
-					e.walker.height = map.get_height(e.walker.cell())
-		Gimmick.Kind.DRAIN:
-			notice("水門が開き、流れが引いた！", 2.0)
-			Sfx.play("bridge")
-			camera.shake(1.8)
-			for s in _target_nodes.get(g.id, []):
-				s.set_model(switch_model(g.kind, true))
-			Terrain.update_cells(map, camera, _terrain_root, _deco, g.cells)
-			_sync_occluder_map()
 		Gimmick.Kind.GAZE:
 			notice("視線の石像を砕いた！", 1.8)
 			Sfx.play("break")
@@ -2589,14 +2550,15 @@ func _rebuild_terrain() -> void:
 	_terrain_root = Node2D.new()
 	_area_root.add_child(_terrain_root)
 	_area_root.move_child(_terrain_root, 0)
+	FieldGimmicks.before_terrain(self)
 	Terrain.build(map, camera, _terrain_root, _deco)
+	FieldGimmicks.after_terrain(self)
 	_sync_occluder_map()
 
-## 炎の魔法が point のまわり radius に当たった。茨が燃える。
+## 炎（火の玉・火柱・炎の雨・火の矢・爆弾）が point のまわり radius に当たった。枯れ草の原が燃える。
 func _burn_gimmicks(point: Vector2, radius: float) -> void:
-	for g in _closed_gimmicks():
-		if g.by_fire(point, radius):
-			try_open_gimmick(g)
+	gims.ignite(self, point, radius)
+	gims.on_shot(self, point, radius)
 
 ## 明かり（2026-11-26）：たき火・燃えている所・火の玉・溶岩・主人公（暗い地方だけ）。Atmosphere が画面を照らす。
 func _update_lights() -> void:
@@ -2696,27 +2658,10 @@ func _sync_occluder_map() -> void:
 
 ## 魔法（弾・炎・雷）が point のまわり radius に当たった。水晶が光る・視線の石像が砕ける。
 func _magic_gimmicks(point: Vector2, radius: float) -> void:
+	gims.on_shot(self, point, radius)
 	for g in _closed_gimmicks():
 		if g.by_magic(point, radius):
 			try_open_gimmick(g)
-
-## となりにある、まだ引いていないレバー。なければ null。
-func lever_here() -> Gimmick:
-	if area_state.result != AreaState.Result.PLAYING:
-		return null
-	for g in _closed_gimmicks():
-		if g.by_hand(player.mover.cell(), map):
-			return g
-	return null
-
-## そばのレバーを引く（F）。なければ false。
-func try_pull_lever() -> bool:
-	if is_switching():
-		return false
-	var g := lever_here()
-	if g == null:
-		return false
-	return try_open_gimmick(g)
 
 func gimmick_markers(id: String) -> int:
 	return _gimmick_nodes.get(id, []).size()
@@ -2745,9 +2690,9 @@ const CHEST_REACH := 24.0
 static func is_chest(id: String) -> bool:
 	return ItemCatalog.exists(id) or Charms.is_charm(id) or id in ["skill_book", "elixir"]
 
-## 閉じた仕掛け（岩・茨・かごなど）のマスの中にある拾いものか。となりに立つと手が届いてしまうので、開けるまで取れない（2026-12-29）。
+## 閉じた仕掛け（岩・かご・池・枯れ草など）の中にある拾いものか。となりに立つと手が届いてしまうので、開けるまで取れない（2026-12-29）。
 func pickup_sealed(i: int) -> bool:
-	return map.is_wall(area.pickups[i][0])
+	return map.is_wall(gims.pickup_cell(self, i)) or gims.sealed(self, i)
 
 ## 仕掛けのマス c の中にある、まだ取っていない拾いものの id（なければ ""）。
 func _prize_at(c: Vector2i) -> String:
@@ -2760,8 +2705,8 @@ func _prize_at(c: Vector2i) -> String:
 func chest_here() -> int:
 	for i in _pickup_nodes.keys():
 		var p = area.pickups[i]
-		if is_chest(p[1]) and not pickup_sealed(i) and map.get_height(p[0]) == player.mover.height \
-				and player.mover.pos.distance_to(HeightMap.cell_center(p[0])) <= CHEST_REACH:
+		if is_chest(p[1]) and not pickup_sealed(i) and map.get_height(gims.pickup_cell(self, i)) == player.mover.height \
+				and player.mover.pos.distance_to(gims.pickup_pos(self, i)) <= CHEST_REACH:
 			return i
 	return -1
 
@@ -3083,13 +3028,6 @@ func ui_message() -> String:
 		return _notice_text
 	if chest_here() >= 0 or phantom_chest_here():
 		return _k("interact") + "：宝箱を開ける"
-	var lev := lever_here()
-	if lev != null:
-		if lev.kind == Gimmick.Kind.SEESAW:
-			return _k("interact") + "：天秤を動かす"
-		if lev.kind == Gimmick.Kind.DRAIN:
-			return _k("interact") + "：水門を開く"
-		return _k("interact") + "：レバーを引く"
 	if boulder_here() != null:
 		return _k("interact") + "：岩を押す"
 	if on_eye_rune() and not phantom.solid or FieldShrine.on_rune(self):
@@ -3202,6 +3140,7 @@ func _maybe_screenshot() -> void:
 	var place = null
 	var offset := Vector2.ZERO
 	var ball_offset = null
+	var after := 0.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--screenshot="):
 			path = a.trim_prefix("--screenshot=")
@@ -3415,6 +3354,11 @@ func _maybe_screenshot() -> void:
 			if a == "--phantom=chest":
 				place = _phantom_chest_cell
 			_step_phantom(0.0)
+		elif a.begins_with("--gimmick="):  # 仕掛けを、使う所に立って動かす（id か「id,no」で動かさない。--after=秒 と使う。2026-12-29）
+			var gp := a.trim_prefix("--gimmick=").split(",")
+			place = gims.show_off(self, gp[0], gp.size() < 2)
+		elif a.begins_with("--after="):  # その秒だけ遊んでから写す（godot に --fixed-fps 30 を付ける）
+			after = float(a.trim_prefix("--after="))
 		elif a.begins_with("--pause"):
 			pause_menu.visible = true  # 画面の確認では木を止めない（止めると撮れない）
 			pause_menu._info.text = "遊んだ時間 1:23"
@@ -3436,16 +3380,19 @@ func _maybe_screenshot() -> void:
 		b.pos = player.mover.pos + ball_offset
 		b.height = map.get_height(b.cell())
 		b.state = IronBall.State.ON_GROUND
-	if path == "":
+	if path == "" and after <= 0.0:
 		return
 	var start := Time.get_ticks_msec()
-	var frames := 120 if measure_fps else 10
+	var frames := 120 if measure_fps else maxi(10, roundi(after * 30.0))
 	for i in frames:
+		if after > 0.0 and path != "":  # 写す前の5枚だけ描く（描かないと何倍も速い。--fixed-fps が要る。GPU のつぶを使うようになったら、はずす）
+			RenderingServer.render_loop_enabled = i >= frames - 5
 		await get_tree().process_frame
 	if measure_fps:
 		print("FPS: %.1f" % (frames * 1000.0 / (Time.get_ticks_msec() - start)))
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(path)
+	if path != "":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
 
 ## 今鳴らす曲（2026-11-27）：タイトル・ボスと戦っている間・地方の見た目で決まる。
@@ -3584,6 +3531,7 @@ func overlap_sprites() -> Array:
 			out.append(br[1])
 	for pp in _people:
 		out.append(pp["node"])
+	out.append_array(gims.sprites())
 	return out
 
 ## 動くものの影を描く地面の地図（OverlapSorter が GroundShadows に渡す）。場面の舞台があれば、その地図も。
@@ -3594,7 +3542,7 @@ func shaded_maps() -> Array:
 	return out
 
 ## 仕掛けのヒントの看板を置いたエリアを覚える flags のキー。
-static func hint_flag(kind: int) -> String:
+static func hint_flag(kind: Gimmick.Kind) -> String:
 	return FieldStory.hint_flag(kind)
 
 ## 歩きまわる人か（2026-11-27）。看板・墓と、村長のまぼろし（たき火のそばで待っている）は動かない。
@@ -3879,7 +3827,7 @@ func _step_boulders(delta: float) -> void:
 func _boulder_hits(b: Boulder) -> void:
 	FieldHazards.boulder_hits(self, b)
 
-## 砕けた：土ぼこりと音。ひびの岩・もろい壁にぶつかったなら壊す。
+## 砕けた：土ぼこりと音。ひびの岩にぶつかったなら壊す。
 func _boulder_crash(b: Boulder) -> void:
 	FieldHazards.boulder_crash(self, b)
 

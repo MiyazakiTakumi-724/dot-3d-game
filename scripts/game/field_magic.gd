@@ -252,6 +252,10 @@ static func arrow_landed(f, a: Arrow, dmg: int, from := Vector2.ZERO, bow_id := 
 	if f.area_state.result != AreaState.Result.PLAYING:
 		return
 	var used_bow: String = bow_id if bow_id != "" else f.run.inventory.equipment.current(Equipment.Slot.BOW)
+	if a.kind == Arrow.Kind.FIRE:
+		f._burn_gimmicks(a.to, 4.0)
+	else:
+		f.gims.on_shot(f, a.to, 4.0)
 	for g in f._closed_gimmicks():
 		if g.by_arrow(a.to):
 			f.try_open_gimmick(g)
@@ -358,7 +362,8 @@ static func step_bombs(f, delta: float) -> void:
 		f.camera.shake(3.0)
 		f._effect_sprite(Props.rain_ring(20.0), b[0], b[1], 0.0, 0.4)
 		Sfx.play("explosion", b[0])
-		f._burn_gimmicks(b[0], 20.0)
+		f.gims.ignite(f, b[0], 20.0)
+		f.gims.on_bomb(f, b[0], 20.0)
 		for e in f.targets():
 			if e.walker.pos.distance_to(b[0]) < 20.0 + f.body_extra(e) and absi(e.walker.height - b[1]) <= 1 and Damage.can_hit(b[4], e.walker.height):
 				f.damage_target(e, b[3], b[0], "", Color("ffb347"), "bomb")

@@ -97,10 +97,10 @@ const PICKUPS := [
 ## 商人 [マス, お店の id（Shop.NAMES）]。前（南）に立って F でお店が開く
 const MERCHANTS := [
 ]
-## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス, (開けたときの高さ), (閉じている間は鉤縄がかからないマス)]
+## 武器で開く仕掛け [id, 種類, ふさぐマス（的なら橋になる水のマス）, 武器を当てるマス, (開けたときの高さ), (閉じている間は鉤縄がかからないマス), (向き), (開けるまで取れない宝のマス)]
 const GIMMICKS := [
 	["mt_1:0", "CRACK", [Vector2i(7, 9)], [Vector2i(7, 9)]],
-	["mt_1:1", "PILLAR", [Vector2i(31, 15), Vector2i(32, 15), Vector2i(31, 16), Vector2i(32, 16)], [Vector2i(32, 17)], [4, 4, 4, 4], [Vector2i(31, 15), Vector2i(32, 15), Vector2i(31, 16), Vector2i(32, 16)]],
+	["mt_1:1", "PILLAR", [Vector2i(31, 15), Vector2i(32, 15), Vector2i(31, 16), Vector2i(32, 16)], [Vector2i(32, 17)], [4, 4, 4, 4], [Vector2i(31, 15), Vector2i(31, 16), Vector2i(32, 15), Vector2i(32, 16)]],
 ]
 ## ボスの居場所 [マス, 名前, 色]
 const BOSSES := [

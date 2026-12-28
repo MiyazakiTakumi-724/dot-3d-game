@@ -5,8 +5,8 @@ extends RefCounted
 const CELL_PX := 16
 
 ## 壁のように通れなくするもの。NONE に戻すと元の地形になる。
-## CRACK・THORNS・VINES は武器で開く仕掛け（Gimmick）。
-enum Blocker { NONE, DOOR, CRACK, THORNS, VINES, BARS, BRITTLE, NPC, BOULDER, PILLAR, GAZE }  ## NPC：町の人・看板・墓、BOULDER：転がる岩、PILLAR：支柱、GAZE：視線の石像
+## CRACK・BARS・PILLAR・GAZE・TREE・BOARD・DAM は仕掛け（Gimmick）。
+enum Blocker { NONE, DOOR, CRACK, BARS, NPC, BOULDER, PILLAR, GAZE, TREE, BOARD, DAM }  ## NPC：町の人・看板・墓、BOULDER：転がる岩、PILLAR：支柱、GAZE：視線の石像、TREE：倒れる大木、BOARD：跳ね台の支点、DAM：池の堤
 
 var size: Vector2i
 var _heights: PackedInt32Array

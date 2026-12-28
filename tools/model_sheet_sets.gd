@@ -55,7 +55,7 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 						row.append([HeroModel.build(h, "", pose), a, 1.0, Player.OUTLINE_COLOR])
 				out.append(row)
 		"props":
-			var list := ["bonfire", "brazier", "chest", "chest_open", "grave", "gate", "statue", "crack_rock", "thorns", "vines", "target", "seal", "bars", "plate", "lever", "crystal", "brittle_wall", "signboard", "boulder", "eye_rune", "home_bed", "home_lamp", "house_lantern", "pillar_support", "seesaw", "sluice", "gaze_statue", "home_bookshelf", "home_desk", "home_table", "home_plant", "home_rug", "pillar"]
+			var list := ["bonfire", "brazier", "chest", "chest_open", "grave", "gate", "statue", "crack_rock", "target", "seal", "bars", "plate", "crystal", "signboard", "boulder", "eye_rune", "home_bed", "home_lamp", "house_lantern", "pillar_support", "gaze_statue", "home_bookshelf", "home_desk", "home_table", "home_plant", "home_rug", "pillar"]
 			var row: Array = []
 			for n in list:
 				if only == "" or n in only.split(","):
@@ -63,6 +63,21 @@ static func rows(set_name: String, only: String, opt: Dictionary) -> Array:
 					if row.size() == int(opt["cols"]):
 						out.append(row)
 						row = []
+			if not row.is_empty():
+				out.append(row)
+		"gimmicks":  # 2026-12-29 に入れかえた仕掛け
+			var list: Array = [["tree"], ["tree", true], ["tree_falling", 0.34], ["tree_falling", 0.67], ["tree_falling", 1.0], ["stump"],
+				["log_piece", 16], ["log_piece", 16, true], ["log_piece", 8, true, true], ["board", 0], ["board", 1], ["board", 2], ["board", 0, true], ["board", 2, true],
+				["arch"], ["arch", true], ["dry_grass", 0], ["dry_grass", 1], ["ash", 0], ["tank", -1, -1, Vector2i(0, 1)], ["tank", 1, 1, Vector2i(0, 1)], ["wave", 0],
+				["thief"], ["thief", "walk0"], ["thief", "walk1"], ["thief", "pant"]]
+			var row: Array = []
+			for n: Array in list:
+				if only == "" or n[0] in only.split(","):
+					for a in angles:
+						row.append([Callable(GimmickProps, n[0]).callv(n.slice(1)), a, 1.0, Player.OUTLINE_COLOR])
+				if row.size() >= int(opt["cols"]):
+					out.append(row)
+					row = []
 			if not row.is_empty():
 				out.append(row)
 		"story":
