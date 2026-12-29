@@ -1,7 +1,7 @@
 """ゲーム本体に入れる人と物の一覧（export.py が使う）。モック（clips.py・atlas.py）の一覧に、ゲームで要る動きと姿を足す。
 ゲームの側での名前と使い道は scripts/render/dir_sheet.gd と docs/superpowers/specs/2026-12-29-dot-models.md に書いてある。"""
 import math
-import atlas, foes, bosses, clips as M
+import atlas, foes, bosses, nature, clips as M
 import game_clips as G
 import scene_clips as P
 from anim import idle, walk, TAU
@@ -46,6 +46,19 @@ CAST["magmalet"] = like("igna", "igna", "idle", "walk", "hurt", "attack", zoom=0
 
 import extra
 CAST["ball"] = dict(mod="extra", fn="ball_item", clips=dict(idle=lambda: [({}, {}, 1000, None)]), w=32, h=32, cy=24, foe=False, zoom=1.0, keys=("ball",), skins={b: dict(ball=(c, 1.25)) for b, c in H.BALL.items()})
+# 木・岩：色と形のちがう3つずつ（名前のうしろの数字）。かがり火
+for v in range(3):
+    N = dict(mod="nature", foe=False, w=110, h=120, cy=92)
+    CAST[f"tree{v}"] = dict(N, fn="tree", clips=dict(idle=nature.SWAY_V(v)), zoom=1.12)
+    CAST[f"pine{v}"] = dict(N, fn="pine", clips=dict(idle=nature.SWAY_V(v)), zoom=1.12)
+    CAST[f"bush{v}"] = dict(N, fn="bush", clips=dict(idle=nature.SWAY_V(v)), zoom=1.12)
+    CAST[f"deadtree{v}"] = dict(N, fn="deadtree", clips=dict(idle=nature.SWAY_V(v, 4, 0.8)), zoom=1.12)
+    CAST[f"rock{v}"] = dict(N, fn="rock", clips=dict(idle=nature.SWAY_V(v, 1)), zoom=1.12)
+CAST["brazier"] = dict(mod="nature", fn="brazier", clips=dict(idle=nature.FIRE), w=60, h=70, cy=52, foe=False, zoom=1.0)
+CAST["flame"] = dict(CAST["brazier"], fn="flame")
+CAST["stone"] = dict(CAST["boulder"], zoom=1.16)  # 押すと転がる岩
+ONE = lambda **k: lambda: [(k, {}, 1000, None)]
+CAST["crack"] = dict(mod="extra", fn="crack", clips=dict(idle=ONE(), prize=ONE(prize=1)), w=60, h=60, cy=44, foe=False, zoom=1.08)
 CAST["thief"] = dict(mod="extra", fn="thief", clips=dict(idle=extra.thief_idle, walk=extra.thief_walk, pant=extra.thief_pant), w=100, h=100, cy=70, foe=False, zoom=1.0)
 
 # ---- 人：場面の姿と、立っているときの しぐさ

@@ -259,7 +259,15 @@ static func _build_cell(map: HeightMap, camera: StackCamera, parent: Node2D, dec
 		add_tufts(s, map, deco, cell)
 	if keys.size() > 1:
 		var deco_bias := 0 if keys[1].begins_with("tallgrass/") else DECO_BIAS
-		nodes.append(_place(parent, camera, cell, h, deco_bias, _cached(keys[1])))
+		var d := _place(parent, camera, cell, h, deco_bias, _cached(keys[1]))
+		if d.model() is DirModel:  # 木・茂み・岩：マスごとに向きを変えて、同じ絵が並ばないようにする
+			d.layer_px = 0.0
+			d.turn = _hash3(cell.x, cell.y, 5, DirModel.DIRS) * TAU / DirModel.DIRS
+			if (d.model() as DirModel).sheet.count("idle") > 1:
+				if not map.has_meta("plants"):
+					map.set_meta("plants", [])
+				(map.get_meta("plants") as Array).append(d)
+		nodes.append(d)
 	cells_map[cell] = nodes
 
 ## 草の葉の線の色の目印（shadow.gdshader）：根もと（ゆれない）と先（風でゆれる）
@@ -557,16 +565,8 @@ static func _make(key: String) -> VoxelModel:
 			return well_model()
 		"house":
 			return house_model(int(p[1]), int(p[2]), int(p[3]), p.size() > 4)
-		"rock":
-			return rock_model(int(p[1]))
-		"tree":
-			return tree_model(int(p[1]))
-		"deadtree":
-			return deadtree_model(int(p[1]))
-		"pine":
-			return pine_model(int(p[1]))
-		"bush":
-			return bush_model(int(p[1]))
+		"rock", "tree", "deadtree", "pine", "bush":  # PLANTS
+			return plant(p[0], int(p[1]))
 	push_error("unknown terrain model: " + key)
 	return VoxelModel.new()
 
@@ -894,166 +894,21 @@ static func bridge_model(h: int, depth: int, across_ns: bool) -> VoxelModel:
 					post.set_pixel(xx, yy, Color("5b3a22"))
 	return VoxelModel.from_images(images)
 
-## 岩：面取りした大小の岩を寄せた岩山。並べるとつながるように、真ん中の大きい岩はマスより少し大きい。
-## v で形と高さを変える。根元に苔、ひびの筋。
-static func rock_model(v: int) -> VoxelModel:
-	var top_h: int = [24, 28, 32][v]
-	var n := TEX + 6
-	var g := VoxelGrid.new(Vector3i(n, n, top_h + 2))
-	var c := Vector3(n / 2.0 - 0.5, n / 2.0 - 0.5, 0)
-	var stone := Color("90949c")
-	g.rock(c + Vector3(0, 0, top_h * 0.36), Vector3(19.5, 19.5, top_h * 0.62), stone.darkened(0.06), v * 3 + 1)
-	var turn := v * 2.1 + 0.5
-	for i in 5:  # まわりの岩（低い）
-		var a := turn + i * TAU / 5.0
-		var r := 8.6 + (i * 7 + v * 3) % 4
-		g.rock(c + Vector3(cos(a) * 9.5, sin(a) * 9.5, top_h * (0.22 + 0.1 * ((i + v) % 3))), Vector3(r, r, 9.0 + (i % 2) * 3.0), stone.lightened(0.05 * (i % 3)), v * 7 + i)
-	# 高い峰と、横の小さい峰
-	var peak := Vector2.from_angle(turn + 2.4) * 3.0
-	g.rock(c + Vector3(peak.x, peak.y, top_h * 0.62), Vector3(11.5, 11.0, top_h * 0.38), stone.lightened(0.08), v * 5 + 2)
-	var side := Vector2.from_angle(turn + 5.2) * 8.0
-	g.rock(c + Vector3(side.x, side.y, top_h * 0.55), Vector3(8.0, 8.0, top_h * 0.27), stone, v * 5 + 4)
-	g.speckle(stone, stone.darkened(0.12), 9, 2, v)
-	for i in 5:  # 根元と段の上の苔
-		var a := turn + 0.9 + i * TAU / 5.0
-		g.paint(c + Vector3(cos(a) * 16.0, sin(a) * 16.0, 0), Vector3(5.0, 5.0, 3.2), Color("5f8f45"))
-	g.paint(c + Vector3(side.x, side.y, top_h * 0.82), Vector3(5.0, 4.0, 2.0), Color("6f9a4e"))
-	return g.model()
+## 木（tree・pine・deadtree）・茂み・岩：向きごとの絵（2026-12-29、モックで決めた見た目）。v は色と形のちがい（0〜2）、frame は風でゆれるコマ。
+const PLANTS := ["rock", "tree", "deadtree", "pine", "bush"]
 
-## 葉の影：面の向き n と光から4段階。明るい所と暗い所に、ときどき1つだけ違う色を混ぜて葉の細かさを出す。
-static func _leaf_shade(c: Color, n: Vector3, speck: int) -> Color:
-	var k := n.normalized().dot(VoxelShade.LIGHT_DIR.normalized()) if n != Vector3.ZERO else 1.0
-	if k > 0.6:
-		return c.lerp(VoxelShade.LIGHT, 0.42 if speck == 0 else 0.26)
-	elif k > 0.15:
-		return c.lerp(VoxelShade.LIGHT, 0.14) if speck == 0 else c
-	elif k > -0.3:
-		return c.lerp(VoxelShade.SHADOW, 0.22)
-	return c.lerp(VoxelShade.SHADOW, 0.42 if speck != 0 else 0.3)
+static func plant(kind: String, v: int, frame := 0) -> DirModel:
+	return DirSheet.of("%s%d" % [kind, v]).frame("idle", frame)
 
-## 玉（葉のかたまり）をいくつか重ねた葉を置く。clumps は [中心（ゲームの座標のpx。z は輪切りの番号）, 半径] の列。
-## 見える面の向きは、その点がふちに一番近い玉から出す（玉ごとに光が当たり、葉のかたまりに見える）。
-## berry があれば、明るい側にときどき実を付ける。
-static func _clumps(m: VoxelModel, clumps: Array, leaf: Color, z0: int, berry := Color(0, 0, 0, 0)) -> void:
-	# 全部の玉を囲む球の外は調べない（速くするため）
-	var center: Vector3 = clumps[0][0]
-	var reach := 0.0
-	for cl in clumps:
-		reach = maxf(reach, center.distance_to(cl[0]) + cl[1])
-	for z in range(z0, m.size.z):
-		for yy in m.size.y:
-			for xx in m.size.x:
-				var p := Vector3((xx + 0.5) / FINE, (yy + 0.5) / FINE, z + 0.5)
-				if p.distance_to(center) > reach:
-					continue
-				var lim := 1.0 - 0.07 * _hash3(xx / 3, yy / 3, z / 2, 3)
-				var best := -1.0
-				var n := Vector3.ZERO
-				for cl in clumps:
-					var d: Vector3 = p - cl[0]
-					var q: float = d.length() / cl[1]
-					if q <= lim and q > best:
-						best = q
-						n = d
-				if best < 0.0:
-					continue
-				var c := leaf.darkened(0.1) if z < z0 + 2 else leaf
-				c = _leaf_shade(c, n, _hash3(xx, yy, z, 11))
-				if berry.a > 0.0 and best > 0.75 and _hash3(xx / 2, yy / 2, z, 19) == 0:
-					c = berry
-				m.set_voxel(Vector3i(xx, yy, z), c)
+const SWAY_SECONDS := 0.26  ## 木がゆれる1コマの長さ
 
-## 幹（立てた円柱）。光の側は明るく、反対は暗い。
-static func _trunk(m: VoxelModel, center: Vector2, r: float, z1: int, bark: Color) -> void:
-	for z in z1:
-		for yy in m.size.y:
-			for xx in m.size.x:
-				var d := Vector2((xx + 0.5) / FINE, (yy + 0.5) / FINE) - center
-				if d.length() > r:
-					continue
-				var c := bark if (xx + z * 3) % 7 != 0 else bark.darkened(0.18)  # 木の皮のすじ
-				m.set_voxel(Vector3i(xx, yy, z), VoxelShade.band(c, Vector3(d.x, d.y, 0.0), VoxelShade.LIGHT_DIR.normalized()))
-
-## 丸い木：マスより少し大きい、こんもりした葉。大きなかたまりのまわりに小さなかたまりを重ね、すき間が暗く落ちる。
-## v で色・高さ・かたまりの付き方を変える。根もとは地面に広がる。
-static func tree_model(v: int) -> VoxelModel:
-	var m := VoxelModel.new()
-	m.size = Vector3i(40, 40, 34)
-	var bark := Color("7a4a2a")
-	_trunk(m, Vector2(10, 10), 2.0, 13, bark)
-	for i in 4:  # 根
-		var a := TAU * i / 4.0 + 0.5 + v
-		VoxelDraw.rod(m, Vector3(20, 20, 3), Vector3(20 + cos(a) * 7.5, 20 + sin(a) * 7.5, 0), bark.darkened(0.12), 2)
-	var leaf: Color = [Color("3f9a3a"), Color("56ab40"), Color("2f8a4a")][v]
-	var c := Vector3(10, 10, 17.0 + [0.5, -0.5, 1.5][v])
-	var clumps := [[c, 6.6], [c + Vector3(0.6, -0.8, 6.6), 4.4 + v * 0.2]]
-	for i in 7:  # 下の輪
-		var off := Vector2.from_angle(TAU * i / 7.0 + v * 0.7) * 5.6
-		clumps.append([c + Vector3(off.x, off.y, -2.0 + (i * 3 + v) % 3), 3.2 + 0.4 * ((i + v) % 3)])
-	for i in 4:  # 上の輪
-		var off := Vector2.from_angle(TAU * i / 4.0 + v * 1.1 + 0.4) * 3.9
-		clumps.append([c + Vector3(off.x, off.y, 3.6 + (i % 2) * 1.2), 3.2])
-	_clumps(m, clumps, leaf, 8)
-	return m
-
-## 枯れ木（霧の谷、2026-11-26）：葉のない灰色の幹と、ねじれた枝。v で枝の向きと高さを変える。
-static func deadtree_model(v: int) -> VoxelModel:
-	var m := VoxelModel.new()
-	m.size = Vector3i(TEX + 8, TEX + 8, 36)
-	var bark := Color("5e544c")
-	var o := 4.0  # 枝がマスの外へ少しはみ出せるように、まわりに余白
-	_trunk(m, Vector2(8 + o / FINE, 8 + o / FINE), 1.5, 24 + v * 2, bark)
-	var c := Vector3(16 + o, 16 + o, 0)
-	for i in 4:
-		var a := TAU * i / 4.0 + v * 0.9 + 0.35 * (i % 2)
-		var dir := Vector2.from_angle(a)
-		var z0 := 11.0 + i * 4.0 + v
-		var from := c + Vector3(0, 0, z0)
-		var to := from + Vector3(dir.x * 10.0, dir.y * 10.0, 6.0 + (i % 2) * 3.0)
-		VoxelDraw.rod(m, from, to, bark.darkened(0.05), 2)
-		var twig := dir.rotated(0.8 if i % 2 == 0 else -0.8)
-		VoxelDraw.rod(m, to, to + Vector3(twig.x * 5.0, twig.y * 5.0, 4.0), bark.lightened(0.08), 1)
-	VoxelDraw.rod(m, c + Vector3(0, 0, 24 + v * 2), c + Vector3(2, -1, 33), bark.lightened(0.05), 1)  # てっぺん
-	for p in m.voxels().keys():
-		if p.z < 4 and _hash3(p.x / 2, p.y / 2, p.z, 3) == 0:
-			m.set_voxel(p, Color("4f6a52"))  # 根元の苔
-	return VoxelShade.apply(m)
-
-## とがった木：段々に細くなる葉の傘を4つ重ねる。傘ごとに上が明るく、下が暗い。
-static func pine_model(v: int) -> VoxelModel:
-	var m := VoxelModel.new()
-	m.size = Vector3i(TEX, TEX, 32)
-	_trunk(m, Vector2(8, 8), 1.5, 8, Color("6b4026"))
-	var leaf: Color = [Color("2f7a45"), Color("357f3c"), Color("2b6e4a")][v]
-	for z in range(5, 32):
-		var tier := (z - 5) % 7
-		var level := (z - 5) / 7
-		var radius := maxf(0.8, 7.5 - level * 1.6 - tier * 0.55)
-		for yy in TEX:
-			for xx in TEX:
-				var d := Vector2((xx + 0.5) / FINE - 8.0, (yy + 0.5) / FINE - 8.0)
-				var lim := radius - 0.3 * _hash3(xx / 2, yy / 2, z, 3)
-				if d.length() > lim:
-					continue
-				# 傘の面：外向きで、上を向いている（下の2枚は傘の裏で暗い）
-				var n := Vector3(d.x, d.y, 0.0).normalized() + Vector3(0, 0, 1.1 if tier >= 2 else -0.4)
-				var c := _leaf_shade(leaf, n, _hash3(xx, yy, z, 11))
-				m.set_voxel(Vector3i(xx, yy, z), c)
-	return m
-
-## 茂み：低くて丸い葉のかたまり。v=1 は赤い実が付く。
-static func bush_model(v: int) -> VoxelModel:
-	var m := VoxelModel.new()
-	m.size = Vector3i(TEX, TEX, 11)
-	var leaf := Color("4fae45") if v != 2 else Color("5bb84d")
-	var c := Vector3(8, 8, 2.5)
-	var clumps := [[c, 6.0]]
-	for i in 5:
-		var a := TAU * i / 5.0 + v * 1.1
-		var off := Vector2.from_angle(a) * 3.6
-		clumps.append([c + Vector3(off.x, off.y, 1.0 + (i % 2) * 1.5), 3.8])
-	_clumps(m, clumps, leaf, 0, Color("d9463b") if v == 1 else Color(0, 0, 0, 0))
-	return m
+## 風：木と茂みのコマを進める。t は時間（秒）。風が渡っていくように、場所で少しずつずらす。画面の外の木はそのまま。
+static func sway(map: HeightMap, t: float) -> void:
+	for s: StackSprite in map.get_meta("plants", []):
+		if is_instance_valid(s) and s.visible:
+			var m := s.model() as DirModel
+			var f := floori(t / SWAY_SECONDS - (s.world_pos.x + s.world_pos.y * 0.6) / 48.0)
+			s.set_model(m.sheet.frame("idle", f))
 
 ## 石の壁（試作1）：大きさのちがう石を積んだ柱。石ごとに色を少し変え、上のふちは明るい。
 static func wall_model() -> VoxelModel:

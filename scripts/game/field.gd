@@ -584,7 +584,9 @@ func _warm_terrain() -> void:
 		_terrain_out = []
 	while not _warm_queue.is_empty():
 		var key: String = _warm_queue.pop_back()
-		if not Terrain.is_cached(key):
+		if key.get_slice("/", 0) in Terrain.PLANTS:  # 木と岩は絵のファイル。読むだけ
+			DirSheet.warm(key.replace("/", ""))
+		elif not Terrain.is_cached(key):
 			_terrain_out = [key, null]
 			_terrain_task = WorkerThreadPool.add_task(_build_terrain.bind(_terrain_out))
 			return
@@ -1464,14 +1466,15 @@ func _process(delta: float) -> void:
 	_notice_time = maxf(0.0, _notice_time - delta)
 	_start_hint_time = maxf(0.0, _start_hint_time - delta)
 	_arrow_blink += delta
-	var frame := int(_arrow_blink * 8.0) % 3
+	var frame := int(_arrow_blink * Props.FIRE_FPS) % 6
 	if frame != _bonfire_frame:
 		_bonfire_frame = frame
 		if _bonfire_node != null and is_instance_valid(_bonfire_node):
 			_bonfire_node.set_model(Props.bonfire(frame))
 		for b in _braziers:
 			if is_instance_valid(b[0]):
-				b[0].set_model(Props.brazier((frame + b[1].x) % 3))
+				b[0].set_model(Props.brazier(frame + b[1].x))
+		Terrain.sway(map, _arrow_blink)
 	var a := 0.55 + 0.45 * sin(_arrow_blink * 4.0)
 	for s in _arrows:
 		s.modulate.a = a
@@ -1956,6 +1959,9 @@ func _step_effects(delta: float) -> void:
 		var flicker := 1.0 if s.has_meta("steady") else 0.85 + 0.15 * sin(_arrow_blink * 20.0)  # 炎はゆらめく
 		if not s.get_meta("custom_alpha", false):
 			s.modulate.a = (1.0 if s.has_meta("hold") else clampf(_effects[i][1] * 4.0, 0.0, 1.0)) * flicker
+		var burning := s.model() as DirModel  # 燃えている炎のコマを進める
+		if burning != null and burning.clip == "idle" and burning.sheet.count("idle") > 1:
+			s.set_model(burning.sheet.frame("idle", int((_effects[i][1] + s.world_pos.x) * Props.FIRE_FPS)))
 		if _effects[i].size() >= 6:  # 模型を替えて動かす（[絵, 残り秒, 模型の列, 1枚の秒, くり返すか, たった秒]）
 			var e: Array = _effects[i]
 			var frames: Array = e[2]
@@ -2605,7 +2611,7 @@ func _place_braziers() -> void:
 			var kind: String = _deco.get(c, "")
 			if not BRAZIER_ON.has(kind) or (x * 7 + y * 13) % 11 != 0:
 				continue
-			var s := _marker(c, Props.brazier(x % 3), 6, false)
+			var s := _marker(c, Props.brazier(x), 6, false)
 			s.lift_px = BRAZIER_ON[kind]
 			_braziers.append([s, c, map.get_height(c) * StackSprite.LEVEL_PX + BRAZIER_ON[kind] + 6.0])
 			if _braziers.size() >= MAX_BRAZIERS:

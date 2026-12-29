@@ -106,64 +106,15 @@ const NULL_BOLT := Color("c8b6ff")
 const FIRE_BOLT := Color("ff8a3d")
 const BULLET := Color("ffd23f")
 
-## たき火：石の輪・灰・組んだまき・燃える炎。frame（0〜2）で炎の形が少し変わる（ゆらめき）。
+const FIRE_FPS := 11.0  ## たき火・かがり火・炎の絵が、1秒に進むコマの数（6コマで1まわり）
+
+## たき火：石の輪・組んだまき・燃える炎（向きごとの絵。2026-12-29）。
 static func bonfire(frame := 0) -> VoxelModel:
-	var key := "bonfire|%d" % frame
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(24, 24, 28)
-		var c := Vector2(11.5, 11.5)
-		VoxelDraw.cylinder(m, c, 7.0, 0, 0, ASH)
-		for i in 9:
-			var a := TAU * i / 9.0
-			var p := c + Vector2.from_angle(a) * 9.0
-			var tone := STONE.darkened(0.1 * (i % 3))
-			VoxelDraw.ellipsoid(m, Vector3(p.x, p.y, 1.5), Vector3(2.6, 2.6, 2.2), tone)
-		for i in 4:
-			var a := TAU * i / 4.0 + 0.4
-			var foot := c + Vector2.from_angle(a) * 6.5
-			VoxelDraw.rod(m, Vector3(foot.x, foot.y, 1.0), Vector3(c.x, c.y, 9.0), LOG if i % 2 == 0 else WOOD_DARK)
-		var shaded := VoxelShade.apply(m)
-		_flame(shaded, Vector3(c.x, c.y, 4.0), 4.2, 19, frame)
-		_cache[key] = shaded
-	return _cache[key]
+	return DirSheet.of("fire").frame("idle", frame)
 
-## かがり火（2026-11-26 の4回目の直し）：鉄の器に燃える炎。暗い地方の石の壁や柱の上に置き、まわりを照らす。frame（0〜2）でゆらめく。
+## かがり火（2026-11-26 の4回目の直し）：鉄の器に燃える炎。暗い地方の石の壁や柱の上に置き、まわりを照らす。
 static func brazier(frame := 0) -> VoxelModel:
-	var key := "brazier|%d" % frame
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(14, 14, 20)
-		var c := Vector2(6.5, 6.5)
-		VoxelDraw.cylinder(m, c, 2.0, 0, 1, IRON.darkened(0.2))
-		VoxelDraw.cylinder(m, c, 4.5, 2, 4, IRON)
-		VoxelDraw.cylinder(m, c, 3.5, 4, 4, ASH)
-		var shaded := VoxelShade.apply(m)
-		_flame(shaded, Vector3(c.x, c.y, 5.0), 3.2, 13, frame)
-		_cache[key] = shaded
-	return _cache[key]
-
-## 炎（下が赤く、上ほど黄色く、真ん中は白っぽい）。base の高さから height だけ、半径 r から細くなる。
-static func _flame(m: VoxelModel, base: Vector3, r: float, height: int, frame: int) -> void:
-	for dz in height:
-		var t := float(dz) / height
-		var sway := sin(t * 5.0 + frame * 2.1) * 1.2 * t
-		var rad := r * pow(1.0 - t, 0.75)
-		if rad < 0.6:
-			continue
-		var cx := base.x + sway
-		var cy := base.y + cos(t * 4.0 + frame * 1.7) * 0.8 * t
-		for y in range(floori(cy - rad), ceili(cy + rad) + 1):
-			for x in range(floori(cx - rad), ceili(cx + rad) + 1):
-				var d := Vector2(x, y).distance_to(Vector2(cx, cy)) / rad
-				if d > 1.0:
-					continue
-				# 炎の舌：ふちは上へいくほど切れ切れにする
-				if d > 0.7 and VoxelDraw.hash3(x, y, dz + frame * 31, 4) == 0 and t > 0.3:
-					continue
-				var heat := clampf((1.0 - d) * 0.9 + (1.0 - t) * 0.35, 0.0, 1.0)
-				var i := clampi(int(heat * FLAME_COLORS.size()), 0, FLAME_COLORS.size() - 1)
-				m.set_voxel(Vector3i(x, y, int(base.z) + dz), FLAME_COLORS[i])
+	return DirSheet.of("brazier").frame("idle", frame)
 
 ## 宝箱：板の箱にふた、金具の帯と、前の金の錠。前は +y。
 static func chest() -> VoxelModel:
@@ -401,13 +352,7 @@ static func light_mote() -> VoxelModel:
 
 ## 地面の小さな炎（燃え広がった火・炎の雨）。
 static func flame(frame := 0) -> VoxelModel:
-	var key := "flame|%d" % frame
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(12, 12, 16)
-		_flame(m, Vector3(5.5, 5.5, 0.0), 5.0, 16, frame)
-		_cache[key] = m
-	return _cache[key]
+	return DirSheet.of("flame").frame("idle", frame * 2)
 
 ## 火柱：太い炎の柱。上ほど明るく、ところどころふくらむ。
 static func pillar() -> VoxelModel:
@@ -692,19 +637,7 @@ static func statue(tint := Color("9a968e")) -> VoxelModel:
 
 ## ひびの入った岩：上から鉄球を落とすと砕ける（仕掛け）。黒い割れ目が上から入っている。
 static func crack_rock(prize := false) -> VoxelModel:
-	var key := "crack/%d" % int(prize)
-	if not _cache.has(key):
-		var m := VoxelModel.new()
-		m.size = Vector3i(30, 30, 26)
-		VoxelDraw.ellipsoid(m, Vector3(14.5, 14.5, 9), Vector3(14, 14, 15), Color("9a8f82"), func(p): return p.z >= 0)
-		for p: Vector3i in m.voxels().keys():
-			var on_crack := absi(p.x - 15 - int(sin(p.y * 0.5) * 2.0)) <= 0 or absi(p.y - 9 - p.x / 3) <= 0
-			if on_crack and p.z > 4:
-				m.set_voxel(p, Color("2a2420") if not prize else Color("ffd35a"))
-			elif (p.x + p.y + p.z) % 7 == 0:
-				m.set_voxel(p, Color("8a8074"))
-		_cache[key] = VoxelShade.apply(m)
-	return _cache[key]
+	return DirSheet.of("crack").frame("prize" if prize else "idle", 0)
 
 ## 弓の的：杭の上の、赤と白の丸い的。hit なら当たった後（緑に変わり、矢が刺さっている）。
 static func target(hit := false) -> VoxelModel:
@@ -821,24 +754,11 @@ static func signboard() -> VoxelModel:
 	return _cache["signboard"]
 
 ## 転がる岩（2026-11-26 独自の開発1）：丸い大岩。上に苔、まわりにひび。押すと崖から転がり落ちる。
-static func boulder() -> VoxelModel:
-	if not _cache.has("boulder"):
-		var m := VoxelModel.new()
-		m.size = Vector3i(26, 26, 25)
-		var rock := Color("8f8a80")
-		VoxelDraw.ellipsoid(m, Vector3(12.5, 12.5, 12.0), Vector3(12.2, 12.2, 12.0), rock)
-		for p: Vector3i in m.voxels().keys():
-			var h := VoxelDraw.hash3(p.x, p.y, p.z, 9)
-			if p.z >= 18 and h < 6:
-				m.set_voxel(p, Color("5f7f3a") if h < 4 else Color("7a9a48"))  # 苔
-			elif absi(p.x - 8 - int(sin(p.z * 0.6) * 2.0)) == 0 and p.y > 14 and p.z > 4 and p.z < 18:
-				m.set_voxel(p, Color("3a342c"))  # ひび
-			elif h == 6:
-				m.set_voxel(p, rock.darkened(0.14))
-			elif h == 7:
-				m.set_voxel(p, rock.lightened(0.08))
-		_cache["boulder"] = VoxelShade.apply(m)
-	return _cache["boulder"]
+static func boulder(rolled_px := 0.0) -> VoxelModel:
+	var sheet := DirSheet.of("stone")
+	return sheet.frame("roll", int(rolled_px / BOULDER_TURN * sheet.count("roll")))
+
+const BOULDER_TURN := 48.0  ## 転がる岩が1まわりするのに進む距離（px）
 
 ## 幻の橋の板（2026-11-26 独自の開発1）：マスいっぱいの、青白く光る石の板（厚さ SLAB_Z）。ふちに光る線。
 const SLAB_Z := 4

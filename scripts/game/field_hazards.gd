@@ -547,7 +547,13 @@ static func step_boulders(f, delta: float) -> void:
 		if not b.rolling():
 			continue
 		var before := b.height
+		var was := b.pos
 		var ev := b.update(delta)
+		if is_instance_valid(s) and b.pos != was:
+			s.set_meta("rolled", s.get_meta("rolled", 0.0) + b.pos.distance_to(was))
+			s.turn = b.dir.angle() - PI / 2
+			s.always_redraw = true
+			s.set_model(Props.boulder(s.get_meta("rolled")))
 		match ev:
 			"drop":
 				r[2] = float(before - b.height) * StackSprite.LEVEL_PX

@@ -59,3 +59,22 @@ def thief_walk():
 def thief_pant():
     """ひざに手をついて、肩で息をする。"""
     return [(pose(rh=(1.2, 5.0, -7.6), lh=(1.2, 5.0, -7.6), sink=2.8 + 0.9 * C(f), lean=0.62 + 0.10 * C(f), nod=-0.30 + 0.12 * C(f - 0.6), bounce=1.4 * C(f - 1), rf=(1.6, 0.4, 0), lf=(-1.6, 0.4, 0)), {"low": 2.4, "tired": 1}, 95, None) for f in [i / 6 * TAU for i in range(6)]]
+
+def crack(p, g):
+    """もろい岩：ひびの入った岩。prize なら、ひびから中の宝の金色がもれている"""
+    import random
+    sc = Scene(); sc.mat("rock", "#a39a90", k=1.15)
+    sc.mat("crack", "#ffd35a" if p.get("prize") else "#2b2436", glow=True)
+    rockpiece(sc, (0, 0, 8.5), (14.6, 14.6, 16.5), "rock", 21, cuts=10, lo=0.80, hi=0.93, line=1.3, floor=0)
+    rnd = random.Random(3)
+    for i in range(5):
+        a = i / 5 * TAU + 0.3
+        pts = []
+        for j in range(6):
+            z = 21.5 - j * 4.0
+            r = 14.6 * math.sqrt(max(0.05, 1 - ((z - 8.5) / 16.5) ** 2)) * 0.93
+            b = a + rnd.uniform(-0.17, 0.17)
+            pts.append((r * math.cos(b), r * math.sin(b), z))
+        for q, w in zip(pts, pts[1:]): sc.limb(q, w, 0.95, 0.95, "crack", op=2)
+        if i % 2 == 0: sc.limb(pts[2], (pts[2][0] * 0.9 - pts[2][1] * 0.42, pts[2][1] * 0.9 + pts[2][0] * 0.42, pts[2][2] - 4), 0.9, 0.7, "crack", op=2)
+    return sc

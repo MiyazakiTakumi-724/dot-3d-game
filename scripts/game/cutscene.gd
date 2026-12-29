@@ -271,7 +271,12 @@ func step(delta: float) -> void:
 		return
 	_step_world(real)
 
+var _wind := 0.0
+
 func _step_world(real: float) -> void:
+	if _on_set:
+		_wind += real
+		Terrain.sway(_map, _wind)
 	SceneListen.watch(_actors.values().map(func(s): return s.actor))
 	for id in _actors:
 		var s: ActorSprite = _actors[id]
