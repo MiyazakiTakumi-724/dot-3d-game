@@ -24,7 +24,9 @@ void fragment() {
 		}
 	}
 	if (c.a > 0.6 && tint.a <= 2.0) {
-		c.rgb = mix(c.rgb, flash_color, flash);
+		// ふちや目の暗い線は、光っている間も残す（姿が白いかたまりにならない）
+		float line = 1.0 - smoothstep(0.12, 0.34, max(c.r, max(c.g, c.b)));
+		c.rgb = mix(c.rgb, flash_color, flash * mix(1.0, 0.3, line));
 	}
 	COLOR = c;
 }

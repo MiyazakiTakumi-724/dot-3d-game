@@ -5,8 +5,8 @@ extends RefCounted
 
 const WIND_A := Color(1.45, 1.45, 1.45)
 const WIND_B := Color(1.08, 1.08, 1.08)
-const WIND_FLASH_A := 0.85
-const WIND_FLASH_B := 0.25
+const WIND_FLASH_A := 0.55  ## 白くしすぎると、ふりかぶった姿が見えない（2026-12-29）
+const WIND_FLASH_B := 0.12
 const HURT_COLOR := Color(1.0, 0.18, 0.18)
 const BLINK_HZ := 7.0
 ## 敵とボスのふち（2026-11-29、#030 ぶつかる物を目立たせる）。主人公や小物の暗い紫のふちと分け、にぎやかな地面の上でも敵だとわかる赤黒
