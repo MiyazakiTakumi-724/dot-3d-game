@@ -466,7 +466,7 @@ static func model_keys(map: HeightMap, deco: Dictionary) -> Array[String]:
 	return out
 
 static func is_cached(key: String) -> bool:
-	return _models.has(key)
+	return _models.has(key) or (key.get_slice("/", 0) in PLANTS and DirSheet.is_warm(key.replace("/", "")))
 
 ## 名前の模型を1つ作る（置き場には入れない。別のスレッドから呼べる）。
 static func make(key: String) -> VoxelModel:

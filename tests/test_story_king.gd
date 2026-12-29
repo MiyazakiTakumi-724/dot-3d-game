@@ -27,12 +27,11 @@ func test_left_hand_is_seen_only_from_behind():
 
 ## 何をおさえているのかが、姿と言葉の両方で分かる（2026-12-28 15:32 のユーザーの指摘「何をおさえているの？」）：左手は、剣をふりあげた右うでの上にある。
 func test_the_left_hand_holds_the_right_arm():
+	# 絵は tools/dot_mock/scene_clips.py の KING（左手を右うでの場所へ届かせている）。ここでは、その絵があることと、ふりあげて背が高いことを見る
 	for pose in ["hold", "strain"]:
-		var fg := KingModel.figure(VoxelGrid.new(Vector3i(140, 132, 122)), pose)
-		var near := Geometry3D.get_closest_point_to_segment(fg.hand_l, fg.shoulder_r, fg.hand_r)
-		assert_lt(fg.hand_l.distance_to(near), 4.5 * KingModel.S, pose + "：左手が 右うでに とどいている")
-		assert_gt(fg.hand_r.z, fg.head.z, pose + "：右うでは、頭より上に ふりあげている")
-		assert_lt(fg.hand_l.y, fg.head.y, pose + "：左手は、頭のうしろ（うらから見える）")
+		var m := BossModels.model("闇の王", "", pose) as DirModel
+		assert_eq(m.clip, pose)
+		assert_gt(m.size.z, BossModels.model("闇の王", "", "kneel").size.z, pose + "：右うでを、頭より上に ふりあげている")
 	assert_string_contains(StoryKing.LEFT_HAND, "右うでを\nつかんで")
 	for id in ["garde", "garde_late"]:
 		assert_true(_ops(id, "say").any(func(s): return String(s[2]).contains("右うでを、\n左手が つかんで")), id)

@@ -52,7 +52,7 @@ func test_props_are_even_sized_and_cached():
 	for k in ["money", "hide", "star_shard", "giant_core", "potion", "bomb", "feather", "arrow", "arrow_fire"]:
 		models.append(Props.pickup(k))
 	for m: VoxelModel in models:
-		assert_gt(m.voxels().size(), 0)
+		assert_gt(m.count(), 0)
 		assert_eq(m.size.x % 2, 0, str(m.size))
 		assert_eq(m.size.y % 2, 0, str(m.size))
 	assert_same(Props.chest(), Props.pickup("sword_1"))

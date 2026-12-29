@@ -6,115 +6,127 @@ var a: HeroAnim
 func before_each():
 	a = HeroAnim.new()
 
-## 止まっている間は立ち姿。歩き出すとすぐ足を出し、STEP_PX ごとに 左足→そろえる→右足→そろえる をくり返す
+## 進める（小さく刻む。距離は1秒あたり speed）。
+func _run(seconds: float, speed := 0.0) -> void:
+	var n := maxi(1, roundi(seconds / 0.01))
+	for i in n:
+		a.update(seconds / n, speed * seconds / n)
+
+## 止まっている間は立ち姿。歩き出すとすぐ歩く姿になり、足は時間でなく距離で進む
 func test_walk_cycle_by_distance():
 	assert_eq(a.pose(), "")
 	a.update(0.016, 1.0)
-	assert_eq(a.pose(), "step_l")
-	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.pose(), "pass_l")
-	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.pose(), "step_r")
-	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.pose(), "pass_r")
-	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.pose(), "step_l")
-	a.update(0.016, 0.0)  # 止まったら立ち姿に戻る
+	assert_eq(a.pose(), "walk")
+	assert_almost_eq(a.walk_phase(), 0.0, 0.01, "歩き出しは、いつも同じ足から")
+	a.update(0.016, HeroAnim.STEP_PX * 2.0)
+	assert_almost_eq(a.walk_phase(), 0.5, 0.01, "半まわりで、もう片方の足")
+	a.update(5.0, HeroAnim.STEP_PX * 2.0)
+	assert_almost_eq(a.walk_phase(), 1.0, 0.01, "かかった時間には よらない")
+	a.update(0.016, 0.0)
 	assert_eq(a.pose(), "")
 
-## 足を出しているときは、体が少し（本当の画面の1px）下がる
-func test_body_bobs_on_steps():
-	assert_eq(a.bob(), 0.0)
-	a.update(0.016, 1.0)
-	assert_gt(a.bob(), 0.0)
-	a.update(0.016, HeroAnim.STEP_PX)
-	assert_eq(a.bob(), 0.0)
+func test_footsteps_twice_per_cycle():
+	var n := 0
+	a.update(0.016, 0.1)
+	for i in 40:  # 歩く絵の2まわり
+		a.update(0.016, HeroAnim.STEP_PX * 0.2)
+		n += int(a.stepped)
+	assert_eq(n, 4)
 
-## 鉄球を放すと、少しの間「両手を前に出した」姿になる（歩いていても）
+## 動きの長さ（TIMES の2つ目）は、絵のコマの時間の合計と同じ（途中で切れたり、止まって見えたりしない）
+func test_times_match_the_drawings():
+	for p: String in HeroAnim.TIMES:
+		var held: String = {"loose": "bow_1", "cast": "staff_fire_3"}.get(p, "sword_1")
+		var clip := HeroModel.clip_of(held, p)
+		assert_almost_eq(float(HeroAnim.TIMES[p][1]), HeroModel.sheet(held).seconds(clip), 0.011, p)
+		assert_lte(float(HeroAnim.TIMES[p][0]), float(HeroAnim.TIMES[p][1]), p)
+
+## 鉄球を放すと、少しの間「両手を前に出した」姿になる（歩いていても）。余韻は、歩き出すと消える
 func test_release_pose_for_a_moment():
 	a.play_release()
-	a.update(0.016, 3.0)
+	a.update(0.016, 1.0)
 	assert_eq(a.pose(), "release")
-	a.update(HeroAnim.RELEASE_TIME, 3.0)
-	assert_ne(a.pose(), "release")
+	_run(HeroAnim.TIMES["release"][0], 60.0)
+	assert_eq(a.pose(), "walk")
+	a.update(0.016, 0.0)
+	a.play_release()
+	_run(HeroAnim.TIMES["release"][0] + 0.05)
+	assert_eq(a.pose(), "release", "立ち止まっていれば、余韻まで見せる")
+	_run(0.4)
+	assert_eq(a.pose(), "")
 
-## 拾うときは、かがんでから戻る（下の輪切りを描かない数が、途中で増えて最後は0）
-func test_pickup_dips_and_returns():
+func test_pickup_crouches_and_returns():
 	a.play_pickup()
-	a.update(HeroAnim.PICKUP_TIME * 0.5, 0.0)
-	assert_gt(a.dip_layers(), 0)
-	a.update(HeroAnim.PICKUP_TIME, 0.0)
-	assert_eq(a.dip_layers(), 0)
+	assert_eq(a.pose(), "pickup")
+	_run(0.3)
+	assert_eq(a.pose(), "")
+	a.play_swing()
+	a.play_pickup()
+	assert_eq(a.pose(), "slash", "斬りながら拾っても、斬る姿のまま")
 
-## 剣を振ると、体が剣を持つ側（−）からもう片側（＋）へひねる。回転斬りは1回転する
-func test_swing_twists_and_spin_turns():
-	assert_eq(a.twist(), 0.0)
-	a.play_swing(0.2)
-	var first := a.twist()
-	a.update(0.15, 0.0)
-	var later := a.twist()
-	assert_lt(first, 0.0)
-	assert_gt(later, 0.0)
-	a.update(0.1, 0.0)
+## 続けて振ると3つの振り方が順に出て、また1つ目へ戻る。間があくと1つ目から（2026-12-29、ユーザーの依頼）
+func test_three_hit_chain():
+	var seen := []
+	for i in 4:
+		a.play_swing()
+		seen.append(a.pose())
+		_run(0.4)
+	assert_eq(seen, ["slash", "slash2", "slash3", "slash"])
+	_run(HeroAnim.CHAIN_WAIT)
+	a.play_swing()
+	assert_eq(a.pose(), "slash", "間があいたら、はじめから")
+	a.play_swing(true)
+	assert_eq(a.pose(), "slash3", "落下斬りは、いつも振りおろす")
+	assert_almost_eq(a.clock(), 0.0, 0.001, "振るたびに、絵は はじめから")
+
+## 回転斬りは1回転する。振る絵そのものは、向きを変えない
+func test_spin_turns_once():
+	a.play_swing()
 	assert_eq(a.twist(), 0.0)
 	a.play_spin(0.4)
+	assert_eq(a.pose(), "slash")
 	a.update(0.2, 0.0)
 	assert_almost_eq(a.twist(), PI, 0.01)
 	a.update(0.3, 0.0)
 	assert_eq(a.twist(), 0.0)
-
-## 飛び降りて着いたとき、体が少し縮んでから戻る
-func test_land_squash():
-	assert_eq(a.stretch(), 1.0)
-	a.play_land()
-	assert_lt(a.stretch(), 1.0)
-	a.update(HeroAnim.LAND_TIME, 0.0)
-	assert_eq(a.stretch(), 1.0)
-
-## 剣を振っている間は振る姿（slash）。技能「突き」なら突く姿（thrust）で、前へ踏み込む
-func test_sword_poses_and_lunge():
-	a.play_swing(0.2)
-	assert_eq(a.pose(), "slash_wind")  # 引いて
-	a.update(0.06, 0.0)
-	assert_eq(a.pose(), "slash")  # 振り出して
-	a.update(0.08, 0.0)
-	assert_eq(a.pose(), "slash_follow")  # 振り抜く
-	a.update(0.1, 0.0)
-	assert_eq(a.pose(), "slash_follow")  # 振り抜いた姿で少し止まる
-	a.update(HeroAnim.FOLLOW_TIME, 0.0)
 	assert_eq(a.pose(), "")
-	a.play_swing(0.2, true)
-	a.update(0.1, 0.0)
-	assert_eq(a.pose(), "thrust")
-	assert_gt(a.forward_px(), 0.0)
-	assert_eq(a.twist(), 0.0)  # 突きは体をひねらない
-	a.play_spin(0.3)
-	assert_eq(a.pose(), "slash")
 
-## 弓を溜めている間は引く姿。溜めきると引ききった姿。放すと少し後ろへ反動
+func test_land_only_when_standing():
+	a.play_land()
+	assert_eq(a.pose(), "land")
+	a.update(0.016, 1.0)
+	assert_eq(a.pose(), "walk", "歩き出したら待たせない")
+	a.play_land()
+	assert_eq(a.pose(), "walk")
+
+## 弓を溜めている間は引く姿。溜めきると引ききった姿。歩きながらも引ける。放すと放した姿
 func test_bow_draw_and_loose():
 	a.set_charge(0.5)
 	assert_eq(a.pose(), "draw")
 	a.set_charge(1.0)
 	assert_eq(a.pose(), "draw_full")
+	a.update(0.016, 1.0)
+	assert_eq(a.pose(), "draw_walk")
+	a.update(0.016, 0.0)
 	a.set_charge(-1.0)
 	a.play_loose()
+	assert_eq(a.pose(), "loose")
+	_run(0.5)
 	assert_eq(a.pose(), "")
-	assert_lt(a.forward_px(), 0.0)
-	a.update(HeroAnim.LOOSE_TIME, 0.0)
-	assert_eq(a.forward_px(), 0.0)
 
 ## 杖をふるう・薬を飲む・門を押す姿は、それぞれ少しの間。杖の先が光る
 func test_cast_drink_push():
 	a.play_cast()
 	assert_eq(a.pose(), "cast")
 	assert_gt(a.cast_flash(), 0.0)
-	a.update(HeroAnim.CAST_TIME, 0.0)
+	_run(0.5)
 	assert_eq(a.pose(), "")
 	assert_eq(a.cast_flash(), 0.0)
 	a.play_drink()
 	assert_eq(a.pose(), "drink")
-	a.update(HeroAnim.DRINK_TIME, 0.0)
+	assert_gte(a.drink_progress(), 0.0)
+	_run(1.0)
+	assert_lt(a.drink_progress(), 0.0)
 	a.play_push()
 	assert_eq(a.pose(), "push")
 
@@ -126,49 +138,37 @@ func test_climb_pose_lifts():
 	a.set_climb(0.0)
 	assert_eq(a.climb_lift(), 0.0)
 
-## ダメージを受けると一瞬赤く光り、後ろへのけぞる
+## ダメージを受けると一瞬赤く光り、のけぞる。攻撃の途中なら、攻撃の姿のまま
 func test_hurt_flash_and_recoil():
 	a.play_hurt()
 	assert_gt(a.hurt_flash(), 0.0)
-	assert_lt(a.forward_px(), 0.0)
-	a.update(HeroAnim.HURT_TIME, 0.0)
+	assert_eq(a.pose(), "hurt")
+	a.play_swing()
+	assert_eq(a.pose(), "slash")
+	_run(0.6)
 	assert_eq(a.hurt_flash(), 0.0)
+	assert_eq(a.pose(), "")
+
+func test_crouch_and_drop():
+	a.set_crouch(true)
+	assert_eq(a.pose(), "crouch")
+	a.update(0.016, 1.0)
+	assert_eq(a.pose(), "sneak")
+	a.set_dropping(true)
+	assert_eq(a.pose(), "fall")
+	a.set_dodge(true)
+	assert_eq(a.pose(), "dodge")
 
 ## 倒れると、ひざをついてから横たわる（歩いても変わらない）。奈落に落ちるときは両手を上げる。再開で元に戻る
 func test_die_and_revive():
 	a.play_die()
 	a.update(0.05, 0.0)
-	assert_gt(a.dip_layers(), 0)
-	a.update(HeroAnim.KNEEL_TIME, 3.0)
+	assert_eq(a.pose(), "die")
+	a.update(HeroAnim.DIE_TIME, 3.0)
 	assert_eq(a.pose(), "down")
 	a.revive()
 	assert_eq(a.pose(), "")
 	a.play_fall()
-	assert_eq(a.pose(), "climb")
+	assert_eq(a.pose(), "fall")
 	a.revive()
 	assert_eq(a.pose(), "")
-
-## 歩行の肩ひねり・待機呼吸・魔法浮上・弓構えの半身・落下縦伸び
-func test_expressive_motion_curves():
-	# 歩くと左右で肩のひねりが入れ替わる
-	a.update(0.016, 1.0)
-	var tl := a.twist()
-	a.update(0.016, HeroAnim.STEP_PX * 2.0)
-	var tr := a.twist()
-	assert_gt(tl, 0.0)
-	assert_lt(tr, 0.0)
-	# 止まってしばらくすると呼吸の上下が起きる
-	a.update(0.016, 0.0)
-	assert_eq(a.idle_lift(), 0.0)
-	a.update(HeroAnim.BREATH_DELAY + 0.4, 0.0)
-	assert_gt(a.idle_lift(), 0.0)
-	# 杖をふるうと少し浮く
-	a.play_cast()
-	a.update(HeroAnim.CAST_TIME * 0.5, 0.0)
-	assert_gt(a.action_lift(), 0.0)
-	a.update(HeroAnim.CAST_TIME, 0.0)
-	# 弓を構えると半身になり、落下中は少し縦へ伸びる
-	a.set_charge(0.5)
-	assert_lt(a.twist(), 0.0)
-	a.set_charge(-1.0)
-	assert_gt(a.fall_stretch(12.0), 1.0)

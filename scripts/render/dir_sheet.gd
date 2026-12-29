@@ -39,8 +39,9 @@ static func warm(name: String) -> void:
 	var box := {}
 	_loading[name] = [WorkerThreadPool.add_task(func(): box["json"] = _read(name)), box]
 
+## もう読んであるか、別のスレッドで読んでいる途中か。
 static func is_warm(name: String) -> bool:
-	return _files.has(name)
+	return _files.has(name) or _loading.has(name)
 
 ## names の絵を手放す（前のエリアのぬしの絵など、大きい絵を、いつまでも持たない）。まだ描いている物があれば、それが消えるまでは残る。
 static func forget(names: Array) -> void:

@@ -584,17 +584,24 @@ func test_boss_hitbox_widened_for_body_and_aoe():
 ## ボスに歩行・蛇行などの移動モーションと攻撃モーションが入る
 func test_boss_has_movement_and_attack_animations():
 	var snake := _enter("草むらの大蛇")
-	snake._walk_dist = 8.0
-	var move_pose := snake._anim_pose()
-	assert_ne(move_pose[0], snake.turn - snake.camera.angle, "大蛇の移動でうねり回転が入る")
+	var seen := {}
+	for i in 8:
+		snake._still_t = 0.0
+		snake._walk_dist = i * BossModels.stride(snake.group) / 8.0
+		snake._show_pose(0.016)
+		assert_eq((snake.model() as DirModel).clip, "walk")
+		seen[snake.model()] = true
+	assert_gt(seen.size(), 4, "進んだ距離で、はう絵のコマが変わる")
 	var giant := _enter("岩転がしの巨人")
 	giant._wind = 0.05
 	giant._wind_kind = "stomp"
 	giant._windup(0.1, 0.8, "stomp", false)
 	assert_eq(giant._atk_kind, "slam")
 	assert_gt(giant._atk_t, 0.0)
-	var atk_pose := giant._anim_pose()
-	assert_ne(atk_pose[1], 1.0, "踏みつけ攻撃中は伸縮が入る")
+	assert_eq(giant.pose_name(), "hit")
+	giant._show_pose(0.016)
+	assert_eq((giant.model() as DirModel).clip, "attack")
+	assert_gte((giant.model() as DirModel).index, giant._sheet.cut("attack").x, "振り出してからのコマ")
 
 # ---------------------------------------------------------------- 巨人の もろい足場（2026-12-22 の見直し、BossLedge）
 

@@ -875,8 +875,8 @@ func test_hero_look_follows_held_item():
 	assert_false(f.ball.force_hidden)
 	# 放した直後は、両手を前に出した姿。鉄球は手元から落ちていく
 	assert_eq(f.player.anim.pose(), "release")
-	assert_same(f.player.model(), HeroModel.build("", "", "release"))
-	f.player.anim.update(HeroAnim.RELEASE_TIME, 0.0)
+	assert_eq((f.player.model() as DirModel).clip, "release")
+	f.player.anim.update(1.0, 0.0)
 	eq.gain("staff_none_1")
 	assert_true(f.hotbar.select_slot(4, eq))
 	f._process(0.016)
@@ -886,7 +886,8 @@ func test_hero_look_follows_held_item():
 	assert_true(f.hotbar.select_slot(2, eq))
 	f._process(0.016)
 	assert_eq([f.player.held_look, f.player.armor_look], ["sword_1", "armor_1"])
-	assert_same(f.player.model(), HeroModel.build("sword_1", "armor_1"))
+	assert_eq((f.player.model() as DirModel).clip, "sword_idle")
+	assert_same((f.player.model() as DirModel).sheet, HeroModel.sheet("sword_1", "armor_1"))
 
 ## 放した鉄球は、主人公の手元（体の前、足元より上）から落とした点へ落ちていき、着くと土ぼこりが立つ
 func test_dropped_ball_falls_from_hands_to_target():
@@ -907,20 +908,26 @@ func test_dropped_ball_falls_from_hands_to_target():
 	assert_eq(f.ball.lift_px, 0.0)
 	assert_eq(f.get_children().filter(func(n: Node) -> bool: return n is ImpactDust).size(), dust_before + 1)
 
-## 歩くと足を交互に出す姿になり、止まると立ち姿に戻る
+## 歩くと、進んだ距離で足を交互に出す絵になり、止まると立ち姿に戻る
 func test_walking_switches_step_poses():
-	f.player.anim.update(0.016, 1.0)
-	f.player._apply_model()
-	assert_same(f.player.model(), HeroModel.build(f.player.held_look, f.player.armor_look, "step_l"))
+	var kind := HeroModel.kind_of(f.player.held_look)
+	var seen := {}
+	f.player.anim.update(0.016, 0.1)
+	for i in 8:
+		f.player.anim.update(0.016, HeroAnim.STEP_PX * 0.5)
+		f.player._apply_model()
+		assert_eq((f.player.model() as DirModel).clip, kind + "_walk")
+		seen[f.player.model()] = true
+	assert_gt(seen.size(), 4)
 	f.player.anim.update(0.016, 0.0)
 	f.player._apply_model()
-	assert_same(f.player.model(), HeroModel.build(f.player.held_look, f.player.armor_look))
+	assert_eq((f.player.model() as DirModel).clip, kind + "_idle")
 
-## 本当の画面は640×360で、ゲームの座標（320×180）を2倍にして描く。主人公はボクセル1つを本当の画面の1pxで、ふちを付けて描く
+## 本当の画面は640×360で、ゲームの座標（320×180）を2倍にして描く。主人公は絵の1点を本当の画面の1pxで描く（ふちは絵の中にある）
 func test_pixel_scale_and_fine_hero():
 	assert_eq(f.scale, Vector2.ONE * StackCamera.PIXEL_SCALE)
 	assert_eq(f.player.voxel_scale, 1.0 / StackCamera.PIXEL_SCALE)
-	assert_gt(f.player.outline_color.a, 0.0)
+	assert_true(f.player.model() is DirModel)
 	assert_eq(f.menu.scale, Vector2.ONE * StackCamera.PIXEL_SCALE)
 
 ## インベントリの姿は、選んでいる枠の品物を持つ
@@ -939,19 +946,19 @@ func test_actions_set_hero_poses():
 	f.player.set_hp(2)
 	assert_true(f.use_tool())
 	assert_eq(f.player.anim.pose(), "drink")
-	f.player.anim.update(HeroAnim.DRINK_TIME, 0.0)
+	f.player.anim.update(1.0, 0.0)
 	f.run.inventory.add("staff_none_1")
 	assert_true(f.hotbar.select_slot(4, f.run.inventory.equipment))
 	assert_true(f.cast_spell(Vector2(200, 90)))
 	assert_eq(f.player.anim.pose(), "cast")
 	f.player.set_look(f.held_look(), "")
-	assert_same(f.player.model(), HeroModel.build(f.held_look(), "", "cast"))
+	assert_eq((f.player.model() as DirModel).clip, "cast")
 	assert_true(f.hurt_player(1))
 	assert_gt(f.player.anim.hurt_flash(), 0.0)
 	f.kill_player(false)
-	f.player.anim.update(HeroAnim.KNEEL_TIME, 0.0)
+	f.player.anim.update(HeroAnim.DIE_TIME, 0.0)
 	f.player._apply_model()
-	assert_same(f.player.model(), HeroModel.build("", f.player.armor_look, "down"))
+	assert_eq((f.player.model() as DirModel).clip, "down")
 	f.respawn()
 	assert_eq(f.player.anim.pose(), "")
 
