@@ -4,15 +4,25 @@ import numpy as np
 from multiprocessing import Pool
 from dotkit import *
 import hero, nature
-from skins import TEX, DEFAULT
+from skins import TEX
 
-def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False):
+KEY = lambda i, k: (i, 1, 240 + k)      # 色を入れかえられる材料の、目印の色（i は材料の番号、k は明るさ。6 はふち）
+
+def frame(fn, clip_item, yaw, w=96, h=96, cy=None, zoom=1.0, foe=False, keys=(), real=None):
+    """keys：あとで色を入れかえる材料の名前。その材料は目印の色で描き、本当の色を real に入れる（export.py）。"""
     p, g, ms, fx = clip_item
     nature.YAW[0] = yaw
     sc = fn(p, dict(g))
+    if fx != "flash":
+        for m in sc.mats:
+            if m["name"] in keys:
+                i = keys.index(m["name"])
+                if real is not None:
+                    for k, c in enumerate([*m["ramp"], outline_color(m, foe=foe)]): real[KEY(i, k)] = tuple(int(x) for x in c)
+                m["ramp"], m["edge"] = [KEY(i, k) for k in range(6)], KEY(i, 6)
     t = TEX.get(fn.__name__, {})
     for m in sc.mats:
-        k = t.get(m["name"]) or (foe and DEFAULT.get(m["name"]))
+        k = t.get(m["name"])
         if k:
             m["tex"], m["alt"] = (k[0], k[1] if len(k) > 1 else {}), k[2] if len(k) > 2 else "rock"
             m["dith"] = 0.0 if k[0] in ("clump", "fur", "scale", "lava", "feather", "stone", "brick", "plank") else 0.08

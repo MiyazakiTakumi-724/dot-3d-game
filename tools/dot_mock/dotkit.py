@@ -251,9 +251,9 @@ def draw(sc, yaw, w=64, h=64, cx=None, cy=None, ss=3, outline=True, ink=0.62, cl
     glow = np.array([m["glow"] for m in sc.mats] + [False])
     tone = np.where((line >= 0) & ~glow[mat], line, tone)
     rgb = np.zeros((h, w, 4), dtype=np.uint8)
-    for y, x in zip(*np.nonzero(full)):
-        rgb[y, x, :3] = sc.mats[mat[y, x]]["ramp"][tone[y, x]]
-        rgb[y, x, 3] = 255
+    if full.any():
+        rgb[full, :3] = np.array([m["ramp"] for m in sc.mats], np.uint8)[mat[full], tone[full]]
+        rgb[full, 3] = 255
     s = Sprite()
     s.rgb, s.dep, s.mat, s.grp, s.full, s.yaw, s.cx, s.cy, s.sc, s.tone = rgb, dep, mat, grp, full, yaw, cx, cy, sc, tone
     for fn, p, n, lim in sc.stamps:
@@ -348,36 +348,40 @@ def _grain(sc, tone, mat, grp, full, who, at, lit, dep, yaw, zoom, nrm):
 
 def _clean(tone, mat, full, skip=()):
     """ひとりぼっちの点（まわりの同じ材料に、同じ明るさがない点）を、まわりに合わせる。"""
-    h, w = tone.shape
+    todo = full & ~np.isin(mat, skip) if len(skip) else full.copy()
+    todo[0] = todo[-1] = False; todo[:, 0] = todo[:, -1] = False
     for _ in range(2):
-        t2 = tone.copy()
-        for y, x in zip(*np.nonzero(full & ~np.isin(mat, skip) if len(skip) else full)):
-            if 0 < y < h - 1 and 0 < x < w - 1:
-                n = [(y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)]
-                same = [tone[a] for a in n if full[a] and mat[a] == mat[y, x]]
-                if len(same) >= 2 and tone[y, x] not in same:
-                    v, c = np.unique(same, return_counts=True)
-                    t2[y, x] = v[c.argmax()]
-        tone = t2
+        n = np.zeros((6,) + tone.shape, int)      # 明るさごとの、同じ材料のとなりの数
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            same = np.roll(full, (dy, dx), (0, 1)) & (np.roll(mat, (dy, dx), (0, 1)) == mat)
+            t = np.roll(tone, (dy, dx), (0, 1))
+            for k in range(6): n[k] += same & (t == k)
+        own = np.take_along_axis(n, tone[None], 0)[0]
+        tone = np.where(todo & (n.sum(0) >= 2) & (own == 0), n.argmax(0), tone)
     return tone
+
+def outline_color(m, ink=0.62, foe=False):
+    """ふちの色：その材料の、いちばん濃い色を墨へ寄せる。"""
+    return mix(m["ramp"][0], FOE_INK, 0.86) if foe else mix(m["ramp"][0], INK, ink)
 
 def add_outline(s, ink=0.62, foe=False):
     h, w = s.full.shape
     solid = s.rgb[..., 3] > 0
     pad = np.pad(solid, 1)
     edge = ~solid & (pad[2:, 1:-1] | pad[:-2, 1:-1] | pad[1:-1, 2:] | pad[1:-1, :-2])
-    for y, x in zip(*np.nonzero(edge)):
-        best = None
-        for a, b in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-            if 0 <= a < h and 0 <= b < w and solid[a, b]:
-                m = s.mat[a, b]
-                if m >= 0 and (best is None or s.dep[a, b] > best[0]):
-                    best = (s.dep[a, b], m)
-                elif best is None:
-                    best = (-1e8, -1)
-        if best is not None:
-            c = INK if best[1] < 0 else (mix(s.sc.mats[best[1]]["ramp"][0], FOE_INK, 0.86) if foe else mix(s.sc.mats[best[1]]["ramp"][0], INK, ink))
-            s.rgb[y, x] = (*c, 255)
+    col = np.array([m.get("edge") or outline_color(m, ink, foe) for m in s.sc.mats] + [INK], np.uint8)
+    ys, xs = np.nonzero(edge)
+    if len(ys) == 0:
+        return
+    best, who = np.full(len(ys), -np.inf), np.full(len(ys), -1)
+    P = lambda a: np.pad(a, 1, constant_values=-1)
+    S, M, D = np.pad(solid, 1), P(s.mat), np.pad(s.dep, 1, constant_values=-1e9)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        a = (ys + 1 + dy, xs + 1 + dx)
+        ok = S[a] & (M[a] >= 0) & (D[a] > best)
+        best, who = np.where(ok, D[a], best), np.where(ok, M[a], who)
+    s.rgb[ys, xs, :3] = col[who]
+    s.rgb[ys, xs, 3] = 255
 
 def px(s, x, y, c, D=None, lim=2.5):
     h, w = s.full.shape

@@ -56,6 +56,9 @@ var flash_color := Color.WHITE:
 		_apply_flash()
 
 func _apply_flash() -> void:
+	if _dir != null:
+		_apply_dir_material()
+		return
 	if white_flash > 0.0 and material == null:
 		var m := ShaderMaterial.new()
 		m.shader = FLASH_SHADER
@@ -184,6 +187,25 @@ func _sort_map() -> HeightMap:
 func model() -> VoxelModel:
 	return _model
 
+## 向きごとに描いた絵（人・敵・ぬし・木。2026-12-29）。輪切りの模型のときは null
+var _dir: DirModel
+var _dir_k := -1  ## さいごに描いた向き
+var _dir_lit: ShaderMaterial  ## 光っている間だけ使う、この絵だけの材質
+
+## 向きごとの絵は、色の表を持つ材質で描く。光っていない間は、同じ絵どうしで1つの材質を使う。
+func _apply_dir_material() -> void:
+	if white_flash <= 0.0:
+		material = _dir.sheet.material
+		return
+	if _dir_lit == null:
+		_dir_lit = ShaderMaterial.new()
+		_dir_lit.shader = DirSheet.SHADER
+	_dir_lit.set_shader_parameter("palette", _dir.sheet.palette)
+	_dir_lit.set_shader_parameter("sheet", _dir.sheet.tex.get_size())
+	_dir_lit.set_shader_parameter("flash", white_flash)
+	_dir_lit.set_shader_parameter("flash_color", Vector3(flash_color.r, flash_color.g, flash_color.b))
+	material = _dir_lit
+
 var _atlas: Texture2D
 var _slice := Vector2i.ZERO
 var _count := 0  ## 輪切りの枚数
@@ -206,6 +228,13 @@ func set_model(m: VoxelModel) -> void:
 	else:
 		_rects = []
 		_offs = []
+	var had := _dir != null
+	_dir = m as DirModel
+	if _dir != null:
+		_apply_dir_material()
+	elif had:
+		material = null
+		_apply_flash()
 	queue_redraw()
 
 func _process(_delta: float) -> void:
@@ -282,9 +311,20 @@ var fx_reach := 0.0
 var _drawn_rot := 0.0
 
 func _sort_depth_now(m: HeightMap) -> float:
-	var reach := _model.reach() if _model != null and _count > 0 else PackedFloat32Array()
+	var reach := body_reach()
 	var foot := sort_radius if reach.is_empty() else minf(sort_radius, 8.0)
-	return sort_depth_of(camera, m, world_pos, base_height, maxf(foot, fx_reach), reach, _drawn_rot + camera.angle, voxel_scale, lift_px)
+	return sort_depth_of(camera, m, world_pos, base_height, maxf(foot, fx_reach), reach, reach_turn(), voxel_scale, lift_px)
+
+## 体が地面の上をどこまで のびているか（16の向き）と、その向きを数え始めるワールドの角度。
+func body_reach() -> PackedFloat32Array:
+	if _model == null or _count <= 0:
+		return PackedFloat32Array()
+	if _dir != null:
+		return _dir.reach_at(_dir_k if _dir_k >= 0 else DirModel.dir_of(turn - camera.angle))
+	return _model.reach()
+
+func reach_turn() -> float:
+	return camera.angle if _dir != null else _drawn_rot + camera.angle
 
 ## 足元の影を落とすか（ボスがもぐっている間などは落とさない）。
 func casts_shadow() -> bool:
@@ -400,6 +440,9 @@ func _draw_tufts() -> void:
 ## outline_color があれば、先に全部の輪切りを上下左右へ本当の画面の1pxずらして描き、ふちにする。
 func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, flip_z := false) -> void:
 	_drawn_rot = rot
+	if _dir != null:
+		_draw_dir(rot, skip, stretch, offset, flip_z)
+		return
 	var s := Vector2.ONE * voxel_scale
 	var indices: PackedInt32Array = _non_empty
 	var draw_indices: PackedInt32Array = indices
@@ -423,6 +466,26 @@ func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, 
 			continue
 		draw_set_transform(_layer_pos(pos_i, skip, stretch) + offset, rot, s)
 		_draw_slice(i)
+
+## 向きごとの絵を1枚描く。skip は描かない下の点の数、flip_z はひっくり返った姿。点は本当の画面の1pxにそろえる。
+func _draw_dir(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, flip_z := false) -> void:
+	_dir_k = DirModel.steady(rot, _dir_k)
+	var r := _dir.rects[_dir_k]
+	if r.size.x <= 0.0:
+		return
+	var o := _dir.offs[_dir_k]
+	if skip > 0:
+		var cut := clampf(o.y + r.size.y + skip, 0.0, r.size.y)
+		r.size.y -= cut
+		o.y += skip
+	var px := float(StackCamera.PIXEL_SCALE)
+	var at := ((position + offset) * px).round() / px - position
+	var up := stretch * (1.0 if _rise == 1.0 else -_up(100.0) / 100.0)
+	if flip_z:
+		draw_set_transform(at - Vector2(0, _dir.size.z * 0.8 * voxel_scale * up), 0.0, Vector2(voxel_scale, -voxel_scale * up))
+	else:
+		draw_set_transform(at, 0.0, Vector2(voxel_scale, voxel_scale * up))
+	draw_texture_rect_region(_atlas, Rect2(o, r.size), r)
 
 ## 輪切り1枚ぶんの高さ（ゲームの座標のpx）。
 func layer_step() -> float:

@@ -25,6 +25,10 @@ func setup_from(e: StackSprite, away: Vector2, face_turn: float, strong := false
 	_count = e._count
 	_rects = e._rects
 	_offs = e._offs
+	_dir = e._dir
+	_dir_k = e._dir_k
+	if _dir != null:
+		_apply_dir_material()
 	voxel_scale = e.voxel_scale
 	layer_px = e.layer_px
 	outline_color = e.outline_color

@@ -84,7 +84,7 @@ static func fronts(s: StackSprite, cam: StackCamera) -> Array:
 	var foot := cam.depth_key(s.world_pos)
 	var tall := s._count * s.layer_step() + s.lift_px
 	var wide := Vector2(s._slice).x * 0.5 * s.voxel_scale
-	var reach := s.model().reach() if s.model() != null else PackedFloat32Array()
+	var reach := s.body_reach()
 	var far := 8.0
 	for r in reach:
 		far = maxf(far, r * s.voxel_scale - s.lift_px)
@@ -113,7 +113,7 @@ static func fronts(s: StackSprite, cam: StackCamera) -> Array:
 					if up <= 0:
 						continue
 					var near := (s.world_pos - center).clamp(Vector2(-8, -8), Vector2(8, 8)) + center - s.world_pos
-					var body := StackSprite._reach_to(reach, near.angle() - s._drawn_rot - cam.angle, s.voxel_scale) - s.lift_px
+					var body := StackSprite._reach_to(reach, near.angle() - s.reach_turn(), s.voxel_scale) - s.lift_px
 					if StackSprite.steps_over(body - near.length(), up, off):
 						continue
 				# 物の絵の上のふちが、体の絵の下のふちより下なら、かからない
