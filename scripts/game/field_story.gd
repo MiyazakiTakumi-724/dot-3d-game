@@ -450,12 +450,7 @@ static func place_phantom(f) -> void:
 	if f.phantom == null:
 		return
 	f.phantom.view_scale = Charms.EYE_VIEW if Charms.has(f.run.inventory, Charms.EYE) else 1.0
-	for c in f.phantom.cells:
-		var s: StackSprite = f._marker(c, Props.phantom_slab(), 0, false)
-		s.base_height = f.phantom.height
-		s.lift_px = -float(Props.SLAB_Z) * StackSprite.LEVEL_PX / 8.0
-		s.force_hidden = true
-		f._phantom_slabs.append(s)
+	f._phantom_slabs = make_slabs(f, f.phantom)
 	f._phantom_rune = f._marker(f.phantom.start, Props.eye_rune(), 1, false)
 	f._phantom_rune.lift_px = 0.5
 	f._phantom_rune.turn = Vector2(f.phantom.dir).angle() - PI / 2
@@ -477,12 +472,26 @@ static func place_phantom(f) -> void:
 	f._phantom_chest = f._marker(far, Props.chest_open() if f.phantom_opened() else Props.chest(), 1)
 	step_phantom(f, 0.0)
 
+## 橋の板を並べる（祠の橋でも使う）。板は床なので、地面の柱と同じように、自分のマスの奥行きだけで並べる。
+## 体と同じ決まり（StackSprite.sort_depth_of）で並べると、となりの板まで「体がのびている」ことになって
+## 1マス手前へ出て、上に立つ主人公をかくす（2026-12-29 のユーザーの指摘）。sort_map を外すと、自分のマスだけになる。
+static func make_slabs(f, b: PhantomBridge) -> Array:
+	var out := []
+	for c in b.cells:
+		var s: StackSprite = f._marker(c, Props.phantom_slab(), 0, false)
+		s.sort_map = null
+		s.base_height = b.height
+		s.lift_px = -float(Props.SLAB_Z) * StackSprite.LEVEL_PX / 8.0
+		s.force_hidden = true
+		out.append(s)
+	return out
+
 static func step_phantom(f, delta: float) -> void:
 	if f.phantom == null:
 		return
 	var mv: PlayerMover = f.player.mover
 	var changed: bool = f.phantom.update(f.map, f.camera.angle, mv.cell(), delta, mv.height)
-	var a: float = show_slabs(f._phantom_slabs, f.phantom, f.camera.angle)
+	var a: float = show_slabs(f._phantom_slabs, f.phantom, f.camera.angle, mv.height)
 	if is_instance_valid(f._phantom_rune):
 		f._phantom_rune.modulate = Color(1, 1, 1, 0.85 + 0.15 * a)
 	if is_instance_valid(f._phantom_goal_rune):
@@ -499,10 +508,13 @@ static func step_phantom(f, delta: float) -> void:
 	drop_from_bridge(f, f.phantom)
 
 ## 橋の板を、カメラの向きに合わせた濃さで見せる（祠の橋でも使う）。濃さを返す。
-static func show_slabs(slabs: Array, b: PhantomBridge, angle: float) -> float:
+## hero_height は主人公の高さ。橋の下の地面にいるときは、頭の上の板なので、木と同じように体より後に描く。
+static func show_slabs(slabs: Array, b: PhantomBridge, angle: float, hero_height := 99) -> float:
 	var a := b.alpha(angle)
+	var bias := 0 if b.level_with(hero_height) else Terrain.DECO_BIAS
 	for s in slabs:
 		if is_instance_valid(s):
+			s.draw_bias = bias
 			s.force_hidden = a <= 0.01
 			s.modulate = Color(1, 1, 1, a * (0.9 if b.solid else 0.6))
 	return a

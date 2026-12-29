@@ -17,8 +17,16 @@ static func active() -> bool:
 	return painter != null and is_instance_valid(painter)
 
 ## その絵の影を、地面が描けるか（立っているマスに、影を描ける地面があるか）。
+## 幻の橋の板や、せり上がった石の上では、立っているのは地面の柱の上の面ではないので描けない
+## （描くと、影がずっと下の地面に落ちる。2026-12-29）。そのときは体の絵が足元に影を描く。
 static func can_paint(map: HeightMap, pos: Vector2) -> bool:
-	return active() and map != null and map.has_meta("shade") and (map.get_meta("tops") as Dictionary).has(HeightMap.world_to_cell(pos))
+	if not active() or map == null or not map.has_meta("shade"):
+		return false
+	var c := HeightMap.world_to_cell(pos)
+	if not (map.get_meta("tops") as Dictionary).has(c):
+		return false
+	var nodes: Array = (map.get_meta("cells") as Dictionary).get(c, []) if map.has_meta("cells") else []
+	return nodes.is_empty() or not is_instance_valid(nodes[0]) or nodes[0].shade_height == map.get_height(c)
 
 static func add(s: StackSprite) -> void:
 	_sprites[s.get_instance_id()] = s

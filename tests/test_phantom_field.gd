@@ -119,3 +119,113 @@ func test_journal_lists_kills_fragments_and_charms():
 	f.menu.journal.select_fragment(5)
 	assert_eq(f.menu.journal.selected_fragment, 3, "持っていないかけらは読めない")
 	f.menu.close()
+
+## 橋の板は床なので、上に立つもの（主人公・鉄球）より後に描かない（2026-12-29：主人公が自分の足元の板に隠れていた）。
+func _sorter() -> OverlapSorter:
+	for n in f.get_children():
+		if n is OverlapSorter:
+			return n
+	return null
+
+func _covered_by_slabs(b: PhantomBridge, slabs: Array) -> Array:
+	var out := []
+	f.set_process(false)
+	f.camera.angle = b.view_angle()
+	f.player.mover.height = b.height
+	b.update(f.map, f.camera.angle, b.start, 0.1, b.height)
+	assert_true(b.solid)
+	for turned in [-0.4, 0.0, 0.4]:
+		f.camera.angle = b.view_angle() + turned
+		FieldStory.show_slabs(slabs, b, f.camera.angle)
+		for c in b.cells:
+			for off in [Vector2.ZERO, Vector2(-6, 0), Vector2(6, 0), Vector2(0, -6), Vector2(0, 6)]:
+				var at: Vector2 = HeightMap.cell_center(c) + off
+				f.camera.focus = at
+				f.camera.focus_height = b.height * StackSprite.LEVEL_PX
+				for body: StackSprite in [f.player, f.ball]:
+					if body == f.player:
+						f.player.mover.pos = at
+						f.player.world_pos = at
+						f.player.base_height = b.height
+					else:
+						f.ball.rules_ball.pos = at
+						f.ball.rules_ball.height = b.height
+						f.ball.rules_ball.state = IronBall.State.ON_GROUND
+						f.ball.world_pos = at
+						f.ball.base_height = b.height
+						f.ball.lift_px = 0.0
+						f.ball.force_hidden = false
+					body.refresh()
+				for s: StackSprite in slabs:
+					s.refresh()
+				_sorter()._process(0.0)
+				for s: StackSprite in slabs:
+					var gap: Vector2 = (at - s.world_pos).abs() - Vector2(8, 8)
+					if maxf(gap.x, gap.y) > 2.0:
+						continue  # 足がかかっていない板
+					for body: StackSprite in [f.player, f.ball]:
+						if s.z_index >= body.z_index:
+							out.append([c, off, turned, "主人公" if body == f.player else "鉄球"])
+	return out
+
+func test_slabs_are_drawn_under_whoever_stands_on_them():
+	for id in ["cs_4", "gr_6", "mt_4", "mv_1"]:
+		_enter(id)
+		assert_eq(_covered_by_slabs(f.phantom, f._phantom_slabs), [], "%s：足元の板は体の下" % id)
+
+func test_shrine_slabs_are_drawn_under_whoever_stands_on_them():
+	for id in ["shrine_mt_1", "shrine_mt_3", "shrine_lv_2"]:
+		_enter(id)
+		for e in f._shrine_bridges:
+			assert_eq(_covered_by_slabs(e["bridge"], e["slabs"]), [], "%s：足元の板は体の下" % id)
+
+## 橋より低い地面にいるときは、頭の上の板なので、体より後に描く。
+func test_slab_overhead_is_drawn_over_the_hero_below():
+	_enter("cs_4")
+	var b: PhantomBridge = f.phantom
+	f.set_process(false)
+	f.camera.angle = b.view_angle()
+	var c := b.cells[0]
+	f.player.mover.place(c)
+	assert_lt(f.player.mover.height, b.height)
+	f._step_phantom(0.1)
+	assert_false(b.solid)
+	f.camera.focus = f.player.mover.pos
+	f.player.world_pos = f.player.mover.pos
+	f.player.base_height = f.player.mover.height
+	f.player.refresh()
+	f._phantom_slabs[0].refresh()
+	_sorter()._process(0.0)
+	assert_gt(f._phantom_slabs[0].z_index, f.player.z_index)
+
+## 足元の影：板の上では体の絵が板に描く。地面にまかせると、影がずっと下の地面に落ちて、体が浮いて見える（2026-12-29）。
+func _own_shadow_at(c: Vector2i) -> bool:
+	f.player.mover.place(c)
+	f.player.world_pos = f.player.mover.pos
+	f.player.base_height = f.player.mover.height
+	f.camera.focus = f.player.mover.pos
+	f.camera.focus_height = f.player.mover.height * StackSprite.LEVEL_PX
+	f.player.refresh()
+	return not f.player.ground_shadow
+
+func test_shadow_falls_on_the_slab_not_on_the_ground_below():
+	_enter("cs_4")
+	f.set_process(false)
+	var b: PhantomBridge = f.phantom
+	assert_false(_own_shadow_at(b.start), "地面の上では、地面が影を描く")
+	f.camera.angle = b.view_angle()
+	f._step_phantom(0.1)
+	assert_true(b.solid)
+	for c in b.cells:
+		assert_true(_own_shadow_at(c), "板の上では、体の絵が影を描く")
+	assert_false(_own_shadow_at(b.start), "地面に戻ると、地面が影を描く")
+
+func test_shadow_falls_on_the_raised_stone():
+	_enter("shrine_cs_1")
+	f.set_process(false)
+	for e in f._shrine["lifts"]:
+		var l: ShrineLift = e["lift"]
+		l.apply(f.map, l.axis)
+		assert_true(_own_shadow_at(l.cell), "上がった石の上")
+		l.apply(f.map, -1)
+		assert_false(_own_shadow_at(l.cell), "下がった石の上")

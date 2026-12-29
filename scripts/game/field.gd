@@ -3341,11 +3341,15 @@ func _maybe_screenshot() -> void:
 				"settings":
 					title_menu.show_mode(TitleMenu.Mode.SETTINGS)
 		elif a.begins_with("--phantom") and phantom != null:
-			# 幻の橋：瞳の印の後ろに立ち、印の向きから見る（--phantom=off でほかの向き、=chest で宝箱のそば）
+			# 幻の橋：瞳の印の後ろに立ち、印の向きから見る（--phantom=off でほかの向き、=chest で宝箱のそば、=on,0.2 で橋の真ん中に立ち、0.2 だけ回して見る）
 			place = phantom.start - phantom.dir
 			camera.angle = phantom.view_angle() + (PI * 0.5 if a == "--phantom=off" else (0.35 if a == "--phantom=near" else 0.0))
 			if a == "--phantom=chest":
 				place = _phantom_chest_cell
+			if a.begins_with("--phantom=on"):
+				camera.angle += float(a.get_slice(",", 1)) if "," in a else 0.0
+				player.mover.place(phantom.start)
+				place = phantom.cells[phantom.cells.size() / 2]
 			_step_phantom(0.0)
 		elif a.begins_with("--gimmick="):  # 仕掛けを、使う所に立って動かす（id か「id,no」で動かさない。--after=秒 と使う。2026-12-29）
 			var gp := a.trim_prefix("--gimmick=").split(",")

@@ -258,7 +258,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 人の色や髪を変えたら、平らな絵の人（`tools/flat_art/people.py`）も直す。子どものミナは `mina_kid`、町の子ハナは `child`。
 - 見る道具：`tools/strip.gd`（こま送り）・`tools/scene_shots.gd`（場面をせりふごとに）。絵の大きさを変えたら `tools/scene_audit.gd -- --cut` も流す。
 
-テストはGUTで1216件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
+テストはGUTで1221件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると2分半ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -281,7 +281,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
 - 壊れる所を探す：`godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000`（出力の `NG ` と `SCRIPT ERROR` を見る。使い方はファイルの先頭）。
 - 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`garde`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--light` でこころ灯りの光の粒が行き先を教え、人の胸に小さな灯りが見えるところ、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
-`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--gimmick=mt_4:0` で仕掛けを使う所に立ち、0.6秒後に動かす（`,no` で動かさない）。`--after=秒` でその秒だけ進めてから写す（godot に `--fixed-fps 30` を付ける。`--screenshot` の代わりに `--noprologue` と `--write-movie out.avi` なら映像になる）。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
+`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`・`=on,0.2`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--gimmick=mt_4:0` で仕掛けを使う所に立ち、0.6秒後に動かす（`,no` で動かさない）。`--after=秒` でその秒だけ進めてから写す（godot に `--fixed-fps 30` を付ける。`--screenshot` の代わりに `--noprologue` と `--write-movie out.avi` なら映像になる）。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
 
@@ -426,6 +426,8 @@ addons/gut/      GUT 9.5.0（同梱。Godot 4.5向けだが、gut_loader.gd の1
 - カメラ：`world_to_screen` は -angle で回し、`screen_dir_to_world` は +angle で回す。符号をそろえること。
 - 描画順：`z_index` は奥行き（カメラ基準で回したときのy）×8＋draw_bias で決める。動くものは足元の円がかかるマスのうち、同じ高さのマスの一番手前の中心で判定する（`StackSprite.sort_depth`。そうしないと、マスの奥側に立ったとき足元が床に隠れたり、手前のふちに立ったとき手前の床がかぶったりする。低いマスを数えると、崖の上の鉄球が下に立つキャラにかぶる）。木や岩は同じ奥行きならキャラより後（`Terrain.DECO_BIAS`）。
   そのままだと、奥のマスのふちに立つ主人公が手前のマスの村人や敵より後に描かれるので、24px 以内の動くものどうしは `StackSprite.order_overlaps` で本当の足元の奥行きの順に直す（2026-11-30）。
+  地面の柱でない床（幻の橋の板）は、体ではないので `sort_map` を外して自分のマスの奥行きだけで並べる（`FieldStory.make_slabs`。体の決まりで並べると1マス手前へ出て、上に立つ主人公をかくす。2026-12-29）。
+  その上での足元の影は、地面ではなく体の絵が描く（`GroundShadows.can_paint`）。画面の確認は `--phantom=on,0.2`（橋の真ん中に立ち、0.2 だけ回して見る）。
 - コメントとコミットメッセージは日本語。
 - UIの文字は日本語（`UiText` を使う。大きさは10pxか12pxのまま）。キーの名前は英字のまま。JIS第1・第2水準にない記号を使うときは、PixelMplus にあるか確かめる。
 

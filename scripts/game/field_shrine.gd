@@ -51,13 +51,7 @@ static func place(f) -> void:
 
 static func _place_bridge(f, b: PhantomBridge) -> void:
 	b.view_scale = Charms.EYE_VIEW if Charms.has(f.run.inventory, Charms.EYE) else 1.0
-	var slabs := []
-	for c in b.cells:
-		var s: StackSprite = f._marker(c, Props.phantom_slab(), 0, false)
-		s.base_height = b.height
-		s.lift_px = -float(Props.SLAB_Z) * StackSprite.LEVEL_PX / 8.0
-		s.force_hidden = true
-		slabs.append(s)
+	var slabs := FieldStory.make_slabs(f, b)
 	# 印は手前だけ。戻るときの印は向こう側に（向きが逆なだけで、見える向きは同じ）
 	var rune: StackSprite = f._marker(b.start, Props.eye_rune(), 1, false)
 	rune.lift_px = 0.5
@@ -73,7 +67,7 @@ static func step(f, delta: float) -> void:
 	for e in f._shrine_bridges:
 		var b: PhantomBridge = e["bridge"]
 		var changed := b.update(f.map, f.camera.angle, f.player.mover.cell(), delta, f.player.mover.height)
-		FieldStory.show_slabs(e["slabs"], b, f.camera.angle)
+		FieldStory.show_slabs(e["slabs"], b, f.camera.angle, f.player.mover.height)
 		if changed:
 			if b.solid:
 				Sfx.play("seal", HeightMap.cell_center(b.start), -8.0)
