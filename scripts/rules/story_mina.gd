@@ -239,7 +239,7 @@ static func _lullaby() -> Array:
 	var t := LINES
 	return [
 		["stage", {"set": "village", "angle": 0.0, "tone": StoryRecall.TONE, "flat": {"grade": "night"}, "bgm": "lullaby", "air": "night", "cam": Vector2(14.4, 8.6), "actors": {
-			"lantern": ["lantern", Vector2(14.5, 8.0)], "lina": ["lina", Vector2(14.4, 10.0), S], "hero": ["kid", Vector2(13, 10.6), E, "kneel"], "kid1": ["child", Vector2(15.9, 10.7), S, "down"]}}],
+			"lantern": ["lantern", Vector2(14.5, 8.0)], "lina": ["lina", Vector2(14.4, 10.0), S], "hero": ["kid", Vector2(13, 10.6), E, "kneel"], "kid1": ["mina_kid", Vector2(15.9, 10.7), S, "down"]}}],
 		["emote&", "kid1", "zzz", 2.4], ["wait", 0.6], ["say", "", t["lull_a"]], ["emote&", "lina", "note", 2.4], ["say", "lina", StoryScenes.SONG[1]], ["wait", 0.3], ["emote&", "lina", "note", 2.4], ["say", "lina", StoryScenes.SONG[2]], ["emote", "hero", "?", 1.2],
 		["face", "lina", "hero"], ["say", "lina", t["lull_awake"]], ["wait", 0.3], ["f_glow", "lina", 0.6], ["say", "lina", t["lull_odd"]], ["say", "lina", t["lull_why"]], ["f_glow", "lina", 0.0],
 		["emote&", "hero", "zzz", 2.0], ["wait", 0.6], ["pose", "hero", "down"], ["wait", 0.5], ["say", "", t["lull_end"]], ["fade", 0.0, 0.9],
@@ -318,7 +318,7 @@ static func _dan() -> Array:
 static func _last() -> Array:
 	var t := LINES
 	return [
-		["stage", {"set": "village", "air": "burn", "tone": 0.35, "cam": Vector2(12.2, 7.4), "angle": -0.16, "zoom": 2.0, "bgm": "lullaby_sad", "actors": {"lantern": ["lantern_off", Vector2(14.5, 8.0)], "lina": ["lina", Vector2(12.9, 7.4), W, "kneel"], "hero": ["kid", Vector2(11.6, 7.4), E], "kid1": ["child", Vector2(10.3, 7.7), E],
+		["stage", {"set": "village", "air": "burn", "tone": 0.35, "cam": Vector2(12.2, 7.4), "angle": -0.16, "zoom": 2.0, "bgm": "lullaby_sad", "actors": {"lantern": ["lantern_off", Vector2(14.5, 8.0)], "lina": ["lina", Vector2(12.9, 7.4), W, "kneel"], "hero": ["kid", Vector2(11.6, 7.4), E], "kid1": ["mina_kid", Vector2(10.3, 7.7), E],
 			"f1": ["fire", Vector2(8, 9)], "f2": ["fire", Vector2(18, 6.6)], "dan": ["dan", Vector2(14.4, 10.2), S, "down"]}}],
 		["title&", "母の、さいごの 日", 3.0], ["light", "lina", 60], ["ember", "lina", 1.0, true], ["shiver", "hero", 1.4], ["wait", 1.2], ["say", "lina", t["last_forget"]], ["face", "lina", E], ["emote", "lina", "tear", 1.8], ["face", "lina", "hero"], ["say", "lina", t["last_smile"]], ["emote", "lina", "heart", 1.6],
 		["pose", "lina", "reach"], ["flow", "lina", "hero", GOLD, 70], ["light", "lina", 0], ["light", "hero", 70], ["sfx", "seal"], ["wait", 1.1], ["face", "hero", W], ["wait", 0.2], ["face", "hero", E], ["wait", 0.2], ["face", "hero", W], ["wait", 0.2], ["face", "hero", "lina"], ["emote&", "hero", "tear", 1.8], ["say", "lina", t["last_own"]],

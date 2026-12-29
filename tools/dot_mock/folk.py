@@ -134,6 +134,8 @@ FOLK = {
     "old_kid": dict(cloth="#8a7a66", trim="#c0ae8c", hair="#6a543c", cut="mop", kid=1, scarf="#8c6a5a"),
     "dan_kid": dict(cloth="#a08a70", trim="#7a6450", hair="#5e4030", cut="mop", kid=1, vest="#6a5846", iris="#6a4a2a"),
     "lina_kid": dict(LIGHT, cloth="#efe6f2", hair="#d58f3c", cut="tail", kid=1, long=1),
+    # ミナの子どものころ：いまのミナと同じ、赤茶のくせ毛のおさげと、だいだいの服
+    "mina_kid": dict(cloth="#e2784a", trim="#f8efdc", hair="#96562f", cut="tail", kid=1, long=1, apron="#fbf0d4", iris="#a05a2c"),
     "baker": dict(cloth="#e6d2ac", trim="#b8743c", hair="#6a4028", cut="crop", hat="#f6f2ea", hatkind="chef", apron="#fbf8f0", beard=0.0, belly=1.15, mouth="smile"),
     "tot": dict(cloth="#6fa8cc", trim="#e8dcb8", hair="#7a4a2a", cut="crop", kid=2, iris="#8a5a2a"),
     "spirit": dict(cloth="#a5c8ee", trim="#e4f2ff", hair="#d4e8ff", cut="long", long=1, skin="#dceeff", iris="#6a9ad0", blush="#c0dcf8"),

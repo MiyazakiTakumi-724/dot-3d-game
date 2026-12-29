@@ -120,9 +120,9 @@ static func _town(air: String, actors: Dictionary, o := {}) -> Array:
 static func town_days() -> Array:
 	var t := LINES
 	return [
-		_town("snow_night", {"sena": ["hunter", Vector2(10.4, 8.6), W], "hero": ["kid", Vector2(6.8, 8.9), E], "kid1": ["child", Vector2(7.7, 9.5), N]}, {"zoom": 1.6}),
+		_town("snow_night", {"sena": ["hunter", Vector2(10.4, 8.6), W], "hero": ["kid", Vector2(6.8, 8.9), E], "kid1": ["mina_kid", Vector2(7.7, 9.5), N]}, {"zoom": 1.6}),
 		["title&", "はじめての 冬、はじまりの町で", 2.8], ["light", "f", 100], ["wait", 0.9], ["walk", "sena", Vector2(8.3, 9.0), 34.0], ["face", "sena", "hero"], ["pose", "sena", "reach"], ["spawn", "dish", "plate", Vector2(7.5, 8.9)], ["sfx", "chest", -12.0], ["say", "sena", t["town_soup"]], ["pose", "sena", ""], ["wait", 0.3], ["face", "kid1", "sena"], ["say", "kid1", t["town_mina"]], ["emote", "hero", "tear", 1.6],
-		_town("dusk", {"sena": ["hunter", Vector2(9.8, 9.4), W], "hero": ["kid", Vector2(7.0, 9.4), E], "kid1": ["child", Vector2(11.6, 10.0), W]}, {"zoom": 1.6}),
+		_town("dusk", {"sena": ["hunter", Vector2(9.8, 9.4), W], "hero": ["kid", Vector2(7.0, 9.4), E], "kid1": ["mina_kid", Vector2(11.6, 10.0), W]}, {"zoom": 1.6}),
 		["title&", "五年後", 1.8], ["wait", 0.5], ["pose", "hero", "sword"], ["sfx", "enemy_swing", -8.0], ["walk", "hero", Vector2(8.6, 9.4), 90.0], ["pose", "hero", ""], ["pose", "sena", "raise"], ["sfx", "strike", -14.0], ["shake", 0.4], ["walk", "hero", Vector2(7.4, 9.4), 60.0], ["pose", "sena", ""], ["face", "hero", "sena"], ["say", "sena", t["town_sword"]], ["hop&", "kid1", 2], ["say", "kid1", t["town_cheer"]], ["hop", "hero"],
 		_town("night", {"hero": ["hero", Vector2(7.2, 9.0), E], "mina": ["mina", Vector2(9.4, 9.0), W]}, {"zoom": 2.0}),
 		["light", "f", 100], ["wait", 0.5], ["pose", "mina", "reach"], ["spawn", "dish", "plate", Vector2(8.3, 9.1)], ["say", "mina", t["town_half"]], ["pose", "mina", ""], ["emote&", "hero", "heart", 1.8], ["emote&", "mina", "note", 1.8], ["wait", 0.9],
@@ -133,7 +133,7 @@ static func town_days() -> Array:
 static func _quilt() -> Array:
 	var t := LINES
 	return [
-		_town("snow_night", {"hero": ["kid", Vector2(7.4, 9.2), S, "down"], "kid1": ["child", Vector2(9.0, 9.4), S, "down"], "sena": ["hunter", Vector2(11.6, 10.2), W]}, {"zoom": 2.0}),
+		_town("snow_night", {"hero": ["kid", Vector2(7.4, 9.2), S, "down"], "kid1": ["mina_kid", Vector2(9.0, 9.4), S, "down"], "sena": ["hunter", Vector2(11.6, 10.2), W]}, {"zoom": 2.0}),
 		["light", "f", 90], ["emote&", "kid1", "zzz", 2.4], ["wait", 0.9], ["walk", "sena", Vector2(9.8, 9.9), 26.0], ["face", "sena", "kid1"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "kid1", "bundle2"], ["sfx", "rest", -12.0], ["wait", 0.7],
 		["walk", "sena", Vector2(8.2, 10.2), 26.0], ["face", "sena", "hero"], ["pose", "sena", "kneel"], ["wait", 0.5], ["morph", "hero", "bundle"], ["sfx", "rest", -12.0], ["wait", 0.8], ["emote", "sena", "dots", 1.8], ["say", "sena", t["quilt_sena"]], ["wait", 1.0], ["say", "", t["quilt_end"]], ["fade", 0.0, 0.8],
 	]
@@ -142,7 +142,7 @@ static func _quilt() -> Array:
 static func _ride() -> Array:
 	var t := LINES
 	return [
-		_village("day", {"dan": ["dan", Vector2(9.4, 8.9), E], "hero": ["kid", Vector2(9.4, 9.0), E, "", 17.0], "kid1": ["child", Vector2(8, 9.6), E], "lina": ["lina", Vector2(16.6, 8.8), W]}),
+		_village("day", {"dan": ["dan", Vector2(9.4, 8.9), E], "hero": ["kid", Vector2(9.4, 9.0), E, "", 17.0], "kid1": ["mina_kid", Vector2(8, 9.6), E], "lina": ["lina", Vector2(16.6, 8.8), W]}),
 		["walk&", "dan", Vector2(13, 8.9), 34.0], ["walk&", "hero", Vector2(13, 9.0), 34.0], ["walk", "kid1", Vector2(11.6, 9.6), 34.0], ["sync"], ["face", "dan", N], ["face", "hero", N], ["emote&", "hero", "note", 1.8], ["say", "dan", t["ride_dan"]],
 		["face", "kid1", "dan"], ["hop&", "kid1", 2], ["say", "kid1", t["ride_mina"]], ["face", "dan", "kid1"], ["emote&", "lina", "note", 1.8], ["say", "dan", t["ride_turn"]], ["face", "dan", E], ["face", "hero", E], ["emote&", "hero", "heart", 1.8], ["wait", 0.9],
 		["say", "", t["ride_a"]], ["say", "", t["ride_b"]], ["say", "", t["ride_c"]], ["wait", 0.4], ["fade", 0.0, 0.9],
@@ -171,7 +171,7 @@ static func _good_night() -> Array:
 static func _half() -> Array:
 	var t := LINES
 	return [
-		_village("day", {"lina": ["lina", Vector2(13, 8.2), S], "hero": ["kid", Vector2(11.9, 9.7), N], "kid1": ["child", Vector2(14.1, 9.7), N]}),
+		_village("day", {"lina": ["lina", Vector2(13, 8.2), S], "hero": ["kid", Vector2(11.9, 9.7), N], "kid1": ["mina_kid", Vector2(14.1, 9.7), N]}),
 		["wait", 0.5], ["pose", "lina", "reach"], ["spawn", "dish", "plate", Vector2(13, 9.4)], ["sfx", "chest", -10.0], ["say", "lina", t["half_give"]], ["pose", "lina", ""], ["emote&", "hero", "note", 1.6], ["hop&", "kid1", 2], ["say", "kid1", t["half_mina"]], ["wait", 0.3],
 		["face", "kid1", "lantern"], ["emote", "kid1", "dots", 1.2], ["face", "kid1", "lina"], ["say", "kid1", t["half_wish"]], ["emote", "lina", "dots", 1.4], ["say", "lina", t["half_yes"]], ["wait", 0.4], ["face", "lina", "hero"], ["say", "lina", t["half_why"]], ["emote&", "hero", "heart", 1.8], ["emote&", "kid1", "heart", 1.8], ["wait", 1.2], ["fade", 0.0, 0.8],
 	]

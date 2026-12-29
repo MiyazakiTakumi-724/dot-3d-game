@@ -167,7 +167,7 @@ static func _home() -> Array:
 	return [
 		StoryRecall._village("eve3", {  # 受け継ぐ前の日なので、平らな絵で見せる
 			"dan": ["dan", Vector2(18, 6.6), S], "lina": ["lina", Vector2(14.5, 9.6), S], "kid": ["kid", Vector2(12.5, 10.4), E],
-			"kid1": ["child", Vector2(13.6, 10.4), W], "elder": ["elder", Vector2(10, 7), S], "granny": ["granny", Vector2(11, 7), W],
+			"kid1": ["mina_kid", Vector2(13.6, 10.4), W], "elder": ["elder", Vector2(10, 7), S], "granny": ["granny", Vector2(11, 7), W],
 		}),
 		["emote&", "kid1", "note"], ["walk&", "kid1", Vector2(17, 9.6), 50.0], ["walk&", "kid", Vector2(16, 9.8), 46.0],
 		["say", "", HOME_VISION],
@@ -299,7 +299,7 @@ static func _fragment(n: int, got: int) -> Array:
 				["face", "lina", "kid"], ["pose", "lina", "reach"], ["face", "kid", "lina"], ["light", "kid", 60], ["flow", "lina", "kid", GOLD, 50], ["sfx", "seal"], ["shiver", "king", 3.0], ["emote&", "king", "tear", 2.6],
 				["say", "voice", t.get_slice("\n", 1) + "\n" + t.get_slice("\n", 2)], ["fx", "beam", "kid"], ["wait", 0.6]]
 		10:  # 家のうらの子。王は知っていて、背を向けた
-			var a := {"king": ["king", Vector2(13, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["child", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(14.5, 8)], "f1": ["fire", Vector2(8, 9)], "f2": ["fire", Vector2(18, 6)]}
+			var a := {"king": ["king", Vector2(13, 8.6), W], "kid": ["kid", StoryOpening.GATE + S, N, "reach"], "kid1": ["mina_kid", StoryOpening.GATE + S + E * 0.9, N], "gate": ["backgate", StoryOpening.GATE, S], "lantern": ["lantern_off", Vector2(14.5, 8)], "f1": ["fire", Vector2(8, 9)], "f2": ["fire", Vector2(18, 6)]}
 			return [_memory("village_back", "burn", Vector2(11.4, 6.4), a, {"angle": 0.0, "bgm": "lullaby_sad"}), title, ["walk", "king", Vector2(10, 7.2), 26.0], ["face", "king", N], ["emote", "king", "dots", 1.6],
 				["light", "kid", 46], ["cam&", Vector2(10.6, 4.9), 2.6], ["turn_to", PI * 0.86, 2.8], ["shiver&", "kid1", 1.4], ["shiver", "kid", 1.4], ["say", "voice", t.get_slice("\n", 0) + "\n" + t.get_slice("\n", 1)],
 				["face", "king", S], ["wait", 0.5], ["cam&", Vector2(11.6, 6.4), 2.2], ["walk", "king", Vector2(12.4, 8.4), 22.0], ["sfx", "flash", -8.0], ["shake", 1.0], ["emote", "king", "!"], ["shiver&", "king", 1.6], ["say", "voice", t.get_slice("\n", 2)]]

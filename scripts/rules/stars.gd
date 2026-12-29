@@ -26,7 +26,7 @@ const REWARDS := [
 	[110, [["ancient_crystal", 5]], "c_light"],
 ]
 
-## 装い（HeroModel.STYLES の id → 要る★の数）。形はユーザーの決めた「羽根かぶとの勇者」のままで、色だけが違う。
+## 装い（HeroModel.STYLES の id → 要る★の数）。形は「青い帽子と赤いえり巻き」（2026-12-29 のユーザーの決定）のままで、色だけが違う。
 const DEFAULT_LOOK := "c"
 
 # 記録の名前（RunState.feats。次の周でも残る）

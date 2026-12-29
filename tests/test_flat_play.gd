@@ -100,6 +100,25 @@ func test_every_picture_exists():
 		assert_not_null(FlatMap.tex("tile_" + n), n)
 
 ## 平らな絵と立体の世界は、カメラの向き0でぴったり重なる（だから、その場で立体に変われる）
+## 向きごとの絵を写した大きい物は、足もとの点から下へ出ている高さを持つ（2026-12-29。ないと、下げた剣の分だけ体が浮く）
+func test_drawn_big_things_know_their_feet():
+	for look in ["king", "king_torn", "giant", "giant_free", "snake", "magma", "roland", "knight"]:
+		for side in ["f", "s", "b", "r", "rb"]:
+			var name_: String = "%s_%s" % [look, side]
+			assert_has(FlatMap.feet(), name_, name_)
+			assert_lt(float(FlatMap.feet().get(name_, 99.0)), FlatMap.tex("big_" + name_).get_height() * 0.5, name_ + " の足もとは、絵の下の半分")
+
+## 平らな絵の人は、立体の人にもいる（同じ人が、灯りを受け継いだ所で立体に変わる）
+func test_flat_people_have_a_solid_look():
+	for look in FlatMap.PEOPLE:
+		assert_not_null(ActorSprite.sheet_for(look), look)
+
+## 子どものころのミナは、町の子ハナと別の絵（2026-12-29。髪の色が、いまのミナと同じ）
+func test_little_mina_is_not_hana():
+	assert_ne(ActorSprite.sheet_for("mina_kid"), ActorSprite.sheet_for("child"))
+	for script in [StoryOpening, StoryValley, StoryRecall, StoryMina, StoryScenes]:
+		assert_false('"kid1": ["child"' in (script as GDScript).source_code, script.resource_path)
+
 func test_flat_map_lines_up_with_the_world():
 	FieldScenes.play(f, "prologue")
 	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))

@@ -13,7 +13,7 @@ const WOOD := Color("8a5a34")
 const SHEETS := {"hunter": "sena", "smith": "miro", "child": "hana"}
 const PEOPLE := ["hunter", "elder", "smith", "child", "granny", "mina", "lina", "dan", "garde", "kid", "ancient", "ancient_red", "ancient_blue",
 	"mt_kid", "traveler", "miner", "foreman", "king_kid", "young", "gr_kid", "keeper_old", "keeper_man", "keeper_maid", "raider", "raider2",
-	"old_kid", "dan_kid", "lina_kid", "baker", "tot", "spirit", "merchant0", "merchant1", "merchant2", "merchant3"]
+	"old_kid", "dan_kid", "lina_kid", "mina_kid", "baker", "tot", "spirit", "merchant0", "merchant1", "merchant2", "merchant3"]
 
 static var _cache := {}
 

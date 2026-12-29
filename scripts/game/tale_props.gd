@@ -196,7 +196,7 @@ static func _bars() -> VoxelGrid:
 			g.ell(Vector3(5.5 + i * 10.5, 5.6, z), Vector3.ONE * 1.6, IRON.lightened(0.18))
 	return g
 
-## 大剣：床に寝かせた騎士の剣（前へ長い）か、地面に突き立てた王の剣（刃の先は 土の中）。BossModels・KingModel の剣と同じ大きさと色。
+## 大剣：床に寝かせた騎士の剣（前へ長い）か、地面に突き立てた王の剣（刃の先は 土の中）。ローランと闇の王の剣と同じ大きさと色。
 static func _sword(standing: bool) -> VoxelGrid:
 	var grip := Color("3a2430")
 	if standing:

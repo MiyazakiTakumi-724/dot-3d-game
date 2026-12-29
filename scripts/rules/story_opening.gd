@@ -154,7 +154,7 @@ static func _day() -> Array:
 	var walk := "%s %s %s %s：歩く" % [KeyBinds.label("move_up"), KeyBinds.label("move_left"), KeyBinds.label("move_down"), KeyBinds.label("move_right")]
 	return [
 		_village("day", {
-			"hero": ["kid", Vector2(15, 10), S], "kid1": ["child", Vector2(17, 10), W], "garde": ["garde", HIDE, S],
+			"hero": ["kid", Vector2(15, 10), S], "kid1": ["mina_kid", Vector2(17, 10), W], "garde": ["garde", HIDE, S],
 			"lina": ["lina", Vector2(14, 7), S], "dan": ["dan", Vector2(21, 9.4), W], "granny": ["granny", Vector2(8, 9), E], "baker": ["baker", Vector2(19.6, 7), S],
 		}, {"bgm": "town", "air": "dusk", "cam": Vector2(14, 7.5), "dark": true}),
 		["title", LEGEND, 5.6], ["say", "", t["count"]], ["title&", "灯りの村", 2.6], ["fade", 1.0, 0.5], ["emote", "hero", "?", 0.9], ["hop&", "kid1"], ["say", "kid1", t["mina_left"]],
@@ -192,7 +192,7 @@ static func _night() -> Array:
 		["sfx", "quake", -10.0], ["shake", 1.2], ["f_eye", 1], ["sfx", "flash", -6.0], ["wait", 1.0], ["f_star", top, Vector2(-14, 74), 0.9], ["fade", 0.0, 0.3],
 		# 家のうらの ふたり
 		_village("night", {
-			"hero": ["kid", Vector2(14, 2), N, "kneel"], "kid1": ["child", Vector2(16, 2), N, "kneel"], "lina": ["lina", Vector2(14.5, 9.3), N],
+			"hero": ["kid", Vector2(14, 2), N, "kneel"], "kid1": ["mina_kid", Vector2(16, 2), N, "kneel"], "lina": ["lina", Vector2(14.5, 9.3), N],
 		}, {"bgm": "lullaby", "air": "night", "cam": Vector2(14.5, 3.4)}),
 		["wait", 0.4], ["f_star", top, Vector2(-14, 74), 1.2], ["emote&", "hero", "!"], ["pose", "kid1", ""], ["hop&", "kid1"], ["say", "kid1", t["mina_star"]],
 		["pose", "hero", ""], ["f_star&", top, Vector2(334, 66), 1.2], ["wait", 0.35], ["f_star&", top, Vector2(214, 196), 1.3], ["wait", 0.35], ["f_star", top, Vector2(110, -20), 0.6], ["wait", 0.5],
@@ -205,7 +205,7 @@ static func _evening() -> Array:
 	var t := LINES
 	return [
 		_village("dusk", {
-			"hero": ["kid", Vector2(10, 9), E], "lina": ["lina", Vector2(13, 8), W], "kid1": ["child", Vector2(16.5, 10), W],
+			"hero": ["kid", Vector2(10, 9), E], "lina": ["lina", Vector2(13, 8), W], "kid1": ["mina_kid", Vector2(16.5, 10), W],
 			"dan": ["dan", Vector2(19, 9.4), W], "granny": ["granny", Vector2(16.4, 8.2), W], "baker": ["baker", Vector2(19.6, 7), S],
 		}, {"set": "village_back", "bgm": "lullaby", "air": "dusk", "cam": Vector2(14, 7.5)}),
 		["title&", "つぎの 日の 夕ぐれ", 2.2], ["wait", 1.6], ["say", "lina", t["lina_turn"]], ["go", Vector2(14.5, 9.4), "火の そばへ", {"range": 12.0, "sec": 25.0}],
@@ -225,7 +225,7 @@ static func _waiting() -> Array:
 	return [
 		["bgm", ""], ["title", t["three_days"], 3.4],
 		_village("dusk", {
-			"hero": ["kid", Vector2(13.4, 11), S], "kid1": ["child", Vector2(15.6, 11), S], "lina": ["lina", Vector2(13, 8.2), S],
+			"hero": ["kid", Vector2(13.4, 11), S], "kid1": ["mina_kid", Vector2(15.6, 11), S], "lina": ["lina", Vector2(13, 8.2), S],
 			"dan": ["dan", Vector2(18, 8.4), W], "granny": ["granny", Vector2(16.4, 8.2), W], "baker": ["baker", Vector2(19.6, 7.2), S],
 		}, {"set": "village_back", "bgm": "mist", "air": "dusk", "cam": Vector2(14, 8.6)}),
 		["wait", 0.5], ["walk", "baker", Vector2(17, 11), 70.0], ["face", "baker", "kid1"], ["pose", "baker", "reach"], ["say", "baker", t["baker_bread"]], ["pose", "baker", ""], ["hop&", "kid1", 2], ["say", "kid1", t["mina_bread"]], ["emote&", "hero", "heart", 1.4], ["wait", 0.7],
@@ -310,7 +310,7 @@ const KING_NEAR := Vector2(5.4, 5.4)
 ## そのまま、町でセナと話し始める（StoryScenes の wake）。
 static func _run() -> Array:
 	return [
-		["stage", {"set": "mist", "air": "night", "cam": Vector2(3, 5.5), "angle": -0.2, "bgm": "mist", "actors": {"hero": ["kid", Vector2(1.5, 5.5), E], "kid1": ["child", Vector2(2.6, 6.0), E]}}],
+		["stage", {"set": "mist", "air": "night", "cam": Vector2(3, 5.5), "angle": -0.2, "bgm": "mist", "actors": {"hero": ["kid", Vector2(1.5, 5.5), E], "kid1": ["mina_kid", Vector2(2.6, 6.0), E]}}],
 		["cam&", FALL + Vector2(0.4, -0.2), 2.4], ["light", "hero", 50], ["walk&", "hero", FALL, 58.0], ["walk&", "kid1", MINA_AHEAD, 64.0], ["wait", 0.7], ["spawn", "king", "king", Vector2(0.6, 5.4), E], ["sfx", "stomp", -8.0], ["walk&", "king", KING_NEAR, 52.0], ["wait", 1.0],
 		["pose", "hero", "kneel"], ["sfx", "land", -6.0], ["light", "hero", 34], ["emote&", "kid1", "!"], ["face", "kid1", "hero"], ["sfx", "stomp", -4.0], ["shake", 1.0], ["sync"], ["fx", "dark", "hero"], ["grains", "hero", DARK, 60, 30.0, 26.0, 1.6], ["light", "hero", 14], ["wait", 0.4], ["fade", 0.0, 0.5],
 		["say", "", Story.PROLOGUE[0]], ["say", "", LINES["run_king"]], ["say", "", LINES["run_why"]], ["bgm", ""], ["wait", 0.3], ["title", "――そして、十年――", 2.8],

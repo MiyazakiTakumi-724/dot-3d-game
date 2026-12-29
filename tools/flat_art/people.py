@@ -1,5 +1,6 @@
 """2D の場面の人（16×20 のドット絵、下・上・左の3方向 × 足ぶみ2コマ ＋ 手を上げる）。文字1つが点1つ。
-o ふち　h 髪　H 髪の光　j 髪の影　s はだ　S はだの影　e 目　w 白目　c 服　C 服の光　d 服の影　t かざり　b くつ　a 前かけ　. すける"""
+o ふち　h 髪　H 髪の光　j 髪の影　s はだ　S はだの影　e 目　w ひげ　c 服　C 服の光　d 服の影　t かざり　b くつ　a 前かけ　r R えり巻き　k K ぼうし　. すける
+色と髪型とぼうしは、立体の人（tools/dot_mock/people.py・folk.py）に合わせる（2026-12-29）。片方を変えたら、もう片方も直す。"""
 from PIL import Image
 
 HEAD_F = [
@@ -182,10 +183,18 @@ def canvas():
 LONG_B = ["..ohhhhhhhhhho..", "..ohhhhhhhhjho..", "..ohhjhhhjhjho..", "..ojhjhhhjhjjo..", "...ojjojjojjo..."]
 LONG_F = [".ohho......ohjo.", ".ohho......ohjo.", ".ojho......ojjo.", "..oo........oo.."]
 LONG_S = ["......ohhhhhho..", "......ohhhhjho..", ".......ohhhjo...", ".......ojjjo....", "........ooo....."]
-TAIL_F = ["oo............oo", "oho..........oho", "ojo..........ojo", ".o............o."]
-TAIL_S = ["............ooo.", "...........ohhho", "............ojjo", ".............oo."]
+TAIL_B = [".......oo.......", "......ohho......", ".....ohHhho.....", ".....ohhhjo.....", ".....ohhhjo.....", "......ojjo......", ".......oo......."]
+TAIL_S = ["............ooo.", "...........ohHho", "...........ohhho", "............ohjo", "............ojo.", ".............o.."]
+TWIN = ["oo............oo", "oHo..........oho", "ohho........ohho", "ohjo........ohjo", ".ojo........ojo.", "..o..........o.."]
+TWIN_S = [".......oo.......", "......oHho......", "......ohho......", "......ohjo......", ".......ojo......", "........o......."]
+BUN_B = ["......oooo......", ".....ohHhho.....", ".....ohhhjo.....", ".....ojhjjo.....", "......oooo......"]
 BEARD_F = ["...owwwwwwwwo...", "....owwwwwwo....", ".....owwwwo.....", "......oooo......"]
 BEARD_S = [".owwwwo.........", "..owwwo.........", "...owo..........", "....o..........."]
+BERET = ["....ooooooo.....", "..ookkKkkkkoo...", ".okkKkkkkkkkko..", "okkkkkkkkkkkKKo.", "oKkkkkkkkkkKKKo.", ".oKKKKKKKKKKKo..", "..oooooooooooo.."]
+CHEF = ["...ooooooooo....", "..okkkokkkkKo...", ".okkkkkkkkkkKo..", ".okkkkkkkkkKKo..", "..okkkkkkkKKo...", "..oKkkkkkkKKo...", "..ooooooooooo..."]
+HELM = [".....oooooo.....", "...ookkkkkkoo...", "..okkkkkkkkKKo..", ".okkkkkkkkkkKKo.", ".okkkkkkkkkkKKo.", ".oooooooooooooo."]
+CROWN = ["..k..k.kk.k..k..", "..ko.kokkok.ok..", "..kkkkkkkkkkKk..", "..KkkkkkkkkkKK.."]
+BAND = [".okkkkkkkkkkKKo.", ".oKKKKKKKKKKKKo."]
 HAT_F = ["......tttt......", "....ttttttTT....", "...tttttttTTT...", "oooooooooooooooo", "otttttttttttTTTo", "oooooooooooooooo"]
 
 
@@ -220,15 +229,19 @@ def person(o, facing, frame):
         put(g, fix(ARMS_UP), by - 5 + (1 if kid else 0))
     if o.get("long") and facing in "fr":
         put(g, fix(LONG_F)[: (3 if kid else 4)], hy + 9, over=False)
-    if o.get("tail") and facing in "fbr":
-        put(g, fix(TAIL_F), hy + 5, over=False)
-    if o.get("tail") and facing == "s":
-        put(g, fix(TAIL_S), hy + 5, over=False)
     put(g, head, hy)
     if o.get("long") and facing == "b":
         put(g, fix(LONG_B), hy + 8)
     if o.get("long") and facing == "s":
         put(g, fix(LONG_S), hy + 8)
+    if o.get("tail") and facing in "bs":
+        put(g, fix(TAIL_B if facing == "b" else TAIL_S), hy + (5 if facing == "b" else 3))
+    if o.get("twin"):
+        put(g, fix(TWIN_S if facing == "s" else TWIN), hy + 6)
+    if o.get("bun") and facing == "b":
+        put(g, fix(BUN_B), hy + 1)
+    if o.get("scarf"):
+        scarf(g, facing, by, kid)
     if o.get("beard") and facing in "fr":
         put(g, fix(BEARD_F), hy + 9)
     if o.get("beard") and facing == "s":
@@ -243,8 +256,26 @@ def person(o, facing, frame):
     if cover:
         put(g, fix(COVER), hy + 6)
     if o.get("hat"):
-        put(g, [r.replace("t", "k").replace("T", "K") for r in fix(HAT_F)], hy)
+        kind = o.get("kind", "brim")
+        rows, dy = {"brim": ([r.replace("t", "k").replace("T", "K") for r in HAT_F], 0), "beret": (BERET, 0), "chef": (CHEF, 0), "helm": (HELM, 0), "crown": (CROWN, -1), "band": (BAND, 4)}[kind]
+        if kind == "crown" and facing == "b":
+            dy += 1
+        put(g, fix(rows), hy + dy)
     return g
+
+
+def scarf(g, facing, top, kid):
+    """えり巻き：首のまわりと、うしろへ たれる はし"""
+    y = top if not kid else top
+    for yy, ch in ((y, "r"), (y + 1, "R")):
+        xs = [x for x in range(16) if g[yy][x] not in ".o"]
+        for x in xs[1:-1] if ch == "R" else xs:
+            g[yy][x] = ch
+    if facing == "s":
+        end = ["..........orro..", "...........oRro.", "............oRo.", ".............o.."]
+    else:
+        end = ["..orro..........", "..oRro..........", "...oo..........."] if facing == "b" else ["..........orro..", "..........orRo..", "...........oo..."]
+    put(g, end[:2] + end[-1:] if kid else end, y + 1)
 
 
 def cape(g, facing, top):
@@ -270,27 +301,28 @@ def mul(c, k):
 
 BASE = {"o": "#1c1420", "s": "#f8c890", "S": "#d09060", "e": "#201828", "w": "#f0f0f0", "b": "#6a4028"}
 PEOPLE = {
-    "kid": {"hair": "#f0c040", "cloth": "#3868e0", "trim": "#f8d868", "kid": True},
-    "hero": {"hair": "#f0c040", "cloth": "#3868e0", "trim": "#f8d868"},
-    "lina": {"hair": "#d89838", "cloth": "#f0e8f8", "trim": "#e0a040", "apron": "#e07898", "skirt": True, "long": True},
-    "dan": {"hair": "#6a4028", "cloth": "#a06838", "trim": "#e8c070"},
-    "child": {"hair": "#784828", "cloth": "#f07840", "trim": "#f8e8b0", "apron": "#f8e8b0", "skirt": True, "kid": True, "tail": True},
-    "mina": {"hair": "#784828", "cloth": "#f07840", "trim": "#f8e8b0", "apron": "#f8e8b0", "skirt": True, "tail": True},
-    "granny": {"hair": "#d8d8e0", "cloth": "#8868a8", "trim": "#e0d0f0", "apron": "#c8b8e0", "skirt": True},
-    "elder": {"hair": "#e0e0e8", "cloth": "#7858b0", "trim": "#e0c860", "beard": True, "bald": True},
-    "smith": {"hair": "#403030", "cloth": "#a83830", "trim": "#c8a070"},
-    "traveler": {"hair": "#604028", "cloth": "#488858", "trim": "#d8c080", "hat": "#d8b868"},
-    "garde": {"hair": "#94602c", "cloth": "#5880d0", "trim": "#f8d050", "cape": "#c83c3c"},
-    "hunter": {"hair": "#7a3e26", "cloth": "#68a050", "trim": "#e0b860", "cape": "#2f6840"},
-    "miner": {"hair": "#3a2a22", "cloth": "#8a7a58", "trim": "#d8a850", "hat": "#c08a34"},
-    "foreman": {"hair": "#8a8078", "cloth": "#8a4c38", "trim": "#e0b050", "beard": True},
-    "young": {"hair": "#7a4a34", "cloth": "#c08868", "trim": "#e8d0a0", "apron": "#e8dcc0", "skirt": True, "long": True},
-    "gr_kid": {"hair": "#604028", "cloth": "#60a058", "trim": "#e0c880", "kid": True},
-    "king_kid": {"hair": "#e0b060", "cloth": "#f0ead8", "trim": "#f2c14e", "kid": True, "cape": "#a83446"},
-    "dan_kid": {"hair": "#6a4028", "cloth": "#907858", "trim": "#5a4838", "kid": True},
-    "baker": {"hair": "#6a4028", "cloth": "#e6d2ac", "trim": "#b8743c", "apron": "#fbf8f0", "hat": "#f6f2ea", "beard": True},
-    "lina_kid": {"hair": "#d89838", "cloth": "#f0e8f8", "trim": "#e0a040", "skirt": True, "kid": True, "tail": True},
-    "mt_kid": {"hair": "#5a3828", "cloth": "#5878b0", "trim": "#e0c078", "kid": True},
+    "kid": {"hair": "#6a4a3a", "cloth": "#5a74b4", "trim": "#e9d6a6", "kid": True, "scarf": "#cf4440"},
+    "hero": {"hair": "#5c4034", "cloth": "#b08848", "trim": "#7a4c30", "hat": "#5470b4", "kind": "beret", "scarf": "#cf3a4c"},
+    "lina": {"hair": "#dc8c34", "cloth": "#7c5090", "trim": "#e8a840", "apron": "#f4ecf4", "skirt": True, "long": True},
+    "dan": {"hair": "#5a4034", "cloth": "#c05c3c", "trim": "#4a3630", "beard": True},
+    "child": {"hair": "#e0a94c", "cloth": "#d9607a", "trim": "#fbf1e0", "skirt": True, "kid": True, "twin": True},
+    "mina": {"hair": "#96562f", "cloth": "#e2784a", "trim": "#f8efdc", "apron": "#fbf0d4", "skirt": True, "tail": True},
+    "mina_kid": {"hair": "#96562f", "cloth": "#e2784a", "trim": "#f8efdc", "apron": "#fbf0d4", "skirt": True, "kid": True, "tail": True},
+    "granny": {"hair": "#d4d4de", "cloth": "#6c4c78", "trim": "#b04050", "apron": "#d8c8a8", "skirt": True, "bun": True},
+    "elder": {"hair": "#e0e0e8", "cloth": "#54448c", "trim": "#d89c38", "beard": "#ececf2", "bald": True},
+    "smith": {"hair": "#4a3c3c", "cloth": "#e0d8c8", "trim": "#8a5438", "apron": "#8a5438", "hat": "#d84038", "kind": "band"},
+    "traveler": {"hair": "#5a3e2a", "cloth": "#4c5c98", "trim": "#d0b070", "hat": "#a87c48"},
+    "garde": {"hair": "#94602c", "cloth": "#4a6cb4", "trim": "#f2c14e", "cape": "#b83a3a"},
+    "hunter": {"hair": "#8a3f33", "cloth": "#d6bd86", "trim": "#8a5a3e", "cape": "#2f6f73", "tail": True},
+    "miner": {"hair": "#4a3630", "cloth": "#8a7a5a", "trim": "#d8a850", "hat": "#d09a3c", "kind": "helm"},
+    "foreman": {"hair": "#7a7068", "cloth": "#9a5a42", "trim": "#5a4234", "beard": True},
+    "young": {"hair": "#7a4a34", "cloth": "#b07a5a", "trim": "#e8d0a0", "apron": "#e8dcc0", "skirt": True, "bun": True},
+    "gr_kid": {"hair": "#6e4c30", "cloth": "#4a9a58", "trim": "#e0c880", "kid": True},
+    "king_kid": {"hair": "#d8a860", "cloth": "#f0ead8", "trim": "#f2c14e", "kid": True, "cape": "#a83446", "hat": "#f2c14e", "kind": "crown"},
+    "dan_kid": {"hair": "#5e4030", "cloth": "#907858", "trim": "#6a5846", "kid": True},
+    "baker": {"hair": "#6a4028", "cloth": "#e6d2ac", "trim": "#b8743c", "apron": "#fbf8f0", "hat": "#f6f2ea", "kind": "chef", "beard": True},
+    "lina_kid": {"hair": "#d58f3c", "cloth": "#efe6f2", "trim": "#efb94e", "skirt": True, "kid": True, "tail": True},
+    "mt_kid": {"hair": "#6a4830", "cloth": "#5a72a0", "trim": "#d0b070", "kid": True},
 }
 
 
@@ -302,6 +334,10 @@ def palette(o):
     if "cape" in o:
         m = rgb(o["cape"])
         p.update({"m": m, "M": mul(m, 1.2), "n": mul(m, .7)})
+    if "scarf" in o:
+        p.update({"r": rgb(o["scarf"]), "R": mul(rgb(o["scarf"]), .72)})
+    if "beard" in o:  # ひげは髪と同じ色。長老だけは白
+        p["w"] = mul(h, .82) if o["beard"] is True else rgb(o["beard"])
     if "hat" in o:
         p.update({"k": rgb(o["hat"]), "K": mul(rgb(o["hat"]), .75)})
     return p

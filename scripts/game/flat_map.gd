@@ -6,7 +6,7 @@ extends Node2D
 
 const CELL := 16
 const DIR := "res://art/flat/"
-const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid", "lina_kid", "baker"]
+const PEOPLE := ["kid", "hero", "lina", "dan", "child", "granny", "elder", "smith", "traveler", "mt_kid", "garde", "hunter", "miner", "foreman", "young", "gr_kid", "king_kid", "mina", "dan_kid", "lina_kid", "mina_kid", "baker"]
 const BIG := ["king", "king_torn", "giant", "giant_free", "chain", "bell", "sack", "bars", "snake", "magma", "roland", "knight", "wolf", "lantern", "lantern_off", "boulder", "door", "lamp", "lamp_off", "grave", "bundle", "wrap", "flowers", "helmet", "backgate", "backgate_open", "firewood", "plate", "charm", "charm_b", "charm_whole", "charm_set", "cloak"]
 const THEMES := {"mountain": "snow", "lava": "ash", "castle": "stone"}  ## 地方の地面 → 絵の名前（ほかは草）
 const EDGE := {"grass": Color("6c4838"), "snow": Color("544c70"), "ash": Color("241a22"), "stone": Color("403a50")}  ## 段のふちの線
@@ -14,7 +14,10 @@ const UNSEEN := Color("0b0912")
 const FRAME := Vector2(16, 20)
 const MARCH := 0.28  ## 足ぶみの速さ（止まっていても足ぶみする）
 
+const FOOT_UP := 3.0  ## 向きごとの絵を写した物の、足もとの点を、人の足のうらより これだけ上に置く
+
 static var _textures := {}
+static var _feet_px := {}
 
 var scene: Cutscene
 var map: HeightMap
@@ -33,6 +36,12 @@ const WINDOWS := [Vector2(152, 101), Vector2(167, 87), Vector2(153, 73), Vector2
 var carpet: Array = []  ## 城の石畳（s）のうち、赤いじゅうたんにする列
 var _houses: Array = []  ## [左の列, 下の行, 幅, 奥行き]
 var _t := 0.0
+
+## 大きい物の絵が、足もとの点から下へ出ている高さ（tools/flat_art/gen.py が作る）。
+static func feet() -> Dictionary:
+	if _feet_px.is_empty():
+		_feet_px = JSON.parse_string(FileAccess.get_file_as_string("res://art/flat/feet.json"))
+	return _feet_px
 
 static func tex(name_: String) -> Texture2D:
 	if not _textures.has(name_):
@@ -207,6 +216,8 @@ func tall(a: SceneActor) -> float:
 	if a.pose == "down":
 		return 12.0
 	var t := tex("big_%s_f" % a.look) if a.look in BIG else null
+	if t != null and feet().has(a.look + "_f"):
+		return t.get_height() + FOOT_UP - float(feet()[a.look + "_f"])
 	return t.get_height() - 2.0 if t != null else FRAME.y
 
 ## 胸のあたり（小さな灯りを出す所）。
@@ -252,13 +263,17 @@ func _draw_person(s: ActorSprite) -> void:
 func _draw_big(a: SceneActor, foot: Vector2, side: bool, mod: Color) -> void:
 	var back := not side and a.facing.y < 0.0
 	var up := a.pose in ["raise", "sword"] and not a.is_walking()
-	var t := tex("big_%s_%s" % [a.look, ("rb" if back else "r") if up else ("s" if side else ("b" if back else "f"))])
+	var name_ := "%s_%s" % [a.look, ("rb" if back else "r") if up else ("s" if side else ("b" if back else "f"))]
+	var t := tex("big_" + name_)
 	if t == null:
-		t = tex("big_%s_f" % a.look)
+		name_ = a.look + "_f"
+		t = tex("big_" + name_)
 	var bob := float(int(_t / MARCH) % 2) if a.is_walking() else 0.0
 	var size_ := t.get_size()
 	var flip := side and a.facing.x < 0.0
-	draw_texture_rect(t, Rect2(foot - Vector2(floorf(size_.x * 0.5), size_.y - 2.0 + bob), Vector2(-size_.x if flip else size_.x, size_.y)), false, mod)
+	# 向きごとの絵は、足もとの点から下へ出ている分（下げた剣の先など）だけ下げて置く
+	var up_px := size_.y - 2.0 if not feet().has(name_) else size_.y + FOOT_UP - float(feet()[name_])
+	draw_texture_rect(t, Rect2(foot - Vector2(floorf(size_.x * 0.5), up_px + bob), Vector2(-size_.x if flip else size_.x, size_.y)), false, mod)
 
 func _id_of(s: ActorSprite) -> String:
 	return s.actor.id

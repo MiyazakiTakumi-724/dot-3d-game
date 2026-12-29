@@ -49,12 +49,12 @@ static func truth() -> Array:
 	var t := LINES
 	return [
 		# はじまりで とぎれた所から
-		_stage({"hero": ["kid", FALL, E, "kneel"], "kid1": ["child", AHEAD, W], "king": ["king", KING, E]}),
+		_stage({"hero": ["kid", FALL, E, "kneel"], "kid1": ["mina_kid", AHEAD, W], "king": ["king", KING, E]}),
 		["light", "hero", 46], ["wait", 0.5], ["sfx", "growl", -4.0], ["fx", "dark", "hero"], ["grains", "hero", DARK, 60, 26.0, 24.0, 2.4], ["light", "hero", 28], ["shiver", "hero", 1.2], ["say", "", t["dark"]],
 		["pose", "hero", "down"], ["sfx", "land", -8.0], ["grains", "hero", DARK, 50, 22.0, 20.0, 2.6], ["light", "hero", 10], ["say", "", t["dim"]],
 		# にげられたのに、かけもどる
 		["emote", "kid1", "!"], ["shiver", "kid1", 1.0], ["watch", "", ["kid1"]], ["still", ["kid1"]], ["cam&", Vector2(9.6, 5.5), 0.9], ["face", "kid1", E], ["say", "", t["alone"]], ["emote", "kid1", "tear", 1.4], ["face", "kid1", "hero"], ["wait", 0.3],
-		["zoom&", 1.6, 0.9], ["cam&", FALL + Vector2(0.0, -0.5), 0.9], ["walk", "kid1", COVER, 96.0], ["pose", "kid1", "reach"], ["say", "kid1", t["stay"]], ["face", "kid1", "hero"], ["pose", "kid1", "kneel"], ["shiver&", "kid1", 2.4], ["say", "", t["shut"]],
+		["zoom&", 1.45, 0.9], ["cam&", FALL + Vector2(0.0, -0.75), 0.9], ["walk", "kid1", COVER, 96.0], ["pose", "kid1", "reach"], ["say", "kid1", t["stay"]], ["face", "kid1", "hero"], ["pose", "kid1", "kneel"], ["shiver&", "kid1", 2.4], ["say", "", t["shut"]],
 		# 胸に、小さな灯り。黒い光が しりぞく
 		["bgm", "lullaby"], ["ember", "kid1", 1.0], ["sfx", "seal"], ["light", "kid1", 50], ["wait", 0.9], ["flash", 0.15], ["grains", "hero", DARK, 50, 70.0, 40.0, 1.3], ["light", "hero", 34], ["ember", "hero", 0.7], ["wait", 0.8], ["say", "", t["small"]],
 		# すぐ そこにいる黒い王に、塔の目が、消せと言う
@@ -74,7 +74,7 @@ static func cover_up() -> Array:
 
 ## たおれた子と、おおいかぶさるミナの前で、王の左手が 右うでを つかんでいる所（ガルドの場面 StoryKing で、記憶が開くとき）
 static func wrap_stage(o := {}) -> Array:
-	return _stage({"hero": ["kid", FALL, E, "down"], "kid1": ["child", COVER, W, "kneel"], "king": ["king", REACH, E, "hold"]}, o)
+	return _stage({"hero": ["kid", FALL, E, "down"], "kid1": ["mina_kid", COVER, W, "kneel"], "king": ["king", REACH, E, "hold"]}, o)
 
 ## 夜明け前の、谷の入口。王が、二人を そっと おろした所（塔の上の五枚目の絵でも使う）
 static func door_stage(o := {}) -> Array:
@@ -91,6 +91,6 @@ static func _carry() -> Array:
 ## 記憶のかけら11（ガルドの目から）。t は かけらの言葉（3行）、title は見出しの手。
 static func fragment(t: String, title: Array) -> Array:
 	return [
-		_stage({"hero": ["kid", FALL, E, "down"], "kid1": ["child", COVER, W, "kneel"], "king": ["king", KING, E]}, {"air": "mist", "tone": 0.75, "bgm": "lullaby_sad"}), title,
+		_stage({"hero": ["kid", FALL, E, "down"], "kid1": ["mina_kid", COVER, W, "kneel"], "king": ["king", KING, E]}, {"air": "mist", "tone": 0.75, "bgm": "lullaby_sad"}), title,
 		["light", "hero", 16], ["sfx", "stomp", -6.0], ["walk", "king", REACH, 28.0], ["say", "voice", t.get_slice("\n", 0)], ["pose", "king", "raise"], ["shiver", "king", 1.0], ["wait", 0.5],
 	] + _hold() + [["say", "voice", t.get_slice("\n", 1)]] + cover_up() + [["say", "voice", t.get_slice("\n", 2)]] + _carry()

@@ -62,7 +62,7 @@ static func _build(name_: String) -> VoxelGrid:
 		"bundle":
 			return _bundle()
 		"bundle2":
-			return _bundle(Color("7a4a2a"))
+			return _bundle(Color("a85c30"))
 		"bundle3":  # 昔の村の男の、赤い外とうをかけてもらった子
 			return _bundle(Color("5a4632"), Color("8e3f30"), Color("b0503a"))
 		"cloth":
@@ -163,8 +163,8 @@ static func _cloak() -> VoxelGrid:
 	g.limb(Vector3(2.5, 7.0, 13.4), Vector3(20.5, 7.0, 13.8), 2.4, 2.4, Color("382e48"))
 	return g
 
-## 黒い外とうでくるまれた子（顔と髪だけが見える。金の髪は主人公、茶色の髪はミナ）。
-static func _bundle(hair := Color("ecc054"), cloak := Color("2c2438"), fold := Color("382e48")) -> VoxelGrid:
+## 黒い外とうでくるまれた子（顔と髪だけが見える。こげ茶の髪は主人公、赤茶の髪はミナ）。
+static func _bundle(hair := Color("6a4a3a"), cloak := Color("2c2438"), fold := Color("382e48")) -> VoxelGrid:
 	var g := VoxelGrid.new(Vector3i(28, 40, 22))
 	g.limb(Vector3(13.5, 8, 5), Vector3(13.5, 25, 6.5), 5.0, 6.6, cloak)
 	g.limb(Vector3(9.0, 12, 5), Vector3(18.0, 22, 6), 4.6, 5.4, fold)

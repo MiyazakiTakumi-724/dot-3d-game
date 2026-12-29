@@ -221,7 +221,7 @@ static func _break() -> Array:
 		# 世界は はじまりの日と同じ、平らな絵にもどる。もとからあった、自分の小さな灯りは のこる
 		_flat("ruin", "day", _graves(here), {"cam": Vector2(13.6, 8.4), "bgm": "town"}), ["emote", "hero", "!", 1.0], ["ember", "hero", 1.0], ["wait", 0.6], ["say", "", LINES["own"]], ["say", "", LINES["back"]], ["fade", 0.0, 0.6],
 		# わすれていた日：みんなが、こちらを見て わらっている
-		_flat("village", "dusk", {"lantern": ["lantern", VillagePlaces.FIRE], "dan": ["dan", Vector2(13.4, 9.4), S], "lina": ["lina", Vector2(15.4, 9.4), S], "garde": ["garde", Vector2(17.2, 9.8), W], "child": ["child", Vector2(12.0, 10.6), E], "me": ["kid", Vector2(14.4, 12.4), N]}, {"cam": Vector2(14.5, 10.4), "bgm": "lullaby"}),
+		_flat("village", "dusk", {"lantern": ["lantern", VillagePlaces.FIRE], "dan": ["dan", Vector2(13.4, 9.4), S], "lina": ["lina", Vector2(15.4, 9.4), S], "garde": ["garde", Vector2(17.2, 9.8), W], "child": ["mina_kid", Vector2(12.0, 10.6), E], "me": ["kid", Vector2(14.4, 12.4), N]}, {"cam": Vector2(14.5, 10.4), "bgm": "lullaby"}),
 		["wait", 0.7], ["emote&", "child", "note", 1.4], ["hop&", "child", 2], ["face", "garde", "me"], ["face", "child", "me"], ["walk", "me", Vector2(14.4, 10.6), 40.0], ["emote&", "dan", "heart", 1.8], ["emote&", "lina", "heart", 1.8], ["wait", 0.6], ["say", "", LINES["face"]], ["wait", 0.4], ["fade", 0.0, 0.7],
 		_flat("ruin", "day", _graves(here), {"cam": Vector2(13.6, 8.4), "bgm": "town"}), ["emote&", "hero", "tear", 1.6], ["wait", 0.6],
 		# これまで話してくれたのはミナ。こんどは、主人公が話す番
