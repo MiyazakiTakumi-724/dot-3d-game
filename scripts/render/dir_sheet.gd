@@ -42,17 +42,20 @@ static func warm(name: String) -> void:
 static func is_warm(name: String) -> bool:
 	return _files.has(name)
 
-## 使っていない絵を手放す（keep の名前は残す）。前のエリアのぬしの絵などを、いつまでも持たない。
-static func forget(keep: Array) -> void:
+## names の絵を手放す（前のエリアのぬしの絵など、大きい絵を、いつまでも持たない）。まだ描いている物があれば、それが消えるまでは残る。
+static func forget(names: Array) -> void:
 	for k: String in _sheets.keys():
-		if not (_sheets[k] as DirSheet).file in keep:
+		if (_sheets[k] as DirSheet).file in names:
 			_sheets.erase(k)
-	for n: String in _files.keys():
-		if not n in keep:
-			_files.erase(n)
+	for n: String in names:
+		_files.erase(n)
 
 static func _read(name: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(FOLDER + name + ".json"))
+
+## その絵で使える、色の入れかえの名前。
+static func skins_of(name: String) -> Array:
+	return (_load(name)["json"]["skins"] as Dictionary).keys() if exists(name) else []
 
 static func _load(name: String) -> Dictionary:
 	if not _files.has(name):
@@ -103,6 +106,17 @@ func count(c: String) -> int:
 
 func ms(c: String) -> PackedInt32Array:
 	return clips[c]["ms"]
+
+## 動き c を1回するのにかかる秒。
+func seconds(c: String) -> float:
+	var all := 0
+	for m in ms(c):
+		all += m
+	return all / 1000.0
+
+## くり返すときに戻るコマ。くり返さない（さいごのコマで止まる）なら -1。
+func loop_from(c: String) -> int:
+	return int(clips[c].get("loop", -1))
 
 ## 攻撃の動きの分け目：x は振り出すコマ、y は当たるコマ。なければ (0, 0)
 func cut(c: String) -> Vector2i:

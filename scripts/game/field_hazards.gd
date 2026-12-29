@@ -176,6 +176,8 @@ static func shift_cells(f, cells: Array, dh: int) -> void:
 				if s != null and is_instance_valid(s):
 					s.base_height += dh
 
+const ROLL_TURN := 60.0  ## 大岩が1回転するあいだに進む距離（px）
+
 static func boss_roll(f, from: Vector2, dir: Vector2, dmg: int, model: VoxelModel = null) -> void:
 	if dir.length_squared() < 0.01:
 		return
@@ -188,8 +190,11 @@ static func boss_roll(f, from: Vector2, dir: Vector2, dmg: int, model: VoxelMode
 		return
 	var h: int = f.map.get_height(c)
 	var s: StackSprite = f._effect_sprite(model if model != null else BossModels.model("", "boulder"), from, h, 0.0, 30.0)
-	if model == null:
+	if model == null:  # ぬしの大岩：進む向きへ転がる絵（step_rollers が、進んだ分だけ回す）
 		s.voxel_scale = BossModels.DRAW_SCALE
+		s.always_redraw = true
+		s.turn = dir.angle() - PI / 2
+		s.set_meta("roll", 0.0)
 	s.set_meta("steady", true)
 	f._rollers.append([from, dir, ROLL_WAIT, dmg, s, h])
 	Sfx.play("roll", from)
@@ -214,6 +219,11 @@ static func step_rollers(f, delta: float) -> void:
 		if is_instance_valid(s):
 			s.world_pos = r[0]
 			s.base_height = r[5]
+			if s.has_meta("roll"):
+				var gone: float = s.get_meta("roll") + ROLL_SPEED * delta
+				s.set_meta("roll", gone)
+				var sheet := DirSheet.of("boulder")
+				s.set_model(sheet.frame("roll", int(gone / ROLL_TURN * sheet.count("roll"))))
 		if f.area_state.result == AreaState.Result.PLAYING and f.player.mover.pos.distance_to(r[0]) < 10.0 \
 				and f.player.mover.height == r[5]:
 			f.hurt_player(r[3])

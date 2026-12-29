@@ -5,8 +5,8 @@ extends StackSprite
 ## 落とす・拾う操作は各ステージが読む（試作1は X/Z、試作2は左クリックと歩いて拾う）。
 
 ## 手元（HeroModel が鉄球を抱える所）。体の真ん中から前へ、足元から上へ（ゲームの座標のpx）
-const HAND_FORWARD_PX := (HeroModel.BALL_CENTER.y + 0.5 - HeroModel.SIZE.y / 2.0) * HeroModel.VOXEL_SCALE
-const HAND_LIFT_PX := (HeroModel.BALL_CENTER.z - HeroModel.BALL_RADIUS) * HeroModel.VOXEL_SCALE
+const HAND_FORWARD_PX := HeroModel.HAND_FORWARD_PX
+const HAND_LIFT_PX := HeroModel.HAND_LIFT_PX
 const TOSS_MAX_PX := 5.0  ## 遠くへ落とすときの山なりの高さの上限
 ## 着いたときの画面のゆれ：同じ高さでこれだけ、1段落ちるごとに足す（上限 SHAKE_MAX）
 const SHAKE_BASE := 0.5

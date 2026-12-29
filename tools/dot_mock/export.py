@@ -9,7 +9,7 @@ import sys, os, json, math, time, pickle, importlib
 import numpy as np
 from PIL import Image
 from multiprocessing import Pool
-import bake, dotkit
+import bake, dotkit, game_cast
 from atlas import pack
 
 N = 16
@@ -68,6 +68,7 @@ def build(pool, name, c, fresh=()):
         clips[clip] = dict(ms=b["ms"], fx=b["fx"], at=len(ims)); ims += b["ims"]; real.update(b["real"])
         cut = c.get("cut", {}).get(clip) or cut_of(b["ms"], b["fx"])
         if cut: clips[clip]["cut"] = cut
+        clips[clip]["loop"] = game_cast.loop_from(name, clip, len(b["ms"]))
     # 色の番号
     code = lambda a: (a[..., 0].astype(np.uint32) << 16) | (a[..., 1].astype(np.uint32) << 8) | a[..., 2]
     cols = np.unique(np.concatenate([np.unique(code(i[0][i[0][..., 3] > 0])) for i in ims if i]))
@@ -124,7 +125,7 @@ def pack_index(ims, width):
     return sheet, [None if i < 0 else pos[i] for i in who]
 
 if __name__ == "__main__":
-    from game_cast import CAST
+    CAST = game_cast.CAST
     fresh = "--fresh" in sys.argv
     names = [a for a in sys.argv[1:] if not a.startswith("--")] or list(CAST)
     with Pool(int(os.environ.get("JOBS", 4))) as pool:

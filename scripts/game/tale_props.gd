@@ -201,8 +201,8 @@ static func _sword(standing: bool) -> VoxelGrid:
 	var grip := Color("3a2430")
 	if standing:
 		var u := VoxelGrid.new(Vector3i(30, 24, 46))
-		var c := KingModel.CRYSTAL.lightened(0.2)
-		var edge := KingModel.EDGE.lerp(Color("cfd2e4"), 0.35)
+		var c := BossModels.CRYSTAL.lightened(0.2)
+		var edge := BossModels.EDGE.lerp(Color("cfd2e4"), 0.35)
 		for i in 7:  # ぎざぎざの黒い刃（光は 切れて、ふちが 鈍く のこる）
 			var w := 4.4 + (1.7 if i % 4 == 1 else 0.4)
 			u.box(Vector3(14.5, 11.5, 1.8 + i * 3.4), Vector3(w + 1.0, 0.9, 1.9), edge)

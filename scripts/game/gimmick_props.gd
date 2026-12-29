@@ -270,46 +270,6 @@ static func wave(v: int) -> VoxelModel:
 
 # ---------------------------------------------------------------- 逃げる小鬼
 
-const THIEF_POSES := ["", "walk0", "walk1", "walk2", "walk3", "pant"]
-
-## 宝の袋を背負った小鬼。pose：""・walk0〜3・pant（ひざに手をついて息を切らす）。
-static func thief(pose := "") -> VoxelModel:
-	return _keep("thief/" + pose, func():
-		var g := VoxelGrid.new(Vector3i(44, 52, 46))
-		var skin := Color("8fbf5a")
-		var cloth := Color("4a5a9a")
-		var over := {"hand_l": Vector3(1.0, 1.0, 1.5), "hand_r": Vector3(1.0, 1.0, 1.5)}  # 両手で袋の口をつかむ
-		if pose == "pant":
-			over = {"hand_l": Vector3(0.0, 5.0, -8.5), "hand_r": Vector3(0.0, 5.0, -8.5), "sink": 3.0, "lean": 5.0, "head": Vector2(1.5, -1.5)}
-		var fg := Figure.new(g, {"skin": skin, "bare": false, "pants": Color("4a3626"), "leg": 6.0, "torso": 7.5, "width": 4.8, "depth": 4.0, "belly": 1.0,
-			"head_r": 6.4, "hunch": 3.0, "leg_r": 1.9, "arm_r": 1.6, "arm": 1.0, "back": 3.0}, "" if pose == "pant" else pose, over)
-		# 大きな袋（すきまから金色がのぞく）
-		var sack := fg.shoulder_l.lerp(fg.shoulder_r, 0.5) + Vector3(0, -10.0, -1.0 if pose != "pant" else -4.0)
-		g.ell(sack, Vector3(9.5, 8.5, 9.0), Color("c9a878"))
-		g.ell(sack + Vector3(0, 2.5, 8.0), Vector3(3.6, 3.4, 3.0), Color("b08f60"))
-		g.paint(sack + Vector3(5.0, -4.0, 4.0), Vector3(3.0, 3.0, 3.0), Color("ffd84a"))
-		g.paint(sack + Vector3(-6.0, -3.0, -1.0), Vector3(2.4, 2.4, 2.4), Color("8a6a48"))
-		fg.legs()
-		fg.torso(cloth)
-		fg.belt(Color("3e2a1c"))
-		fg.upper()
-		fg.arms(cloth, skin)
-		var hd := fg.head
-		var r := fg.head_radius()
-		for side: int in [-1, 1]:
-			g.limb(hd + Vector3(side * r.x * 0.8, -0.5, 0.0), hd + Vector3(side * (r.x + 7.5), -2.0, 1.5 if pose != "pant" else -4.0), 2.5, 0.6, skin)
-		g.ell(hd, Vector3(r.x * 1.04, r.y, r.z * 0.96), skin)
-		g.ell(hd + Vector3(0, -1.2, 2.2), Vector3(r.x * 1.12, r.y * 1.08, r.z * 0.92), cloth, Vector4(0, -0.35, 1, 0.4))  # ずきん
-		g.limb(hd + Vector3(0, -3.0, r.z), hd + Vector3(3.0, -9.0, r.z + 2.0), 2.4, 0.8, cloth)
-		g.ell(hd + Vector3(0, r.y + 0.4, -1.4), Vector3(1.4, 1.8, 1.3), skin.darkened(0.12))
-		var z := roundi(hd.z) - 1
-		for side: int in [-1, 1]:
-			var x0 := roundi(fg.cx + side * 2.8 - 0.5)
-			if pose == "pant":
-				g.front_rect(x0 - 1, x0 + 1, z, z, Color("2a1a10"), int(hd.y))
-			else:
-				g.front_rect(x0 - 1, x0 + 1, z, z + 2, VoxelGrid.glow(Color("fffbe0")), int(hd.y))
-				g.front_rect(x0, x0, z, z + 1, VoxelGrid.glow(Color("2a1a10")), int(hd.y))
-		if pose == "pant":
-			g.front_rect(20, 23, z - 5, z - 3, Color("7a2a28"), int(hd.y))
-		return g)
+## 宝の袋を背負って逃げる小鬼（向きごとのドット絵。2026-12-29）。動きは idle・walk・pant（ひざに手をついて息を切らす）。
+static func thief() -> DirSheet:
+	return DirSheet.of("thief")

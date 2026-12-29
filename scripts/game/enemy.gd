@@ -228,7 +228,7 @@ func setup(map: HeightMap, start_cell: Vector2i, start_dir: Vector2, p: Player, 
 		walker.speed_mult = 0.0
 	if kind == EnemyKind.Kind.LOBBER or kind == EnemyKind.Kind.MAGE:
 		_cooldown = first_shot_delay * 0.6
-	set_model(EnemyModels.model(kind, awake))
+	_set_sheet(EnemyModels.sheet(kind))
 	walker.died.connect(_on_died)
 	shot.connect(func(_b):
 		if _atk_t <= 0.05:
@@ -249,7 +249,7 @@ func make_small() -> void:
 	minion = true
 	walker.max_hp = maxi(1, int(walker.max_hp * 0.4))
 	walker.hp = walker.max_hp
-	voxel_scale = EnemyModels.DRAW_SCALE * 0.65
+	_set_sheet(EnemyModels.sheet(kind, true))
 	shadow_radius = 5.0
 	_rest = 0.6
 
@@ -316,7 +316,7 @@ func _wake_mimic() -> void:
 		voxel_scale = EnemyModels.DRAW_SCALE
 		outline_color = Tint.ENEMY_OUTLINE
 		shadow_alpha = Tint.ENEMY_SHADOW
-		set_model(EnemyModels.model(kind, true))
+		_set_sheet(_sheet)
 
 ## 体当たりでダメージを与えるか（field が触れたときに使う）。
 func touch_hurts() -> bool:
@@ -354,7 +354,7 @@ func _process(delta: float) -> void:
 	_track(delta)
 	if tossed >= 0.0:
 		_end_act()
-		_tint()
+		_tint(delta)
 		world_pos = walker.pos
 		base_height = walker.height
 		lift_px = tossed
@@ -369,7 +369,7 @@ func _process(delta: float) -> void:
 		in_knock = false
 		if landed:
 			knocked_down.emit(walker.last_fall_levels, walker.last_fall_damage)
-		_tint()
+		_tint(delta)
 		world_pos = walker.pos
 		base_height = walker.height
 		lift_px = _fall_look(prev_height, delta)
@@ -438,10 +438,11 @@ func _process(delta: float) -> void:
 		_update_shooter(delta)
 	if (stunned > 0.0 and not stone) or kind == EnemyKind.Kind.MAGE or not awake:
 		walker.tick_slow(delta)  # 動かない・気絶中も遅さ時間は減らす
-	_tint()
+	_tint(delta)
 	_bob += delta
 	var moved := walker.pos.distance_to(prev_pos)
 	_walk_dist = _walk_dist + moved if (moved > 0.01 and not walker.flying) else 0.0
+	_still_t = 0.0 if moved > 0.01 else _still_t + delta
 	world_pos = walker.pos
 	base_height = walker.height
 	if walker.flying:
@@ -569,8 +570,8 @@ func _howl() -> void:
 			e._howled = true
 
 ## ためている間は体を白く点滅させる（よけるための合図）。当たったら赤（Tint）。毒は緑、やけどは赤、遅いと青。
-func _tint() -> void:
-	_show_pose()
+func _tint(delta := 0.0) -> void:
+	_show_pose(delta)
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_fuse >= 0.0 and int(_fuse * 12.0) % 2 == 0) \
 		or (_act != "" and _act_wind > 0.0)
 	if _hurt_flash > 0.0:
@@ -994,7 +995,25 @@ func face_turn() -> float:
 	var dir := face if kind in FACING_KINDS else walker.dir
 	return dir.angle() - PI / 2
 
-## 今の姿（EnemyModels の pose）。痛い ＞ 攻撃（当てる→余韻）＞ 構え ＞ 歩く・羽ばたく ＞ 立つ。
+## 向きごとの絵（2026-12-29）と、そのどのコマを見せるか。
+var _sheet: DirSheet
+var _anim := DirAnim.new()
+var _still_t := 9.0  ## 動かなくなってからの秒（一瞬止まっただけでは、立ち姿に戻さない）
+var _top := 0  ## 立ち姿の高さ（絵の点の数）
+
+## 二つ名の魔物：大きく描き直した絵にする（引きのばすと、点の大きさがそろわない）。まわりの光の色は glow_rim。
+func make_big() -> void:
+	_set_sheet(EnemyModels.big_sheet(kind))
+
+func _set_sheet(s: DirSheet) -> void:
+	_sheet = s
+	_top = s.frame(DirAnim.clip_for(s, ""), 0).size.z
+	if not awake and kind == EnemyKind.Kind.MIMIC:
+		set_model(Props.chest())  # 宝箱のふりをしている間は、本物の宝箱と同じ絵
+		return
+	_show_pose(0.0)
+
+## 今の姿（DirAnim の姿の名前）。痛い ＞ 攻撃（当てる→余韻）＞ 構え ＞ 歩く・羽ばたく ＞ 立つ。
 ## 攻撃の姿は、最初の3割で一気に振り抜き、残りは余韻を見せる（桜井さん：モーション）。
 const HIT_PART := 0.35
 const POSED_ATTACKS := ["swing", "sweep", "spin", "thrust", "bite", "pounce", "charge", "dive", "throw", "cast", "shoot"]
@@ -1011,7 +1030,7 @@ func pose_name() -> String:
 		return "hurt"
 	if _atk_t > 0.0 and _atk_len > 0.0 and _atk_kind in POSED_ATTACKS:
 		if _atk_kind == "charge" and _walk_dist > 0.01:
-			return _walk_pose()  # 突進は、頭を下げて走る
+			return "walk"  # 突進は、走る
 		return "hit" if 1.0 - _atk_t / _atk_len < HIT_PART else "follow"
 	if is_winding():
 		return "wind"
@@ -1033,42 +1052,43 @@ func _about_to_shoot() -> bool:
 		and _cooldown < DRAW_TIME and target != null and _to_target().length() < SHOOT_RANGE and Damage.can_hit(walker.height, target.mover.height)
 
 func _walk_pose() -> String:
-	var beat := EnemyModels.beat(kind)
-	if beat > 0.0:
-		return EnemyModels.WALK[int(_bob * beat) % 4]
-	if _walk_dist <= 0.01:
-		return ""
-	return EnemyModels.WALK[int(_walk_dist / EnemyModels.stride(kind)) % 4]
+	if EnemyModels.floats(kind):
+		return "walk" if _still_t < 0.15 else ""
+	return "walk" if _walk_dist > 0.01 else ""
 
-func _show_pose() -> void:
+## 歩く動きの、どこまで来たか（1で1まわり）。歩く種類は進んだ距離、羽ばたく・ゆらめく種類は時間で決まる。
+func walk_phase() -> float:
+	if EnemyModels.floats(kind):
+		return _bob / _sheet.seconds(DirAnim.clip_for(_sheet, "walk"))
+	return _walk_dist / EnemyModels.stride(kind)
+
+func _show_pose(delta: float) -> void:
 	if not awake and kind == EnemyKind.Kind.MIMIC:
 		return
-	set_model(EnemyModels.model(kind, true, pose_name()))
+	_anim.step(pose_name(), delta)
+	set_model(_anim.pick(_sheet, walk_phase()))
 
+## 描く向きと、絵のずれ。体の動きは絵の中にあるので、ここでは、踏みこみ・震えと、体ごと回る技だけ。
 func _anim_pose(face_angle: float) -> Array:
 	var rot := face_angle - camera.angle
-	var stretch := 1.0
 	var offset := Vector2.ZERO
 	var screen_face := _facing_vec().rotated(-camera.angle)
-	if _walk_dist > 0.01 and not walker.knocking():
-		var step_s := sin(_walk_dist * 0.45)
-		offset.y -= absf(step_s) * 0.5
-		rot += step_s * 0.03
 	if _act == "roll":
 		rot += _bob * 14.0
 	var winding := melee.is_winding_up() or charge_phase == 1 or lunge_phase == 1 or (_act != "" and _act_wind > 0.0)
 	if winding:
-		offset -= screen_face * 1.6
-		offset.x += sin(_bob * 60.0) * 0.4  # 力をためて小さく震える
+		offset -= screen_face * 1.0
+		offset.x += sin(_bob * 60.0) * 0.5  # 力をためて小さく震える
 	if _fuse >= 0.0:
-		stretch = 1.0 + sin(_bob * 26.0) * 0.14
 		offset.x += sin(_bob * 50.0) * 1.0
 	if _atk_t > 0.0 and _atk_len > 0.0:
 		var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
 		var adir := _atk_dir.rotated(-camera.angle)
 		match _atk_kind:
-			"swing", "sweep", "spin":
-				rot += p * TAU if _atk_kind == "spin" else (lerpf(-0.8, 0.8, p) if _atk_kind == "sweep" else 0.0)
+			"spin":
+				rot += p * TAU
+				offset += adir * sin(p * PI) * 3.0
+			"swing", "sweep":
 				offset += adir * sin(p * PI) * 3.0
 			"thrust":
 				offset += adir * sin(p * PI) * 4.5
@@ -1076,20 +1096,14 @@ func _anim_pose(face_angle: float) -> Array:
 				offset += adir * sin(p * PI) * 3.2
 			"throw":
 				offset += adir * sin(p * PI) * 2.5
-			"cast":
-				offset.y -= sin(p * PI) * 2.2
 			"shoot":
 				offset -= adir * (1.0 - p) * 2.0
-			"howl":
-				stretch *= 1.18
-				offset.y -= sin(p * PI) * 2.2
 	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
-	return [rot, stretch, offset]
+	return [rot, 1.0, offset]
 
 ## 立ち姿の一番上の輪切りの番号（体力のバーなどを出す高さ。姿が変わっても動かさない）。
 func top_layers() -> int:
-	var ne := EnemyModels.model(kind, awake).non_empty()
-	return ne[-1] + 1 if not ne.is_empty() else _count
+	return _top
 
 func _draw_attack_fx(n: int) -> void:
 	if _atk_t <= 0.0 or _atk_len <= 0.0:
@@ -1099,6 +1113,8 @@ func _draw_attack_fx(n: int) -> void:
 	var adir := _atk_dir.rotated(-camera.angle)
 	var a := adir.angle()
 	var mid_y := -clampf(n * layer_step() * 0.45, 3.0, 8.0)
+	if kind in EnemyModels.ARC_IN_PICTURE and _atk_kind in ["swing", "sweep", "spin"]:
+		return
 	match _atk_kind:
 		"swing":
 			draw_arc(Vector2(0, mid_y), 13.5, a - 1.0, a + 1.0, 10, Color(1.0, 0.55, 0.35, 0.65 * a_fade), 3.0)

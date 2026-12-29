@@ -108,6 +108,9 @@ def roll():
 def shut():
     return [(dict(open=0.0, tongue=0, sq=0.0), {}, 400, None)]
 
+def decoy():
+    return [(dict(open=0.0, tongue=0, sq=0.0, tail=0), {}, 400, None)]
+
 def still(clip, k):
     """その場で動くように、前へ進む分（y）を k 倍に縮める（ゲームでは、敵そのものが前へ動く）。"""
     def fn():

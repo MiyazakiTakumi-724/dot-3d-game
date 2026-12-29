@@ -95,6 +95,15 @@ MU = dict(rock="#a3a7ae", dark="#858a96", top="#77b04c", eye="#ffe6a0", seed=3, 
 DO = dict(rock="#6c6a86", dark="#4d4a68", top="#7d4fb8", eye="#ff5f7a", seed=17, orn=orn_crystal, chest=chest_crystal, dust="#b9a8d8")
 def mute(p, g): return titan(p, g, MU)
 def dorgan(p, g): return titan(p, g, DO)
+def mute_free(p, g): return titan(p, g, {**MU, "chain": False})      # くさりが はずれたあと
+def boulder(p, g):
+    """巨人が投げる・転がす大岩。roll は転がった角度。"""
+    sc = Scene(); sc.mat("rock", MU["rock"], k=1.2); sc.mat("dark", MU["dark"], k=1.15); sc.mat("top", MU["top"], k=1.15)
+    with sc.at(rx(-p.get("roll", 0.0)), (0, 0, 12.5)):
+        rockpiece(sc, (0, 0, 0), (13.5, 13.5, 13.5), "rock", 9, cuts=13, lo=0.80, hi=0.93, line=1.4)
+        for i, (a, e) in enumerate(((0.4, 0.5), (2.6, -0.4), (4.4, 0.9), (5.4, -0.8))):
+            d = v3(C(a) * C(e), S(a) * C(e), S(e)); sc.ell(d * 11.5, (5.0, 5.0, 5.0), "top" if i % 2 else "dark", op=2)
+    return sc
 def t_idle(eyes_=lambda i: 0.0 if i == 6 else 0.75):
     return loop(8, 170, lambda f, i: dict(z=0.9 * S(f), lean=0.10 + 0.02 * S(f - 0.5), hz=0.7 * S(f - 0.7), nod=0.05 * S(f - 1), rh=(20.5 + 0.4 * S(f), 5, 9 + 0.8 * S(f - 0.6)), lh=(20.5 + 0.4 * S(f), 5, 9 + 0.8 * S(f - 0.9)), eye=eyes_(i), cs=0.5 * S(f)))
 def t_walk():
@@ -247,6 +256,7 @@ def igna_attack():
 # ---------------------------------------------------------------- ローラン（城主）
 RO = dict(s=1.42, hs=1.0, arm="#c3c8d8", dark="#5a5f7c", trim="#e8b445", cape="#c8323e", cape2="#7a1f38", eye="#ffd36a", top="plume", horn="#e2383e", gold=True, gem=True, rag=0.8, cz=1.8, L=25.0, w=2.3, blade="#e8edf8", edge="#ffffff")
 def roland(p, g): return knight(p, g, RO)
+def roland_rest(p, g): return knight(p, {k: v for k, v in g.items() if k != "sword"}, RO)      # 剣を置いた
 RH = dict(rw=(8.4, 6.0, -5.0), lw=(-10.4, 1.0, -11.0))
 def roland_idle():
     """大きな剣を肩にかつぎ、左手を腰にあてる。"""
@@ -416,6 +426,10 @@ def midas(p, g):
     if G("open", 0.25) > 0.1:         # 中は金貨の山
         for i in range(9): x = (i / 8 * 2 - 1) * W * 0.76; sc.group(line=0.6, tone=1); sc.ell((x, D * (0.10 + 0.35 * (i % 2)), H + 1.4 + (i % 3) * 0.8), (3.2, 3.2, 1.2), "gold")
     for sd in (1, -1): sc.group(line=0.7, tone=0); sc.ell((sd * W * 0.36, D + 0.6, H * 0.5), (2.4, 1.4, 2.8), "gem2" if sd > 0 else "gem")
+    if G("tail", 1):                  # 本物だけ、背中に金のしっぽ（にせものと見分ける手がかり。カメラを回すと見える）
+        w = 1.6 * S(G("f", 0))
+        sc.group(line=0.9, tone=0, k=0.8); sc.curve([v3(0, -D + 1, 5), v3(w * 0.5, -D - 7, 4), v3(w, -D - 13, 9), v3(w * 0.6, -D - 13.5, 17), v3(-w * 0.4, -D - 9, 21)], [3.0, 2.8, 2.6, 2.2, 1.6], "gold", k=0.8)
+        sc.group(line=0.7, tone=0); sc.ell(v3(-w * 0.4, -D - 8, 22.5), (3.4, 3.4, 3.4), "gem2")
     sc.T = v3(0, 0, 0)
     if "coins" in g:
         i = g["coins"]

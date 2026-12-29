@@ -16,9 +16,14 @@ void fragment() {
 	vec4 c = COLOR;
 	if (textureSize(TEXTURE, 0) == ivec2(sheet)) {
 		int i = int(texture(TEXTURE, UV).r * 255.0 + 0.5);
-		c = texelFetch(palette, ivec2(i, 0), 0) * tint;
+		if (tint.a > 2.0) {
+			// 形だけを1色でぬる（二つ名の魔物のまわりの光。StackSprite.glow_rim）
+			c = vec4(tint.rgb, i > 0 ? 1.0 : 0.0);
+		} else {
+			c = texelFetch(palette, ivec2(i, 0), 0) * tint;
+		}
 	}
-	if (c.a > 0.6) {
+	if (c.a > 0.6 && tint.a <= 2.0) {
 		c.rgb = mix(c.rgb, flash_color, flash);
 	}
 	COLOR = c;

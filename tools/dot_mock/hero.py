@@ -233,6 +233,10 @@ def hero_a(p, g):
     return sc
 
 # ---------------------------------------------------------------- 案B 火の番の子（平たいぼうしと、大きな荷物）
+PLATE = [False]
+def hero_game(p, g):
+    PLATE[0] = True
+    return hero_b(p, g)
 def hero_b(p, g):
     b = Body(p, leg=8.8, torso=8.4, w=4.4)
     sc = b.sc
@@ -259,10 +263,13 @@ def hero_b(p, g):
     sc.limb(u + b.R @ v3(-4.8, 0, 0), u + b.R @ v3(4.8, 0, 0), 2.0, 2.0, "roll")
     b.trunk("shirt")
     sc.ell(b.chestT + b.R @ v3(0, -2.0, 4.2), (8, 5.6, 7), "coat", op=2)
+    if PLATE[0]:       # 胸当て：ふだんは上着と同じ色。鎧を着ると、ここの色だけが変わる（ゲームの書き出しのときだけ）
+        sc.mat("plate", "#c9a35c"); sc.ell(b.chestT + b.R @ v3(0, 1.4, 5.6), (4.6, 5.0, 3.4), "plate", op=2)
     skirt(b, "coat", z=6.6, r0=5.8, r1=4.5, folds=5, depth=0.06, top=3.0, bulge=0.2, hem="coat2")
     belt(b, "boots", z=0.4, h=1.5, r=4.9)
     for sd in (1, -1):
         b.arm(sd, "coat", r=1.95, cuff="coat2")
+        if PLATE[0]: sc.ell(b.sh[sd] + b.R @ v3(sd * 0.8, 0, 0.6), (2.5, 2.7, 2.0), "plate", op=2)
     scarf(b, "red", r=2.1, ring=4.4, dz=-0.6)
     long_scarf(b, "red", "red2")
     b.head(iris="#4f7a5a", mouth="dot", eye="#2b2030")

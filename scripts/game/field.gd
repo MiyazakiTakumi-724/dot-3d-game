@@ -166,6 +166,7 @@ var _talker: StackSprite = null
 var bgm: Bgm = null
 ## エリアの人・看板・墓 {cell, person, node}
 var _people: Array = []
+var _keepers: Array = []  ## 店の人 [絵, FolkAnim]
 ## ボスを倒したあとに出す言葉 [残り秒, 名前, ページ, full]
 var _story_queue: Array = []
 ## 今の話が終わったらすること（"final_choice" 最後の選択・"bad_end" 悪い終わりのあと。2026-11-27）
@@ -202,7 +203,7 @@ const STUCK_ARROW_SECONDS := 0.8  ## 落ちた矢を地面に刺さったまま�
 var _arrow_blink := 0.0
 ## まだ作っていない、ほかのエリアのモデルの名前（遊んでいる間に少しずつ作る）
 var _warm_queue: Array[String] = []
-var _pose_queue: Array = []  # [名前, 組む関数, しまう関数]。先に作っておく敵とボスの姿（後ろから取る）
+var _pose_queue: Array = []  # [名前, 組む関数, しまう関数]。先に作っておく仕掛けの模型（後ろから取る）
 var _pose_task := -1
 var _pose_out: Array = []
 var _terrain_task := -1  ## となりのエリアの地形の模型を作っている別のスレッド（-1 はなし）
@@ -333,7 +334,6 @@ func _ready() -> void:
 	title_menu.quit_game.connect(func(): get_tree().quit())
 	add_child(title_menu)
 	StackCamera.apply_pixel_scale(self)
-	warm_hero_looks()
 	_maybe_screenshot()
 	if _real_run():
 		show_title()
@@ -392,6 +392,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_target_nodes.clear()
 	_talkers.clear()
 	_people.clear()
+	_keepers.clear()
 	_arrows.clear()
 	_home_lights.clear()
 	_gaze_cd.clear()
@@ -518,6 +519,7 @@ func _queue_warm() -> void:
 		if Trial.area_id(n) != area.id:
 			near.append(Trial.area_id(n))
 	var seen := {}
+	var sheets := {}  # このエリアと、となりのエリアの敵とぬしの絵。別のスレッドで先に読んでおく（ぬしの絵は大きい）
 	_warm_queue.clear()
 	_pose_queue.clear()
 	for id in near + [area.id]:  # 後ろから取るので、今いるエリアの敵が先
@@ -526,23 +528,19 @@ func _queue_warm() -> void:
 		var a := world.area(id)
 		for b in a.bosses:
 			var g := BossKind.group(b[1])
-			var made := [["", BossModels.poses_of(g)]] if g != "宝箱の王" else [["open", BossModels.POSES], ["", [""]], ["decoy", [""]]]
-			if g == "岩窟のぬし":
-				made.append(["curl", [""]])
-			for v in made:
-				for pose in v[1]:
-					if not run.is_boss_defeated(g) and not BossModels.is_cached(g, v[0], pose):
-						_pose_queue.append([BossModels.key_of(g, v[0], pose), BossModels.build.bind(g, v[0], pose), BossModels.store])
-		var kinds := {}
+			if not run.is_boss_defeated(g):
+				sheets[BossModels.sheet_name(g, "", b[1])] = true
+				if g == "岩転がしの巨人":
+					sheets["boulder"] = true
 		for d in a.enemies:
-			kinds[d[2]] = true
-		for k in kinds:
-			for i in range(EnemyModels.ALL_POSES.size() - 1, -1, -1):
-				var pose: String = EnemyModels.ALL_POSES[i]
-				if not EnemyModels.is_cached(k, pose):
-					_pose_queue.append([EnemyModels.key_of(k, pose), EnemyModels.build.bind(k, pose), EnemyModels.store])
+			sheets[EnemyModels.SHEETS[d[2]]] = true
+			if d[2] == EnemyKind.Kind.WEAK:
+				sheets[EnemyModels.SMALL] = true
 		for g: Gimmick in a.gimmicks:
 			_pose_queue.append_array(GimmickProps.slow_ones(g.kind, FieldGimmicks.is_dead_land(a.theme)))
+	DirSheet.forget(BossModels.SHEETS.values().filter(func(n): return not sheets.has(n)))
+	for n: String in sheets:
+		DirSheet.warm(n)
 	for id in near:
 		var loaded := Continent.load_map(world.area(id))
 		for k in Terrain.model_keys(loaded[0], loaded[1]["deco"]):
@@ -550,7 +548,7 @@ func _queue_warm() -> void:
 				seen[k] = true
 				_warm_queue.append(k)
 
-## 敵とボスの姿を1つずつ、別のスレッドで先に組んでおく（大きいボスは1つ0.1秒以上かかるので、遊んでいる間に止めない。2026-12-23）。
+## 仕掛けの模型を1つずつ、別のスレッドで先に組んでおく（遊んでいる間に止めない。2026-12-23）。
 func _warm_pose() -> void:
 	if _pose_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_pose_task):
@@ -1695,7 +1693,7 @@ func swing_sword() -> bool:
 	var strong_fall := st.skills_in(PlayerStats.Stat.SWORD) >= 1
 	var fall := mv.recent_drop(Sword.FALL_WINDOW_STRONG if strong_fall else Sword.FALL_WINDOW)
 	var parry := st.skills_in(PlayerStats.Stat.SWORD) >= 2  # 技能「弾き返し」
-	player.swing(fall > 0, false)
+	player.swing(fall > 0)
 	Sfx.play("sword")
 	for g in _closed_gimmicks():
 		if g.by_sword(mv.pos, mv.height, mv.facing, map, false, reach):
@@ -1834,16 +1832,6 @@ func spin_slash() -> bool:
 		if b.resting() and Sword.hits_around(mv.pos, mv.height, b.pos, b.height, reach):
 			push_boulder(b, b.pos - mv.pos)
 	return true
-
-## 今の装備で持ちかえられる物の姿（立ち姿・歩く姿・鉄球を放した姿）を、先に作っておく
-## （立ち姿は1つ作るのに50〜80msかかるので、持ちかえたときに止まらないように）。
-func warm_hero_looks() -> void:
-	var eq := run.inventory.equipment
-	var helds := ["", "heal"]
-	for slot in [Equipment.Slot.BALL, Equipment.Slot.SWORD, Equipment.Slot.BOW, Equipment.Slot.STAFF]:
-		if eq.current(slot) != "":
-			helds.append(eq.current(slot))
-	HeroModel.warm(helds, eq.current(Equipment.Slot.ARMOR))
 
 ## 主人公が手に持って見せる物（HeroModel）。鉄球・剣・弓・杖は品物の id、回復は "heal"。
 ## 鉄球は持っている間だけ両手で抱える（落としたあとは何も持たない）。
@@ -2022,7 +2010,6 @@ func _on_picked(id: String, amount: int) -> void:
 			got.append("%s×%d" % [ItemCatalog.name_of(m), run.last_salvage[m]])
 		notice(("%sは もう持っているので、代わりに\n%s" if Charms.is_charm(id) else "%sは もう持っているので素材にした\n%s") % [ItemCatalog.name_of(id), "　".join(got)], 3.0)
 	elif ItemCatalog.exists(id):
-		warm_hero_looks()
 		var slot := ItemCatalog.slot(id)
 		var how := {Equipment.Slot.SWORD: "2：持ちかえ　クリック：振る", Equipment.Slot.BOW: "3：持ちかえ　押して溜め、離して撃つ",
 			Equipment.Slot.STAFF: "4：持ちかえ　ホイール：魔法を替える", Equipment.Slot.BALL: "%s：持ち物で選ぶ" % _k("inventory"),
@@ -2673,7 +2660,7 @@ func _place_talkers(_info: Dictionary) -> void:
 	for m in area.merchants:
 		var shop: String = m[1]
 		var v: int = {"tool": 0, "weapon": 1, "smith": 3}.get(shop, 2)
-		_marker(m[0], Props.merchant(v), 1)
+		_keepers.append([_marker(m[0], Props.merchant(v), 1), FolkAnim.new("merchant%d" % v, hash(m[0]))])
 		_talkers.append([m[0], "%s\n%s：お店を見る" % [Shop.NAMES[shop], _k("interact")], shop])
 
 ## 近くにいる商人・像の言葉。なければ空。
@@ -2812,8 +2799,6 @@ func _near_merchant() -> bool:
 
 func _on_bought(id: String) -> void:
 	Sfx.play("craft" if shop_menu.shop_id == "smith" else "buy")
-	if ItemCatalog.exists(id):
-		warm_hero_looks()
 	apply_stats()
 
 ## M キーで全体マップを開く・閉じる（開いている間も世界は動く）。
@@ -3740,7 +3725,6 @@ func _after_load() -> void:
 	mana.value = mana.max_value
 	player.controllable = true
 	FieldStars.apply_look(self)
-	warm_hero_looks()
 	menu.refresh()
 
 func _pause_to_title() -> void:

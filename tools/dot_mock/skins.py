@@ -7,3 +7,4 @@ TEX = {
     "chrono": D(stone=("brick", D(w=13, h=8)), st2=("brick", D(w=9, h=6)), gold=GOLD, dust=DUST),
     "king": D(arm=IRON, crys=("crystal", D(size=7)), robe=("cloth", D(size=6)), cape=("cloth", D(size=6)), ant=("wood", D(size=5, axis=2)), silver=IRON, leather=("skin", D(size=5)), dust=DUST),
 }
+for _k in ("king_cloak", "king_rest", "king_empty", "king_helm"): TEX[_k] = TEX["king"]

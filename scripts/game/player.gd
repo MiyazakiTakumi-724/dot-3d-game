@@ -25,7 +25,6 @@ var controllable := true
 var aim_screen = null
 
 var _invulnerable := 0.0
-## 剣を振った跡を見せる残り時間と、落下斬りか
 ## 技能「しゃがみ」を覚えていれば、C か左Ctrlを押している間しゃがむ（遅くなり、撃つ敵の弾をよけられる）
 ## 「回避ステップ」を覚えると、しゃがみの代わりに素早い回避（2秒待ち）に置き換わる
 var can_crouch := false
@@ -40,7 +39,6 @@ var _dodge_dir := Vector2.ZERO
 var _dodge_invuln := 0.0
 var _was_crouch_key := false
 const CROUCH_SPEED := 0.5
-const CROUCH_HIDE_LAYERS := 8  ## しゃがむと下の輪切り（足）をこれだけ描かず、体を下げる（主人公は細かく描くので、ゲームの座標で4px）
 const DODGE_COOLDOWN := 2.0
 const DODGE_TIME := 0.13
 const DODGE_SPEED_MULT := 1.9
@@ -52,21 +50,16 @@ var held_look := ""
 var armor_look := ""
 ## 動き（歩く・鉄球を放す・拾う・剣を振る・着地）。姿勢を選び、下げ・ひねり・縮みを決める
 var anim := HeroAnim.new()
-var _shown_model: VoxelModel
 ## 1フレームにこれより大きく動いたら、歩いたのではなく置き直した（エリアの切り替えなど）とみなす
 const TELEPORT_PX := 8.0
 ## 回転斬りの見た目
 var _spin_t := 0.0
 ## 弓のチャージ率（0.3〜1.0）。溜めていなければ負。頭の上にバーを出す
 var charge := -1.0
-var _swing_t := 0.0
-var _swing_fall := false
-var _swing_thrust := false
 ## 飛び降りたときに、少しの間だけ上に浮かせて「落ちていく」ように見せる量（px）
 var _drop_lift := 0.0
 var _last_height := 0
 var _draw_facing := Vector2.DOWN
-var _crouch_mix := 0.0
 ## 足音の名前（エリアの地面で替わる。field.gd が入れる。2026-11-26）
 var step_sound := "step_grass"
 const SWING_SHOW := 0.15
@@ -97,21 +90,16 @@ func set_look(held: String, armor: String) -> void:
 	armor_look = armor
 	_apply_model()
 
-## 今の持ち物と動きの姿勢に合う姿にする。何も持たない姿（鉄球を放す・よじ登る・門を押す・倒れる）は持つ物をしまい、
-## 薬を飲む姿はいつも薬を持つ。持つ物に合わない動きの姿（剣を持たずに振るなど）は立ち姿にする。
+## 今の持ち物・防具・動きに合うコマにする。
 func _apply_model() -> void:
+	var sheet := HeroModel.sheet(held_look, armor_look)
 	var pose := anim.pose()
-	var held := held_look
-	if pose in HeroModel.ITEMLESS_POSES:
-		held = ""
-	elif pose == "drink":
-		held = "heal"
-	elif not pose in HeroModel.ANY_POSES and not pose in HeroModel.item_poses(held):
-		pose = ""
-	var m := HeroModel.build(held, armor_look, pose)
-	if m != _shown_model:
-		_shown_model = m
-		set_model(m)
+	var clip := HeroModel.clip_of(held_look, pose)
+	if pose in ["walk", "sneak"]:
+		set_model(sheet.frame(clip, int(fposmod(anim.walk_phase(), 1.0) * sheet.count(clip))))
+		return
+	var ms := sheet.ms(clip)
+	set_model(sheet.frame(clip, DirAnim.at(ms, 0, ms.size() - 1, anim.clock(), sheet.loop_from(clip))))
 
 ## amount のダメージを受ける。無敵の間は受けない。受けたら true。
 func take_hit(amount := 1) -> bool:
@@ -147,13 +135,10 @@ func dodge_gauge() -> float:
 		return _dodge_t / DODGE_TIME
 	return clampf(1.0 - dodge_cd / DODGE_COOLDOWN, 0.0, 1.0)
 
-## 剣を振った見た目（向いている方に弧を描き、体をひねる）。thrust（技能「突き」）なら、前へ踏み込んでまっすぐ突く筋を描く。
-func swing(fall: bool, thrust := false) -> void:
+## 剣を振った見た目（刃のあとの光まで絵に入っている）。続けて振ると振り方が替わり、fall（落下斬り）は頭の上から振りおろす。
+func swing(fall: bool) -> void:
 	_draw_facing = mover.facing
-	_swing_t = SWING_SHOW
-	_swing_fall = fall
-	_swing_thrust = thrust
-	anim.play_swing(SWING_SHOW, thrust)
+	anim.play_swing(fall)
 
 ## 回転斬りの見た目（まわりに輪を描き、体を1回転させる）。
 func spin() -> void:
@@ -208,7 +193,6 @@ func _process(delta: float) -> void:
 	var f := anim.hurt_flash()
 	var dodge_tint := 1.0 if (_dodge_t > 0.0 and _invulnerable <= 0.0) else 0.0
 	self_modulate = Color(1.0 + 0.8 * f - 0.12 * dodge_tint, 1.0 - 0.45 * f + 0.15 * dodge_tint, 1.0 - 0.45 * f + 0.4 * dodge_tint, alpha * (0.82 if dodge_tint > 0.0 else 1.0))
-	_swing_t = maxf(0.0, _swing_t - delta)
 	_spin_t = maxf(0.0, _spin_t - delta)
 	var before := mover.pos
 	var dir := Vector2.ZERO
@@ -255,9 +239,10 @@ func _process(delta: float) -> void:
 		_draw_facing = mover.facing
 	elif mover.facing.length_squared() > 0.01:
 		_draw_facing = Vector2.from_angle(lerp_angle(_draw_facing.angle(), mover.facing.angle(), minf(1.0, 22.0 * delta)))
-	_crouch_mix = move_toward(_crouch_mix, 1.0 if crouching else 0.0, delta * 14.0)
 	anim.set_charge(charge)
 	anim.set_dodge(_dodge_t > 0.0 and hp > 0)
+	anim.set_crouch(crouching)
+	anim.set_dropping(_drop_lift > 2.0)
 	anim.set_climb(mover.climb_progress() if hp > 0 else 0.0)
 	anim.update(delta, moved if moved < TELEPORT_PX else 0.0)
 	if anim.stepped and controllable:
@@ -299,41 +284,15 @@ func _draw() -> void:
 	var facing_v := _draw_facing if _draw_facing.length_squared() > 0.01 else mover.facing
 	var face_angle := facing_v.angle() - PI / 2
 	_draw_shadow()
-	var skip := maxi(roundi(CROUCH_HIDE_LAYERS * _crouch_mix), anim.dip_layers())
 	var rot := face_angle - camera.angle + anim.twist()
 	var screen_face := facing_v.rotated(-camera.angle)
-	if anim.pose() == "down":
-		# 倒れた姿は、画面の上でいつも横に寝かせる（縦に寝かせると立っているのと見分けにくい）。足は向いていた側
+	if anim.pose() in ["die", "down"]:
+		# 倒れるときは、画面の上でいつも横に倒れる（縦に寝かせると立っているのと見分けにくい）
 		rot = -PI / 2 if screen_face.x >= 0.0 else PI / 2
-	# 体を下げる（歩く）・上げる（よじ登る・呼吸・魔法）・前後にずらす（斬り・突き・弓の反動・のけぞり）。本当の画面の1pxにそろえる
-	var lift_y := anim.bob() - anim.climb_lift() - anim.idle_lift() - anim.action_lift()
-	var offset := Vector2(0, lift_y) + screen_face * anim.forward_px()
-	if _dodge_t > 0.0:
-		offset += _dodge_dir.rotated(-camera.angle) * 2.5
-	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
-	var st := anim.fall_stretch(_drop_lift)
-	if _dodge_t > 0.0:
-		st *= 0.88
-	_draw_stack(rot, skip, st, offset)
+	var offset := Vector2(0, -roundf(anim.climb_lift() * StackCamera.PIXEL_SCALE) / StackCamera.PIXEL_SCALE)
+	_draw_stack(rot, 0, 1.0, offset)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_draw_action_effects(rot, skip, offset)
-	if _swing_t > 0.0 and _swing_thrust:
-		# 突き：向いている方へまっすぐ伸びる筋（外縁＋明るい芯）
-		var k := 1.0 - _swing_t / SWING_SHOW
-		var a_fade := 1.0 - k * 0.45
-		var from := Vector2(0, -5) + screen_face * 5.0
-		var tip := from + screen_face * (6.0 + 15.0 * k)
-		var col := Color("ffb347", a_fade) if _swing_fall else Color(0.55, 0.85, 1.0, 0.65 * a_fade)
-		draw_line(from, tip, col, 3.0 if _swing_fall else 2.5)
-		draw_line(from + screen_face * 2.0, tip, Color(1.0, 1.0, 1.0, 0.95 * a_fade), 1.5 if _swing_fall else 1.0)
-	elif _swing_t > 0.0:
-		# 向いている方（画面の上での向き）に、体の真ん中の高さで弧を描く。外側の淡い軌道＋白い刃閃
-		var k := 1.0 - _swing_t / SWING_SHOW
-		var a_fade := 1.0 - k * 0.4
-		var a := facing_v.rotated(-camera.angle).angle()
-		var rim_col := Color("ffb347", 0.75 * a_fade) if _swing_fall else Color(0.55, 0.85, 1.0, 0.6 * a_fade)
-		draw_arc(Vector2(0, -5), 14.5, a - Sword.HALF_ARC, a + Sword.HALF_ARC, 11, rim_col, 4.0 if _swing_fall else 3.0)
-		draw_arc(Vector2(0, -5), 14.0, a - Sword.HALF_ARC * (1.0 - 0.35 * k), a + Sword.HALF_ARC, 11, Color(1, 1, 1, 0.95 * a_fade), 1.5)
+	_draw_action_effects(screen_face)
 	if _spin_t > 0.0:
 		var sk := 1.0 - _spin_t / (SWING_SHOW * 2.0)
 		draw_arc(Vector2(0, -4), 16.5, 0.0, TAU, 24, Color(0.6, 0.88, 1.0, 0.55 * (1.0 - sk * 0.5)), 3.0)
@@ -344,17 +303,11 @@ func _draw() -> void:
 		draw_rect(Rect2(-7, y, 14, 3), Color(0.05, 0.05, 0.08))
 		draw_rect(Rect2(-6, y + 1, 12.0 * k, 1), Color("ffd23f") if k >= 1.0 else Color("e8d9b0"))
 
-## 模型の点 p（ボクセルの位置）が、今描いている姿でどこに来るか（このノードの中の位置）。
-func _model_point(p: Vector3, rot: float, skip: int, offset: Vector2) -> Vector2:
-	var half := Vector2(_shown_model.size.x, _shown_model.size.y) * 0.5
-	var flat := (Vector2(p.x + 0.5, p.y + 0.5) - half) * voxel_scale
-	return flat.rotated(rot) + Vector2(0, (skip - p.z) * voxel_scale * anim.stretch()) + offset
-
 ## 動きに合わせた光：杖の先の玉が光る（魔法を使った）、薬のきらめきが上る（回復した）。
-func _draw_action_effects(rot: float, skip: int, offset: Vector2) -> void:
+func _draw_action_effects(screen_face: Vector2) -> void:
 	var f := anim.cast_flash()
-	if f > 0.0 and anim.pose() == "cast":
-		var at := _model_point(HeroModel.CAST_ORB, rot, skip, offset)
+	if f > 0.0:
+		var at := screen_face * Vector2(8.0, 6.0) + Vector2(0, -13.0)
 		var orb := HeroModel.orb_color(held_look)
 		draw_circle(at, 2.0 + 2.5 * f, Color(orb, 0.5 * f))
 		draw_circle(at, 1.0 + 1.0 * f, Color(1, 1, 1, 0.8 * f))

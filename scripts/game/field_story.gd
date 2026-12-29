@@ -217,6 +217,8 @@ static func place_story(f, info: Dictionary) -> void:
 		if p["look"] != "sign" and to_anchor.length() > 1.0:
 			node.turn = to_anchor.angle() - PI / 2
 		var entry := {"cell": c, "person": p, "node": node}
+		if ActorModels.has_person(p["look"]):
+			entry["folk"] = FolkAnim.new(p["look"], hash(p["id"]))
 		if walks(p["look"]) and not p.get("stay", false):
 			entry["walker"] = Wanderer.make(c, wander_cells(f, c, reach, avoid), hash([f.area.id, p["id"]]))
 		f._people.append(entry)
@@ -247,9 +249,14 @@ static func wander_cells(f, home: Vector2i, reach: Dictionary, avoid: Dictionary
 	return out
 
 static func step_people(f, delta: float) -> void:
+	for k in f._keepers:  # 店の人 [絵, FolkAnim]
+		if is_instance_valid(k[0]):
+			k[0].set_model(k[1].step(delta))
 	for p in f._people:
 		var w: Wanderer = p.get("walker")
 		if w == null:
+			if p.has("folk") and is_instance_valid(p["node"]):
+				p["node"].set_model(p["folk"].step(delta))
 			continue
 		var before := w.occupied()
 		var was_moving := w.moving
@@ -265,21 +272,12 @@ static func step_people(f, delta: float) -> void:
 		if node == null or not is_instance_valid(node):
 			continue
 		node.world_pos = w.pos
-		node.lift_px = w.lift()
-		var pose := walk_pose(w)
-		if node.get_meta("pose", "") != pose:  # 足を出して歩く（2026-12-22）
-			node.set_meta("pose", pose)
-			node.set_model(ActorModels.person(p["person"]["look"], pose))
+		node.set_model(p["folk"].step(delta, w.moving, w._walked))
 		if w.moving and (not was_moving or w.cell != w.from_cell):
 			var t := w.facing.angle() - PI / 2
 			if node.turn != t:
 				node.turn = t
 				node.queue_redraw()
-
-static func walk_pose(w: Wanderer) -> String:
-	if not w.moving:
-		return ""
-	return HeroAnim.WALK_POSES[int(w._walked / Wanderer.BOB_STEP) % 4]
 
 ## 話している人が、ページごとに軽くはねる（2026-12-22）。
 static func bounce(f, node: StackSprite) -> void:

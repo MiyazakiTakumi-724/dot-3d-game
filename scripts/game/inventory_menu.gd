@@ -420,10 +420,19 @@ func portrait_look() -> Array:
 		held = eq.current(selected_slot)
 	return [held, eq.current(Equipment.Slot.ARMOR)]
 
+var _portrait_t := 0.0
+
+## 主人公の姿：息をしながら立っている。
+func _show_portrait(delta: float) -> void:
+	_portrait_t += delta
+	var look := portrait_look()
+	var sheet := HeroModel.sheet(look[0], look[1])
+	var clip := HeroModel.clip_of(look[0], "")
+	_portrait.set_model(sheet.frame(clip, DirAnim.at(sheet.ms(clip), 0, sheet.count(clip) - 1, _portrait_t, 0)))
+
 func _refresh_equip() -> void:
 	var eq := run.inventory.equipment
-	var look := portrait_look()
-	_portrait.set_model(HeroModel.build(look[0], look[1]))
+	_show_portrait(0.0)
 	for slot in _slot_buttons:
 		var b: Button = _slot_buttons[slot]
 		b.text = weapon_label(slot, eq.current(slot)) + ("＋%d" % eq.plus(eq.current(slot)) if eq.plus(eq.current(slot)) > 0 else "")
@@ -502,6 +511,7 @@ func _skill_text(stat: PlayerStats.Stat) -> String:
 func _process(delta: float) -> void:
 	if is_open() and page == Page.EQUIP:
 		_portrait_cam.angle = wrapf(_portrait_cam.angle + PORTRAIT_TURN * delta, -PI, PI)
+		_show_portrait(delta)
 
 func _input(event: InputEvent) -> void:
 	if not is_open():

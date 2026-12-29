@@ -467,6 +467,10 @@ func _draw_stack(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, 
 		draw_set_transform(_layer_pos(pos_i, skip, stretch) + offset, rot, s)
 		_draw_slice(i)
 
+## 向きごとの絵の、まわりの光る線の色（二つ名の魔物）。透明なら描かない。
+var glow_rim := Color(0, 0, 0, 0)
+const RIM_ALPHA := 16.0  ## dir.gdshader への合図：透明度がこれだけ大きい絵は、形だけを1色でぬる
+
 ## 向きごとの絵を1枚描く。skip は描かない下の点の数、flip_z はひっくり返った姿。点は本当の画面の1pxにそろえる。
 func _draw_dir(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, flip_z := false) -> void:
 	_dir_k = DirModel.steady(rot, _dir_k)
@@ -485,6 +489,10 @@ func _draw_dir(rot: float, skip := 0, stretch := 1.0, offset := Vector2.ZERO, fl
 		draw_set_transform(at - Vector2(0, _dir.size.z * 0.8 * voxel_scale * up), 0.0, Vector2(voxel_scale, -voxel_scale * up))
 	else:
 		draw_set_transform(at, 0.0, Vector2(voxel_scale, voxel_scale * up))
+	if glow_rim.a > 0.0:
+		var c := Color(glow_rim, RIM_ALPHA)
+		for off in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			draw_texture_rect_region(_atlas, Rect2(o + off, r.size), r, c)
 	draw_texture_rect_region(_atlas, Rect2(o, r.size), r)
 
 ## 輪切り1枚ぶんの高さ（ゲームの座標のpx）。

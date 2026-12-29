@@ -82,7 +82,6 @@ static func apply_look(f) -> void:
 		return
 	HeroModel.style = f.run.look
 	f.player._apply_model()
-	f.warm_hero_looks()
 	if f.menu != null:
 		f.menu.refresh()
 

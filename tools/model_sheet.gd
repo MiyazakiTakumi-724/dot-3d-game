@@ -1,7 +1,7 @@
 extends SceneTree
 ## 模型の一覧を1枚の絵に並べる（確認用、2026-12-23）。ゲームと同じ描き方（輪切りを重ねて回す・ふち）で、行ごとに向きや姿を並べる。
-## 使い方：xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/model_sheet.gd -- --set=enemies --out=/tmp/a.png --zoom=3 --only=goblin
-## set：enemies・bosses・people・hero・props・gimmicks・story・terrain。enemies・bosses・people・hero は姿を横に、ほかは一覧で並べる。
+## 使い方：xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/model_sheet.gd -- --set=props --out=/tmp/a.png --zoom=3 --only=chest
+## set：props・gimmicks・story・terrain。主人公・人・敵・ぬしは向きごとの絵（art/sprites）なので、tools/dot_mock/look.py で見る。
 
 const CELL_PAD := 6
 
@@ -34,7 +34,7 @@ class Pic extends Node2D:
 				_slice(a, i)
 
 func _initialize() -> void:
-	var opt := {"set": "enemies", "out": "/tmp/sheet.png", "zoom": "3", "only": "", "angles": "0.5,-0.9", "cols": "8", "tight": "1.6"}
+	var opt := {"set": "props", "out": "/tmp/sheet.png", "zoom": "3", "only": "", "angles": "0.5,-0.9", "cols": "8", "tight": "1.6"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2:

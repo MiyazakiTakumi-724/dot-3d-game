@@ -12,7 +12,7 @@ const TREE_KNOCK := 26.0
 const LAUNCH_REACH := 15.0       ## 向こうの板のまん中から、この距離の敵がはね飛ぶ
 const LAUNCH_STUN := 2.0
 const BOARD_SECONDS := 0.45      ## 板が反対へかたむいている秒
-const THIEF_STEP := 3.2
+const THIEF_STRIDE := 15.0  ## 走る絵が1まわりするあいだに進む距離（px）
 const DODGE_SECONDS := 0.8       ## 小鬼が「ひらり」を続けて言わない秒
 
 ## 木：id → {g, node, cell, state（stand・fall・lie・stump・open）, t, dir, logs, dead}
@@ -172,11 +172,11 @@ func _place_thief(f, g: Gimmick) -> void:
 	for c in f.area.pickups:
 		t.forbidden[c[0]] = true
 	t.forbidden.erase(t.home)
-	var s: StackSprite = f._marker(g.cells[0], GimmickProps.thief(), 1)
+	var s: StackSprite = f._marker(g.cells[0], GimmickProps.thief().frame("idle", 0), 1)
 	s.always_redraw = true
 	s.sort_radius = 5.0
 	s.shadow_radius = 5.0
-	_thieves[g.id] = {"g": g, "thief": t, "node": s, "walked": 0.0, "dodge": 0.0}
+	_thieves[g.id] = {"g": g, "thief": t, "node": s, "anim": DirAnim.new(), "walked": 0.0, "dodge": 0.0}
 
 # ---------------------------------------------------------------- 宝
 
@@ -612,15 +612,12 @@ func _step_thief(f, th: Dictionary, delta: float) -> void:
 		Sfx.play("coin", t.pos)
 	elif was == Thief.State.RUN and t.state == Thief.State.PANT:
 		f._popup_text(t.pos, t.height + 3, "ぜえ ぜえ…", GRAY)
-	var pose := ""
-	if t.state == Thief.State.PANT:
-		pose = "pant"
-	elif t.moving():
-		pose = "walk%d" % (int(th["walked"] / THIEF_STEP) % 4)
+	var anim: DirAnim = th["anim"]
+	anim.step("pant" if t.state == Thief.State.PANT else ("walk" if t.moving() else ""), delta)
 	s.world_pos = t.pos
 	s.base_height = t.height
 	s.turn = t.facing.angle() - PI / 2
-	s.set_model(GimmickProps.thief(pose))
+	s.set_model(anim.pick(GimmickProps.thief(), th["walked"] / THIEF_STRIDE))
 	if _playing(f) and t.touched(mv.pos, mv.height):
 		_catch(f, th)
 

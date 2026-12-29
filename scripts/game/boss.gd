@@ -208,7 +208,8 @@ func setup(f: Node, name_: String, cell: Vector2i, map: HeightMap, cam: StackCam
 	walker.touch_radius = EnemyWalker.TOUCH_RADIUS + BossModels.TOUCH_EXTRA
 	outline_color = Tint.ENEMY_OUTLINE
 	shadow_alpha = Tint.ENEMY_SHADOW
-	set_model(BossModels.model(group))
+	_sheet = BossModels.sheet(group, "", name_)
+	_show_pose()
 	world_pos = walker.pos  # 動き出す前に始まるイベントシーンでも、正しい所に見えるように
 	base_height = walker.height
 	walker.died.connect(_on_died)
@@ -438,7 +439,11 @@ func _process(delta: float) -> void:
 			if _tele <= 0.0:
 				_dispatch(delta, p)
 	var moved := walker.pos.distance_to(prev_pos)
-	_walk_dist = _walk_dist + moved if moved > 0.01 else 0.0
+	_still_t = 0.0 if moved > 0.01 else _still_t + delta
+	if moved > 0.01:
+		_walk_dist += moved
+	elif _still_t > 0.12:
+		_walk_dist = 0.0
 	if group in ["満ち引きする溶岩", "らせん塔の番人", "ブライト", "宝箱の王"] or stunned > 0.0:
 		walker.tick_slow(delta)
 	_step_rocks(delta)
@@ -535,25 +540,27 @@ func _look() -> void:
 	if _fall_lift > 0.0:
 		_fall_lift = maxf(0.0, _fall_lift - Enemy.DROP_SPEED * get_process_delta_time())
 		lift_px = maxf(lift_px, _fall_lift)
-	_show_pose()
+	_show_pose(get_process_delta_time())
 
 const HIT_PART := 0.4  ## 攻撃の動きのうち、当てる姿の割合（残りは振り抜いた姿）
 const FOLLOW_TIME := 0.22  ## 攻撃が終わったあとも、振り抜いた姿で止まっている時間
 const COVER_TIME := 0.28  ## 闇の王が、攻撃の前に目をかくしている時間（ための長さは変わらない）
 var _follow_t := 0.0
 var _ready_t := 0.0  ## ためはじめてからの秒
-var _shown := "?"
+## 向きごとの絵（2026-12-29）と、そのどのコマを見せるか。
+var _sheet: DirSheet
+var _anim := DirAnim.new()
+var _still_t := 9.0  ## 動かなくなってからの秒
 
-## 今の形（variant）。
-func variant_name() -> String:
-	if group == "岩窟のぬし":
-		return "curl" if _wind_kind == "rolling" or stunned > 0.0 else ""
-	if group == "宝箱の王":
-		return "open" if open_time > 0.0 or _wind >= 0.0 else ""
-	return ""
-
-## 今の姿（BossModels.POSES。2026-12-23）：目を回す ＞ 構え ＞ 当てる・振り抜く ＞ 走る・歩く。
+## 今の姿（DirAnim の姿の名前）：丸まる・箱を閉じる ＞ 目を回す ＞ 構え ＞ 当てる・振り抜く ＞ 走る・歩く。
 func pose_name() -> String:
+	if group == "岩窟のぬし":
+		if _wind_kind == "rolling":
+			return "roll" if _dash_time > 0.0 else "curl"
+		if stunned > 0.0:
+			return "curl"
+	if group == "宝箱の王" and open_time <= 0.0 and _wind < 0.0:
+		return "shut"
 	if stunned > 0.0:
 		return "hurt"
 	if _wind >= 0.0 or _tele > 0.0:
@@ -571,21 +578,18 @@ func pose_name() -> String:
 		return "cast"
 	elif _follow_t > 0.0:
 		return "follow" if _atk_last != "cast" else "cast"
-	var beat := BossModels.beat(group)
-	if beat > 0.0:
-		return EnemyModels.WALK[int(_vis_t * beat) % 4]
-	if _walk_dist <= 0.01:
-		return ""
-	return EnemyModels.WALK[int(_walk_dist / BossModels.stride(group)) % 4]
+	return "walk" if _still_t < 0.12 else ""
 
-func _show_pose() -> void:
+## 歩く動きの、どこまで来たか（1で1まわり）。
+func walk_phase() -> float:
+	if BossModels.floats(group):
+		return _vis_t / _sheet.seconds(DirAnim.clip_for(_sheet, "walk"))
+	return _walk_dist / BossModels.stride(group)
+
+func _show_pose(delta := 0.0) -> void:
 	fx_reach = 30.0 if _atk_t > 0.0 and _atk_kind == "slam" else 0.0  # たたきつけの輪が、手前の地面に切られないように
-	var v := variant_name()
-	var pose := pose_name() if v != "curl" and not (group == "宝箱の王" and v == "") else ""
-	var key := v + "/" + pose
-	if key != _shown:
-		_shown = key
-		set_model(BossModels.model(group, v, pose))
+	_anim.step(pose_name(), delta)
+	set_model(_anim.pick(_sheet, walk_phase()))
 
 ## ためてから攻撃する。ためが終わったら kind を返す（なければ ""）。ためている間は、ほかの技は始まらない。
 func _windup(delta: float, seconds: float, kind: String, start: bool) -> String:
@@ -1506,42 +1510,13 @@ func _queen_dive(p: Player, more: int) -> void:
 	BossSpecials.queen_dive(self, p, more)
 
 
+## 描く向きと、絵のずれ。体の動きは絵の中にあるので、ここでは、踏みこみ・震えと、体ごと回る技だけ。
 func _anim_pose() -> Array:
 	var rot := turn - camera.angle
-	var stretch := 1.0
 	var offset := Vector2.ZERO
 	var screen_face := facing().rotated(-camera.angle)
-	if group == "満ち引きする溶岩":
-		stretch *= 1.0 + sin(_t * 3.0) * 0.06
-	elif group in ["草むらの大蛇", "溶岩洞のぬし"]:
-		if _walk_dist > 0.01:
-			var freq := 0.35 if group == "溶岩洞のぬし" else 0.26
-			rot += sin(_walk_dist * freq) * 0.22
-			offset.y -= absf(sin(_walk_dist * freq)) * 1.1
-	elif group in ["双子", "ブライト", "らせん塔の番人"]:
-		offset.y -= 1.5 + sin(_vis_t * 3.0) * 1.5
-		if _walk_dist > 0.01 or _orbit_t > 0.0:
-			rot += sin(_t * 5.0) * 0.08
-	elif group == "女王蜂":
-		offset.y -= sin(_vis_t * 5.0) * 1.0
-		if _walk_dist > 0.01:
-			rot += sin(_t * 4.5) * 0.1
-	elif group == "宝箱の王":
-		if active:
-			stretch *= 1.0 + sin(_t * 4.5) * 0.04
-		if open_time > 0.0:
-			offset.y -= absf(sin(_t * 10.0)) * 1.4
-	elif _walk_dist > 0.01:
-		var step := sin(_walk_dist * 0.28)
-		rot += step * 0.04
-		offset.y -= absf(step) * 0.8
-	if _wind_kind == "rolling" and _dash_time > 0.0:
-		rot += _t * 14.0
-		stretch *= 0.92
-	elif _dash_time > 0.0 or _rush_t > 0.0:
+	if _dash_time > 0.0 or _rush_t > 0.0:
 		offset += screen_face * 2.5
-	if _leap_time > 0.0 or _wind_kind == "leaping":
-		stretch *= 1.04
 	if _wind >= 0.0 or _tele > 0.0:
 		offset -= screen_face * 1.6
 		offset.x += sin(_t * 45.0) * 0.6  # 力をためて震える
@@ -1549,20 +1524,17 @@ func _anim_pose() -> Array:
 		var p := clampf(1.0 - _atk_t / _atk_len, 0.0, 1.0)
 		var adir := _atk_dir.rotated(-camera.angle)
 		match _atk_kind:
-			"slam":
-				stretch *= (1.06 if p < 0.2 else (0.9 if p < 0.5 else 1.0))
-				offset.y -= sin(p * PI) * 3.5
-			"sweep", "spin":
-				rot += p * TAU if _atk_kind == "spin" else lerpf(-0.6, 0.6, p)
+			"spin":
+				rot += p * TAU
+				offset += adir * sin(p * PI) * 4.5
+			"sweep":
 				offset += adir * sin(p * PI) * 4.5
 			"bite", "lunge":
 				offset += adir * sin(p * PI) * 5.0
 			"charge", "leap":
 				offset += adir * sin(p * PI) * 4.0
-			"cast":
-				offset.y -= sin(p * PI) * 3.0
 	offset = (offset * StackCamera.PIXEL_SCALE).round() / StackCamera.PIXEL_SCALE
-	return [rot, stretch, offset]
+	return [rot, 1.0, offset]
 
 func _draw_attack_fx() -> void:
 	if _atk_t <= 0.0 or _atk_len <= 0.0:
@@ -1576,8 +1548,10 @@ func _draw_attack_fx() -> void:
 		"slam":
 			draw_arc(Vector2(0, 0), 10.0 + p * 18.0, 0.0, TAU, 20, Color(1.0, 0.72, 0.35, (1.0 - p) * 0.75), 2.5)
 		"sweep", "spin":
+			if group in BossModels.ARC_IN_PICTURE:
+				return
 			var span := TAU if _atk_kind == "spin" else 2.2
-			var col := Color(0.75, 0.45, 1.0, 0.65 * a_fade) if group == "闇の王" else Color(1.0, 0.55, 0.35, 0.65 * a_fade)
+			var col := Color(1.0, 0.55, 0.35, 0.65 * a_fade)
 			draw_arc(Vector2(0, mid_y), 20.0, a - span * 0.5, a + span * 0.5, 18, col, 4.0)
 			draw_arc(Vector2(0, mid_y), 19.5, a - span * 0.5, a + span * 0.5, 18, Color(1.0, 0.96, 0.9, 0.9 * a_fade), 1.6)
 		"bite":

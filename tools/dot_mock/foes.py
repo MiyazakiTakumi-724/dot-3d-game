@@ -262,30 +262,25 @@ def wolf_attack():
             (dict(low=0.4, y=16, tail=(-1.0, 0.8)), {"land": 2}, 140, None)]
 
 # ---------------------------------------------------------------- 闇の王
-def king(p, g):
-    """闇の王（今日の作り直しの特徴のまま）：枝角のかぶと・黒い結晶の右うで・青いそでの左うで・ちぎれた衣。顔は見せない。"""
-    S = 2.0
-    b = Body(p, leg=10.4, torso=10.0, w=5.0, s=S, head=(9.2, 9.0, 10.2))
-    sc = b.sc
-    sc.mat("arm", "#5a5478", k=1.15); sc.mat("robe", "#4b3d78", k=1.1); sc.mat("cape", "#5b2a72", k=1.1); sc.mat("in", "#2a1838"); sc.mat("crys", "#332a4c", k=1.3); sc.mat("vio", "#b46bff", glow=True); sc.mat("ant", "#e4d6ba"); sc.mat("sleeve", "#5f83cc"); sc.mat("leather", "#a5693e"); sc.mat("hand", "#f2c890"); sc.mat("void", "#130d1c", flat=True); sc.mat("silver", "#a9aec6")
-    b.legs("robe", "arm", r=2.3)
-    # ちぎれた外とう
-    sc.group(line=1.6, tone=0, k=0.0)
-    bot = v3(p["x"] * 0.5 + p["swayx"] * 2, p["y"] * 0.6 - 4.0 + p["sway"] * 2.2, 5.0 - p["bounce"] * 2)
-    sc.bell(bot, b.neck + v3(0, -2.0, -1), 17.0 + p["flare"] * 2, 9.6, "cape", bulge=2.0, flat=0.86, folds=11, depth=0.13, phase=p["swayx"] * 0.3, gap=1.25, thick=2.2, rag=9.0)
-    b.trunk("arm")
-    skirt(b, "robe", z=5.0, r0=14.5, r1=9.0, folds=9, depth=0.12, top=5.0, flat=0.86, bulge=0.4)
-    sc.prims[-1][16 + 4] = 6.0
-    sc.ell(b.hipc + v3(0, 14, -6), (3.6, 9, 15), "in", op=2)
-    belt(b, "silver", z=0.6, h=1.6, r=4.8)
-    with b.chest():       # 胸：紫の光がもれる ひび
-        sc.group(line=0.8, tone=1)
-        sc.box((0, 8.2, 12.4), (1.1, 1.0, 3.4), "vio", R=rx(0.1), r=0.4)
-        sc.box((0, 8.4, 13.4), (3.0, 0.9, 0.9), "vio", R=rx(0.1), r=0.4)
-    # 左うで：人のまま
-    b.arm(-1, "sleeve", glove="hand", r=2.2, hand_r=2.1, cuff="leather")
-    sc.group(line=1.0, tone=0)
-    sc.ell(b.sh[-1] + b.R @ v3(-1.4, 0, 1.4), (5.6, 5.8, 4.2), "silver")
+def _king_helm(sc):
+    sc.group(line=1.2, tone=0, k=1.6)
+    sc.ell((0, 0, 0), (9.2, 9.0, 9.6), "arm")
+    sc.limb((0, 5.0, 4.0), (0, 8.6, -7.0), 4.4, 3.0, "arm")
+    sc.limb((0, -3, 7), (0, -9, 12), 3.0, 0.8, "arm")
+    sc.box((0, 9.0, 0.4), (6.6, 4.0, 1.5), "void", op=2)       # 目のすきま
+    sc.box((0, 9.6, -4.2), (0.9, 4.0, 4.2), "void", op=2)
+    for s_ in (1, -1):
+        sc.group(line=1.0, tone=0, k=0.8)
+        A = [(s_ * 6.2, -1.0, 5.0), (s_ * 11.0, -2.0, 11.0), (s_ * 13.6, -3.0, 18.5), (s_ * 11.6, -4.0, 27.0)]
+        sc.curve(A, [2.2, 1.9, 1.6, 0.5], "ant", k=0.8)
+        sc.limb(A[1], (s_ * 18.0, 1.0, 14.0), 1.5, 0.5, "ant"); sc.limb(A[2], (s_ * 20.0, -2.0, 24.0), 1.4, 0.5, "ant"); sc.limb((s_ * 12.6, -2.5, 15), (s_ * 9.4, 3.4, 20.0), 1.3, 0.4, "ant")
+def king_helm(p, g):
+    """ひとつ残ったかぶと（場面の小物）。"""
+    sc = Scene(); sc.mat("arm", "#5a5478", k=1.15); sc.mat("ant", "#e4d6ba"); sc.mat("void", "#130d1c", flat=True)
+    with sc.at(rx(0.12), (0, 0, 7.6)): _king_helm(sc)
+    return sc
+def _crystal_arm(b, g):
+    sc, S = b.sc, 2.0
     # 右うで：結晶にのまれている
     b.arm(1, "crys", glove="crys", r=3.0, hand_r=3.0)
     a, h = b.sh[1], b.hand[1]
@@ -308,20 +303,7 @@ def king(p, g):
         for y, s_ in ((8, 1), (17, -1), (25, 1)):
             sc.group(line=0.8, tone=0)
             sc.limb((s_ * 3.4, y, 0), (s_ * 7.4, y + 3.6, 0), 1.7, 0.3, "vio")
-    # かぶと
-    with b.headf():
-        sc.group(line=1.2, tone=0, k=1.6)
-        sc.ell((0, 0, 0), (9.2, 9.0, 9.6), "arm")
-        sc.limb((0, 5.0, 4.0), (0, 8.6, -7.0), 4.4, 3.0, "arm")
-        sc.limb((0, -3, 7), (0, -9, 12), 3.0, 0.8, "arm")
-        sc.box((0, 9.0, 0.4), (6.6, 4.0, 1.5), "void", op=2)       # 目のすきま
-        sc.box((0, 9.6, -4.2), (0.9, 4.0, 4.2), "void", op=2)
-        for s_ in (1, -1):
-            sc.group(line=1.0, tone=0, k=0.8)
-            A = [(s_ * 6.2, -1.0, 5.0), (s_ * 11.0, -2.0, 11.0), (s_ * 13.6, -3.0, 18.5), (s_ * 11.6, -4.0, 27.0)]
-            sc.curve(A, [2.2, 1.9, 1.6, 0.5], "ant", k=0.8)
-            sc.limb(A[1], (s_ * 18.0, 1.0, 14.0), 1.5, 0.5, "ant"); sc.limb(A[2], (s_ * 20.0, -2.0, 24.0), 1.4, 0.5, "ant"); sc.limb((s_ * 12.6, -2.5, 15), (s_ * 9.4, 3.4, 20.0), 1.3, 0.4, "ant")
-        E, M = sc.pt((0, 0, 0)), sc.M.copy()
+def _king_eyes(sc, E, M):
     def fn(s, X, Y, D, face_, lim):
         for s_ in (1, -1):
             nn = M @ v3(s_ * 0.36, 0.93, 0)
@@ -330,6 +312,48 @@ def king(p, g):
             for k in (0, 1): px(s, x0 + k - 1, y0, "#e9c8ff", d, 6)
             px(s, x0 + (-2 if x < s.cx else 1), y0, "#b46bff", d, 6)
     sc.stamps.append((fn, E, None, 6))
+def king(p, g): return _king(p, g)
+def king_cloak(p, g): return _king(p, g, "cloak")      # あの夜まで：長い外とう
+def king_rest(p, g): return _king(p, g, "rest")        # 剣をはなし、結晶がくずれたあと
+def king_empty(p, g): return _king(p, g, "empty")      # 中にだれもいない よろい
+def _king(p, g, v=""):
+    """闇の王（今日の作り直しの特徴のまま）：枝角のかぶと・黒い結晶の右うで・青いそでの左うで・ちぎれた衣。顔は見せない。"""
+    free, hollow = v in ("rest", "empty"), v == "empty"
+    S = 2.0
+    b = Body(p, leg=10.4, torso=10.0, w=5.0, s=S, head=(9.2, 9.0, 10.2))
+    sc = b.sc
+    sc.mat("arm", "#5a5478", k=1.15); sc.mat("robe", "#4b3d78", k=1.1); sc.mat("cape", "#5b2a72", k=1.1); sc.mat("in", "#2a1838"); sc.mat("crys", "#332a4c", k=1.3); sc.mat("vio", "#b46bff", glow=True); sc.mat("ant", "#e4d6ba"); sc.mat("sleeve", "#5f83cc"); sc.mat("leather", "#a5693e"); sc.mat("hand", "#f2c890"); sc.mat("void", "#130d1c", flat=True); sc.mat("silver", "#a9aec6")
+    b.legs("robe", "arm", r=2.3)
+    if not hollow:       # 外とう。いまは、ちぎれている
+        sc.group(line=1.6, tone=0, k=0.0)
+        bot = v3(p["x"] * 0.5 + p["swayx"] * 2, p["y"] * 0.6 - 4.0 + p["sway"] * 2.2, (1.6 if v == "cloak" else 5.0) - p["bounce"] * 2)
+        sc.bell(bot, b.neck + v3(0, -2.0, -1), 17.0 + p["flare"] * 2, 9.6, "cape", bulge=2.0, flat=0.86, folds=11, depth=0.13, phase=p["swayx"] * 0.3, gap=1.05 if v == "cloak" else 1.25, thick=2.2, rag=0.8 if v == "cloak" else 9.0)
+    b.trunk("arm")
+    skirt(b, "robe", z=5.0, r0=14.5, r1=9.0, folds=9, depth=0.12, top=5.0, flat=0.86, bulge=0.4)
+    sc.prims[-1][16 + 4] = 6.0
+    sc.ell(b.hipc + v3(0, 14, -6), (3.6, 9, 15), "in", op=2)
+    belt(b, "silver", z=0.6, h=1.6, r=4.8)
+    with b.chest():       # 胸：紫の光がもれる ひび
+        sc.group(line=0.8, tone=1)
+        sc.box((0, 8.2, 12.4), (1.1, 1.0, 3.4), "in" if free else "vio", R=rx(0.1), r=0.4)
+        sc.box((0, 8.4, 13.4), (3.0, 0.9, 0.9), "in" if free else "vio", R=rx(0.1), r=0.4)
+    # 左うで：人のまま
+    b.arm(-1, "arm" if hollow else "sleeve", glove="silver" if hollow else "hand", r=2.2, hand_r=2.1, cuff="silver" if hollow else "leather")
+    sc.group(line=1.0, tone=0)
+    sc.ell(b.sh[-1] + b.R @ v3(-1.4, 0, 1.4), (5.6, 5.8, 4.2), "silver")
+    if free:       # 結晶がくずれて、ふつうの うでにもどった
+        b.arm(1, "arm", glove="silver", r=2.3, hand_r=2.2, cuff="silver")
+        sc.group(line=1.0, tone=0); sc.ell(b.sh[1] + b.R @ v3(1.4, 0, 1.4), (5.6, 5.8, 4.2), "silver")
+    else: _crystal_arm(b, g)
+    if "charm" in g:       # 左手に にぎった札と、切れた赤いひも
+        sc.mat("card", "#e0b070"); sc.mat("cord", "#e2404a"); q = b.hand[-1]
+        sc.group(line=0.8, tone=0); sc.box(q + v3(0, 3.0, 4.6), (3.2, 1.2, 4.0), "card", r=0.4); sc.box(q + v3(0, 4.4, 4.6), (1.0, 0.6, 1.8), "cord", op=2)
+        sc.group(line=0.7, tone=0); sc.curve([q + v3(0.4, 3.2, -2.0), q + v3(1.4, 3.8, -6.0), q + v3(0.6, 4.0, -10.0)], [1.1, 1.0, 0.8], "cord")
+    # かぶと
+    with b.headf():
+        _king_helm(sc)
+        E, M = sc.pt((0, 0, 0)), sc.M.copy()
+    if not free: _king_eyes(sc, E, M)
     if "dust" in g:
         from hero import dust
         dust(sc, v3(0, 44, 0), g["dust"], 9.0)

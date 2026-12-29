@@ -73,7 +73,9 @@ func test_frames_play_by_their_own_time():
 	assert_eq(DirAnim.at(ms, 0, 4, 0.12), 1)
 	assert_eq(DirAnim.at(ms, 0, 4, 9.0), 4, "さいごのコマで止まる")
 	assert_eq(DirAnim.at(ms, 3, 4, 0.05), 4, "とちゅうから")
-	assert_eq(DirAnim.at(ms, 0, 4, 0.52 + 0.12, true), 1, "くり返す")
+	assert_eq(DirAnim.at(ms, 0, 4, 0.52 + 0.12, 0), 1, "くり返す")
+	assert_eq(DirAnim.at(ms, 0, 4, 0.52 + 0.01, 2), 2, "はじめの姿は入るときだけで、くり返しは とちゅうから")
+	assert_eq(DirAnim.at(ms, 0, 4, 0.52 + 0.37 + 0.21, 2), 3)
 
 func test_attack_is_split_into_wind_hit_follow():
 	var s := DirSheet.of("goblin")
@@ -90,3 +92,45 @@ func test_attack_is_split_into_wind_hit_follow():
 	assert_gt(a.pick(s).index, s.cut("attack").x)
 	a.step("walk", 0.016)
 	assert_eq(a.pick(s, 0.5).index, int(s.count("walk") * 0.5), "歩きは、進んだ距離で決まる")
+
+func test_held_poses_enter_once_then_breathe():
+	var s := DirSheet.of("mina")
+	var a := DirAnim.new()
+	a.step("raise", 0.0)
+	assert_eq(a.pick(s).index, 0, "手をあげる とちゅう")
+	a.step("raise", 0.08)
+	var seen := {}
+	for i in 60:
+		a.step("raise", 0.05)
+		seen[a.pick(s).index] = true
+	assert_false(seen.has(0), "あげたあとは、とちゅうの姿に戻らない")
+	assert_gt(seen.size(), 2, "止まらずに息をしている")
+	a.step("down", 9.0)
+	assert_eq(a.pick(s).clip, "down")
+
+## 前からある姿の名前（walk0〜3・step_l・wind…）でも、代わりのコマが1つ決まる（図鑑や平らな絵で使う）
+func test_old_pose_names_have_a_frame():
+	var s := DirSheet.of("goblin")
+	assert_eq(DirAnim.still(s, "").clip, "idle")
+	assert_eq(DirAnim.still(s, "walk2").index, s.count("walk") / 2)
+	assert_same(DirAnim.still(s, "step_r"), DirAnim.still(s, "walk2"))
+	var seen := {}
+	for pose in ["", "walk0", "walk1", "wind", "hit", "follow", "hurt"]:
+		seen[DirAnim.still(s, pose).shape_hash()] = true
+	assert_eq(seen.size(), 7, "どれもちがう形")
+	assert_eq(DirAnim.still(s, "wind").index, s.cut("attack").x - 1)
+	assert_eq(DirAnim.still(s, "hit").index, s.cut("attack").y)
+
+func test_length_of_a_clip():
+	assert_almost_eq(DirSheet.of("goblin").seconds("walk"), 0.6, 0.001)
+
+func test_townsfolk_breathe_and_gesture_now_and_then():
+	var a := FolkAnim.new("mina", 1)
+	var clips := {}
+	for i in 400:
+		clips[a.step(0.05).clip] = true
+	assert_true(clips.has("idle"))
+	assert_true(clips.has("gest"), "ときどき しぐさをする")
+	assert_eq(a.step(0.05, true, 5.0).clip, "walk")
+	var b := FolkAnim.new("mina", 2)
+	assert_ne(a._wait, b._wait, "みんな同時には動かない")

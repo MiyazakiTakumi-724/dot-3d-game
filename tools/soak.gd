@@ -81,7 +81,7 @@ func _run() -> void:
 
 ## 作った模型・音の数（重かったフレームで何が増えたかを見る）。
 func _made() -> Dictionary:
-	return {"敵": EnemyModels._cache.size(), "ボス": BossModels._cache.size(), "人": ActorModels._cache.size(), "主人公": HeroModel._cache.size(),
+	return {"向きの絵": DirSheet._sheets.size(), "人の物": ActorModels._cache.size(),
 		"絵": ItemIcons._cache.size(), "小物": Props._cache.size(), "地形": Terrain._models.size(), "音": Sfx._streams.size()}
 
 func _bad(kind: String, text: String) -> void:

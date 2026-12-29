@@ -20,8 +20,8 @@ static func make(f, e: Enemy, id: String) -> void:
 	e.attack = roundi(e.attack * d[2])
 	e.walker.haste *= d[3]
 	e.walker.touch_radius *= Elite.SIZE
-	e.voxel_scale *= Elite.SIZE
-	e.outline_color = Elite.color(id)
+	e.make_big()
+	e.glow_rim = Elite.color(id)
 	e.queue_redraw()
 	if f.is_inside_tree():
 		f._popup_text(e.walker.pos, e.walker.height + 3, Elite.label(id, e.kind), Elite.color(id))
@@ -31,7 +31,7 @@ static func step(f, delta: float) -> void:
 		if is_instance_valid(e) and e.elite != "" and e.walker.alive:
 			e.elite_t += delta
 			var c := Elite.color(e.elite)
-			e.outline_color = c.lerp(Color.WHITE, 0.25 + 0.25 * sin(e.elite_t * 5.0))
+			e.glow_rim = c.lerp(Color.WHITE, 0.25 + 0.25 * sin(e.elite_t * 5.0))
 			if e.elite == "eater" and e.since_hit() > Elite.REGEN_WAIT:
 				e.elite_heal += e.walker.max_hp * Elite.REGEN * delta
 				var n := int(e.elite_heal)

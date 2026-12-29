@@ -162,6 +162,10 @@ func update(delta: float, map: HeightMap) -> void:
 	_step_lift = move_toward(_step_lift, 0.0, delta * maxf(70.0, absf(_step_lift) * 9.0))
 	shown_facing = Vector2.from_angle(lerp_angle(shown_facing.angle(), facing.angle(), minf(1.0, TURN_RATE * delta)))
 
+## 歩いた距離（px。止まると0に戻る）。歩く絵の、どのコマかを決める。
+func walked() -> float:
+	return _walked
+
 ## 今の姿（歩いていれば足を出す）。
 func shown_pose() -> String:
 	if is_walking():

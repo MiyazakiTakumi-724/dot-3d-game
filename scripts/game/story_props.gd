@@ -31,6 +31,8 @@ static func no_shadow(name_: String) -> bool:
 static func model(name_: String) -> VoxelModel:
 	if not _cache.has(name_):
 		match name_:
+			"helmet":  # 闇の王のかぶと：枝の角。目のすきまの光は、もうない（向きごとのドット絵）
+				return DirSheet.of("king_helm").frame("idle", 0)
 			"bed":
 				_cache[name_] = Props.home_bed()
 			"lamp":
@@ -49,8 +51,6 @@ static func _build(name_: String) -> VoxelGrid:
 			return _crown()
 		"flowers":
 			return _flowers()
-		"helmet":
-			return _helmet()
 		"charm", "charm_b", "charm_whole":
 			return _charm(name_)
 		"charm_set":
@@ -125,12 +125,6 @@ static func _flowers() -> VoxelGrid:
 		g.ell(top, Vector3(1.9, 1.9, 1.5), cols[i % cols.size()])
 		g.ell(top + Vector3(0, 0, 1.2), Vector3(0.7, 0.7, 0.7), VoxelGrid.glow(Color("f0b030")))
 	g.ell(Vector3(9.5, 6.8, 1.6), Vector3(2.4, 1.6, 1.6), Color("e8dcc0"))
-	return g
-
-## 闇の王のかぶと：とがった冠と長い角。うら（-y）に、対のお守りの片方がむすんである。
-static func _helmet() -> VoxelGrid:
-	var g := VoxelGrid.new(Vector3i(52, 36, 46))
-	KingModel.helm(g, Vector3(25.5, 17.5, 11.5), 1.7, true)  # 目のすきまの光は、もうない
 	return g
 
 ## 一つの木の札を、灯りの印のまん中で割ったもの。はんぶんどうしを合わせると、印がそろう。
