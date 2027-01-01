@@ -49,7 +49,7 @@ func test_king_reveal_plays_after_quitting_right_after_the_kill():
 	_kill("tw_3", Story.DARK_KING)
 	_quit_and_load()
 	assert_eq(f.area.id, "tw_3", "倒した場所から続ける")
-	assert_eq(_play_all(), ["king_reveal", "voice:6"])
+	assert_eq(_play_all(), ["king_reveal", "voice:6", "king_alone"])
 	assert_eq(StoryPending.group(f.run.flags), "")
 	# 流し終えたことがセーブされ、もう一度読んでも くり返さない
 	f.show_title()
@@ -104,7 +104,7 @@ func test_scene_goes_back_to_the_place_when_the_hero_fell_right_after_winning():
 	_kill("tw_3", Story.DARK_KING)
 	f.respawn()
 	assert_ne(f.area.id, "tw_3")
-	assert_eq(_play_all(), ["king_reveal", "voice:6"])
+	assert_eq(_play_all(), ["king_reveal", "voice:6", "king_alone"])
 	assert_eq(f.area.id, "tw_3", "町ではなく、倒した場所で流れる")
 
 func test_load_drops_a_pending_scene_whose_boss_is_alive():

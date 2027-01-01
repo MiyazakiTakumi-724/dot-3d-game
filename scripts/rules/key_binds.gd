@@ -21,7 +21,7 @@ const ACTIONS := [
 	["spin", "回転斬り", [KEY_SPACE]],
 	["crouch", "しゃがみ・回避", [KEY_C, KEY_CTRL]],
 	["hook", "鉤縄", [KEY_R]],
-	["light", "記憶の残滓視", [KEY_G]],
+	["light", "記憶の残り火", [KEY_G]],
 	["cam_left", "カメラを左へ", [KEY_Q]],
 	["cam_right", "カメラを右へ", [KEY_E]],
 ]

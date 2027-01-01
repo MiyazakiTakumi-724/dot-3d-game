@@ -263,7 +263,7 @@ func test_inventory_keeps_world_running_and_closes():
 func test_start_hint_then_nothing():
 	assert_string_contains(f.ui_message(), "矢印")
 	f._process(9.0)
-	assert_string_contains(f.ui_message(), "記憶の残滓視")  # たき火のそばで、まだ見ていない記憶の断片がある
+	assert_string_contains(f.ui_message(), "記憶の残り火")  # たき火のそばで、まだ見ていない記憶の断片がある
 	f.run.flags[StoryScenes.seen_flag("recall:1")] = true
 	assert_eq(f.ui_message(), "")
 

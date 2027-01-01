@@ -1,5 +1,5 @@
 extends GutTest
-## 記憶の残滓視（旧・胸の灯りの力）。たき火のそばで記憶の断片を見、覚醒後は四つの地方の記憶の断片と未回収かけらへ導く。
+## 記憶の残り火（旧・胸の灯りの力）。たき火のそばで記憶の断片を見、覚醒後は四つの地方の記憶の断片と未回収かけらへ導く。
 
 var f
 
@@ -77,7 +77,7 @@ func test_from_the_start_he_can_see_his_own_past_by_a_campfire():
 		if f._walkable(f._campfire_cell + d):
 			f.player.mover.place(f._campfire_cell + d)
 	assert_true(FieldLight.recall_here(f))
-	assert_string_contains(f.ui_message(), "記憶の残滓視")
+	assert_string_contains(f.ui_message(), "記憶の残り火")
 	assert_string_contains(f.ui_message(), "記憶の断片")
 	assert_true(FieldLight.use(f))
 	assert_eq(f.cutscene.scene_id, "recall:1")
@@ -127,7 +127,7 @@ func test_using_it_by_the_lamp_shows_the_memory():
 		if f._walkable(p["cell"] + d):
 			f.player.mover.place(p["cell"] + d)
 	f._title_time = 0.0
-	assert_string_contains(f.ui_message(), "記憶の残滓視")
+	assert_string_contains(f.ui_message(), "記憶の残り火")
 	assert_string_contains(f.ui_message(), "記憶の断片")
 	assert_true(FieldLight.use(f))
 	assert_eq(f.cutscene.scene_id, "gr_memory")
@@ -144,7 +144,7 @@ func test_from_afar_the_light_shows_the_way():
 	assert_true(t.has("pos"))
 	assert_has(["mt_4", "gr_4", "lv_4", "cs_4"], t["goal"])
 	assert_true(FieldLight.use(f))
-	assert_string_contains(f._notice_text, "記憶の残滓")
+	assert_string_contains(f._notice_text, "記憶の残り火")
 	assert_string_contains(f._notice_text, "記憶の断片")
 	assert_gt(f._light_nodes.size(), 4, "光の粒が飛ぶ")
 	assert_false(FieldLight.use(f), "続けては使えない")
@@ -169,7 +169,7 @@ func test_new_key_does_not_reset_saved_binds():
 	assert_eq(n.key_at("hook", 0), KEY_G)
 	assert_eq(n.key_at("spin", 0), KEY_X, "変えたキーは残る")
 	assert_ne(n.key_at("light", 0), KEY_G)
-	assert_ne(n.key_at("light", 0), 0, "記憶の残滓視にも、空いているキーが付く")
+	assert_ne(n.key_at("light", 0), 0, "記憶の残り火にも、空いているキーが付く")
 
 func test_fourth_memory_notice_checks_chrono_not_seal():
 	f.run.flags[LightMemory.FLAG] = true
@@ -184,7 +184,7 @@ func test_fourth_memory_notice_checks_chrono_not_seal():
 	FieldScenes.play_memory(f, "cs")
 	f.cutscene.skip_all()
 	assert_string_contains(f._notice_text, "忘却の古砦")
-	assert_false(f._notice_text.contains("ミナが 待っている"), "クロノ撃破前はミナ待機と言わない")
+	assert_false(f._notice_text.contains("ミナが待っている"), "クロノ撃破前はミナ待機と言わない")
 	assert_false(f._notice_text.contains("黒い王"), "旧文言『黒い王』を出さない")
 
 	f.run.on_boss_killed(Story.GUARDIAN, 0)
@@ -192,4 +192,4 @@ func test_fourth_memory_notice_checks_chrono_not_seal():
 	f._notice_text = ""
 	FieldScenes.play_memory(f, "cs")
 	f.cutscene.skip_all()
-	assert_string_contains(f._notice_text, "塔の 門の 前で、ミナが 待っている")
+	assert_string_contains(f._notice_text, "塔の門の前で、ミナが待っている")

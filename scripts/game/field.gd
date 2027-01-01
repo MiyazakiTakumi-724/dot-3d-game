@@ -189,7 +189,7 @@ const TITLE_TURN := 0.12  ## タイトル画面でカメラが回る速さ（1�
 var _ui_layer: CanvasLayer
 ## 鉤縄（2026-11-26 独自の開発1）
 var hook := Hook.new()
-## 記憶の残滓視（FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
+## 記憶の残り火（FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
 var light := LightMemory.new()
 ## 人の心や、大切なものの、小さな灯り（遊んでいる画面の絵）
 var heart_lights: HeartLights
@@ -2995,7 +2995,7 @@ func door_hint(door_id: String) -> String:
 		if unseen > 0:
 			missing.append("記憶の断片（あと%dつ）" % unseen)
 		if not missing.is_empty():
-			return "塔の最上階の封印\n%sを確かめると道が開く\n（%s：記憶の残滓視）" % ["と".join(missing), _k("light")]
+			return "塔の最上階の封印\n%sを確かめると道が開く\n（%s：記憶の残り火）" % ["と".join(missing), _k("light")]
 		if not run.tower_resolved():
 			return "塔の最上階の封印\n……向き合う覚悟が、まだ決まらない\n（町でミナと話そう）"
 		return "塔の最上階の封印"
@@ -3036,12 +3036,12 @@ func ui_message() -> String:
 	var talk := _talk_here()
 	if talk != "" and not shop_menu.is_open():
 		return talk
-	var recall := _k("light") + "：記憶の残滓視（記憶の断片を見る）" if FieldLight.recall_here(self) else ""
+	var recall := _k("light") + "：記憶の残り火（記憶の断片を見る）" if FieldLight.recall_here(self) else ""
 	var who := person_here()
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
 		if not FieldLight.thing_here(self).is_empty():
-			return _k("light") + "：記憶の残滓視（記憶の断片）"
+			return _k("light") + "：記憶の残り火（記憶の断片）"
 		if pp["name"] == "":
 			return _k("interact") + "：しらべる"
 		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]] + ("\n" + recall if recall != "" else "")
@@ -3364,7 +3364,7 @@ func _maybe_screenshot() -> void:
 		player.mover.place(place)
 		player.mover.pos += offset
 		camera.focus_height = player.mover.height * StackSprite.LEVEL_PX
-	if "--light" in OS.get_cmdline_user_args():  # こころ灯り：光の粒が行き先を教え、まわりの人の胸に小さな灯りが見える所（2026-12-26）
+	if "--light" in OS.get_cmdline_user_args():  # 記憶の残り火：光の粒が行き先を教え、まわりの人の胸に小さな灯りが見える所（2026-12-26）
 		run.flags[LightMemory.FLAG] = true
 		for b in RunState.REGION_BOSSES:
 			run.on_boss_killed(b, 0)
@@ -3448,7 +3448,7 @@ func _debug_scene(id: String) -> void:
 		player.mover.place(area.bosses[0][0] + Vector2i(0, -4))
 	elif id == "bright_intro":  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_reveal", "boss_beat"] or id.ends_with("_after"):
+	if id in ["king_reveal", "king_alone", "boss_beat"] or id.ends_with("_after"):
 		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id.ends_with("_after") else -3)
 		for b in bosses:
 			b.queue_free()

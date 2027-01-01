@@ -121,7 +121,7 @@ static func play_wake(f) -> void:
 		pages.pop_back()
 	play(f, "wake", {"pages": pages, "gift": gift}, func():
 		f.run.flags[Story.heard_flag("sena")] = Story.talk_key(sena["person"], Story.flags(f.run))
-		f.notice("たき火の そばで %s：記憶の残滓視\nたき火の前で、記憶の断片が見える" % KeyBinds.label("light"), 6.0)
+		f.notice("たき火のそばで %s：記憶の残り火\n記憶の断片が見える" % KeyBinds.label("light"), 6.0)
 		if gift:
 			FieldStory.give_hook(f)
 		f.autosave())
@@ -236,9 +236,9 @@ static func play_memory(f, region: String) -> void:
 	play(f, id, {}, func():
 		FieldLight.place_things(f)
 		var n := LightMemory.seen_count(f.run.flags)
-		var text := "うらを 見た（%d／%d）\nこの ことを、%sに つたえよう" % [n, LightMemory.CLUES.size(), StoryRegions.TELL[region]]
+		var text := "記憶の断片を見た（%d／%d）\nこのことを、%sに伝えよう" % [n, LightMemory.CLUES.size(), StoryRegions.TELL[region]]
 		if LightMemory.all_seen(f.run.flags):
-			text += "\n" + ("塔の 門の 前で、ミナが 待っている" if f.run.is_boss_defeated(Story.GUARDIAN) else "のこるは、霧の谷の 忘却の古砦だ")
+			text += "\n" + ("塔の門の前で、ミナが待っている" if f.run.is_boss_defeated(Story.GUARDIAN) else "残るは、霧の谷の忘却の古砦だ")
 		f.notice(text, 6.0)
 		f.autosave())
 
@@ -334,7 +334,7 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 		return
 	if group == Story.DARK_KING:
 		# 一撃撃破やカットシーンのスキップでも第2部が進行不能にならないよう、
-		# 再生前に反転フラグと記憶の残滓視を確定させる（Review Focus #1）。
+		# 再生前に反転フラグと記憶の残り火を確定させる（Review Focus #1）。
 		f.run.flags[Story.REVEAL_FLAG] = true
 		f.run.flags[LightMemory.FLAG] = true
 		f.run.flags[StoryScenes.seen_flag("king_reveal")] = true
@@ -350,6 +350,8 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 	var voice := Story.voice_number(group, f.run)
 	if voice > 0:
 		f._story_queue.append([0.6, "@voice:%d" % voice, {}])
+	if group == Story.DARK_KING:
+		f._story_queue.append([0.4, "@king_alone", {}])
 	if group == Story.DARK_KING and Story.DARK_FRAGS.keys().any(func(n): return f.run.flags.get(Story.fragment_flag(n), false)):
 		f._story_queue.append([0.4, "", Story.DARK_OPENS, false])
 

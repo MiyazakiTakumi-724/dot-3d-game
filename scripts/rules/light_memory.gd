@@ -1,16 +1,16 @@
 class_name LightMemory
 extends RefCounted
-## 記憶の残滓視（きおくのざんしし）。元・闇の騎士の知覚として、目が奪った記憶の痕跡を辿る力。
+## 記憶の残り火。元・闇の騎士の知覚として、目が奪った記憶の痕跡を辿る力。
 ## ・たき火のそばで使うと、記憶の断片（過去のフラッシュバック）が見える（StoryRecall）。
 ## ・中盤の反転後（FLAG）：四つの地方のぬしの間の手前に残る記憶の断片（CLUES）が見える。
 ##   そばで使う（G か F）と、その場所の記憶が見える（StoryRegions の mt_memory など）。
 ##   離れて使うと、光の粒がまだ見ていない記憶の断片へ導く。ぜんぶ見たあとは、未回収の記憶のかけらへ導く。
 
-## 記憶の残滓視が完全に目覚めたことを覚える run.flags のキー
+## 記憶の残り火が完全に目覚めたことを覚える run.flags のキー
 const FLAG := "light_memory"
 ## 塔の最上階に挑むと決めたことを覚える run.flags のキー
 const RESOLVE := "tower_resolve"
-const NAME := "記憶の残滓視"
+const NAME := "記憶の残り火"
 const CLUE_NAME := "記憶の断片"
 const WAIT := 1.8  ## 使ってから、次に使えるまでの秒
 ## 地方 → [記憶の断片のあるエリア, その物（Story.PEOPLE の id）]

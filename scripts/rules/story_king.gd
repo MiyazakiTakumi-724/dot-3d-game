@@ -7,6 +7,8 @@ extends RefCounted
 ## ・撃破後（reveal、tw_3 → 記憶の tower_top → 現在の tower_top）：
 ##   トドメの一撃 → 黒鎧から掠れた優しい声（「キミ」） → 目の魂入れ替え回想（カットシーン専用、12個の PHANTOM_REWARDS 宝箱とは別管理）
 ##   → 本物の勇者の魂が最上階の目へ吸い上げられ、tower_top の扉に闇の封印が下りる。
+##   何のために魂を欲しがったのかは、ここでは言わない（クロノを倒したあとの StoryValley で明かす）。
+## ・そのあと（alone、その場 tw_3）：目の声がやんで、割れた兜の前にひとり残る。
 ## 場所（FieldScenes.points）：boss・before・behind・side・step_in・level・angle。
 
 const S := Vector2(0, 1)
@@ -21,6 +23,11 @@ const INTRO := "……ぐ……っ……！"
 const LEFT_HAND := "左手が、剣をもつ右腕を\n必死に掴んで止めている。\n……なぜ、自分の剣を止めるんだ？"
 ## 50% HP 抵抗演出の通知（ネタバレなし）
 const STRUGGLE_NOTICE := "闇の騎士の左手が震え、\n剣を握る右腕を必死に抑えこんだ！"
+## 真相を知った直後のせりふ
+const LINES_ALONE := [
+	"……俺が、斬ったのか。",
+	"みんなが待ってる勇者は、\nもう……どこにもいねえ。",
+]
 const NAMES := {
 	"king": "闇の騎士",
 	"knight": "闇の騎士",
@@ -145,7 +152,7 @@ static func reveal(pts: Dictionary) -> Array:
 		["fade", 1.0, 0.6],
 		["light", "eye", 76],
 		["sfx", "seal"],
-		["say", "eye", "……お前の清らかな魂と記憶、\nこの目の核として\nもらい受けるぞ。"],
+		["say", "eye", "……お前の魂と記憶、\nもらい受けるぞ。"],
 		["flow", "eye", "real_hero", DARK, 45],
 		["flow", "eye", "knight", GOLD, 45],
 		["sfx", "flash"],
@@ -193,4 +200,25 @@ static func reveal(pts: Dictionary) -> Array:
 		["say", "", "本物の勇者の魂が、\n最上階の『目』へ吸い上げられた。"],
 		["say", "", "塔の最上階への扉に、\n強固な闇の封印が下りた。"],
 		["wait", 0.6],
+	]
+
+## 真相を知った直後（tw_3 のその場）：割れた兜の前で、自分のしたことを口にする。
+static func alone(pts: Dictionary) -> Array:
+	return [
+		["bgm", ""],
+		["spawn", "helmet", "helmet", "boss", _dir(pts)],
+		["light", "helmet", 34],
+		["cam&", "boss", 0.8],
+		["walk", "hero", "before", 26.0],
+		["face", "hero", "helmet"],
+		["wait", 1.0],
+		["pose", "hero", "kneel"],
+		["bgm", "lullaby_sad"],
+		["wait", 1.0],
+		["say", "hero", LINES_ALONE[0]],
+		["wait", 0.9],
+		["say", "hero", LINES_ALONE[1]],
+		["wait", 0.8],
+		["pose", "hero", ""],
+		["wait", 0.4],
 	]

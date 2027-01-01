@@ -2,7 +2,7 @@ class_name StoryRegions
 extends RefCounted
 ## 四つの地方の調査エピソードの共通基盤（『俺は勇者じゃない！』第1部 `*_after`・第2部 `*_memory`/`*_truth`）。
 ## ・第1部（after）：ぬしから霧がほどけ、表の記憶（過去の青年の優しい断片と、塔の目が見た表面的な絵）を見る。ネタバレなし。
-## ・第2部（memory）：中盤の反転後、記憶の残滓視で4つの痕跡（mt_4/gr_4/lv_4/cs_4）を調べると、
+## ・第2部（memory）：中盤の反転後、記憶の残り火で4つの痕跡（mt_4/gr_4/lv_4/cs_4）を調べると、
 ##   忘却の病の犠牲と、目が4つの美徳（勇気・慈愛・献身・誇り）を選別して奪っていた真相、闇の騎士の過去の加担が明かされる。
 ## ・第2部（truth）：各地の証人（山の旅人・草原の旅人・溶岩の旅人・宿場のゴード）へ伝え、最後に1つだけ自分の手で供える（go）。
 
@@ -20,8 +20,8 @@ const TELL := {"mt": "山の旅人", "gr": "草原の旅人", "lv": "溶岩の�
 const BACK := PI * 0.86  ## うらが見える向き
 
 static var LINES := _merged("LINES", {
-	"told_trav": "見て きた ことを、\n旅人に 話した。",
-	"told_gord": "見て きた ことを、\nゴードに 話した。",
+	"told_trav": "見てきたことを、\n旅人に話した。",
+	"told_gord": "見てきたことを、\nゴードに話した。",
 })
 static var NAMES := _merged("NAMES", {
 	"eye": "ブライト",
@@ -29,7 +29,7 @@ static var NAMES := _merged("NAMES", {
 	"real_hero": "本物の勇者",
 	"past_hero": "記憶の青年",
 	"knight": "闇の騎士",
-	"voice": "だれかの 声",
+	"voice": "だれかの声",
 })
 
 ## その地方の話（LINES・NAMES・UNSEEN と、people・hidden・stage・echo_stage・echo・front・short_front・back・short_back・now・truth を持つ）。
@@ -94,7 +94,7 @@ static func memory(r: String) -> Array:
 	return [
 		["walk", "hero", id, 40.0], ["face", "hero", id], ["zoom&", 2.0, 0.9], ["cam&", id, 0.9], ["ember", id, 0.6, true], ["pose", "hero", "reach"], ["light", "hero", 40], ["wait", 0.6], ["ember", id, 1.0], ["sfx", "seal", -4.0], ["light", id, 60], ["flow", id, "hero", GOLD, 50], ["wait", 0.9], ["bgm", "lullaby"], ["wait", 0.5],
 		["say", "", LINES[r + "_thing"]], ["pose", "hero", ""], ["sfx", "flash", -6.0], ["fx", "beam", id], ["flash", 0.35],
-		picture(r), ["title&", "塔の目が 見た %s" % PLACE[r], 2.0], ["wait", 0.5],
+		picture(r), ["title&", "塔の目が見た %s" % PLACE[r], 2.0], ["wait", 0.5],
 	] + short_front(r) + [["say", "eye", LINES[r + "_eye"]], ["f_turn", BACK]] + back(r) + now(r)
 
 ## 倒れたぬしから黒い霧がほどけ、記憶の断片が浮かぶ（その場）。
@@ -123,8 +123,8 @@ static func _flat(r: String, st: Dictionary, solid: Array) -> Array:
 ## 表（第1部：過去の青年の優しい断片 → 塔の目が見た表面的な絵）。ネタバレなし。
 static func front(r: String) -> Array:
 	var t := tale(r)
-	var out: Array = [_flat(r, t.echo_stage(), []), ["title&", "遠い日の 断片――%s" % PLACE[r], 2.2], ["wait", 0.5]] + t.echo()
-	out.append_array([picture(r), ["title&", "塔の目が 見た %s" % PLACE[r], 2.2], ["wait", 0.5]])
+	var out: Array = [_flat(r, t.echo_stage(), []), ["title&", "遠い日の断片――%s" % PLACE[r], 2.2], ["wait", 0.5]] + t.echo()
+	out.append_array([picture(r), ["title&", "塔の目が見た %s" % PLACE[r], 2.2], ["wait", 0.5]])
 	return out + t.front() + [["say", "eye", LINES[r + "_eye"]]]
 
 ## 表のみじかい形（memory と StoryEnding で使用）。

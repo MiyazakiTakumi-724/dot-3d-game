@@ -35,7 +35,7 @@ const NAMES := {
 
 const BRIGHT_INTRO := [
 	"……来たか、偽物の勇者よ。\n捨て駒の分際で、\nよくここまで登ったものだ。",
-	"すべての美徳と清らかな魂は、\nいま俺の核となった。\n……お前の役目は終わりだ。",
+	"すべての美徳と清らかな魂は、\nいま我が核となった。\n……お前の役目は終わりだ。",
 ]
 
 ## 一度だけの場面を見たことを覚える run.flags のキー
@@ -73,7 +73,7 @@ const MEET_RANGE := 72.0
 static func all_ids() -> Array:
 	var out := [
 		"prologue", "wake", "sena_tower",
-		"king_intro", "king_reveal", "valley_truth", "bright_intro",
+		"king_intro", "king_reveal", "king_alone", "valley_truth", "bright_intro",
 		"boss_beat", "bad_end", "true_end",
 	] + StoryRecall.all_ids() + StoryMina.all_ids() + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
@@ -108,6 +108,7 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"sena_tower": out = {"steps": _sena_tower(ctx["pages"]), "people": ["sena_tower"]}
 			"king_intro": out = {"steps": StoryKing.intro(pts), "hide_bosses": true}
 			"king_reveal": out = {"steps": StoryKing.reveal(pts), "names": StoryKing.NAMES.duplicate()}
+			"king_alone": out = {"steps": StoryKing.alone(pts), "names": StoryKing.NAMES.duplicate()}
 			"valley_truth": out = {"steps": StoryValley.truth(pts), "names": StoryValley.NAMES.duplicate()}
 			"bright_intro": out = {"steps": _bright_intro()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}

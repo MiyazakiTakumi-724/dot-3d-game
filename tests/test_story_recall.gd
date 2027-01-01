@@ -99,7 +99,7 @@ func test_recall_2_triggers_heros_doubt():
 	var steps: Array = StoryScenes.build("recall:%d" % StoryRecall.NOTICE)["steps"]
 	var said := _said("recall:%d" % StoryRecall.NOTICE)
 	assert_true(steps.any(func(o): return String(o[0]).begins_with("say") and o[1] == "hero"), "主人公自身が違和感を口にする")
-	assert_true("おかしい" in said or "本当に、俺の記憶" in said, "recall:2 で主人公の疑問が芽生える")
+	assert_true("なんだ、今の" in said and "夢" in said, "recall:2 で主人公の疑問が芽生える（目の呪いの夢だと思いこむ）")
 
 func test_recalls_plant_clues_without_act1_spoilers_or_legacy_lore():
 	var all_said := ""
@@ -111,8 +111,7 @@ func test_recalls_plant_clues_without_act1_spoilers_or_legacy_lore():
 		assert_false(word in all_said, "旧設定語が混入していない：%s" % word)
 	for word in FORBIDDEN_SPOILERS:
 		assert_false(word in all_said, "第1部ネタバレが混入していない：%s" % word)
-	# 不穏な伏線要素が含まれる（見下ろす視点・黒い鎧/籠手・目の声・俺口調）
-	assert_true("見下ろし" in all_said, "塔の上から見下ろす視点の伏線")
+	# 不穏な伏線要素が含まれる（黒い籠手・目の声・俺口調）
 	assert_true("黒い" in all_said, "黒い鎧・籠手の伏線")
 	assert_true("俺" in all_said, "粗暴な俺口調の独白")
 
@@ -125,3 +124,15 @@ func test_recall_dialogue_fits_box_limits():
 			assert_lte(lines.size(), 3, "%s 3行以内：%s" % [id, st[2]])
 			for line in lines:
 				assert_lte(line.length(), 28, "%s 28文字以内：%s" % [id, line])
+
+## 第1部の断片で「主人公＝闇の騎士」と分かってしまわないこと（2027-01-02 レビュー）
+func test_recalls_do_not_give_the_answer_away():
+	for n in range(1, 5):
+		var id := "recall:%d" % n
+		for st in StoryScenes.build(id)["steps"]:
+			if st[0] == "stage":
+				for a in st[1].get("actors", {}).values():
+					assert_false(ActorSprite.KINGS.has(a[0]), id + "：闇の騎士の姿を見せない")
+		var said := _said(id)
+		for giveaway in ["俺の剣", "見下ろしてる", "俺の記憶なのか", "俺が、あんなこと"]:
+			assert_false(giveaway in said, "%s：答えを言わない（%s）" % [id, giveaway])

@@ -46,11 +46,13 @@ const LINES := {
 	"hana_cry": "ばあちゃん、ハナだよ！\nやだ、忘れないでよ……！",
 	"mina_hold": "大丈夫だよ、ばあちゃん。\nほら、ハナちゃんの手だよ。\nちゃんとここにいるからね。",
 	"granny_back": "……ああ、ハナ。すまないねえ。\nまた塔の霧が、\n濃くなったのかい……？",
-	"mayor_hope": "こんな有様じゃが……。\nあなたが戻ってくれただけで、\n町のみんなは前を向けるんじゃ。",
+	"mayor_hope": "こんな有様じゃが……。\nお前さんが戻ってくれただけで、\n町のみんなは前を向けるんじゃ。",
+	"mayor_gate": "じゃが、お前さんが倒れた夜、\n塔の門が闇に閉ざされてな。",
+	"mayor_lords": "四つの地方で暴れるぬしどもが、\nその闇を強めておるんじゃ。",
 	"mina_trust": "ごめんね、重荷だよね。\nでも、記憶がなくても……\nわたしはあなたを信じてるよ。",
 	"hero_sigh": "……ったく。\nこんなの見せられて、\n放っておけるわけねえだろ。",
 	"hero_eye": "記憶も力も戻っちゃいねえが、\nあの『目』を放っておくわけには\nいかねえ。",
-	"hero_go": "まずは四つの地方を回って、\n記憶と力を取り戻す。\n……町のみんなを守るためにな。",
+	"hero_go": "まずは四つの地方のぬしを倒して、\n塔の門を開ける。\n……町のみんなを守るためにな。",
 }
 
 ## 舞台ごとに分けた形（--scene=prologue:1 / prologue:2 でも確認できる）
@@ -190,6 +192,10 @@ static func _town_resolve() -> Array:
 		["face", "hero", "mina"],
 		["say", "hero", t["hero_sigh"]],
 		["say", "hero", t["hero_eye"]],
+		["face", "hero", "mayor"],
+		["say", "mayor", t["mayor_gate"]],
+		["say", "mayor", t["mayor_lords"]],
+		["face", "hero", "mina"],
 		["say", "hero", t["hero_go"]],
 		["emote&", "mina", "heart", 1.6],
 		["hop", "mina"],

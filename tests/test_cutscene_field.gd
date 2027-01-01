@@ -135,7 +135,7 @@ func test_king_reveal_is_followed_by_brights_voice():
 		if f.cutscene.is_playing():
 			seen.append(f.cutscene.scene_id)
 			f.cutscene.skip_all()
-	assert_eq(seen, ["king_reveal", "voice:6"], "闇の騎士を倒すと反転シーンからブライトの声へ続く")
+	assert_eq(seen, ["king_reveal", "voice:6", "king_alone"], "闇の騎士を倒すと、反転シーン、ブライトの声、ひとりでひざをつく場面へ続く")
 
 func test_first_press_shows_all_the_words_and_second_goes_on():
 	FieldScenes.play(f, "voice:6")

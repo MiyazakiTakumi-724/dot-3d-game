@@ -17,7 +17,7 @@ const DARK := StoryScenes.DARK
 const PALE := StoryScenes.PALE
 
 const LINES := {
-	"near": "いちばん 近い 記憶のかけらは、\n『%s』に ある。",
+	"near": "いちばん近い記憶のかけらは、\n『%s』にある。",
 }
 
 static func steps(id: String, ctx: Dictionary) -> Array:
@@ -203,20 +203,24 @@ static func _true_end() -> Array:
 		["emote&", "hero", "tear", 1.6],
 		["say", "hero", p[3]],
 		["say", "hero", p[4]],
+		["wait", 0.6],
+		["say", "hero", p[5]],
+		["wait", 1.2],
 		["walk", "real_hero", Vector2(8.3, 8.0), 24.0],
+		["say", "real_hero", p[6]],
 		["pose", "real_hero", "reach"],
-		["say", "real_hero", p[5]],
+		["say", "real_hero", p[7]],
 		["emote&", "hero", "!", 1.2],
 		["pose", "hero", ""],
 		["light", "hero", 60],
 		["ember", "hero", 1.0],
-		["say", "hero", p[6]],
-		["say", "real_hero", p[7]],
+		["say", "hero", p[8]],
+		["say", "real_hero", p[9]],
 		["grains", "real_hero", GOLD, 70, 30.0, 52.0, 2.4],
 		["vanish&", "real_hero", 1.8],
 		["light", "real_hero", 0],
 		["wait", 0.5],
-		["say", "hero", p[8]],
+		["say", "hero", p[10]],
 		["fade", 0.0, 1.0],
 		# はじまりの町への帰還 → 告白直前のタイトル回収
 		["stage", {
@@ -229,25 +233,25 @@ static func _true_end() -> Array:
 		}],
 		["light", "lantern", 70],
 		["ember", "hero", 0.8],
-		["say", "", p[9]],
+		["say", "", p[11]],
 		["walk&", "mina", Vector2(13.8, 10.2), 46.0],
 		["walk&", "sena", Vector2(15.2, 10.2), 46.0],
 		["walk", "hero", Vector2(14.5, 10.8), 28.0],
 		["sync"],
 		["hop&", "hana"],
 		["emote&", "mayor", "heart", 1.5],
-		["say", "mayor", p[10]],
+		["say", "mayor", p[12]],
 		["emote&", "mina", "tear", 1.5],
-		["say", "mina", p[11]],
+		["say", "mina", p[13]],
 		["bgm", ""],
 		["wait", 0.6],
 		["zoom&", 1.35, 0.8],
 		["cam&", Vector2(14.5, 10.4), 0.8],
 		["wait", 0.5],
 		["emote", "hero", "dots", 1.0],
-		["say", "hero", p[12]],
+		["say", "hero", p[14]],
 		["wait", 0.5],
 		["fade", 0.0, 0.9],
-		["title", p[13], 3.8],
+		["title", p[15], 3.8],
 	])
 	return out
