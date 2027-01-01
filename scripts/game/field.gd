@@ -3738,6 +3738,7 @@ func load_game(slot: int) -> bool:
 	_leave_title()
 	enter_area(run.checkpoint_area, run.respawn_cell())
 	_after_load()
+	FieldScenes.resume_pending(self)
 	return true
 
 func _after_load() -> void:

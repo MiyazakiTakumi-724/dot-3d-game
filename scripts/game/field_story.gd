@@ -84,6 +84,7 @@ static func on_dialogue_chose(f, i: int) -> void:
 static func after_bad_end(f) -> void:
 	f.run.flags[Story.BAD_END_FLAG] = true
 	f.run.undo_boss(Story.BRIGHT)
+	StoryPending.clear(f.run.flags)
 	f._bad_end_notice = true
 	f.autosave()
 	f._start_switch({"area": f.run.checkpoint_area, "cell": f.run.respawn_cell()})
@@ -100,7 +101,10 @@ static func freeze_actors(f, on: bool) -> void:
 					d.set_process(not on)
 
 static func step_story_queue(f, delta: float) -> void:
-	if f._story_queue.is_empty() or FieldScenes.playing(f) or (f.dialogue != null and f.dialogue.is_open()) or f.is_switching():
+	if FieldScenes.playing(f) or (f.dialogue != null and f.dialogue.is_open()) or f.is_switching():
+		return
+	if f._story_queue.is_empty():
+		FieldScenes.settle_pending(f)
 		return
 	f._story_queue[0][0] -= delta
 	if f._story_queue[0][0] > 0.0 or f.area_state.result != AreaState.Result.PLAYING:

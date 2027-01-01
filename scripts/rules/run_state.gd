@@ -442,7 +442,8 @@ func load_dict(d: Dictionary) -> void:
 			flags[Story.REVEAL_FLAG] = true
 		if not flags.has(LightMemory.FLAG):
 			flags[LightMemory.FLAG] = true
-	if cleared and not flags.has(Story.TRUE_END_FLAG):
+	# 終わりの場面を流す前にやめたセーブは、かけら不足エンドのこともあるので、まだ決めない（StoryPending）
+	if cleared and not flags.has(Story.TRUE_END_FLAG) and StoryPending.group(flags) == "":
 		flags[Story.TRUE_END_FLAG] = true
 	kills = {}
 	var kd = d.get("kills", {})

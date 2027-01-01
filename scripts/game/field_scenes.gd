@@ -252,8 +252,38 @@ static func remove_person(f, id: String) -> void:
 
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
 
+## 読み直した・倒した直後にやられた・出口を出たときは、ボスを倒した場所へ戻ってから場面を始める（StoryPending）。
+## すでにそのエリアにいれば、何もしない。
+static func back_to_place(f, group: String) -> void:
+	var at := StoryPending.place(f.world, group)
+	if at.is_empty() or f.area.id == at["area"]:
+		return
+	f.enter_area(at["area"], at["cell"])
+	f._last_boss_cell = at["cell"]
+	f.player.mover.place(beside(f, at["cell"]))
+	f.camera.follow(f.player.mover.pos, f.player.mover.height * StackSprite.LEVEL_PX, 1.0)
+
+## つづきから：ボスを倒したあとの場面を流す前にやめていたら、倒した場所から流す。
+static func resume_pending(f) -> void:
+	var group := StoryPending.group(f.run.flags)
+	if group == "":
+		return
+	if not f.run.is_boss_defeated(group):
+		StoryPending.clear(f.run.flags)
+		return
+	back_to_place(f, group)
+	queue_boss(f, group, Story.flags(f.run))
+
+## 並べた場面を全部流し終えた。くり返さないように、印を消してセーブする。
+static func settle_pending(f) -> void:
+	if StoryPending.group(f.run.flags) == "" or f.in_title or f.area_state.result != AreaState.Result.PLAYING:
+		return
+	StoryPending.clear(f.run.flags)
+	f.autosave()
+
 ## _story_queue の1つ（[残り秒, "@場面", ctx, full, after]）を始める。
 static func start_queued(f, id: String, ctx: Dictionary) -> void:
+	back_to_place(f, StoryPending.group(f.run.flags))
 	match id:
 		"bad_end":
 			play(f, id, ctx, func():
@@ -294,6 +324,11 @@ static func near_fragment(f) -> String:
 
 ## ボスを倒したあとの場面を順番に入れる。
 static func queue_boss(f, group: String, fl: Dictionary) -> void:
+	_queue_boss(f, group, fl)
+	if not f._story_queue.is_empty():
+		StoryPending.put(f.run.flags, group)
+
+static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 	if group == Story.BRIGHT:
 		f._story_queue.append([3.0, "@" + ("true_end" if Story.true_route(fl) else "bad_end"), ending_ctx(f)])
 		return
