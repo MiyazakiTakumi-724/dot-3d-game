@@ -142,7 +142,6 @@ func test_every_achievement_can_be_met() -> void:
 	run.stats.add_exp(200000)
 	for k in ["ledge_kill", "high_kill", "guard_break", "request", "rematch", "hard_clear", "shrine_mt", "shrine_gr", "shrine_cs", "shrine_lv", "shrine_mv"]:
 		run.add_feat(k, 60)
-	run.flags["ending"] = "seal"
 	for i in Story.FRAGMENTS.size():
 		run.flags[Story.fragment_flag(i + 1)] = true
 	for c in Charms.ALL:
@@ -174,7 +173,21 @@ func test_every_achievement_can_be_met() -> void:
 		assert_false(ids.has(x[0]))
 		ids[x[0]] = true
 		assert_true(Achievements.met(x[0], run), x[0])
+		assert_lte(String(x[1]).length(), 26, x[1])
 		assert_lte(String(x[2]).length(), 26, x[2])
+		assert_false(String(x[1]).contains("灯り"), x[1])
+		assert_false(String(x[2]).contains("灯り"), x[2])
+		assert_false(String(x[1]).contains("闇の王"), x[1])
+		assert_false(String(x[2]).contains("闇の王"), x[2])
+
+func test_clear_achievement_requires_only_cleared() -> void:
+	var run := _run()
+	assert_false(Achievements.met("CLEAR", run))
+	run.cleared = true
+	assert_true(Achievements.met("CLEAR", run), "ending フラグなしで CLEAR になる")
+	run.marks["闇の王"] = 12.0
+	var rows := Achievements.new().journal_rows(run)
+	assert_false(rows.any(func(r): return String(r[0]).contains("闇の王")), "記録画面にも闇の王を出さない")
 
 class FakeSteam:
 	var got := []

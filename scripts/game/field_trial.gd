@@ -285,7 +285,7 @@ static func _named(r: Array) -> String:
 
 static func ask_boon(f) -> void:
 	var t: Trial = f.trial
-	var text := "灯りの加護を 1つ えらぶ"
+	var text := "記憶の加護を 1つ えらぶ"
 	if t.cleared:
 		text = "%d階を こえた！　%s\n%s" % [t.floor_no, "　".join(f.trial_reward.map(func(r): return _named(r))), text]
 	if t.picks > 1:
@@ -336,7 +336,7 @@ static func rescue(f) -> bool:
 	f.player.take_hit(dmg)
 	return true
 
-## 倒れたとき、よみがえりの灯りがあれば立ち上がる。
+## 倒れたとき、よみがえりの加護があれば立ち上がる。
 static func revive(f) -> bool:
 	if f.trial == null or not f.trial.can_revive():
 		return false
@@ -347,7 +347,7 @@ static func revive(f) -> bool:
 	f.player._dodge_invuln = 2.0
 	f.flash_screen(0.4)
 	f.shockwave(f.player.mover.pos, f.player.mover.height, 40.0, Color(1.0, 0.9, 0.55))
-	f._popup_text(f.player.mover.pos, f.player.mover.height + 3, "よみがえりの灯り！", Color("ffe9a0"))
+	f._popup_text(f.player.mover.pos, f.player.mover.height + 3, "よみがえりの加護！", Color("ffe9a0"))
 	Sfx.play("level_up")
 	return true
 
@@ -357,7 +357,7 @@ static func boss_down(f, g: String, cell: Vector2i) -> void:
 	f.run.add_feat("trial_boss")
 	f._drop_loot(cell, [[ItemCatalog.MONEY, 100 + 10 * f.trial.floor_no], [BossKind.drops(g)[0][0], 1]])
 	f.camera.shake(4.0)
-	f.notice("%sの まぼろしが 消えた" % g, 3.0)
+	f.notice("%sの まぼろしが 消えた" % BossKind.title(g), 3.0)
 
 # ---------------------------------------------------------------- 言葉
 

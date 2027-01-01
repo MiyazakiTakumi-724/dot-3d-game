@@ -48,7 +48,7 @@ const EMBER_MULT := 1.2
 const EMBER_HP := 0.5
 ## 写し身の鏡：敵を倒すと戻るマナ
 const MIRROR_MANA := 4.0
-## 灯り守の杯：敵を倒すと戻る いのち
+## 勇者の杯：敵を倒すと戻る いのち
 const CUP_HEAL := 1
 ## 階段守りの鈴：二つ名の魔物に会いやすくなる割合の倍率
 const BELL_ELITE := 2.0

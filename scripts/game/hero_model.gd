@@ -16,10 +16,10 @@ const GLASS_SHINE := Color("ffe6f1")
 
 ## 装いの名前（★の挑戦の ごほうび。色は絵の skins）。
 const STYLES := {
-	"c": {"title": "灯り守の旅じたく"},
+	"c": {"title": "旅人のふだん着"},
 	"c_night": {"title": "夜の旅人"},
 	"c_dusk": {"title": "夕やけの旅人"},
-	"c_light": {"title": "灯りの守り手"},
+	"c_light": {"title": "夜明けの旅人"},
 }
 static var style := "c"
 

@@ -22,9 +22,9 @@ const WHERE := {
 	"女王蜂": "gr_x",
 	"宝箱の王": "cs_x",
 	"双子": "tw_2",
-	"らせん塔の番人": "tw_3",
+	"らせん塔の番人": "mv_5",
 	"ブライト": "tw_4",
-	"闇の王": "mv_5",
+	"闇の王": "tw_3",
 }
 
 ## ボスの間に入り、ボスを起こす。プレイヤーはボスの近くの歩けるマスに置く。
@@ -94,7 +94,10 @@ func test_every_boss_enters_phase_two_at_half_hp():
 			b.partner.walker.take_damage(b.partner.walker.max_hp / 2 + 1)
 		_run(0.1)
 		assert_eq(b.phase, 2, g)
-		assert_string_contains(f.ui_message(), "怒った", g)
+		if g == Story.DARK_KING:
+			assert_string_contains(f.ui_message(), "抑えこんだ", g)
+		else:
+			assert_string_contains(f.ui_message(), "怒った", g)
 
 func test_boss_models_are_fine_detail():
 	for g in WHERE:
@@ -656,14 +659,14 @@ func test_bomb_and_far_ball_on_ledges():
 # ---------------------------------------------------------------- らせん塔の番人の持ち場（2026-12-22 の見直し、BossPosts）
 
 func test_guardian_climbs_the_spiral_as_it_weakens():
-	f.enter_area("tw_3", f.world.area("tw_3").bosses[0][0])
+	f.enter_area("mv_5", f.world.area("mv_5").bosses[0][0])
 	var b: Boss = f.bosses[0]
 	assert_eq(b.posts.size(), 3, "持ち場は3か所")
 	var h := -1
 	for c in b.posts:
 		assert_gt(f.map.get_height(c), h, "上の持ち場ほど高い")
 		h = f.map.get_height(c)
-	assert_eq(b.posts[-1], f.world.area("tw_3").bosses[0][0])
+	assert_eq(b.posts[-1], f.world.area("mv_5").bosses[0][0])
 	assert_eq(b.walker.cell(), b.posts[0], "はじめは下の持ち場")
 	b.wake()
 	b.walker.take_damage(b.walker.max_hp * 0.4)
@@ -678,7 +681,7 @@ func test_guardian_climbs_the_spiral_as_it_weakens():
 	assert_eq(b.walker.cell(), b.posts[2], "最後は塔の上で決着")
 
 func test_guardian_does_not_flee_while_staggered():
-	f.enter_area("tw_3", f.world.area("tw_3").bosses[0][0])
+	f.enter_area("mv_5", f.world.area("mv_5").bosses[0][0])
 	var b: Boss = f.bosses[0]
 	b.wake()
 	b.stunned = 3.0

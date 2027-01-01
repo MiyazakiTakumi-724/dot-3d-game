@@ -1,5 +1,10 @@
 extends GutTest
-## イベントシーンのルール（2026-12-22）：人の動き・進行・舞台・場面の中身。
+## イベントシーンのルール：人の動き・進行・舞台・場面の中身（『俺は勇者じゃない！』）。
+
+const FORBIDDEN := [
+	"灯りの瞳", "灯りの村", "ガルド", "母 リナ", "父 ダン", "対のお守り",
+	"こころ灯り", "おもかげ灯し", "目を 壊す", "瞳で 眠らせ",
+]
 
 class FakeStage:
 	var log: Array = []
@@ -114,37 +119,13 @@ func test_every_set_loads():
 		var got := SceneSets.load_set(id)
 		assert_eq(got[0].size, Vector2i(String(rows[0]).length(), rows.size()))
 
-## 灯りの村は、子どもが道にまよえる広さ（2026-12-27 のユーザーの決定。せまい村で「まいごの子」はおかしい）。
-## 焼けた村も昔の冬も、同じ大きさ・同じ広場。家のうらの裏口も、同じ所にある。
-func test_the_village_of_light_is_wide() -> void:
-	var houses := func(set_: String) -> int:
-		var map: HeightMap = SceneSets.load_set(set_)[0]
-		var deco: Dictionary = SceneSets.load_set(set_)[1]["deco"]
-		var n := 0
-		for y in map.size.y:
-			for x in map.size.x:
-				var c := Vector2i(x, y)
-				if deco.get(c, "") == "house" and deco.get(c + Vector2i.LEFT, "") != "house" and deco.get(c + Vector2i.UP, "") != "house":
-					n += 1
-		return n
-	for id in ["village", "village_back", "village_old", "ruin"]:
-		assert_eq(SceneSets.load_set(id)[0].size, Vector2i(30, 22), id)
-	assert_eq(houses.call("village"), 8)
-	assert_eq(houses.call("village_back"), 8)
-	assert_lt(houses.call("village_old"), 5, "昔は家が少ない")
-	for id in ["village_back", "ruin"]:
-		var map: HeightMap = SceneSets.load_set(id)[0]
-		assert_false(map.is_wall(Vector2i(StoryOpening.GATE)), id)
-		assert_false(map.is_wall(Vector2i(StoryOpening.HIDE)), id)
-
 const CTX := {"pages": ["一", "二", "三", "四", "五", "六", "七"], "got": 3, "gift": true}
 
-## 場面ごとの、わたすもの（地方の話のつづきは ページが多い。かけらがそろっていないと、選ぶ場面には来ない）
 static func _ctx(id: String) -> Dictionary:
 	var ctx := CTX.duplicate(true)
 	if id.ends_with("_truth"):
 		ctx["pages"] += ["八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六"]
-	if id == "true_prelude":
+	if id == "true_end":
 		ctx["got"] = Story.FRAGMENTS.size()
 	return ctx
 
@@ -157,28 +138,65 @@ static func _said(id: String) -> String:
 			out += st[1] + "\n"
 	return out
 
-## 前からの言葉は、場面にしても1つも落とさない
+func test_scene_inventory_and_no_legacy_sets():
+	var ids := StoryScenes.all_ids()
+	for req in ["prologue", "wake", "king_intro", "king_reveal", "valley_truth", "bright_intro", "bad_end", "true_end"]:
+		assert_has(ids, req, "必須場面あり: " + req)
+	for id in StoryMina.all_ids() + StoryRegions.all_ids() + StoryRecall.all_ids():
+		assert_has(ids, id, "場面あり: " + id)
+	for i in Story.FRAGMENTS.size():
+		assert_has(ids, "frag:%d" % (i + 1))
+	for i in Story.BRIGHT_VOICE.size():
+		assert_has(ids, "voice:%d" % (i + 1))
+	for removed in ["home", "charm", "garde", "garde_late", "king_fall", "mina_song", "mina_light", "mina_last", "mina_seek", "true_prelude", "end_break", "end_sleep"]:
+		assert_false(removed in ids, "旧場面は残さない: " + removed)
+
+	var check_ids: Array = StoryMina.all_ids() + ["sena_tower", "valley_truth", "bright_intro", "bad_end", "true_end"]
+	for i in Story.FRAGMENTS.size():
+		check_ids.append("frag:%d" % (i + 1))
+	for i in Story.BRIGHT_VOICE.size():
+		check_ids.append("voice:%d" % (i + 1))
+	for id in check_ids:
+		for st in StoryScenes.build(id, _ctx(id))["steps"]:
+			if st[0] == "stage":
+				assert_false(st[1]["set"] in ["ruin", "village_old"], "%s が旧舞台 %s を使っている" % [id, st[1]["set"]])
+			elif String(st[0]).trim_suffix("&") == "say":
+				for ng in FORBIDDEN:
+					assert_false(String(st[2]).contains(ng), "%s に禁則語 %s (%s)" % [id, ng, st[2]])
+
+## Story の言葉は、場面にしても1つも落とさない
 func test_scenes_keep_all_the_words():
-	var want := {"bad_end": Story.BAD_ENDING, "true_prelude": Story.TRUE_PRELUDE, "end_break": Story.ENDING_BREAK, "end_sleep": Story.ENDING_SLEEP,
-		"charm": Story.CHARM_BEAT, "garde": Story.GARDE_OPEN + Story.GARDE_BEAT, "garde_late": Story.GARDE_OPEN + Story.GARDE_LATE.slice(1), "king_fall": Story.BOSS_BEATS[Story.DARK_KING],
-		"sena_fort": CTX["pages"], "sena_tower": CTX["pages"].slice(0, 6), "wake": CTX["pages"]}
+	var king_pages: Array = Story.BOSS_BEATS[Story.DARK_KING]
+	var want := {
+		"bad_end": Story.BAD_ENDING,
+		"true_end": Story.TRUE_ENDING,
+		"king_reveal": [king_pages[0], king_pages[1], king_pages[2], king_pages[4]],
+		"valley_truth": Story.BOSS_BEATS[Story.GUARDIAN],
+		"bright_intro": StoryScenes.BRIGHT_INTRO,
+		"sena_tower": CTX["pages"].slice(0, 6),
+		"wake": CTX["pages"],
+	}
 	for i in Story.FRAGMENTS.size():
 		want["frag:%d" % (i + 1)] = [Story.fragment(i + 1)]
 	for i in Story.BRIGHT_VOICE.size():
-		want["voice:%d" % (i + 1)] = Story.BRIGHT_VOICE[i]
+		want["voice:%d" % (i + 1)] = Story.BRIGHT_VOICE[i] + (Story.DOUBT if i + 1 == 4 else [])
 	for id in want:
 		var said := _said(id)
 		for page in want[id]:
 			for line in String(page).split("\n"):
-				assert_string_contains(said, line)
+				assert_string_contains(said, line, "%s" % id)
 
 func test_say_boxes_fit_three_lines():
 	for id in StoryScenes.all_ids():
 		for st in StoryScenes.build(id, _ctx(id))["steps"]:
 			if String(st[0]).begins_with("say"):
-				assert_lte(String(st[2]).split("\n").size(), 3, "%s：%s" % [id, st[2]])
+				var rows := String(st[2]).split("\n")
+				assert_lte(rows.size(), 3, "%s：%s" % [id, st[2]])
+				for row in rows:
+					assert_lte(row.length(), 28, "%s：%s" % [id, row])
 
 func test_scenes_on_arrival_play_once():
+	assert_eq(StoryScenes.on_arrive("tw_3", {}, true), "king_intro")
 	assert_eq(StoryScenes.on_arrive("tw_4", {}, true), "bright_intro")
 	assert_eq(StoryScenes.on_arrive("tw_4", {}, false), "", "もう倒した")
 	assert_eq(StoryScenes.on_arrive("tw_4", {StoryScenes.seen_flag("bright_intro"): true}, true), "")

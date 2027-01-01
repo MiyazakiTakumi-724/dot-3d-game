@@ -17,7 +17,7 @@ func _flat_stages() -> Array:
 
 func test_there_are_flat_stages():
 	var ids := _flat_stages().map(func(r): return r[0])
-	for id in ["prologue", "mt_after", "mt_memory", "cs_memory", "true_prelude", "end_break"]:
+	for id in ["mt_after", "mt_memory", "gr_after", "gr_memory", "lv_after", "lv_memory", "cs_after", "cs_memory"]:
 		assert_has(ids, id)
 
 func test_nobody_is_only_in_the_picture():
@@ -66,7 +66,7 @@ func test_everything_in_the_picture_has_art():
 				for look in looks:
 					assert_true(look in FlatMap.PEOPLE or look in FlatMap.BIG or look == "fire", "%s：%s の 2Dの絵" % [id, look])
 
-## 操作の案内（Q・E か 右ドラッグ）を出すのは、はじめて回す所（はじまりの裏口さがし）だけ（2026-12-27 05:18 のユーザーの決定「初回以外は操作のガイドいらない」）
+## 2回目以降の回転ステップには操作の案内を出さない（旧 prologue の回転ステップは Task 4 で撤去済み）
 func test_the_guide_is_shown_only_the_first_time():
 	var shown := []
 	var turns := 0
@@ -76,15 +76,6 @@ func test_the_guide_is_shown_only_the_first_time():
 				turns += 1
 				if s.size() > 2 and s[2] != "":
 					shown.append([id, s[2]])
-	assert_gt(turns, 8)
-	assert_eq(shown, [["prologue", Story.turn_hint()]])
+	assert_eq(turns, 5)
+	assert_eq(shown, [])
 
-## 裏口は、木の列の切れ目にぴったり はまる（2026-12-27 05:18 のユーザーの指摘「裏口のドアの位置ずれてるよ」）
-func test_the_back_gate_stands_in_the_row_of_trees():
-	for set_name in ["village_back", "ruin"]:
-		var got: Array = SceneSets.load_set(set_name)
-		var gate := VillagePlaces.GATE
-		assert_false(got[0].is_wall(gate), "%s：裏口は通れる" % set_name)
-		assert_false(got[0].is_wall(gate + Vector2i(0, -1)), "%s：外へ出られる" % set_name)
-		for side in [-1, 1]:
-			assert_has(got[1]["deco"], gate + Vector2i(side, 0), "%s：裏口のすぐとなりが木" % set_name)

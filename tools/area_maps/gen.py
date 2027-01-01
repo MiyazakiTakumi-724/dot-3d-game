@@ -58,7 +58,7 @@ AREAS = {
     'lv_x': A('溶岩洞', 'lava', (-12, 52), (18, 14)),
     'tw_1': A('塔のふもと', 'tower', (-14, 20), (20, 18)),
     'tw_2': A('塔の中', 'tower', (-34, 20), (20, 18)),
-    'tw_3': A('塔の外周', 'tower', (-34, 38), (20, 18)),
+    'tw_3': A('塔の最上階前', 'tower', (-34, 38), (20, 18)),
     'tw_4': A('塔の最上階', 'tower', (-34, 56), (20, 16)),
     # 寄り道のエリア（2026-11-25 夜）。地方ごとに3つ、どれにも「地方の印」が1つある。印を3つ持つとボスの間の門が開く。
     # 草原と廃城の隠しボスのエリアも足した（各地方に隠しボス1体）。
@@ -77,13 +77,13 @@ AREAS = {
     'lv_7': A('硫黄の谷', 'lava', (38, 36), (16, 16)),
     'lv_8': A('灰の丘', 'lava', (38, 52), (16, 14)),
     'tw_5': A('塔の回廊', 'tower', (-14, 38), (18, 14)),
-    # 霧の谷（2026-11-26 の4回目の直し）。草原の沼の小道の南。一番奥が、主人公の村の跡（闇の王ガルドがいる。2026-12-27 に砦から変えた）。
-    # 霧の門は地方のぬしを2体倒すと開く。村の裏口をふさぐ霧は、その手前に落ちている「対のお守り」で晴れる。
+    # 霧の谷（2026-11-26 の4回目の直し）。草原の沼の小道の南。一番奥が忘却の古砦。
+    # 霧の門は地方のぬしを2体倒すと開く。古砦の入口をふさぐ霧は、その手前に落ちている印で晴れる。
     'mv_1': A('霧の入口', 'mist', (54, 30), (22, 16)),
     'mv_2': A('村へ続く谷', 'mist', (56, 46), (16, 16)),
     'mv_3': A('霧の森', 'mist', (72, 46), (16, 16)),
     'mv_4': A('沈んだ街道', 'mist', (56, 62), (32, 14)),
-    'mv_5': A('灯りの村の跡', 'mist', (64, 76), (24, 20)),
+    'mv_5': A('忘却の古砦', 'mist', (64, 76), (24, 20)),
     'mv_6': A('霧の湖', 'mist', (76, 30), (16, 16)),
     # 霧見の宿場（2026-11-27、ユーザーの「町をもう1つ置いて、うわさ話をする村人を」）。風車の跡の東。たき火・道具屋・武器屋・家
     'gr_t': A('霧見の宿場', 'town', (86, 16), (20, 14)),
@@ -153,7 +153,7 @@ LINKS = [
     # 神秘の塔
     ('tw_1', 'tw_2', 27, 29, '', None),
     ('tw_2', 'tw_3', -26, -24, '', None),
-    ('tw_3', 'tw_4', -26, -24, '', None),
+    ('tw_3', 'tw_4', -26, -24, 'tower_top', 'tw_3'),
     ('tw_1', 'tw_5', -8, -6, '', None),
     # 霧の谷（2026-11-26）
     ('gr_6', 'mv_1', 60, 62, 'mist_gate', 'gr_6'),   # 霧の門（地方のぬしを2体倒すと、沼の小道の側から開けられる）
@@ -163,7 +163,7 @@ LINKS = [
     ('mv_6', 'mv_3', 82, 84, '', None),
     ('mv_3', 'mv_4', 78, 80, '', None),
     ('mv_4', 'mv_2', 62, 64, 'mv_gate', 'mv_4'),
-    ('mv_4', 'mv_5', 74, 77, 'mv_boss', 'mv_4'),     # 村の裏口をふさぐ霧（対のお守りで晴れる）
+    ('mv_4', 'mv_5', 74, 77, 'mv_boss', 'mv_4'),     # 忘却の古砦への霧の門
     ('gr_7', 'gr_t', 21, 23, '', None),               # 霧見の宿場（2026-11-27）
 ]
 
@@ -1443,31 +1443,55 @@ def make_tw_2():
     flatten_exits(g); return g
 
 def make_tw_3():
+    """塔の最上階前：北のたき火の踊り場（H=1）から階段を上り、平らな H=8 のテラスで闇の騎士と戦う。南の出口は tower_top の門。"""
     g = field('tw_3', 721, 0.0, 0.0, fine=0.0)
     g.open_flat = True
-    cx, cy = 9.5, 8.5
     for x, y in g.cells():
-        r = max(abs(x - cx), abs(y - cy))
         g.H[y][x] = -1
-        if r < 2.6:
-            g.H[y][x] = 0
-            g.O[y][x] = 'W'   # 塔の芯
-        elif r < 7.6:
-            a = math.atan2(x - cx, -(y - cy))   # 北が0、時計回り
-            if a < 0:
-                a += 2 * math.pi
-            frac = a / (1.8 * math.pi)
-            if frac <= 1.0:
-                g.H[y][x] = min(8, int(frac * 9))
-                g.O[y][x] = 's'
-    for x in range(8, 11):
-        for y in range(0, 2):
-            g.H[y][x] = 0
+        g.O[y][x] = '.'
+    # 北の入口と踊り場（tw_2 と高さ H=1 で接続）
+    for y in range(0, 2):
+        for x in range(8, 11):
+            g.H[y][x] = 1
             g.O[y][x] = 's'
-        for y in range(16, 18):
-            g.H[y][x] = 4
+    for y in range(2, 4):
+        for x in range(4, 16):
+            g.H[y][x] = 1
             g.O[y][x] = 's'
-    boss(g, 3, 4, 'らせん塔の番人')
+    # たき火（西側の踊り場。南のマスが歩け、ボスから8マス以上離す）
+    g.campfire = (5, 2)
+    g.O[2][5] = 'C'
+    g.reserved.add((5, 2))
+    g.reserved.add((5, 3))
+    g.must_extra.append((5, 3))
+    # 既存の隠し品（star_shard×1）を東側の踊り場に引き継ぐ
+    pickup(g, 14, 2, 'star_shard', 1)
+    g.O[2][14] = 's'
+    # 北からの大階段（H=1 → H=8、1段ずつ）
+    for y in range(4, 10):
+        h = y - 2
+        for x in range(7, 13):
+            g.H[y][x] = h
+            g.O[y][x] = 's'
+            g.reserved.add((x, y))
+    # 平らな H=8 のテラス（広げたあとで 11×9 以上を十分確保）
+    for y in range(10, 16):
+        for x in range(3, 17):
+            g.H[y][x] = 8
+            g.O[y][x] = 's'
+    for px, py in [(3, 10), (16, 10), (3, 15), (16, 15)]:
+        g.O[py][px] = 'I'
+        g.reserved.add((px, py))
+    # 南の出口（tw_4 へ、tower_top の門）
+    for y in range(16, 18):
+        for x in range(8, 11):
+            g.H[y][x] = 8
+            g.O[y][x] = 's'
+    for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)]:
+        g.reserved.add((9 + dx, 12 + dy))
+    g.O[12][9] = 's'
+    g.bosses.append((9, 12, '闇の王', BOSS_TINT.get('闇の王', '9a968e')))
+    g.must_extra.append((9, 12))
     return g
 
 def make_tw_4():
@@ -1665,10 +1689,10 @@ def make_mv_4():
     return area('mv_4', 831, 1.5, 2.4, mesa_n=3, pre=_pre, after=_after, enemies=6, loot_n=4)
 
 def make_mv_5():
-    """灯りの村の跡（2026-12-27）。ここでは出口の道だけを作り、村の形は広げたあとに village_ruin が置く。"""
-    g = field('mv_5', 841, 2.0, 0.5, fine=0.4)
+    """忘却の古砦：ここでは北入口（H=1）の下ごしらえだけを行い、多段の古砦は広げたあとに fort_mv_5 が作る。"""
+    g = field('mv_5', 841, 1.0, 0.0, fine=0.0)
     g.open_flat = True
-    boss(g, 12, 10, '闇の王')
+    boss(g, 12, 16, 'らせん塔の番人')
     flatten_exits(g)
     return g
 
@@ -1753,60 +1777,165 @@ def write_gd(g):
     for x, y, name, tint in g.bosses:
         L.append('\t[Vector2i(%d, %d), "%s", Color("%s")],' % (x, y, name, tint))
     L.append(']')
-    open(os.path.join(OUT, g.name + '.gd'), 'w', encoding='utf-8').write('\n'.join(L) + '\n')
+    open(os.path.join(OUT, g.name + '.gd'), 'w', encoding='utf-8', newline='\n').write('\n'.join(L) + '\n')
 
-# 灯りの村の跡（mv_5）。場面の舞台 SceneSets の RUIN_H・RUIN と同じ形を、広げたあとの地図に1マスずつ写す（2026-12-27、ユーザーの決定）。
-# 直すときは scene_sets.gd の表を直して、gen.py を走らせる。ずれと高さは scripts/rules/village_places.gd と同じ数にする。
-VILLAGE_OFFSET = (4, 5)
-VILLAGE_LIFT = 1
-VILLAGE_KING = (17, 10)
-# 裏口までの、森の中の道（広げたあとの1〜5行目。出口の x15〜21 から、裏口の x14〜16 へ）
-VILLAGE_ROAD_H = [
-    "............4444444444444............",
-    "............4444444444444............",
-    "............4444444444444............",
-    "...........4444444444444.............",
-    "..........33333333333333.............",
-]
-VILLAGE_ROAD = [
-    "............kPk.......kPk............",
-    "............Pk.........kP............",
-    "............kP.......kPkk............",
-    "...........kPk......kPPk.............",
-    "..........PkPk...kPkkPkk.............",
-]
-
-def scene_set(name):
-    """scene_sets.gd の表を1つ読む。"""
-    text = open(os.path.join(HERE, '..', '..', 'scripts', 'rules', 'scene_sets.gd'), encoding='utf-8').read()
-    return re.findall(r'"([^"]*)"', re.search(r'const %s := \[(.*?)\]' % name, text, re.S).group(1))
-
-def village_ruin(g):
-    ox, oy = VILLAGE_OFFSET
-    H, O = scene_set('RUIN_H'), scene_set('RUIN')
-    g.H = [[-1] * g.w for _ in range(g.h)]
-    g.O = [['.'] * g.w for _ in range(g.h)]
-    def lay(hs, os_, x0, y0, lift):
-        for y, row in enumerate(hs):
-            for x, h in enumerate(row):
-                if h != '.':
-                    g.H[y0 + y][x0 + x] = int(h) + lift
-                    g.O[y0 + y][x0 + x] = os_[y][x]
-    lay(VILLAGE_ROAD_H, VILLAGE_ROAD, 0, 0, 0)
-    lay(H, O, ox, oy, VILLAGE_LIFT)
+def center_tw_3(g):
+    """広げたあとの tw_3 で、H=8 の歩ける平らなテラスの中心に闇の騎士を置き直す。"""
+    rows = [y for y in range(g.h) if sum(1 for x in range(g.w) if g.H[y][x] == 8 and g.O[y][x] not in BLOCK) >= 11]
+    if not rows:
+        raise SystemExit('tw_3 に H=8 の広いテラスがない')
+    y0, y1 = min(rows), max(rows)
+    xs = [x for x in range(g.w) if all(g.H[y][x] == 8 and g.O[y][x] not in BLOCK for y in range(y0, y1 + 1))]
+    bx, by = (min(xs) + max(xs)) // 2, (y0 + y1) // 2
     _, _, name, tint = g.bosses[0]
-    g.bosses = [(VILLAGE_KING[0] + ox, VILLAGE_KING[1] + oy, name, tint)]
-    g.pickups = [(ox + x, oy + y, k, n) for x, y, k, n in VILLAGE_LOOT]
+    g.bosses = [(bx, by, name, tint)]
+    # 念のためボス周囲 ±2 マスの床と歩行を確保
+    for dx, dy in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0), (0, 2), (0, -2)]:
+        g.H[by + dy][bx + dx] = 8
+        g.O[by + dy][bx + dx] = 's'
+    # 隠しものがボス周囲に重ならないよう確かめる
+    g.pickups = [(px, py, k, n) for px, py, k, n in g.pickups if abs(px - bx) > 2 or abs(py - by) > 2]
+    print('  塔の最上階前：テラス %dx%d・ボス (%d, %d)' % (max(xs) - min(xs) + 1, y1 - y0 + 1, bx, by))
+
+def fort_mv_5(g):
+    """忘却の古砦（mv_5）：北の入口（H=1）から南の聖域（H=6、5×5以上の平地）と見晴らし台（H=7）へ登る多段の古砦。"""
+    w, h = g.w, g.h
+    g.H = [[-1] * w for _ in range(h)]
+    g.O = [['.'] * w for _ in range(h)]
+    ex_cells = [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
+    ex_x0 = min(x for x, _ in ex_cells)
+    ex_x1 = max(x for x, _ in ex_cells)
+    cx = (ex_x0 + ex_x1) // 2
+
+    # 高さの段（北 H=1 → 南 H=7）。各段を十分な厚さにして BossPosts.along が3つの広い持ち場を拾えるようにする
+    b1 = 5
+    b2 = 10
+    b3 = 15
+    b4 = 20
+    b5 = 24
+    b6 = 31
+    b7 = h - 2
+
+    tiers = [
+        (0, 2, ex_x0 - 2, ex_x1 + 2, 1),
+        (2, b1, max(3, cx - 10), min(w - 4, cx + 10), 1),
+        (b1 + 1, b2, max(2, cx - 14), min(w - 3, cx + 15), 2),
+        (b2 + 1, b3, max(2, cx - 16), min(w - 3, cx + 14), 3),
+        (b3 + 1, b4, max(3, cx - 13), min(w - 4, cx + 16), 4),
+        (b4 + 1, b5, max(4, cx - 12), min(w - 5, cx + 12), 5),
+        (b5 + 1, b6, max(4, cx - 13), min(w - 5, cx + 13), 6),
+        (b6 + 1, b7, max(6, cx - 8), min(w - 7, cx + 7), 7),
+    ]
+    for y0, y1, x0, x1, lv in tiers:
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                g.H[y][x] = lv
+                g.O[y][x] = 's' if lv >= 6 or abs(x - cx) <= 3 else '.'
+
+    # 出口のマスを確実に H=1・石畳にする
+    for x, y in ex_cells:
+        for k in range(3):
+            g.H[y + k][x] = 1
+            g.O[y + k][x] = 's'
+
+    # 非矩形の岩縁・崩れた砦の輪郭（中庭や聖域のコアは残す）
+    def protected(x, y):
+        if y <= b1 and ex_x0 - 2 <= x <= ex_x1 + 2:
+            return True
+        if abs(x - cx) <= 4 and y <= b7:
+            return True
+        if b5 + 1 <= y <= b6 and abs(x - cx) <= 7:
+            return True
+        return False
+
+    rng = random.Random(8411)
+    for y in range(2, b7 + 1):
+        row_xs = [x for x in range(w) if g.H[y][x] >= 0]
+        if not row_xs:
+            continue
+        lx, rx = row_xs[0], row_xs[-1]
+        cut_l = int(1.5 + 2.5 * (0.5 + 0.5 * math.sin(y * 0.45)))
+        cut_r = int(1.5 + 2.5 * (0.5 + 0.5 * math.cos(y * 0.40 + 0.7)))
+        for x in range(lx, min(lx + cut_l, w)):
+            if not protected(x, y):
+                g.H[y][x] = -1
+        for x in range(max(rx - cut_r + 1, 0), rx + 1):
+            if not protected(x, y):
+                g.H[y][x] = -1
+        if y in (b1 + 1, b2 + 1, b3 + 1, b4 + 1, b5 + 1):
+            # 隅を少し丸めて段々にする
+            for x in (lx + cut_l, rx - cut_r):
+                if 0 <= x < w and not protected(x, y) and rng.random() < 0.6:
+                    g.H[y][x] = -1
+
+    # 島の中の1マス穴をふさぐ
+    changed = True
+    while changed:
+        changed = False
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                if g.H[y][x] < 0:
+                    nbs = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+                    if all(g.H[ny][nx] >= 0 for nx, ny in nbs):
+                        g.H[y][x] = min(g.H[ny][nx] for nx, ny in nbs)
+                        g.O[y][x] = '.'
+                        changed = True
+
+    # 聖域の中心（H=6、少なくとも 7×7 の平地）
+    home = (cx, (b5 + 1 + b6) // 2)
+    for dy in range(-3, 4):
+        for dx in range(-3, 4):
+            g.H[home[1] + dy][home[0] + dx] = 6
+            g.O[home[1] + dy][home[0] + dx] = 's'
+    # 島の外には物を置かない
+    for y in range(h):
+        for x in range(w):
+            if g.H[y][x] < 0:
+                g.O[y][x] = '.'
+
+    # 砦らしい崩れた壁・柱・枯れ木・松・岩（中央の登り道・出口・聖域・持ち場候補は避ける）
+    deco_spots = [
+        (ex_x0 - 2, 1, 'I'), (ex_x1 + 2, 1, 'I'),
+        (cx - 5, 3, 'k'), (cx + 5, 3, 'P'),
+        (cx - 8, 7, 'W'), (cx - 7, 7, 'I'), (cx + 8, 8, 'W'), (cx + 9, 8, 'k'),
+        (cx - 9, 13, 'I'), (cx - 10, 13, 'W'), (cx + 7, 13, 'R'), (cx + 9, 12, 'P'),
+        (cx - 7, 18, 'k'), (cx + 8, 17, 'W'), (cx + 9, 17, 'I'),
+        (cx - 6, 22, 'I'), (cx + 6, 22, 'I'),
+        (home[0] - 6, home[1] - 2, 'I'), (home[0] + 6, home[1] - 2, 'I'),
+        (home[0] - 6, home[1] + 2, 'I'), (home[0] + 6, home[1] + 2, 'I'),
+        (cx - 4, b7 - 1, 'k'), (cx + 4, b7 - 1, 'R'),
+    ]
+    for dx, dy, ch in deco_spots:
+        if g.inside(dx, dy) and g.H[dy][dx] >= 0 and (dx, dy) not in ex_cells:
+            if abs(dx - cx) <= 2 or (abs(dx - home[0]) <= 3 and abs(dy - home[1]) <= 3):
+                continue
+            g.O[dy][dx] = ch
+
+    # 拾いもの 3つ（到達可能な低い段・中段・H=7 の見晴らし台）
+    p1 = (max(x for x in range(cx - 9, cx - 3) if g.H[8][x] == 2 and g.O[8][x] not in BLOCK), 8)
+    p2 = (min(x for x in range(cx + 4, cx + 11) if g.H[18][x] == 4 and g.O[18][x] not in BLOCK), 18)
+    p3 = (cx, b6 + 2)
+    g.O[p1[1]][p1[0]] = 's'
+    g.O[p2[1]][p2[0]] = 's'
+    g.H[p3[1]][p3[0]] = 7
+    g.O[p3[1]][p3[0]] = 's'
+    g.pickups = [
+        (p1[0], p1[1], 'dark_shard', 2),
+        (p2[0], p2[1], 'potion_m', 2),
+        (p3[0], p3[1], 'dark_shard', 2),
+    ]
+
+    _, _, name, tint = g.bosses[0]
+    g.bosses = [(home[0], home[1], name, tint)]
     hub = hub_of(g)
     fwd, back = bfs(g, hub), set(bfs(g, hub, reverse=True))
-    must = [(x, y) for x, y, *_ in g.bosses + g.pickups] + [c for e in g.exits for c in exit_cells(g.name, *e[1:4])]
+    must = [home] + [(x, y) for x, y, *_ in g.pickups] + ex_cells
     bad = [c for c in must if c not in fwd or c not in back] + [c for c in fwd if c not in back]
     if bad:
-        raise SystemExit('村の跡で行き来できないマス：%s' % bad)
-    print('  村の跡：歩けるマス %d' % len(fwd))
+        raise SystemExit('忘却の古砦で行き来できないマス：%s' % bad)
+    outside = sum(1 for y in range(h) for x in range(w) if g.H[y][x] < 0)
+    print('  忘却の古砦：%dx%d 歩けるマス %d 島の外 %d' % (w, h, len(fwd), outside))
 
-# 村の跡で拾える物（舞台のマス）。家のがれきの上と、畑のあと
-VILLAGE_LOOT = [(20, 4, 'dark_shard', 2), (2, 11, 'potion_m', 2), (25, 17, 'dark_shard', 2)]
 # 対のお守り：にげた夜の道の、村の裏口のすぐ外（mv_4 の広げたあとのマス。地図が変わらないように、最後に足す）
 KEEPSAKE_AT = ('mv_4', 31, 15)
 
@@ -2151,10 +2280,10 @@ def inflate_all(gs):
 
 # ---------------------------------------------------------------- 戦うエリアをもう少し広く（2026-12-28、ユーザーの「一つ一つのエリアを少し広げて戦いやすくしたい」）
 # inflate_all のあとの地図を、同じやり方（大陸の列・行を2倍）でもう一度、縦横2割弱だけ広げる。
-# 敵のいない所（町・宿場・休憩所・村の跡）は大きさを変えない（KEEP_SIZE）。家・祠の門・墓・場面の立ち位置が決まったマスにあるため。
+# 敵のいない所（町・宿場・休憩所）は大きさを変えない（KEEP_SIZE）。家・祠の門・墓・場面の立ち位置が決まったマスにあるため。
 # そのぶん、変えない所ととなりの間に大陸の上で数マスのすきまができる。出口は辺と幅で合わせる（WorldMap.arrival）。
 WIDEN_RATE = 0.19
-KEEP_SIZE = {'town', 'gr_t', 'mv_5', 'mt_2', 'gr_2', 'cs_2', 'lv_2', 'mv_2', 'tw_1'}
+KEEP_SIZE = {'town', 'gr_t', 'mt_2', 'gr_2', 'cs_2', 'lv_2', 'mv_2', 'tw_1'}
 
 def pick_widen(lo, hi, ban):
     """lo〜hi の列（行）から、ban（出口の範囲）をさけて、同じくらいの間隔で選ぶ。"""
@@ -3241,8 +3370,11 @@ def main():
         hubs[k] = hub_of(g)
         open_pockets(g, hubs[k])
         open_barriers(g, hubs[k])
+        if k == 'tw_3':
+            center_tw_3(g)
+            continue
         if k == 'mv_5':
-            village_ruin(g)
+            fort_mv_5(g)
             continue
         if k != 'town' and not getattr(g, 'campfire', None):
             roughen(g, hubs[k])

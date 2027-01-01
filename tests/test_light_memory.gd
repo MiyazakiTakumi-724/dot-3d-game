@@ -1,6 +1,5 @@
 extends GutTest
-## 胸の灯りの力（2026-12-26 夜。ユーザーの決定：灯りは分けられない。灯りの中の記憶は はじめから見える＝おもかげ灯し。
-## 新しい力は、人の心や大切にされたものの、小さな灯りが分かるようになる＝こころ灯り）。
+## 記憶の残滓視（旧・胸の灯りの力）。たき火のそばで記憶の断片を見、覚醒後は四つの地方の記憶の断片と未回収かけらへ導く。
 
 var f
 
@@ -70,7 +69,7 @@ func test_from_the_start_he_can_see_his_own_past_by_a_campfire():
 	assert_false(LightMemory.awake(f.run.flags))
 	assert_true(FieldLight.use(f), "はじめから使える")
 	assert_false(f.cutscene.is_playing(), "たき火から離れていると、見えない")
-	assert_string_contains(f._notice_text, "たき火")
+	assert_string_contains(f._notice_text, "記憶の断片")
 	f._notice_time = 0.0
 	f._title_time = 0.0
 	f.light.update(9.0)
@@ -78,7 +77,8 @@ func test_from_the_start_he_can_see_his_own_past_by_a_campfire():
 		if f._walkable(f._campfire_cell + d):
 			f.player.mover.place(f._campfire_cell + d)
 	assert_true(FieldLight.recall_here(f))
-	assert_string_contains(f.ui_message(), "昔の 日")
+	assert_string_contains(f.ui_message(), "記憶の残滓視")
+	assert_string_contains(f.ui_message(), "記憶の断片")
 	assert_true(FieldLight.use(f))
 	assert_eq(f.cutscene.scene_id, "recall:1")
 	assert_true(_run())
@@ -117,7 +117,7 @@ func test_the_thing_answers_only_after_waking():
 	f.cutscene.skip_all()
 	assert_true(LightMemory.seen(f.run.flags, "mt"))
 	assert_false(FieldScenes.meet(f, p), "1回だけ")
-	assert_string_contains("".join(Story.lines(p["person"], Story.flags(f.run))), "灯り", "あとは、小さな灯りのことが書いてある")
+	assert_string_contains("".join(Story.lines(p["person"], Story.flags(f.run))), "記憶の断片", "あとは、記憶の断片のことが書いてある")
 
 func test_using_it_by_the_lamp_shows_the_memory():
 	f.run.flags[LightMemory.FLAG] = true
@@ -127,7 +127,8 @@ func test_using_it_by_the_lamp_shows_the_memory():
 		if f._walkable(p["cell"] + d):
 			f.player.mover.place(p["cell"] + d)
 	f._title_time = 0.0
-	assert_string_contains(f.ui_message(), "こころ灯り")
+	assert_string_contains(f.ui_message(), "記憶の残滓視")
+	assert_string_contains(f.ui_message(), "記憶の断片")
 	assert_true(FieldLight.use(f))
 	assert_eq(f.cutscene.scene_id, "gr_memory")
 	assert_true(_run())
@@ -143,6 +144,8 @@ func test_from_afar_the_light_shows_the_way():
 	assert_true(t.has("pos"))
 	assert_has(["mt_4", "gr_4", "lv_4", "cs_4"], t["goal"])
 	assert_true(FieldLight.use(f))
+	assert_string_contains(f._notice_text, "記憶の残滓")
+	assert_string_contains(f._notice_text, "記憶の断片")
 	assert_gt(f._light_nodes.size(), 4, "光の粒が飛ぶ")
 	assert_false(FieldLight.use(f), "続けては使えない")
 	for i in 60:
@@ -166,4 +169,27 @@ func test_new_key_does_not_reset_saved_binds():
 	assert_eq(n.key_at("hook", 0), KEY_G)
 	assert_eq(n.key_at("spin", 0), KEY_X, "変えたキーは残る")
 	assert_ne(n.key_at("light", 0), KEY_G)
-	assert_ne(n.key_at("light", 0), 0, "胸の灯りにも、空いているキーが付く")
+	assert_ne(n.key_at("light", 0), 0, "記憶の残滓視にも、空いているキーが付く")
+
+func test_fourth_memory_notice_checks_chrono_not_seal():
+	f.run.flags[LightMemory.FLAG] = true
+	for b in RunState.REGION_BOSSES:
+		f.run.on_boss_killed(b, 0)
+	f.run.on_boss_killed(Story.DARK_KING, 0)
+	for r in ["mt", "gr", "lv"]:
+		f.run.flags[LightMemory.memory_flag(r)] = true
+	assert_true(f.run.seal_broken())
+	assert_false(f.run.is_boss_defeated(Story.GUARDIAN))
+	f.enter_area("cs_4", Vector2i(6, 6))
+	FieldScenes.play_memory(f, "cs")
+	f.cutscene.skip_all()
+	assert_string_contains(f._notice_text, "忘却の古砦")
+	assert_false(f._notice_text.contains("ミナが 待っている"), "クロノ撃破前はミナ待機と言わない")
+	assert_false(f._notice_text.contains("黒い王"), "旧文言『黒い王』を出さない")
+
+	f.run.on_boss_killed(Story.GUARDIAN, 0)
+	f.run.flags.erase(LightMemory.memory_flag("cs"))
+	f._notice_text = ""
+	FieldScenes.play_memory(f, "cs")
+	f.cutscene.skip_all()
+	assert_string_contains(f._notice_text, "塔の 門の 前で、ミナが 待っている")

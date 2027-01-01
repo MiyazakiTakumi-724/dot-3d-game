@@ -12,7 +12,7 @@ const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "
 const PROP_LOOKS := ["lantern", "lantern_off", "fire", "grave", "mote_light", "mote_dark", "bread", "plate", "pebble", "boulder"]
 ## 地方のぬしと闇の王（look → art/sprites の名前）。小さくもどった蛇と溶岩は、小さく描き直した絵
 const BOSSES := {"giant": "mute", "giant_free": "mute_free", "roland": "roland", "roland_rest": "roland_rest", "snake": "snake", "magma": "igna",
-	"bright": "bright", "snakelet": "snakelet", "magmalet": "magmalet"}
+	"bright": "bright", "snakelet": "snakelet", "magmalet": "magmalet", "chrono": "chrono", "lux": "lux", "nox": "nox"}
 const KINGS := {"king": "king_cloak", "king_torn": "king", "king_rest": "king_rest", "king_empty": "king_empty"}
 const LETS := ["snakelet", "magmalet"]
 ## 場面の姿 → 絵の姿。ぬしや敵には、人と同じ姿の絵がないので、いちばん近い動きを使う

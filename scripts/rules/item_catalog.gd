@@ -108,7 +108,7 @@ const MATERIALS := {
 	"refined_shard": {"name": "魔石", "where": "Lv3以上の敵（ランク3の材料）"},
 	"power_crystal": {"name": "力の結晶", "where": "Lv4以上の敵（ランク4の材料）"},
 	"ancient_crystal": {"name": "いにしえの結晶", "where": "Lv6以上の敵（ランク5の材料）"},
-	"ember_stone": {"name": "灯り石", "where": "試練の階段・二つ名の魔物（装備を鍛える材料）"},
+	"ember_stone": {"name": "記憶石", "where": "試練の階段・二つ名の魔物（装備を鍛える材料）"},
 	# ボスの素材
 	"giant_core": {"name": "巨人の核", "where": "岩転がしの巨人"},
 	"serpent_fang": {"name": "大蛇の牙", "where": "草むらの大蛇"},
@@ -121,7 +121,7 @@ const MATERIALS := {
 	"bright_eye": {"name": "ブライトの瞳", "where": "ブライト"},
 	"queen_sting": {"name": "女王の針", "where": "女王蜂"},
 	"king_crown": {"name": "王の宝冠", "where": "宝箱の王"},
-	"dark_crest": {"name": "闇の王の紋章", "where": "闇の王"},
+	"dark_crest": {"name": "黒騎士の紋章", "where": "闇の王"},
 }
 
 ## 大事な物（地方の印）。ボスの間の前の門を開ける鍵。売れない
@@ -130,7 +130,7 @@ const KEYS := {
 	"seal_gr": {"name": "草原の印", "info": "3つ集めると、大蛇の草むらへの門が開く"},
 	"seal_cs": {"name": "廃城の印", "info": "3つ集めると、王の間への門が開く"},
 	"seal_lv": {"name": "溶岩の印", "info": "3つ集めると、満ち引きのくぼ地への門が開く"},
-	"keepsake": {"name": "対のお守り", "info": "伯父のガルドが割ってくれた木の札。旅に出る人と待つ人が、はんぶんずつ持つ"},
+	"keepsake": {"name": "黒騎士の割れた紋章", "info": "闇の騎士が落とした割れた紋章。どこか懐かしい手触りがする"},
 	"hook": {"name": "鉤縄", "short": "R：1〜3段上へ登る・敵を引き寄せる", "info": "R でカーソルの所へ投げる。1〜3段上の地面へ体を引き上げ、敵を手前へ引き寄せる"},
 	# 装飾品（2026-11-26 独自の開発1、Charms）。幻の橋の向こうの宝箱にある。持っているだけで効く
 	"charm_cape": {"name": "羽根のマント", "info": "装飾品。飛び降りられる高さが 2段増える"},
@@ -143,7 +143,7 @@ const KEYS := {
 	"charm_crest": {"name": "城守の紋章", "info": "装飾品。受けるダメージが 1割減る"},
 	"charm_ember": {"name": "熾火の心臓", "info": "装飾品。いのちが半分以下の間、与えるダメージが 1.2倍"},
 	"charm_mirror": {"name": "写し身の鏡", "info": "装飾品。敵を倒すと、マナが 4戻る"},
-	"charm_cup": {"name": "灯り守の杯", "info": "装飾品。敵を倒すと、いのちが 1戻る"},
+	"charm_cup": {"name": "勇者の杯", "info": "装飾品。敵を倒すと、いのちが 1戻る"},
 	"charm_bell": {"name": "階段守りの鈴", "info": "装飾品。二つ名の魔物に 2倍 会いやすくなる"},
 	"charm_eye": {"name": "瞳の首飾り", "info": "装飾品。幻の橋が、より広い向きから見える"},
 }

@@ -122,7 +122,7 @@ func _refresh_fragments() -> void:
 		_frag_buttons[i].disabled = not have
 		_frag_buttons[i].modulate = Color(1.0, 0.92, 0.6) if n == selected_fragment else Color.WHITE
 	if selected_fragment > 0:
-		_frag_text.text = Story.fragment(selected_fragment, Story.flags(run)["garde_known"])
+		_frag_text.text = Story.fragment(selected_fragment, Story.flags(run)["midpoint"])
 	elif got > 0:
 		_frag_text.text = "番号を押すと、かけらの記憶を読み返せる。"
 	else:

@@ -4,6 +4,12 @@ extends GutTest
 func _run() -> RunState:
 	return RunState.new("town", Vector2i.ZERO)
 
+const LOST_AREAS := ["hills", "gr_3", "cs_3", "lv_3"]
+const FORBIDDEN_LEGACY := [
+	"灯りの瞳", "灯りの村", "ガルド", "母 リナ", "父 ダン", "対のお守り",
+	"こころ灯り", "おもかげ灯し", "目を 壊す", "瞳で 眠らせ", "リナ", "ダン", "鐘つき",
+]
+
 func test_data_is_sound() -> void:
 	var w := Continent.build()
 	var ids := {}
@@ -16,6 +22,7 @@ func test_data_is_sound() -> void:
 		match g["type"]:
 			"find":
 				assert_not_null(w.area(g["area"]), r["id"])
+				assert_has(LOST_AREAS, g["area"], "%s の探索先は LOST_AREAS 内" % r["id"])
 			"talk":
 				assert_ne(Requests.giver_name(g["who"]), "", r["id"])
 			"item":
@@ -29,6 +36,13 @@ func test_data_is_sound() -> void:
 			assert_lte(String(page).split("\n").size(), 3, page)
 			for line in String(page).split("\n"):
 				assert_lte(line.length(), 28, line)
+		var all_text := "\n".join([r["title"]] + r["offer"] + r["wait"] + r["done"] + g.get("pages", []))
+		for ng in FORBIDDEN_LEGACY:
+			assert_false(all_text.contains(ng), "%s に旧文言 %s" % [r["id"], ng])
+	assert_true(Requests.get_request("marta_ring").is_empty(), "marta_ring は削除済み")
+	assert_true(Requests.get_request("gord_knight").is_empty(), "gord_knight は削除済み")
+	assert_eq(Requests.get_request("marta_locket")["goal"]["area"], "lv_3")
+	assert_eq(Requests.get_request("gord_patrol")["goal"]["kind"], EnemyKind.Kind.DARK_KNIGHT)
 
 ## 倒す頼みは、その種類の敵が（1周のうちに）数の足りるだけ戻ってくる所にいる。
 func test_wanted_monsters_live_somewhere() -> void:

@@ -144,26 +144,156 @@ func test_visited_areas():
 	assert_true(rs.has_visited("town"))
 	assert_eq(rs.visited_ids(), ["town"])
 
-## 封印は4つの地方のボスと闇の王を倒すと開く（隠しボスは数えない。闇の王は 2026-11-27）
-func test_tower_seal_needs_four_region_bosses():
+## 封印は4つの地方のボスで開き、霧の門は闇の騎士、塔の最上階は闇の騎士＋忘却の番人＋4つの断片＋決意で開く（アプローチ3）
+func test_tower_seal_and_approach3_gates():
 	assert_false(rs.can_open_door(RunState.SEAL_DOOR))
 	assert_eq(rs.seal_bosses_left(), 4)
+	assert_eq(rs.mist_bosses_left(), 1)
+	assert_false(rs.can_open_door(Story.MIST_DOOR))
+	assert_false(rs.can_open_door(Story.TOP_DOOR))
+	assert_false(rs.can_open_door(Story.KEEP_DOOR))
 	rs.on_boss_killed("岩転がしの巨人", 10)
 	rs.on_boss_killed("草むらの大蛇", 10)
+	assert_eq(rs.mist_bosses_left(), 1, "地方のぬし2体では霧の門は開かない")
+	assert_false(rs.can_open_door(Story.MIST_DOOR))
 	rs.on_boss_killed("岩窟のぬし", 10)
 	rs.on_boss_killed("廃城の主", 10)
 	assert_false(rs.can_open_door(RunState.SEAL_DOOR))
 	assert_eq(rs.seal_bosses_left(), 1)
 	assert_eq(rs.bosses_defeated, 4)
 	rs.on_boss_killed("満ち引きする溶岩", 10)
-	assert_false(rs.can_open_door(RunState.SEAL_DOOR), "闇の王を倒すまでは開かない")
-	assert_false(rs.seal_broken())
-	rs.on_boss_killed(Story.DARK_KING, 10)
-	assert_true(rs.seal_broken(), "封印は解けた")
-	assert_false(rs.can_open_door(RunState.SEAL_DOOR), "塔に挑むと決めるまでは、足が前へ出ない（2026-12-26）")
-	rs.flags[LightMemory.RESOLVE] = true
-	assert_true(rs.can_open_door(RunState.SEAL_DOOR))
+	assert_true(rs.seal_broken(), "4地方のぬしで塔の封印は解ける")
+	assert_true(rs.can_open_door(RunState.SEAL_DOOR), "闇の騎士や決意は塔の門に不要")
+	assert_false(rs.can_open_door(Story.MIST_DOOR), "闇の騎士を倒すまで霧の門は閉じている")
 	assert_true(rs.can_open_door("forest_gate"))
+	rs.on_boss_killed(Story.DARK_KING, 10)
+	assert_eq(rs.mist_bosses_left(), 0, "闇の騎士を倒すと霧の門が開く")
+	assert_true(rs.can_open_door(Story.MIST_DOOR))
+	assert_false(rs.tower_top_unlocked())
+	assert_false(rs.can_open_door(Story.TOP_DOOR))
+	rs.on_boss_killed(Story.GUARDIAN, 10)
+	assert_false(rs.tower_top_unlocked(), "4つの断片と決意が要る")
+	for r in LightMemory.CLUES:
+		rs.flags[LightMemory.memory_flag(r)] = true
+	assert_false(rs.tower_top_unlocked(), "決意が要る")
+	rs.flags[LightMemory.RESOLVE] = true
+	assert_true(rs.tower_top_unlocked())
+	assert_true(rs.can_open_door(Story.TOP_DOOR))
+	# いずれか1つ欠けると最上階は開かない
+	var rs_no_dark := RunState.new("town", Vector2i(1, 1))
+	rs_no_dark.on_boss_killed(Story.GUARDIAN, 0)
+	for r in LightMemory.CLUES:
+		rs_no_dark.flags[LightMemory.memory_flag(r)] = true
+	rs_no_dark.flags[LightMemory.RESOLVE] = true
+	assert_false(rs_no_dark.tower_top_unlocked())
+	assert_eq(rs_no_dark.mist_bosses_left(), 1)
+	rs.inventory.add(Story.KEEPSAKE, 1)
+	assert_true(rs.can_open_door(Story.KEEP_DOOR))
+
+## ストーリーのボス一覧・声の番号・Story.flags のスキーマ
+func test_story_schema_and_voice_numbers():
+	assert_eq(Story.TOP_DOOR, "tower_top")
+	assert_eq(Story.GUARDIAN, "らせん塔の番人")
+	assert_eq(Story.REVEAL_FLAG, "truth_revealed")
+	assert_eq(Story.TRUE_END_FLAG, "true_end")
+	assert_eq(Story.STORY_BOSSES, ["岩転がしの巨人", "草むらの大蛇", "満ち引きする溶岩", "廃城の主", "双子", "闇の王", "らせん塔の番人"])
+	var r := RunState.new("town", Vector2i(1, 1))
+	r.on_boss_killed("岩転がしの巨人", 0)
+	assert_eq(Story.voice_number("岩転がしの巨人", r), 1)
+	r.on_boss_killed("草むらの大蛇", 0)
+	assert_eq(Story.voice_number("草むらの大蛇", r), 2)
+	r.on_boss_killed("満ち引きする溶岩", 0)
+	assert_eq(Story.voice_number("満ち引きする溶岩", r), 3)
+	r.on_boss_killed("廃城の主", 0)
+	assert_eq(Story.voice_number("廃城の主", r), 4)
+	assert_eq(Story.voice_number("双子", r), 5)
+	assert_eq(Story.voice_number(Story.DARK_KING, r), 6)
+	assert_eq(Story.voice_number(Story.GUARDIAN, r), 7)
+	assert_eq(Story.voice_number("岩窟のぬし", r), 0)
+	for i in range(1, 8):
+		assert_gt(StoryScenes.build("voice:%d" % i)["steps"].size(), 0, "voice:%d が安全に構築できる" % i)
+	assert_has(Story.BAD_ENDING, "俺は勇者なんかじゃなかった……それだけだ")
+	for i in Story.FRAGMENTS.size():
+		var lines := String(Story.FRAGMENTS[i]).split("\n")
+		assert_lte(lines.size(), 3, "かけら%dは3行以内" % (i + 1))
+		for line in lines:
+			assert_lte(line.length(), 28, "かけら%dの行が28文字以内: %s" % [i + 1, line])
+	var story_consts: Dictionary = load("res://scripts/rules/story.gd").get_script_constant_map()
+	assert_false(story_consts.has("CHOICE_PROMPT"))
+	assert_false(story_consts.has("CHOICES"))
+	var fl := Story.flags(r)
+	var expected := [
+		"boss1", "r1", "r2", "r3", "giant", "snake", "lava", "castle", "regions", "seal",
+		"dark_king", "midpoint", "mist", "chrono", "awake", "old_day",
+		"mem_mt", "mem_gr", "mem_lv", "mem_cs", "mems", "resolved",
+		"tower_top", "mina_wait", "tower_wait", "cleared", "true_end", "bad_end",
+		"frag4", "frag8", "all_frags", "keepsake",
+	]
+	for k in expected:
+		assert_true(fl.has(k), "Story.flags に %s がある" % k)
+	assert_false(fl.has("garde_known"), "旧キー garde_known は残さない")
+	assert_true(fl["seal"])
+	assert_false(fl["mist"])
+	assert_false(fl["midpoint"])
+	assert_false(fl["chrono"])
+	assert_false(fl["tower_top"])
+	r.on_boss_killed(Story.DARK_KING, 0)
+	fl = Story.flags(r)
+	assert_true(fl["mist"])
+	assert_true(fl["midpoint"])
+	assert_false(fl["mina_wait"])
+	r.on_boss_killed(Story.GUARDIAN, 0)
+	for reg in LightMemory.CLUES:
+		r.flags[LightMemory.memory_flag(reg)] = true
+	fl = Story.flags(r)
+	assert_true(fl["chrono"])
+	assert_true(fl["mina_wait"])
+	assert_false(fl["tower_top"])
+	r.flags[LightMemory.RESOLVE] = true
+	fl = Story.flags(r)
+	assert_true(fl["tower_top"])
+	assert_true(fl["tower_wait"])
+
+## 旧版（灯りの瞳）のセーブを読んでも落ちず、進行不能にもならない（Review Focus #2）
+func test_legacy_save_loads_without_crash_or_lockout():
+	var legacy := {
+		"version": 1,
+		"bosses": ["岩転がしの巨人", "草むらの大蛇", "満ち引きする溶岩", "廃城の主"],
+		"bosses_defeated": 4,
+		"checkpoint_area": "mv_5",
+		"checkpoint_cell": [99, 99],
+		"cleared": false,
+		"flags": {
+			"garde_known": true,
+			"ending": "break",
+			"lv_gate": "show",
+		},
+	}
+	var loaded := RunState.new("town", Vector2i(1, 1))
+	loaded.load_dict(legacy)
+	assert_true(bool(loaded.flags.get(Story.REVEAL_FLAG, false)), "garde_known は truth_revealed へ写像される")
+	assert_true(LightMemory.awake(loaded.flags), "garde_known の旧セーブも light_memory を解放して進行不能を防ぐ")
+	assert_true(Story.flags(loaded)["midpoint"], "garde_known は midpoint として見える")
+	assert_true(loaded.seal_broken(), "4地方撃破で封印は解けている")
+	assert_eq(loaded.mist_bosses_left(), 1, "闇の騎士を倒すまで霧の門は閉じる")
+
+	var cleared_legacy := {
+		"version": 1,
+		"bosses": [Story.DARK_KING, Story.BRIGHT],
+		"checkpoint_area": "town",
+		"checkpoint_cell": [-5, -3],
+		"cleared": true,
+		"flags": {"bad_end": true, "ending": "sleep"},
+		"kills": null,
+	}
+	var loaded2 := RunState.new("town", Vector2i(1, 1))
+	loaded2.load_dict(cleared_legacy)
+	assert_true(Story.flags(loaded2)["midpoint"], "闇の騎士撃破だけで midpoint が真になる")
+	assert_true(LightMemory.awake(loaded2.flags), "闇の騎士撃破済みの旧セーブも light_memory を解放する")
+	assert_eq(loaded2.mist_bosses_left(), 0)
+	assert_true(Story.flags(loaded2)["true_end"], "旧 bad_end 経由のクリア済みセーブも true_end 扱い")
+	assert_gte(loaded2.checkpoint_cell.x, 0)
+	assert_gte(loaded2.checkpoint_cell.y, 0)
 
 ## 悪い終わりのあとは、ブライトを倒したことを取り消す（2026-11-27）
 func test_undo_boss_after_bad_end():

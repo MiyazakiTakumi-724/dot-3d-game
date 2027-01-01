@@ -25,7 +25,7 @@ var _open_doors := {}
 var _open_gimmicks := {}
 var _visited := {}
 
-## 神秘の塔の封印の門。地方のボスを SEAL_BOSSES 体と、闇の王を倒すと開けられる（2026-11-25 の設計。闇の王は 2026-11-27 ユーザーの決めたこと）
+## 神秘の塔の封印の門。地方のボスを SEAL_BOSSES 体倒すと開けられる（アプローチ3）
 const SEAL_DOOR := "tower_seal"
 const SEAL_BOSSES := 4
 ## ブライトを倒した（ゲームの終わり）
@@ -123,6 +123,11 @@ func sync_bonfire_cell(area_id: String, cell: Vector2i) -> void:
 		_bonfires[area_id] = cell
 	if checkpoint_area == area_id:
 		checkpoint_cell = cell
+
+## 無効になったたき火の記録（旧セーブの廃止エリアや範囲外座標）を消す。
+func remove_bonfire(area_id: String) -> void:
+	_bonfires.erase(area_id)
+	_bonfire_order.erase(area_id)
 
 ## 休んだことのあるたき火へ移る（そこで休んだことになる）。行けなければ false。
 func travel_to(area_id: String) -> bool:
@@ -247,27 +252,34 @@ func open_door(id: String) -> void:
 func is_door_open(id: String) -> bool:
 	return _open_doors.has(id)
 
-## その門を今開けられるか。封印の門はボスを倒した数、ボスの間の前の門は地方の印の数で決まる。
+## その門を今開けられるか（アプローチ3）。
+## 塔の封印：4地方のぬし ／ 霧の門：闇の騎士 ／ 古砦の霧：黒騎士の割れた紋章 ／ 最上階：闇の騎士＋忘却の番人＋4つの断片＋決意。
 func can_open_door(id: String) -> bool:
 	if id == SEAL_DOOR:
-		return seal_broken() and tower_resolved()
+		return seal_broken()
 	if id == Story.MIST_DOOR:
 		return mist_bosses_left() == 0
 	if id == Story.KEEP_DOOR:
 		return inventory.count(Story.KEEPSAKE) > 0
+	if id == Story.TOP_DOOR:
+		return tower_top_unlocked()
 	return seals_left(id) == 0
 
-## 塔の封印が解けたか（四つの地方のぬしと闇の王を倒した）。
+## 塔の封印が解けたか（四つの地方のぬしを倒した）。
 func seal_broken() -> bool:
-	return seal_bosses_left() == 0 and is_boss_defeated(Story.DARK_KING)
+	return seal_bosses_left() == 0
 
-## 塔に挑むと決めたか（2026-12-26 夜）。四つの裏を見て、門の前でミナと話すと決める（StoryMina の mina_vow）。前のセーブで、もう塔へ行った人は決めている。
+## 塔の最上階に挑むと決めたか。四つの断片と忘却の番人を確かめ、ミナと話すと決める。
 func tower_resolved() -> bool:
 	return cleared or flags.get(LightMemory.RESOLVE, false) or flags.get(Story.BAD_END_FLAG, false)
 
-## 霧の門（霧の谷への門、2026-11-26）を開けるのに、あと何体の地方のぬしを倒せばよいか。
+## 塔の最上階の封印（tower_top）が開いているか。
+func tower_top_unlocked() -> bool:
+	return is_boss_defeated(Story.DARK_KING) and is_boss_defeated(Story.GUARDIAN) and LightMemory.all_seen(flags) and tower_resolved()
+
+## 霧の門（霧の谷への門）を開けるのに、あと何体倒せばよいか（闇の騎士を倒したときだけ 0）。
 func mist_bosses_left() -> int:
-	return maxi(0, Story.MIST_BOSSES - (REGION_BOSSES.size() - seal_bosses_left()))
+	return 0 if is_boss_defeated(Story.DARK_KING) else 1
 
 ## 封印を解くのに、あと何体の地方のボスを倒せばよいか。
 func seal_bosses_left() -> int:
@@ -397,7 +409,7 @@ func load_dict(d: Dictionary) -> void:
 	checkpoint_area = str(d.get("checkpoint_area", checkpoint_area))
 	var cc = d.get("checkpoint_cell", [checkpoint_cell.x, checkpoint_cell.y])
 	if cc is Array and cc.size() >= 2:
-		checkpoint_cell = Vector2i(int(cc[0]), int(cc[1]))
+		checkpoint_cell = Vector2i(maxi(0, int(cc[0])), maxi(0, int(cc[1])))
 	_picked = _keys_set(d.get("picked", []))
 	_open_doors = _keys_set(d.get("doors", []))
 	_open_gimmicks = _keys_set(d.get("gimmicks", []))
@@ -408,7 +420,7 @@ func load_dict(d: Dictionary) -> void:
 		for k in bf:
 			var v = bf[k]
 			if v is Array and v.size() >= 2:
-				_bonfires[str(k)] = Vector2i(int(v[0]), int(v[1]))
+				_bonfires[str(k)] = Vector2i(maxi(0, int(v[0])), maxi(0, int(v[1])))
 	_bonfire_order.clear()
 	var order = d.get("bonfire_order", [])
 	if order is Array:
@@ -422,11 +434,21 @@ func load_dict(d: Dictionary) -> void:
 	_remember_bonfire(checkpoint_area, checkpoint_cell)
 	cleared = bool(d.get("cleared", false))
 	play_time = float(d.get("play_time", 0.0))
-	flags = (d.get("flags", {}) as Dictionary).duplicate(true)
+	var raw_flags = d.get("flags", {})
+	flags = raw_flags.duplicate(true) if raw_flags is Dictionary else {}
+	# 旧版（灯りの瞳）のセーブ互換：garde_known → truth_revealed・light_memory、旧クリア済み → true_end
+	if bool(flags.get("garde_known", false)) or is_boss_defeated(Story.DARK_KING):
+		if not flags.has(Story.REVEAL_FLAG):
+			flags[Story.REVEAL_FLAG] = true
+		if not flags.has(LightMemory.FLAG):
+			flags[LightMemory.FLAG] = true
+	if cleared and not flags.has(Story.TRUE_END_FLAG):
+		flags[Story.TRUE_END_FLAG] = true
 	kills = {}
-	var kd: Dictionary = d.get("kills", {})
-	for k in kd:
-		kills[int(k)] = int(kd[k])
+	var kd = d.get("kills", {})
+	if kd is Dictionary:
+		for k in kd:
+			kills[int(k)] = int(kd[k])
 	feats = {}
 	var fd = d.get("feats", {})
 	if fd is Dictionary:

@@ -270,10 +270,10 @@ func test_regions_have_bonfire_boss_and_shortcut():
 			if ex.door_id != "" and ex.opens_here:
 				gates[ex.door_id] = true
 	for r in ["山岳", "草原", "廃城", "溶岩", "神秘の塔", "霧の谷"]:
-		assert_eq(fires.get(r, 0), 1, r)
+		assert_eq(fires.get(r, 0), 2 if r == "神秘の塔" else 1, r)
 		assert_gt(bosses.get(r, 0), 0, r)
-	assert_eq(bosses["神秘の塔"], 4, "双子（2体）・番人・ブライト")
-	for d in ["forest_gate", "mt_gate", "gr_gate", "cs_gate", "lv_gate", "mv_gate", RunState.SEAL_DOOR, Story.MIST_DOOR, Story.KEEP_DOOR]:
+	assert_eq(bosses["神秘の塔"], 4, "双子（2体）・闇の騎士・ブライト")
+	for d in ["forest_gate", "mt_gate", "gr_gate", "cs_gate", "lv_gate", "mv_gate", RunState.SEAL_DOOR, Story.MIST_DOOR, Story.KEEP_DOOR, "tower_top"]:
 		assert_true(gates.has(d), d)
 	for d in RunState.BOSS_DOORS:
 		assert_true(gates.has(d), d)
@@ -301,7 +301,7 @@ func test_bonfire_areas_are_small_and_safe():
 	var n := 0
 	for id in world.ids():
 		var a := world.area(id)
-		if a.theme == "town" or not Continent.load_map(a)[1].has("checkpoint"):
+		if a.theme == "town" or not a.bosses.is_empty() or not Continent.load_map(a)[1].has("checkpoint"):
 			continue
 		n += 1
 		assert_eq(a.enemies.size(), 0, id)
@@ -368,7 +368,7 @@ func test_mist_valley():
 			keep = true
 			assert_true(reach.has(p[0]), "お守りは取りに行ける")
 	assert_true(keep)
-	assert_eq(world.area("mv_5").bosses[0][1], Story.DARK_KING)
+	assert_eq(world.area("mv_5").bosses[0][1], "らせん塔の番人")
 	for k in [EnemyKind.Kind.WOLF, EnemyKind.Kind.DARK_KNIGHT]:
 		var found := false
 		for id in mv:
@@ -539,9 +539,9 @@ func test_enemies_have_flat_ground_to_fight_on():
 	assert_gte(float(sum) / n, 28.0, "敵と同じ高さで戦えるマスの平均（全部で49マス）")
 	assert_lte(narrow, 4, "せまい所にいる敵")
 
-## 町・宿場・休憩所・村の跡は、家や門や場面の立ち位置が決まっているので、大きさを変えない（2026-12-28）
+## 町・宿場・休憩所は、家や門や場面の立ち位置が決まっているので、大きさを変えない（2026-12-28）
 func test_places_without_fights_keep_their_size():
-	var want := {"town": Vector2i(37, 31), "gr_t": Vector2i(32, 22), "mv_5": Vector2i(37, 31), "mt_2": Vector2i(26, 24), "gr_2": Vector2i(25, 25),
+	var want := {"town": Vector2i(37, 31), "gr_t": Vector2i(32, 22), "mt_2": Vector2i(26, 24), "gr_2": Vector2i(25, 25),
 		"cs_2": Vector2i(24, 25), "lv_2": Vector2i(24, 24), "mv_2": Vector2i(25, 26), "tw_1": Vector2i(32, 28)}
 	for id in want:
 		assert_eq(world.area(id).size(), want[id], id)

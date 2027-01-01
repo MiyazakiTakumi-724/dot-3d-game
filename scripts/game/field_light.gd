@@ -1,18 +1,18 @@
 class_name FieldLight
 extends RefCounted
-## 胸の灯りの力（LightMemory）を、遊んでいる流れに入れる（2026-12-26 夜。20:28 のユーザーの決定で作り直した）。Field から状態 f を渡して動かす。
-## ・おもかげ灯し（はじめから）：たき火のそばで使うと、自分の昔の日を見る（StoryRecall）。
-## ・こころ灯り（目覚めたあと）：四つの地方の、ぬしの間の手前にのこる大切なもの（Story.PEOPLE の clue_*）に、小さな灯りが見える。
-##   そばで使うと、大切にした人の記憶（場面 mt_memory など）。離れて使うと、光の粒が行き先のほうへ飛び、まわりの人の胸の灯りも見える。
+## 記憶の残滓視（LightMemory）を、遊んでいる流れに入れる。Field から状態 f を渡して動かす。
+## ・たき火のそばで使うと、記憶の断片を見る（StoryRecall）。
+## ・目覚めたあと：四つの地方の、ぬしの間の手前に残る記憶の断片（Story.PEOPLE の clue_*）に光が見える。
+##   そばで使うと、その場所の記憶（場面 mt_memory など）。離れて使うと、光の粒が行き先へ飛び、まわりの人の記憶の残滓も見える。
 
 const GOLD := Color(1.0, 0.86, 0.45)
 const MOTES := 12
 const FLY := 1.5  ## 粒が飛ぶ秒
 const REACH := 92.0  ## 粒が飛んでいく遠さ（px）
-const THING := "ちいさな 灯り"
-const THING_H := 13.0  ## 大切なものの上の、小さな灯りの高さ（px）
-const HEART_RANGE := 96.0  ## 胸の灯りが見える人までの遠さ（px）
-const HEART_SEC := 5.0  ## 胸の灯りが見えている秒
+const THING := "記憶の断片"
+const THING_H := 13.0  ## 記憶の断片の上の、光の高さ（px）
+const HEART_RANGE := 96.0  ## 記憶の残滓が見える人までの遠さ（px）
+const HEART_SEC := 5.0  ## 記憶の残滓が見えている秒
 
 static func awake(f) -> bool:
 	return LightMemory.awake(f.run.flags)
@@ -64,19 +64,19 @@ static func use(f) -> bool:
 		if f.near_campfire():
 			FieldScenes.play_recall(f)
 		else:
-			f.notice("胸の 灯りが、かすかに ゆれた\n（たき火の そばで、昔の 日が 見える）", 2.4)
+			f.notice("記憶の残滓が、かすかに揺れた\n（たき火のそばで、記憶の断片が見える）", 2.4)
 		return true
 	var thing := thing_here(f)
 	if not thing.is_empty():
 		return FieldScenes.meet(f, thing)
-	# うらを ぜんぶ見たあとは、たき火のそばなら 昔の日を見る（行き先は、離れて使えば教える）
+	# 断片をぜんぶ見たあとは、たき火のそばなら過去のフラッシュバックを見る（行き先は、離れて使えば教える）
 	if f.near_campfire() and LightMemory.all_seen(f.run.flags):
 		FieldScenes.play_recall(f)
 		return true
 	show_hearts(f)
 	var t := target(f)
 	if t.is_empty():
-		f.notice("胸の 灯りは、しずかに 燃えている", 1.6)
+		f.notice("記憶の残滓は、静かに鎮まっている", 1.6)
 		return true
 	f.notice(t["text"], 2.4)
 	_send(f, t["pos"])
@@ -101,12 +101,12 @@ static func target(f) -> Dictionary:
 	var ex: ExitDef = way["exit"]
 	if ex != null:
 		var cells: Array = ex.cells(f.map.size)
-		return {"goal": goal, "pos": HeightMap.cell_center(cells[cells.size() / 2]), "text": "灯りが『%s』のほうへ なびいた\n（%s）" % [f.world.area(goal).title, what]}
+		return {"goal": goal, "pos": HeightMap.cell_center(cells[cells.size() / 2]), "text": "記憶の残滓が『%s』のほうへ流れた\n（%s）" % [f.world.area(goal).title, what]}
 	for p in f._people:
 		if what == THING and LightMemory.region_of(p["person"]["id"]) != "":
-			return {"goal": goal, "pos": HeightMap.cell_center(p["cell"]), "text": "灯りが つよく ゆれた\n（ちいさな 灯りは、この近くに ある）"}
+			return {"goal": goal, "pos": HeightMap.cell_center(p["cell"]), "text": "記憶の残滓が強く揺れた\n（記憶の断片は、この近くにある）"}
 	if f.phantom != null and what != THING:
-		return {"goal": goal, "pos": HeightMap.cell_center(f.phantom.start), "text": "灯りが つよく ゆれた\n（記憶のかけらは、この近くに ある）"}
+		return {"goal": goal, "pos": HeightMap.cell_center(f.phantom.start), "text": "記憶の残滓が強く揺れた\n（記憶のかけらは、この近くにある）"}
 	return {}
 
 ## 胸から、光の粒が to のほうへ飛ぶ。

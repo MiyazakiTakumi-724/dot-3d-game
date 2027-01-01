@@ -24,7 +24,7 @@ func _back_to_play(id: String) -> void:
 	assert_eq(f.cutscene.sprites().size(), 0, id)
 
 func _stage_ids() -> Array:
-	return StoryScenes.all_ids().filter(func(id): return id.contains(":") or id in ["prologue", "home", "bad_end", "end_break", "end_sleep"])
+	return StoryScenes.all_ids().filter(func(id): return id.contains(":") or id in ["prologue", "bad_end", "true_end"])
 
 func test_stage_scenes_play_to_the_end():
 	for id in _stage_ids():
@@ -88,10 +88,11 @@ func test_wake_gives_the_hook_and_sena_walks_over():
 	_back_to_play("wake")
 
 func _wait_for_sena(id: String, area: String) -> Dictionary:
-	f.run.visit("mv_2")
 	if area == "tw_1":
-		for b in RunState.REGION_BOSSES + [Story.DARK_KING]:
+		for b in RunState.REGION_BOSSES + [Story.DARK_KING, Story.GUARDIAN]:
 			f.run.on_boss_killed(b, 0)
+		for r in LightMemory.CLUES:
+			f.run.flags[LightMemory.memory_flag(r)] = true
 		f.run.flags[LightMemory.RESOLVE] = true
 	f.enter_area(area, Vector2i(1, 1))
 	var p := FieldScenes.person(f, id)
@@ -99,31 +100,34 @@ func _wait_for_sena(id: String, area: String) -> Dictionary:
 	return p
 
 func test_sena_calls_out_when_the_hero_comes_near():
-	for row in [["sena_fort", "mv_4"], ["sena_tower", "tw_1"]]:
-		var p := _wait_for_sena(row[0], row[1])
-		f.scenes_on = true
-		f.player.mover.place(FieldScenes.beside(f, p["cell"]))
-		FieldScenes.step(f)
-		assert_eq(f.cutscene.scene_id, row[0])
-		assert_true(_run_to_end(), row[0])
-		_back_to_play(row[0])
-		FieldScenes.step(f)
-		assert_false(f.cutscene.is_playing(), "1回だけ")
-		f.scenes_on = false
+	var p := _wait_for_sena("sena_tower", "tw_1")
+	f.scenes_on = true
+	f.player.mover.place(FieldScenes.beside(f, p["cell"]))
+	FieldScenes.step(f)
+	assert_eq(f.cutscene.scene_id, "sena_tower")
+	assert_true(_run_to_end(), "sena_tower")
+	_back_to_play("sena_tower")
+	FieldScenes.step(f)
+	assert_false(f.cutscene.is_playing(), "1回だけ")
+	f.scenes_on = false
 
 func test_boss_scenes_play_to_the_end():
-	f.enter_area("mv_5", Vector2i(18, 6))
-	for id in ["king_intro", "charm", "king_fall", "garde", "garde_late", "boss_beat"]:
+	f.enter_area("tw_3", Vector2i(18, 6))
+	for id in ["king_intro", "king_reveal", "boss_beat"]:
 		FieldScenes.play(f, id, {"pages": ["一", "二", "三"]})
 		assert_true(_run_to_end(), id)
 		_back_to_play(id)
+	f.enter_area("mv_5", Vector2i(22, 24))
+	FieldScenes.play(f, "valley_truth")
+	assert_true(_run_to_end(), "valley_truth")
+	_back_to_play("valley_truth")
 	f.enter_area("tw_4", Vector2i(15, 6))
 	FieldScenes.play(f, "bright_intro")
 	assert_true(_run_to_end())
 	_back_to_play("bright_intro")
 
-func test_king_fall_is_followed_by_brights_voice():
-	f.enter_area("mv_5", Vector2i(18, 6))
+func test_king_reveal_is_followed_by_brights_voice():
+	f.enter_area("tw_3", Vector2i(18, 6))
 	f.bosses[0].walker.take_damage(99999)
 	var seen := []
 	for i in 80:
@@ -131,10 +135,10 @@ func test_king_fall_is_followed_by_brights_voice():
 		if f.cutscene.is_playing():
 			seen.append(f.cutscene.scene_id)
 			f.cutscene.skip_all()
-	assert_eq(seen, ["charm", "king_fall", "voice:5"], "一撃で倒しても、お守りを見て だれなのかを知ってから")
+	assert_eq(seen, ["king_reveal", "voice:6"], "闇の騎士を倒すと反転シーンからブライトの声へ続く")
 
 func test_first_press_shows_all_the_words_and_second_goes_on():
-	FieldScenes.play(f, "frag:12")
+	FieldScenes.play(f, "voice:6")
 	for i in 200:
 		if f.cutscene.box.is_open():
 			break
@@ -151,14 +155,13 @@ func test_first_press_shows_all_the_words_and_second_goes_on():
 	assert_true(f.cutscene.box.is_revealing(), "次の言葉を出しはじめる")
 	f.cutscene.skip_all()
 
-func test_true_ending_choice_shows_over_the_last_picture():
+func test_true_ending_plays_through_without_choice_and_warps_to_town():
 	f.enter_area("tw_4", Vector2i(15, 6))
-	FieldScenes.start_queued(f, "true_prelude", {})
+	FieldScenes.start_queued(f, "true_end", {"got": Story.FRAGMENTS.size()})
 	assert_true(_run_to_end())
-	assert_eq(f.cutscene.mode, Cutscene.Mode.HOLDING)
-	assert_true(f.cutscene.on_set(), "目の前に立ったまま選ぶ")
-	assert_true(f.dialogue.is_choosing())
-	f.dialogue.choose(0)
-	assert_eq(f.cutscene.scene_id, "end_break")
-	assert_true(_run_to_end())
-	_back_to_play("end_break")
+	assert_eq(f.cutscene.mode, Cutscene.Mode.NONE, "選択肢で止まらない")
+	assert_false(f.dialogue.is_choosing())
+	assert_true(bool(f.run.flags.get(Story.TRUE_END_FLAG, false)))
+	assert_true(f.run.cleared)
+	assert_eq(f.area.id, "town")
+	_back_to_play("true_end")

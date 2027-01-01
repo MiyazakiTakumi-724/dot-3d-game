@@ -184,3 +184,15 @@ func test_boss_stands_on_open_floor() -> void:
 		for b in fl.area.bosses:
 			assert_false(b[0] in fl.lamps, "%d %s" % [s, b])
 			assert_false(map.is_wall(b[0]) or map.is_pit(b[0]), "%d %s" % [s, b])
+
+func test_boss_down_notice_uses_display_title() -> void:
+	var f = load("res://scenes/field.tscn").instantiate()
+	add_child_autofree(f)
+	f.trial = Trial.begin(10, 0, 1)
+	f.trial.floor_no = 10
+	FieldTrial.boss_down(f, Story.DARK_KING, Vector2i(5, 5))
+	assert_eq(f._notice_text, "闇の騎士の まぼろしが 消えた")
+	assert_false(f._notice_text.contains("闇の王"))
+	FieldTrial.boss_down(f, Story.GUARDIAN, Vector2i(5, 5))
+	assert_eq(f._notice_text, "忘却の番人 クロノの まぼろしが 消えた")
+	assert_false(f._notice_text.contains("らせん塔の番人"))

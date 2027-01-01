@@ -87,8 +87,8 @@ func test_fragments_change_the_dark_king_scene_and_the_ending():
 		f.run.flags[Story.fragment_flag(i + 1)] = true
 	var fl := Story.flags(f.run)
 	assert_true(fl["all_frags"])
-	assert_eq(Story.boss_beat_for(Story.DARK_KING, fl), Story.GARDE_BEAT)
-	assert_eq(Story.ending(fl), Story.TRUE_PRELUDE, "このあと最後の選択（2026-11-27）")
+	assert_eq(Story.boss_beat_for(Story.DARK_KING, fl), Story.BOSS_BEATS[Story.DARK_KING])
+	assert_eq(Story.ending(fl), Story.TRUE_ENDING)
 	fl["all_frags"] = false
 	assert_eq(Story.ending(fl), Story.BAD_ENDING)
 

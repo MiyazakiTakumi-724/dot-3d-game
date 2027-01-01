@@ -65,7 +65,7 @@ func test_nobody_walks_through_walls_on_the_flat_stage():
 		f.cutscene.skip_all()
 
 func test_retro_text_has_name_and_quotes():
-	assert_eq(DialogueBox.retro_text("母 リナ", "生きて。\n見てあげて。"), "母 リナ「生きて。\n　見てあげて。」")
+	assert_eq(DialogueBox.retro_text("ミナ", "生きて。\n待ってるから。"), "ミナ「生きて。\n　待ってるから。」")
 	assert_eq(DialogueBox.retro_text("", "……目が さめると"), "……目が さめると")
 
 ## 平らな場面の言葉の箱は、名前とかぎかっこを入れて1行20文字まで（こえると、変な所で折れる）
@@ -120,17 +120,22 @@ func test_little_mina_is_not_hana():
 		assert_false('"kid1": ["child"' in (script as GDScript).source_code, script.resource_path)
 
 func test_flat_map_lines_up_with_the_world():
-	FieldScenes.play(f, "prologue")
-	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))
+	f.enter_area("mt_4", Vector2i(6, 6))
+	FieldScenes.play(f, "mt_memory")
+	assert_true(_run(400, func(): return f.cutscene.flat.is_on()))
 	f.cutscene.step(0.1)
 	var cam: StackCamera = f.cutscene.camera
 	for p in [Vector2(40, 60), Vector2(160, 128)]:
 		assert_almost_eq(f.cutscene.flat.card.stage.at(p, 16.0), cam.world_to_screen(p, 16.0), Vector2.ONE * 0.6)
+	f.cutscene.skip_all()
+	assert_true(_run(200, _ended))
+	assert_false(f.cutscene.flat.is_on())
+	assert_false(f.cutscene.box.retro)
 
 func test_opening_plays_to_the_end():
 	FieldScenes.play(f, "prologue")
-	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))
-	assert_true(f.cutscene.box.retro)
+	assert_true(_run(50, func(): return f.cutscene.mode == Cutscene.Mode.PLAYING))
+	assert_false(f.cutscene.flat.is_on(), "新プロローグは立体の寝室・町シーン")
 	assert_true(_run(5000, _ended))
 	assert_false(f.cutscene.flat.is_on())
 	assert_false(f.cutscene.box.retro)
@@ -139,7 +144,7 @@ func test_opening_plays_to_the_end():
 
 func test_opening_can_be_skipped():
 	FieldScenes.play(f, "prologue")
-	assert_true(_run(200, func(): return f.cutscene.flat.is_on()))
+	assert_true(_run(50, func(): return f.cutscene.mode == Cutscene.Mode.PLAYING))
 	f.cutscene.skip_all()
 	assert_true(_run(200, _ended))
 	assert_false(f.cutscene.flat.is_on())

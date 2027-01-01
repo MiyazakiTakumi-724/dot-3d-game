@@ -81,9 +81,25 @@ func test_lava_platform_never_sinks_twice():
 			return
 	pass_test("ボスを倒しても、高さは元に戻る")
 
+func _higher_near(b: Boss, min_d: int, max_d: int) -> Vector2i:
+	var origin := b.walker.cell()
+	var base_h: int = b.walker.height
+	for d in range(min_d, max_d + 1):
+		for dy in range(-d, d + 1):
+			for dx in range(-d, d + 1):
+				if maxi(absi(dx), absi(dy)) != d:
+					continue
+				var c := origin + Vector2i(dx, dy)
+				if f.map.in_bounds(c) and not f.map.is_void(c) and not f.map.is_wall(c) and not f.map.is_water(c) and not f.map.is_pit(c) and f.map.get_height(c) > base_h:
+					var hop := BossHigh.hop_cell(f.map, c, {})
+					if hop.x >= 0:
+						return c
+	return Vector2i(-1, -1)
+
 func test_guardian_lobs_and_hops_up_beside_the_player():
 	var b := enter("らせん塔の番人")
-	var c := Vector2i(26, 19)
+	var c := _higher_near(b, 4, 12)
+	assert_ne(c, Vector2i(-1, -1), "番人の近くに高い足場がある")
 	assert_gt(f.map.get_height(c), b.walker.height)
 	stand(c)
 	run(BossHigh.LIMIT["らせん塔の番人"] + 3.0)
@@ -123,14 +139,15 @@ func test_normal_enemy_bullets_reach_any_lower_height():
 	var b := enter("らせん塔の番人")
 	b.set_process(false)
 	var p: Player = f.player
-	var from := Vector2i(28, 26)
+	var from: Vector2i = f.world.area("mv_5").bosses[0][0]
+	var low_cell: Vector2i = f.world.area("mv_5").exits[0].cells(f.world.area("mv_5").size())[0] + Vector2i(0, 2)
 	var bullet := Bullet.new()
-	p.mover.place(Vector2i(29, 7))
+	p.mover.place(low_cell)
 	bullet.aim(HeightMap.cell_center(from), f.map.get_height(from), p.mover.pos, p.mover.height, 80.0)
 	bullet.damage = 3
 	assert_gt(f.map.get_height(from), p.mover.height)
 	f.boss_shot(bullet)
 	var hp: int = p.hp
-	for i in 100:
+	for i in 140:
 		f._step_bullets(0.05)
 	assert_lt(p.hp, hp, "台地の奥から撃っても、下の主人公に当たる")

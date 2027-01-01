@@ -383,8 +383,8 @@ func _check_phase() -> void:
 		match group:
 			"廃城の主":
 				_call_minions(EnemyKind.Kind.GHOST, 2)
-			"闇の王":  # 首もとから 対のお守りの片方が落ちる（2026-12-28）。狼は、そのあとに来る
-				FieldScenes.charm(field, func(): _call_minions(EnemyKind.Kind.WOLF, 2))
+			"闇の王":  # 50% HP のネタバレなし抵抗演出（正体発覚は撃破時のみ）
+				FieldScenes.king_struggle(field, func(): _call_minions(EnemyKind.Kind.WOLF, 2))
 			"宝箱の王":
 				_shuffle = minf(_shuffle, 0.5)
 
@@ -564,7 +564,7 @@ func pose_name() -> String:
 	if stunned > 0.0:
 		return "hurt"
 	if _wind >= 0.0 or _tele > 0.0:
-		if group == Story.DARK_KING:  # かくれんぼの合図のあと、振りかぶる。うらから見ると、左手が右うでを つかんで とめている（2026-12-26）
+		if group == Story.DARK_KING:  # 振りかぶる直前、裏から見ると左手が右腕を掴んで止めている
 			return "cover" if _ready_t < COVER_TIME else "hold"
 		return "wind"
 	if _leap_time > 0.0 or _wind_kind == "leaping" and _dash_time > 0.0:

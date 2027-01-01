@@ -10,8 +10,11 @@ extends SceneTree
 ## 出る行：「場面 手の番号 できごと → 向いていない人」。
 
 ## 場面 → 流すエリア（書いていない場面は町）
-const AREAS := {"home": "mv_5", "charm": "mv_5", "sena_fort": "mv_4", "sena_tower": "tw_1", "king_intro": "mv_5", "bright_intro": "tw_4", "king_fall": "mv_5", "garde": "mv_5", "garde_late": "mv_5",
-	"bad_end": "tw_4", "true_prelude": "tw_4", "cs_truth": "gr_t", "boss_beat": "mv_5"}
+const AREAS := {
+	"sena_tower": "tw_1", "king_intro": "tw_3", "king_reveal": "tw_3",
+	"valley_truth": "mv_5", "bright_intro": "tw_4",
+	"bad_end": "tw_4", "true_end": "tw_4", "cs_truth": "gr_t", "boss_beat": "mv_5",
+}
 const REGION := {"tale": "2", "truth": "2", "show": "2", "hide": "2", "memory": "4", "after": "5"}
 ## 見るべき できごと（音）
 const LOUD := ["roar", "howl", "boss_die"]
@@ -85,10 +88,10 @@ func _one(id: String) -> void:
 
 func _on_step(step: Array) -> void:
 	n += 1
-	if show_cut or show_buried:
-		last = step
-		return
-	_look_back()
+	if not (show_cut or show_buried):
+		_look_back()
+	elif show_hidden and not last.is_empty() and last[0] == "say":
+		_check_hidden("%s「%s」" % [last[1], String(last[2]).replace("\n", "")])
 	last = step
 
 ## 大きなことが起きて、0.6秒ぐらいたっても向いていない人を見る（次の手が始まる時に、前の手を調べる）

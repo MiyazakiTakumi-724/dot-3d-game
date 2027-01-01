@@ -152,7 +152,7 @@ func choose_forge(i: int) -> bool:
 			run.add_feat("forge_max")
 		forged.emit(id)
 	else:
-		_say("これ以上は 鍛えられない" if run.inventory.equipment.plus(id) >= Forge.MAX else "灯り石か、素材か、お金が足りない")
+		_say("これ以上は 鍛えられない" if run.inventory.equipment.plus(id) >= Forge.MAX else "記憶石か、素材か、お金が足りない")
 	refresh()
 	return ok
 

@@ -263,7 +263,7 @@ func test_inventory_keeps_world_running_and_closes():
 func test_start_hint_then_nothing():
 	assert_string_contains(f.ui_message(), "矢印")
 	f._process(9.0)
-	assert_string_contains(f.ui_message(), "昔の 日")  # たき火のそばで、まだ見ていない昔の日がある（2026-12-26 夜）
+	assert_string_contains(f.ui_message(), "記憶の残滓視")  # たき火のそばで、まだ見ていない記憶の断片がある
 	f.run.flags[StoryScenes.seen_flag("recall:1")] = true
 	assert_eq(f.ui_message(), "")
 
@@ -1056,7 +1056,7 @@ func test_magic_on_crystal_raises_steps():
 	f.enter_area(id, Continent.START_CELL)
 	assert_eq(f.map.get_height(g.cells[0]), g.heights[0], "入り直しても上がったまま")
 
-func test_tower_seal_needs_four_bosses_and_the_dark_king():
+func test_tower_seal_and_tower_top_gates():
 	f.enter_area("town", Vector2i(12, 13))
 	var ex := _exit("town", "tw_1", true)
 	assert_eq(ex.door_id, RunState.SEAL_DOOR)
@@ -1065,13 +1065,44 @@ func test_tower_seal_needs_four_bosses_and_the_dark_king():
 	assert_false(f.try_open_door())
 	for b in RunState.REGION_BOSSES:
 		f.run.on_boss_killed(b, 1)
-	assert_false(f.try_open_door(), "闇の王を倒すまでは開かない（2026-11-27）")
-	assert_string_contains(f.door_hint(RunState.SEAL_DOOR), "闇の王")
+	assert_true(f.try_open_door(), "4地方のぬしを倒せば塔の封印は開く")
+	assert_true(f.run.is_door_open(RunState.SEAL_DOOR))
+	# 霧の門は闇の騎士撃破で開く
+	f.enter_area("gr_6", Vector2i(2, 2))
+	var mist_ex := _exit("gr_6", "mv_1", true)
+	assert_eq(mist_ex.door_id, Story.MIST_DOOR)
+	f.player.mover.place(_mid(mist_ex, 1))
+	assert_string_contains(f.door_hint(Story.MIST_DOOR), "闇の騎士")
+	assert_false(f.try_open_door())
+	# 最上階の封印は闇の騎士＋忘却の番人＋4つの断片＋決意で開く
+	f.enter_area("tw_3", Vector2i(17, 25))
+	var top_ex := _exit("tw_3", "tw_4", true)
+	assert_eq(top_ex.door_id, Story.TOP_DOOR)
+	f.player.mover.place(_mid(top_ex, 1))
+	assert_string_contains(f.door_hint(Story.TOP_DOOR), "闇の騎士")
+	assert_false(f.try_open_door())
 	f.run.on_boss_killed(Story.DARK_KING, 1)
-	assert_false(f.try_open_door(), "塔に挑むと決めるまでは開かない（2026-12-26）")
+	assert_string_contains(f.door_hint(Story.TOP_DOOR), "忘却の番人")
+	assert_false(f.try_open_door())
+	f.run.on_boss_killed(Story.GUARDIAN, 1)
+	assert_string_contains(f.door_hint(Story.TOP_DOOR), "記憶の断片")
+	assert_false(f.try_open_door())
+	for r in LightMemory.CLUES:
+		f.run.flags[LightMemory.memory_flag(r)] = true
+	assert_string_contains(f.door_hint(Story.TOP_DOOR), "ミナ")
+	assert_false(f.try_open_door())
 	f.run.flags[LightMemory.RESOLVE] = true
 	assert_true(f.try_open_door())
-	assert_true(f.run.is_door_open(RunState.SEAL_DOOR))
+	assert_true(f.run.is_door_open(Story.TOP_DOOR))
+	# 旧 mv_5 の範囲外チェックポイントや廃止エリアでも town へ安全に退避し、無効なたき火記録を消す
+	f.run.set_checkpoint("no_such_area", Vector2i(3, 3))
+	f.run.set_checkpoint("mv_5", Vector2i(99, 99))
+	f.run.load_dict(f.run.to_dict())
+	f._sync_saved_bonfires()
+	assert_eq(f.run.checkpoint_area, Continent.START_AREA)
+	assert_false(f.run.bonfire_areas().has("mv_5"), "無効な mv_5 がたき火一覧に残らない")
+	assert_false(f.run.bonfire_areas().has("no_such_area"), "存在しないエリアがたき火一覧に残らない")
+	assert_true(f.world.area(Continent.START_AREA) != null)
 
 ## 町の商人のそばで F を押すとお店が開き、買える。鍛冶屋では素材とお金で作る
 func test_town_shops_and_smith():
@@ -1323,7 +1354,8 @@ func test_twins_count_once():
 
 ## らせん塔の番人は背中にしか攻撃が効かない
 func test_guardian_only_hurt_from_behind():
-	f.enter_area("tw_3", Vector2i(9, 1))
+	var entry: Vector2i = f.world.area("mv_5").exits[0].cells(f.world.area("mv_5").size())[0]
+	f.enter_area("mv_5", entry)
 	var b: Boss = f.bosses[0]
 	var front: Vector2 = b.walker.pos + b.facing() * 20.0
 	var back: Vector2 = b.walker.pos - b.facing() * 20.0
@@ -1340,7 +1372,7 @@ func test_bright_flash_can_be_softened():
 	assert_gt(strong, 0.5)
 	assert_lt(f._flash.color.a, strong)
 
-## ブライトを倒すとゲームの終わり（そのあとも遊べる）。記憶のかけらを すべて集めていれば本当の終わり
+## ブライトを倒すとゲームの終わり（そのあとも遊べる）。記憶のかけらを すべて集めていれば真エンド
 func test_bright_ends_the_game():
 	for i in Story.FRAGMENTS.size():
 		f.run.flags[Story.fragment_flag(i + 1)] = true
@@ -1349,19 +1381,16 @@ func test_bright_ends_the_game():
 	assert_true(f.run.cleared)
 	assert_string_contains(f.ui_message(), "ブライト")
 	assert_eq(f.area_state.result, AreaState.Result.PLAYING)
-	# 終わりの言葉のあと、目を壊すか眠らせるかを選ぶ（2026-11-27）
 	for i in 40:
 		f._process(0.1)
-	assert_eq(f.cutscene.scene_id, "true_prelude")
+	assert_eq(f.cutscene.scene_id, "true_end")
 	assert_true(f.cutscene.is_playing())
 	f.cutscene.skip_all()
-	assert_true(f.dialogue.is_choosing(), "選ぶ画面")
-	f.dialogue.choose(1)
-	assert_eq(f.run.flags.get(Story.ENDING_FLAG), "sleep")
-	assert_eq(f.cutscene.scene_id, "end_sleep")
-	f.cutscene.skip_all()
+	assert_false(f.dialogue.is_choosing(), "旧選択肢（目を壊す/瞳で眠らせる）は撤廃された")
 	assert_false(f.cutscene.is_playing())
 	assert_true(f.run.cleared)
+	assert_true(bool(f.run.flags.get(Story.TRUE_END_FLAG, false)))
+	assert_eq(f.area.id, "town")
 	assert_true(f.player.controllable)
 
 ## かけらを集めきらずにブライトを倒すと悪い終わり。たき火から やり直し、ブライトとはもう一度戦う（2026-11-27）

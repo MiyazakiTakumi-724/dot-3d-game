@@ -1,5 +1,12 @@
 extends GutTest
-## 塔の上の さいごの場面と、三つの終わり（StoryEnding）。
+## 塔の上の終盤と2つのエンディング（StoryEnding：かけら不足エンド／真エンド）。
+
+const FORBIDDEN := [
+	"灯りの瞳", "灯りの村", "ガルド", "母 リナ", "父 ダン", "対のお守り",
+	"こころ灯り", "おもかげ灯し", "目を 壊す", "瞳で 眠らせ",
+]
+
+var f
 
 func _steps(id: String, ctx := {}) -> Array:
 	return StoryScenes.build(id, ctx)["steps"]
@@ -7,12 +14,12 @@ func _steps(id: String, ctx := {}) -> Array:
 func _says(id: String, ctx := {}) -> String:
 	var out := ""
 	for s in _steps(id, ctx):
-		if s[0] in ["say", "title"]:
-			out += String(s[2] if s[0] == "say" else s[1]) + "\n"
+		var op := String(s[0]).trim_suffix("&")
+		if op == "say":
+			out += String(s[2]) + "\n"
+		elif op == "title":
+			out += String(s[1]) + "\n"
 	return out
-
-func _count(steps: Array, op: String) -> int:
-	return steps.filter(func(s): return s[0] == op).size()
 
 func _spawned(steps: Array, look: String) -> int:
 	var names := {}
@@ -23,60 +30,69 @@ func _spawned(steps: Array, look: String) -> int:
 			names[s[1]] = true
 	return names.size()
 
-func test_player_turns_all_five_pictures():
-	for id in ["bad_end", "true_prelude"]:
-		assert_eq(_count(_steps(id, {"got": 12}), "f_turn"), 5, "%s：四つの地方と、伯父の絵" % id)
+func _run_to_end(target, limit := 6000) -> bool:
+	target.cutscene.auto = true
+	for i in limit:
+		if target.cutscene.mode in [Cutscene.Mode.NONE, Cutscene.Mode.HOLDING]:
+			return true
+		target.cutscene.step(0.1)
+	return false
 
-func test_second_visit_goes_straight_to_the_last_picture():
-	var again := {"again": true, "got": 12}
-	assert_eq(_count(_steps("true_prelude", again), "f_turn"), 1)
-	assert_string_contains(_says("true_prelude", again), "もう 見た")
+func test_old_endings_and_choice_prompt_do_not_exist():
+	var ids := StoryScenes.all_ids()
+	for removed in ["end_break", "end_sleep", "true_prelude"]:
+		assert_false(removed in ids, "旧場面IDは残さない: " + removed)
+	var story_consts: Dictionary = load("res://scripts/rules/story.gd").get_script_constant_map()
+	assert_false(story_consts.has("CHOICE_PROMPT"))
+	assert_false(story_consts.has("CHOICES"))
+	assert_false(story_consts.has("TRUE_PRELUDE"))
+	assert_false(story_consts.has("ENDING_BREAK"))
+	assert_false(story_consts.has("ENDING_SLEEP"))
+	assert_false(SceneSets.has("ruin"), "旧舞台 ruin は削除済み")
+	assert_false(SceneSets.has("village_old"), "旧舞台 village_old は削除済み")
 
-func test_eye_remembers_what_the_player_told_the_lava_traveler():
-	assert_string_contains(_says("true_prelude", {"lava": "show"}), "なぜ、話した")
-	assert_string_contains(_says("true_prelude", {"lava": "hide"}), "だまって いたな")
-	var none := _says("true_prelude", {"lava": ""})
-	assert_false(none.contains("なぜ、話した") or none.contains("だまって いたな"), "まだ話していなければ、ふれない")
-
-func test_missing_fragments_leave_empty_frames():
-	var steps := _steps("bad_end", {"got": 7})
-	assert_eq(_spawned(steps, "frame"), 7, "拾ったかけらの数だけ ともる")
-	assert_eq(_spawned(steps, "frame_dark"), 5)
-	assert_eq(_spawned(_steps("bad_end", {"got": 12}), "frame_dark"), 1, "悪い終わりなら、かならず どこかが欠けている")
+func test_bad_end_lines_frames_and_map_guide():
+	var steps := _steps("bad_end", {"got": 7, "near": "奥の森"})
+	var said := _says("bad_end", {"got": 7, "near": "奥の森"})
+	assert_string_contains(said, "俺は勇者なんかじゃなかった……それだけだ")
+	assert_string_contains(said, "地図の上")
+	assert_string_contains(said, "『奥の森』")
+	assert_false(_says("bad_end", {"got": 3}).contains("いちばん 近い"))
+	assert_eq(_spawned(steps, "frame"), 7, "拾ったかけらの数だけ点灯する")
+	assert_eq(_spawned(steps, "frame_dark"), 5, "未回収の分だけ暗い枠")
+	assert_eq(_spawned(_steps("bad_end", {"got": 12}), "frame_dark"), 1, "悪い終わりは必ず1つ以上欠けている")
+	assert_eq(Story.ending({"all_frags": false}), Story.BAD_ENDING)
 
 func test_bad_end_does_not_change_the_given_context():
 	var ctx := {"got": 12}
 	ctx.make_read_only()
 	assert_gt(_steps("bad_end", ctx).size(), 0)
 
-func test_bad_end_names_the_nearest_bridge():
-	assert_string_contains(_says("bad_end", {"got": 3, "near": "奥の森"}), "『奥の森』")
-	assert_false(_says("bad_end", {"got": 3}).contains("いちばん 近い"))
-
-func test_only_the_full_set_shows_the_left_hand():
-	var held := func(id: String) -> bool:
-		return _steps(id, {"got": 12}).any(func(s): return s[0] == "pose" and s[1] == "king" and s[2] == "strain")
-	assert_true(held.call("true_prelude"))
-	assert_false(held.call("bad_end"), "欠けていると、左手は見えない")
-
-func test_breaking_the_eye_flattens_the_world_and_the_player_walks():
-	var steps := _steps("end_break")
-	var flat := false
-	var walked := false
-	for s in steps:
-		if s[0] == "stage":
-			flat = s[1].has("flat")
-		assert_false(s[0] == "look" or s[0] == "f_turn", "瞳の力がないので、カメラでは まわれない")
-		if s[0] == "go":
-			walked = flat
-	assert_true(walked, "平らな絵の中を、自分の足で うらへまわる")
-	assert_true(flat, "さいごまで、平らな絵のまま")
-
-func test_sleeping_eye_looks_behind_together():
-	assert_eq(_count(_steps("end_sleep"), "look"), 1, "起こした目と いっしょに、うらを見る")
+func test_true_end_verbatim_lines_and_title_drop():
+	var steps := _steps("true_end", {"got": 12})
+	var said := _says("true_end", {"got": 12})
+	var flat := said.replace("\n", "")
+	assert_string_contains(flat, "僕がいなくなってから人々を守ってきたのはキミだ。キミだって勇者だよ。")
+	assert_string_contains(said, "……みんな、聞いてくれ。俺は——勇者じゃないんだ。")
+	assert_true(steps.any(func(s): return String(s[0]).trim_suffix("&") == "title" and s[1] == "俺は勇者じゃない！"), "タイトル回収の title 命令")
+	assert_eq(Story.ending({"all_frags": true}), Story.TRUE_ENDING)
+	for id in ["bad_end", "true_end"]:
+		for st in _steps(id, {"got": 12}):
+			if st[0] == "stage":
+				assert_false(st[1]["set"] in ["ruin", "village_old"], "%s が旧舞台を使っている" % id)
+			elif String(st[0]).trim_suffix("&") == "say":
+				var who := String(st[1])
+				var txt := String(st[2])
+				for ng in FORBIDDEN:
+					assert_false(txt.contains(ng), "%s に禁則語 %s (%s)" % [id, ng, txt])
+				if who == "hero":
+					assert_false(txt.contains("僕"), "%s: hero に僕口調なし (%s)" % [id, txt])
+					assert_false(txt.contains("キミ"), "%s: hero にキミ口調なし (%s)" % [id, txt])
+				elif who == "real_hero":
+					assert_false(txt.contains("俺"), "%s: real_hero に俺口調なし (%s)" % [id, txt])
 
 func test_nearest_fragment_follows_what_is_left():
-	var f = load("res://scenes/field.tscn").instantiate()
+	f = load("res://scenes/field.tscn").instantiate()
 	add_child_autofree(f)
 	var first := FieldScenes.near_fragment(f)
 	assert_ne(first, "")
@@ -88,30 +104,113 @@ func test_nearest_fragment_follows_what_is_left():
 		f.run.flags["phantom:" + id] = true
 	assert_eq(FieldScenes.near_fragment(f), "")
 
-## 五枚目の絵は、灯りの村の跡の広場。戦った所・たき火・お墓と同じ場所（2026-12-27）
-func test_the_fifth_picture_is_the_village_plaza():
-	var st: Dictionary = _steps("true_prelude").filter(func(s): return s[0] == "stage" and s[1]["actors"].has("me"))[0][1]
-	assert_eq(st["set"], "ruin")
-	assert_eq(st["actors"]["king"][1], Vector2(VillagePlaces.KING))
-	assert_eq(st["actors"]["lantern"][1], VillagePlaces.FIRE)
+## Review Focus #3: 11/12 でブライト撃破 → bad_end → 巻き戻り＆fragment_marks().size() == 1 → 12個目回収 → 再撃破 → true_end
+func test_bad_end_rewind_to_true_end_roundtrip():
+	f = load("res://scenes/field.tscn").instantiate()
+	add_child_autofree(f)
+	var frag_areas: Array = []
+	for id in Story.PHANTOM_REWARDS:
+		if String(Story.PHANTOM_REWARDS[id]).begins_with("frag"):
+			frag_areas.append(id)
+	assert_eq(frag_areas.size(), Story.FRAGMENTS.size())
+	var last_area: String = frag_areas.back()
+	for i in frag_areas.size() - 1:
+		f.run.flags["phantom:" + frag_areas[i]] = true
+		f.run.flags[Story.fragment_flag(i + 1)] = true
+	assert_eq(Story.fragment_count(f.run.flags), 11)
 
-## 塔の門の前で約束した「外とうを 返しに 行こうね」は、どちらの終わりでも はたす
-func test_both_endings_give_the_cloak_back():
-	for id in ["end_break", "end_sleep"]:
-		var steps := _steps(id)
-		var at := steps.find_custom(func(s): return s[0] == "spawn" and s[2] == "cloak")
-		assert_gt(at, 0, id)
-		assert_eq(StoryEnding.LINES["cloak"], steps.slice(at).filter(func(s): return s[0] == "say")[0][2], id)
+	f.enter_area("tw_4", Vector2i(9, 1))
+	f.bosses[0].walker.take_damage(99999)
+	for i in 40:
+		f._process(0.1)
+	assert_eq(f.cutscene.scene_id, "bad_end")
+	f.cutscene.skip_all()
+	assert_true(bool(f.run.flags.get(Story.BAD_END_FLAG, false)))
+	assert_false(f.run.cleared)
+	assert_false(f.run.is_boss_defeated(Story.BRIGHT))
+	assert_true(f.is_switching(), "最終戦前のたき火へ巻き戻る")
+	assert_eq(f.map_view.fragment_marks().size(), 1)
+	assert_eq(f.map_view.fragment_marks()[0], last_area)
 
-## 二つの終わりの ちがい：壊すと、わすれた日が もどる。眠らせると、わすれていく分を ミナが話す
-func test_the_two_endings_answer_the_forgetting():
-	var t := StoryEnding.LINES
-	var broke := _says("end_break")
-	assert_string_contains(broke, t["face"])
-	assert_string_contains(broke, t["lina_ok"])
-	assert_false(broke.contains(t["forget"]))
-	var slept := _says("end_sleep")
-	assert_string_contains(slept, t["dim"])
-	assert_lt(slept.find(t["dim"]), slept.find(t["forget"]), "わけを言ってから")
-	assert_eq(_steps("end_sleep").filter(func(s): return s[0] == "say").back()[2], t["tell"], "さいごは、ミナが話しはじめる")
-	assert_false(slept.contains(t["face"]))
+	# 12個目を回収して再挑戦
+	f._switch_phase = 0
+	f.enter_area(last_area, Vector2i(1, 1))
+	f.player.mover.place(f._phantom_chest_cell)
+	assert_true(f.open_phantom_chest())
+	f.cutscene.skip_all()
+	assert_eq(Story.fragment_count(f.run.flags), 12)
+	assert_eq(f.map_view.fragment_marks().size(), 0)
+
+	f.enter_area("tw_4", Vector2i(9, 1))
+	assert_false(f.bosses.is_empty(), "ブライトと再戦できる")
+	f.bosses[0].walker.take_damage(99999)
+	for i in 40:
+		f._process(0.1)
+	assert_eq(f.cutscene.scene_id, "true_end")
+	f.cutscene.skip_all()
+	assert_true(f.run.cleared)
+	assert_true(bool(f.run.flags.get(Story.TRUE_END_FLAG, false)))
+	assert_eq(f.area.id, "town")
+
+## Review Focus #5: true_end → 告白前の town（cleared == true・周回/連戦/再戦解放）→ start_cycle() でフラグ/門リセット・かけら12個保持
+func test_true_end_post_clear_town_and_ng_plus_reset():
+	f = load("res://scenes/field.tscn").instantiate()
+	add_child_autofree(f)
+	for b in RunState.REGION_BOSSES + [Story.DARK_KING, Story.GUARDIAN]:
+		f.run.on_boss_killed(b, 0)
+	f.run.flags[Story.REVEAL_FLAG] = true
+	f.run.flags[Story.BAD_END_FLAG] = true
+	f.run.flags[LightMemory.FLAG] = true
+	f.run.flags[LightMemory.RESOLVE] = true
+	f.run.flags[StoryScenes.seen_flag("king_intro")] = true
+	for r in LightMemory.CLUES:
+		f.run.flags[LightMemory.memory_flag(r)] = true
+	for door_id in [RunState.SEAL_DOOR, Story.MIST_DOOR, Story.KEEP_DOOR, Story.TOP_DOOR]:
+		f.run.open_door(door_id)
+	for i in Story.FRAGMENTS.size():
+		f.run.flags[Story.fragment_flag(i + 1)] = true
+
+	# 塔のたき火で休んだまま最終戦へ挑んだ状態（通常の終盤進行）を再現する
+	var tw3_info: Dictionary = Continent.load_map(f.world.area("tw_3"))[1]
+	f.run.set_checkpoint("tw_3", tw3_info["checkpoint"])
+
+	f.enter_area("tw_4", Vector2i(9, 1))
+	f.bosses[0].walker.take_damage(99999)
+	for i in 40:
+		f._process(0.1)
+	assert_eq(f.cutscene.scene_id, "true_end")
+	assert_true(_run_to_end(f), "true_end が選択肢で止まらず最後まで進む")
+	assert_eq(f.cutscene.mode, Cutscene.Mode.NONE)
+	assert_false(f.dialogue.is_choosing())
+	assert_eq(f.area.id, "town")
+	assert_eq(f.run.checkpoint_area, "town", "ワープ前に町のたき火がチェックポイントになる")
+	assert_true(f.run.cleared)
+	assert_true(bool(f.run.flags.get(Story.TRUE_END_FLAG, false)))
+	assert_true(f.player.controllable)
+	# ワープ直後に1フレーム進めても、たき火休憩通知でクリアおめでとう通知が上書きされない
+	f._process(0.05)
+	assert_string_contains(f._notice_text, "クリアおめでとう！")
+	assert_false(f._notice_text.contains("たき火で休んだ"))
+
+	var row_ids: Array = FieldAfter.menu_rows(f.run, f.world).map(func(r): return r[0])
+	assert_has(row_ids, FieldAfter.CYCLE, "周回が解放されている")
+	assert_has(row_ids, FieldAfter.RUSH, "ぬしの連戦が解放されている")
+	assert_has(row_ids, FieldAfter.REMATCH + Story.BRIGHT, "再戦が解放されている")
+
+	var fl := Story.flags(f.run)
+	assert_false(FieldScenes.person(f, "mina").is_empty(), "告白前の町にミナがいる")
+	assert_false(FieldScenes.person(f, "sena").is_empty(), "告白前の町にセナがいる")
+	for p in f._people:
+		var lines := "".join(Story.lines(p["person"], fl))
+		assert_false(lines.contains("俺は——勇者じゃないんだ"), "告白前の町の会話にネタバレがない")
+
+	var info: Dictionary = Continent.load_map(f.world.area(Continent.START_AREA))[1]
+	f.run.start_cycle(Continent.START_AREA, info["checkpoint"])
+	assert_eq(f.run.cycle, 1)
+	assert_false(f.run.cleared)
+	for cleared_flag in [Story.TRUE_END_FLAG, Story.BAD_END_FLAG, Story.REVEAL_FLAG, LightMemory.FLAG, LightMemory.RESOLVE, StoryScenes.seen_flag("king_intro")]:
+		assert_false(f.run.flags.has(cleared_flag), "周回でリセットされる: " + cleared_flag)
+	for door_id in [RunState.SEAL_DOOR, Story.MIST_DOOR, Story.KEEP_DOOR, Story.TOP_DOOR]:
+		assert_false(f.run.is_door_open(door_id), "周回で門が閉じる: " + door_id)
+	for i in Story.FRAGMENTS.size():
+		assert_true(bool(f.run.flags.get(Story.fragment_flag(i + 1), false)), "周回でもかけら %d が残る" % (i + 1))

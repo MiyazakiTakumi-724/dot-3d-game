@@ -20,7 +20,7 @@ const DATA := {
 	"双子": [245, 15, 220, [["twin_mirror", 2], ["star_shard", 2]]],
 	"らせん塔の番人": [490, 16, 200, [["gear", 2], ["star_shard", 2]]],
 	"ブライト": [600, 17, 300, [["bright_eye", 1], ["star_shard", 5]]],
-	"闇の王": [540, 16, 260, [["dark_crest", 2], ["money", 300]]],  # 灯りの村の跡（2026-11-26）
+	"闇の王": [540, 16, 260, [["dark_crest", 2], ["money", 300]]],  # 霧の谷の奥（2026-11-26）
 }
 
 ## 体力がこの割合以下になると2段目（攻撃が増える）
@@ -37,9 +37,14 @@ static func flies(boss_name: String) -> bool:
 static func group(statue_name: String) -> String:
 	return "双子" if statue_name.begins_with("双子") else statue_name
 
+## 画面に出す呼び名（DATA のキーはセーブ・AI・模型のため変えない）。
+const DISPLAY_KIND := {
+	"闇の王": "闇の騎士",
+	"らせん塔の番人": "忘却の番人",
+}
+
 ## ボスの名前（2026-12-26、ユーザーの「ボスそれぞれにも名前を付けて、ブライト、ガルドのような形」。名前は【提案】）。
 ## データ・セーブの中では、前からの呼び名（DATA のキー）のまま使い、画面に出すときだけ title・given を使う。
-## 闇の王の名前（ガルド）は、記憶のかけらで正体が分かるまで出さない。
 const NAMES := {
 	"岩転がしの巨人": "ムート",
 	"草むらの大蛇": "シルヴァ",
@@ -51,19 +56,20 @@ const NAMES := {
 	"宝箱の王": "ミダス",
 	"双子": "ルクスとノクス",
 	"らせん塔の番人": "クロノ",
-	"闇の王": "ガルド",
 }
 
 ## 名前だけ（「ムート」）。短く呼ぶ所に使う。
-static func given(boss_name: String, garde_known := false) -> String:
+static func given(boss_name: String, _garde_known := false) -> String:
 	var g := group(boss_name)
-	return g if g == "闇の王" and not garde_known else String(NAMES.get(g, g))
+	var kind := String(DISPLAY_KIND.get(g, g))
+	return String(NAMES.get(g, kind))
 
 ## 呼び名と名前（「岩転がしの巨人 ムート」）。
-static func title(boss_name: String, garde_known := false) -> String:
+static func title(boss_name: String, _garde_known := false) -> String:
 	var g := group(boss_name)
-	var n := given(g, garde_known)
-	return g if n == g else g + " " + n
+	var kind := String(DISPLAY_KIND.get(g, g))
+	var n := given(g, _garde_known)
+	return kind if n == kind else kind + " " + n
 
 ## 体力のバーの上に出す文字。怒り・崩れたときは、幅に収まるように名前だけにする。
 static func bar_text(boss_name: String, angry: bool, broken: bool, garde_known := false) -> String:

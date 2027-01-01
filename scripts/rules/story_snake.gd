@@ -1,142 +1,229 @@
 class_name StorySnake
 extends RefCounted
-## 草原：シルヴァ（守り神の大蛇）の話（2026-12-28 作り直し。筋はユーザーの決定、言葉と動きは【提案】。設計は docs/superpowers/specs/2026-12-28-boss-stories.md の2章）。
-## 塔の目が見た絵：母が、七日ごちそうを食べさせた子を、とつぜん突き飛ばして 村から追い出す。
-## 本当のこと：人の味が気になりはじめた守り神が、その子を「太らせて おけ」とほしがった。わけを話せば、あの子は「ぼくが 行く」と言う。
-## だから母は、わけを話さず、きらわれて追い出した。蛇は 村へ続く道の草むらで、十年 待ちつづけた。
+## 草原（gr）：美徳『慈愛』の調査エピソード（『俺は勇者じゃない！』完全新規）。
+## ・第1部（echo・front）：薬を抱えた里の若者を過去の青年（僕・キミ）が労う断片と、
+##   病の里から包みを落として走る薬師を見たブライトの冷たい言葉（ネタバレなし）。
+## ・第2部（back・now・truth）：忘却の病に伏す人々を看病し続けた薬師の『慈愛』を、
+##   目の嘘に騙された闇の騎士（＝主人公）が奪った真相と、本物の勇者が整えた薬の包み（wrap）。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
 const E := Vector2(1, 0)
 const W := Vector2(-1, 0)
 
-const NAMES := {"mom": "母", "son": "むすこ", "old_mom": "年を とった 母", "elder": "村の 長老", "god": "シルヴァ", "trav_gr": "草原の旅人", "man": "村の 男"}
-## 塔の目から見えない所：土手のむこうの村
+## 塔の目から見えない所：土手のむこう（北側 y <= 8）
 const UNSEEN := Rect2i(-12, -12, 48, 21)
-const MOM_AT := Vector2(11.5, 9.8)
-const SON_AT := Vector2(11.5, 11)
-const SON_DOWN := Vector2(11.5, 13)  ## つきとばされた所
-const WRAP_AT := Vector2(13.0, 13.4)
-const GOD_AT := Vector2(14.6, 6.7)  ## 守り神の いる所（村の広場）
+const HEALER_AT := Vector2(11.4, 11.4)
+const WRAP_AT := Vector2(12.2, 12.2)
 
-const LINES := {
-	"gr_eat": "さあ、もっと お食べ。",
-	"gr_yum": "きょうも、ごちそう？\nやったあ！",
-	"gr_out": "……出て いけ。",
-	"gr_why": "かあ……ちゃん？",
-	"gr_never": "二度と、\n帰って くるな！",
-	"gr_eye": "七日 食べさせて、\n母は、子を 捨てた。\n……それだけだ。",
-	"gr_cry": "土手の うらで、\n村の 大人が みな、\n泣いて いた。",
-	"gr_god": "シルヴァは、村の\n守り神 だった。",
-	"gr_egg": "はい、シルヴァ。\nきょうは、たまごだよ。",
-	"gr_deal": "村は 食べ物を はこび、\n大蛇は 魔物を\n追いはらって くれた。",
-	"gr_taste": "……人は、どんな\n味が するのだろう。",
-	"gr_give": "あの むすこを よこせ。",
-	"gr_week": "七日 したら、また 来る。\n……太らせて おけ。",
-	"gr_refuse": "……渡せる ものか。\n守って もらえなく\nなってもだ。",
-	"gr_tell": "わけを 話せば、\nあの子は『ぼくが 行く』\nと 言います。",
-	"gr_hate": "だから、話しません。\n……きらわれて、\n追い出します。",
-	"gr_feast": "七日の ごちそうは、\n大蛇を だます ため。\nそして、さいごの 食事。",
-	"gr_sew": "大きく なっても\n着られる ように、\n大きめに 縫った 着がえ。",
-	"gr_where": "むすこは、どこだ。",
-	"gr_gone": "もう、いないよ。\nおまえには、渡さない。",
-	"gr_wait": "……まつ。\n帰って くるまで、まつ。",
-	"gr_grass": "守り神は 村を 捨て、\n道の 草むらで\n待ちつづけた。",
-	"gr_stand": "母は 十年、毎日、\n村の 入口に\n立って いた。",
-	"gr_chase": "まつ ためでは ない。\n帰って きたら、\n追い返す ためだ。",
-	"gr_who": "あの子は、いま\n草原を 旅して いる。\n……笛を 持った、あの人だ。",
-	"gr_thing": "大きめに 縫った\n着がえに、ちいさな\n灯りが のこって いた。",
+const NAMES := {
+	"gr_healer": "薬師の 女",
+	"gr_villager": "里の 若者",
+	"gr_sick": "病に 伏す 人",
+	"gr_snake": "シルヴァ",
+	"trav_gr": "草原の旅人",
 }
 
-# ---------------------------------------------------------------- 塔の目が見た絵
+const LINES := {
+	# 第1部（ネタバレなし）
+	"gr_echo_v": "薬が 足りなくて……。\nみんな、食べ方も 忘れてく。",
+	"gr_echo_h": "ひとりで 背負わないで。\n僕が 運ぶのを 手伝うよ。",
+	"gr_echo_k": "キミの 優しさが、\nこの里を 支えて いるんだね。",
+	"gr_flee": "いやだ……もう、\n戻れない……！",
+	"gr_call": "待って くれ！\nみんなを 置いて いくのか！",
+	"gr_eye": "人は、病に 倒れた者を\n見すてて 走った。\n……それだけだ。",
+	# 第2部（memory：忘却の病・『慈愛』・闇の騎士の加担・本物の勇者）
+	"gr_thing": "薬の 染みた 包みに、\nかすかな 記憶が\n残って いた。",
+	"gr_plague": "土手の むこうでは、\n忘れの 病で 眠る者が\nあとを 絶たなかった。",
+	"gr_care": "薬師は 自分の 眠りさえ\n削って、食べさせ、\n名前を 呼びつづけた。",
+	"gr_order": "『支え合う 心を 断て』\n目の 命令に 従い、\n闇の騎士が 里へ 降りた。",
+	"gr_virtue": "――狙われたのは、\n傷に 寄り添う『慈愛』だった。",
+	"gr_knight": "『慈愛』が 消えれば、\n人は たやすく 孤立する。\n……それが 俺の 仕事だった。",
+	"gr_hollow": "大蛇は 霧に 狂わされ、\n人を 遠ざけるだけの\n牙へと 変えられた。",
+	"gr_after": "あとから 来た 本物の勇者が、\n残された 薬の 包みを\n静かに 拾い上げた。",
+	"gr_real1": "キミが 誰かを 思う心まで、\nあの 目には 奪わせない。",
+	"gr_real2": "僕が きっと 取り戻す。\nだから、どうか 生きて。",
+	"gr_now1": "……あの 里の『慈愛』を\n奪ったのは、俺だ。",
+	"gr_now2": "泣きながら 看病してた 人を、\n俺が 切り裂いたのか……。",
+	# 第2部（truth）
+	"gr_t0": "……あの 薬師さんは、\n逃げたわけじゃ なかった。",
+	"gr_t1": "最後の一滴まで 絞って、\n俺たちを 守ろうと\nして くれて たんだな。",
+	"gr_t2": "包みを、土手の むこうへ\n戻しに 行こう。\n……あんたも 来てくれ。",
+	"gr_t_done": "この 里の『慈愛』は、\nいまも 消えて いない。",
+	"gr_t_end": "……ああ。俺は これを、\n二度と 踏みにじらない。",
+}
 
-## 絵の中の人（立体でも、同じ所にいる）
+static func echo_stage() -> Dictionary:
+	return {
+		"set": "snake_village", "air": "", "cam": Vector2(11.5, 12.6), "bgm": "lullaby",
+		"actors": {
+			"past_hero": ["hero", Vector2(9.6, 12.6), E],
+			"gr_villager": ["young", Vector2(12.2, 12.6), W],
+			"wrap": ["wrap", Vector2(11.2, 13.0)],
+		},
+	}
+
+static func echo() -> Array:
+	var t := LINES
+	return [
+		["say", "gr_villager", t["gr_echo_v"]],
+		["walk", "past_hero", Vector2(10.8, 12.6), 34.0],
+		["face", "past_hero", "gr_villager"],
+		["say", "past_hero", t["gr_echo_h"]],
+		["emote&", "gr_villager", "dots", 1.2],
+		["say", "past_hero", t["gr_echo_k"]],
+		["emote", "gr_villager", "heart", 1.4],
+		["fade", 0.0, 0.5],
+		["bgm", ""],
+	]
+
 static func people() -> Dictionary:
-	return {"mom": ["young", MOM_AT, S], "son": ["gr_kid", SON_AT, N], "p1": ["plate", Vector2(12.6, 10.7)], "p2": ["plate", Vector2(10.4, 10.7)], "p3": ["plate", Vector2(12.7, 11.6)]}
+	return {
+		"gr_healer": ["granny", HEALER_AT, S],
+		"gr_villager": ["young", Vector2(9.6, 12.8), E],
+		"wrap": ["wrap", WRAP_AT],
+	}
 
-## 塔の目から見えない所にいた人：土手のうらの、村の大人たち
 static func hidden() -> Dictionary:
-	return {"elder": ["elder", Vector2(8.8, 7.4), E], "man": ["smith", Vector2(14.6, 7.5), W], "g3": ["granny", Vector2(7.4, 7.0), E], "g4": ["miner", Vector2(16.0, 7.1), W]}
+	return {
+		"gr_sick": ["elder", Vector2(9.4, 6.8), E, "down"],
+		"gr_snake": ["snake", Vector2(13.6, 6.8), W],
+		"knight": ["king", Vector2(11.5, 6.4), S],
+	}
 
 static func stage() -> Dictionary:
-	return {"set": "snake_village", "air": "dusk", "cam": Vector2(11.5, 11.6)}
+	return {"set": "snake_village", "air": "dusk", "cam": Vector2(11.5, 11.4)}
 
 static func front() -> Array:
 	var t := LINES
 	return [
-		["hide", "p2"], ["hide", "p3"], ["title&", "一日目", 1.4], ["say", "mom", t["gr_eat"]], ["hop&", "son", 2], ["emote", "son", "heart", 1.2], ["fade", 0.0, 0.35],
-		["show", "p2"], ["title&", "三日目", 1.4], ["fade", 1.0, 0.35], ["hop&", "son", 2], ["say", "son", t["gr_yum"]], ["fade", 0.0, 0.35],
-		["show", "p3"], ["title&", "七日目", 1.4], ["fade", 1.0, 0.35], ["wait", 0.5], ["emote", "mom", "dots", 1.6], ["say", "mom", t["gr_out"]], ["emote", "son", "?", 1.0]] + _push() + [
-		["say", "son", t["gr_why"]], ["pose", "mom", "raise"], ["throw", "mom", WRAP_AT, "wrap", 0.6], ["wait", 0.3], ["pose", "mom", ""], ["wait", 0.35], ["spawn", "wrap", "wrap", WRAP_AT, S], ["sfx", "land", -8.0], ["say", "mom", t["gr_never"]],
-		["face", "mom", N], ["wait", 0.6], ["pose", "son", ""], ["emote", "son", "tear", 1.6], ["walk&", "mom", Vector2(11.5, 9.0), 20.0], ["walk", "son", Vector2(11.5, 19), 60.0]]
-
-static func _push() -> Array:
-	return [["pose", "mom", "raise"], ["wait", 0.35], ["sfx", "land"], ["shake", 0.8], ["pose", "mom", ""], ["walk", "son", SON_DOWN, 150.0], ["face", "son", N], ["pose", "son", "down"], ["wait", 0.3]]
+		["emote", "gr_healer", "!"],
+		["say", "gr_healer", t["gr_flee"]],
+		["walk&", "gr_healer", Vector2(11.4, 15.2), 62.0],
+		["say", "gr_villager", t["gr_call"]],
+		["sync"],
+	]
 
 static func short_front() -> Array:
-	return _push()
-
-# ---------------------------------------------------------------- うら
+	return [
+		["emote", "gr_healer", "!"],
+		["walk", "gr_healer", Vector2(11.4, 13.8), 54.0],
+		["wait", 0.3],
+	]
 
 static func back() -> Array:
 	var t := LINES
-	var grown := ["elder", "man", "g3", "g4"]
-	var dawn := people()
-	dawn.merge(hidden())
-	dawn["wrap"] = ["wrap", MOM_AT + Vector2(0.8, -0.2), S]
+	var same := people()
+	same.merge(hidden())
 	return [
-		# 同じ とき、土手のうらの 村の大人たち
-		["still", grown + ["mom"], true], ["bgm", "lullaby_sad"], ["cam", Vector2(11.5, 7.8), 1.0], ["emote&", "elder", "tear", 2.4], ["emote&", "man", "tear", 2.4], ["emote&", "g3", "tear", 2.4], ["wait", 0.7], ["say", "", t["gr_cry"]], ["fade", 0.0, 0.7],
-		["stage", {"set": "snake_village", "air": "dusk", "cam": Vector2(12.6, 7.3), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "lullaby", "actors": {"god": ["snake", GOD_AT, W], "son": ["gr_kid", Vector2(9.4, 6.9), E], "elder": ["elder", Vector2(9.0, 5.6), E], "mom": ["young", Vector2(8.2, 6.4), E], "man": ["smith", Vector2(17.4, 7.3), W], "bread": ["bread", Vector2(12.0, 7.4)]}}],
-		["title&", "光が 落ちる 前の 日――", 2.0], ["wait", 0.7], ["say", "", t["gr_god"]], ["walk", "son", Vector2(11.6, 6.8), 40.0], ["spawn", "egg", "egg", Vector2(12.6, 6.8)], ["sfx", "pickup", -8.0], ["say", "son", t["gr_egg"]], ["emote", "god", "heart", 1.6], ["hop&", "son", 2], ["say", "", t["gr_deal"]],
-		["bgm", ""], ["air", "night"], ["sfx", "flash"], ["fx", "beam", "god"], ["flash", 0.25], ["emote&", "elder", "!"], ["emote&", "mom", "!"], ["grains", "god", StoryScenes.DARK, 70, 50.0, 40.0, 2.0], ["shiver", "god", 1.4], ["wait", 1.0], ["face", "god", "son"], ["bgm", "mist"], ["say", "god", t["gr_taste"]], ["emote", "son", "?", 1.2], ["fade", 0.0, 0.7],
-		# その夜：むすこを よこせ
-		["stage", {"set": "snake_village", "air": "omen", "tone": 0.3, "cam": Vector2(12.4, 6.6), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "mist", "actors": {"god": ["snake", GOD_AT, W], "elder": ["elder", Vector2(10.8, 6.6), E], "mom": ["young", Vector2(9.4, 7.2), E], "man": ["smith", Vector2(9.8, 5.7), E], "g3": ["granny", Vector2(8.4, 6.2), E]}}],
-		["title&", "その 夜――", 1.8], ["wait", 0.6], ["pose", "god", "raise"], ["sfx", "growl"], ["shake", 1.5], ["say", "god", t["gr_give"]], ["emote&", "mom", "!"], ["emote&", "elder", "!"], ["say", "god", t["gr_week"]], ["pose", "god", ""], ["walk", "god", Vector2(21.5, 7.2), 60.0], ["hide", "god"], ["bgm", "lullaby_sad"], ["cam&", Vector2(9.8, 6.4), 0.9], ["zoom&", 2.0, 0.9], ["wait", 0.7],
-		["say", "elder", t["gr_refuse"]], ["emote", "mom", "dots", 1.8], ["say", "mom", t["gr_tell"]], ["wait", 0.3], ["say", "mom", t["gr_hate"]], ["emote&", "elder", "tear", 1.8], ["emote", "mom", "tear", 1.8], ["fade", 0.0, 0.7],
-		# 六日目の夜：さいごの したく
-		["stage", {"set": "snake_village", "air": "night", "tone": 0.4, "cam": Vector2(8.6, 6.8), "angle": StoryRegions.BACK, "zoom": 2.0, "bgm": "lullaby", "actors": {"mom": ["young", Vector2(9.4, 6.8), W, "kneel"], "son": ["gr_kid", Vector2(7.4, 7.0), S, "down"], "wrap": ["wrap", Vector2(8.6, 7.4), S], "p1": ["plate", Vector2(10.6, 7.4)], "p2": ["plate", Vector2(10.8, 6.5)], "f": ["fire", Vector2(9.0, 5.6)]}}],
-		["title&", "六日目の 夜――", 2.0], ["light", "f", 90], ["emote&", "son", "zzz", 2.6], ["wait", 0.9], ["say", "", t["gr_feast"]], ["ember", "mom", 0.9], ["cam&", Vector2(8.7, 7.0), 0.8], ["wait", 0.4], ["say", "", t["gr_sew"]], ["wait", 0.4], ["fade", 0.0, 0.7],
-		# 絵と同じ朝
-		["stage", {"set": "snake_village", "air": "dawn", "tone": 0.4, "cam": Vector2(11.5, 10.4), "angle": StoryRegions.BACK, "zoom": 1.8, "bgm": "lullaby_sad", "actors": dawn}],
-		["title&", "そして、あの朝――", 2.2], ["still", grown, true], ["wait", 0.8], ["emote", "mom", "dots", 1.6], ["say", "mom", t["gr_out"]]] + _push() + [
-		["hide", "wrap"], ["pose", "mom", "raise"], ["throw", "mom", WRAP_AT, "wrap", 0.6], ["wait", 0.3], ["pose", "mom", ""], ["wait", 0.3], ["spawn", "wrap2", "wrap", WRAP_AT, S], ["sfx", "land", -8.0], ["ember", "mom", 0.9], ["say", "mom", t["gr_never"]], ["face", "mom", N], ["emote", "mom", "tear", 2.2], ["pose", "son", ""], ["walk&", "son", Vector2(11.5, 19), 60.0], ["wait", 1.6], ["fade", 0.0, 0.6],
-		# 七日目の夕方：蛇が むかえに来る
-		["stage", {"set": "snake_village", "air": "omen", "tone": 0.3, "cam": Vector2(11.8, 7.2), "angle": StoryRegions.BACK, "zoom": 1.5, "bgm": "mist", "actors": {"god": ["snake", Vector2(18.4, 7.2), W], "mom": ["young", Vector2(10.4, 7.0), E], "elder": ["elder", Vector2(9.0, 7.8), E], "man": ["smith", Vector2(8.6, 6.2), E]}}],
-		["title&", "その 日の 夕方――", 1.8], ["walk", "god", Vector2(14.4, 7.0), 60.0], ["sfx", "growl"], ["shake", 1.5], ["say", "god", t["gr_where"]], ["say", "mom", t["gr_gone"]], ["pose", "god", "raise"], ["sfx", "roar"], ["shake", 3.0], ["emote&", "elder", "!"], ["wait", 0.7], ["pose", "god", ""], ["wait", 0.5], ["say", "god", t["gr_wait"]],
-		["zoom&", 1.0, 1.4], ["cam&", Vector2(11.6, 12.4), 2.4], ["walk", "god", Vector2(11.6, 13.8), 50.0], ["wait", 0.3], ["say", "", t["gr_grass"]], ["wait", 0.3],
+		["still", ["gr_healer", "gr_villager"], true],
+		["bgm", "lullaby_sad"],
+		["cam", Vector2(11.5, 7.2), 1.1],
+		["light", "gr_sick", 48],
+		["say", "", t["gr_plague"]],
+		["say", "", t["gr_care"]],
+		["fade", 0.0, 0.7],
+		["stage", {
+			"set": "snake_village", "air": "omen", "tone": 0.35, "cam": Vector2(11.5, 9.6), "angle": StoryRegions.BACK, "zoom": 1.0, "bgm": "mist",
+			"actors": same,
+		}],
+		["title&", "そして、あの朝――", 2.0],
+		["wait", 0.5],
+		["pose", "knight", "sword"],
+		["sfx", "seal", -4.0],
+		["flow", "wrap", "knight", StoryRegions.GOLD, 44],
+		["grains", "gr_snake", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
+		["say", "", t["gr_order"]],
+		["say", "", t["gr_virtue"]],
+		["say", "knight", t["gr_knight"]],
+		["shiver", "gr_snake", 1.2],
+		["say", "", t["gr_hollow"]],
+		["fade", 0.0, 0.7],
+		["stage", {
+			"set": "snake_village", "air": "dawn", "tone": 0.3, "cam": Vector2(11.2, 7.2), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby",
+			"actors": {
+				"real_hero": ["hero", Vector2(10.0, 7.6), E],
+				"gr_sick": ["elder", Vector2(8.6, 7.2), E, "down"],
+				"gr_villager": ["young", Vector2(12.6, 7.4), W],
+				"wrap": ["wrap", Vector2(11.0, 7.8)],
+			},
+		}],
+		["light", "wrap", 44],
+		["say", "", t["gr_after"]],
+		["pose", "real_hero", "kneel"],
+		["say", "real_hero", t["gr_real1"]],
+		["emote&", "gr_villager", "tear", 1.8],
+		["say", "real_hero", t["gr_real2"]],
+		["wait", 0.5],
 	]
 
-## 塔の上で見せる みじかい うら（言葉なし）：背を向けた母も、土手のうらの大人たちも、泣いている
 static func short_back() -> Array:
-	return [["still", ["elder", "man", "g3", "g4", "mom"], true], ["bgm", "lullaby_sad"], ["cam&", Vector2(11.5, 8.6), 0.9], ["face", "mom", N], ["emote&", "elder", "tear", 2.0], ["emote&", "man", "tear", 2.0], ["wait", 0.4], ["emote", "mom", "tear", 2.0], ["wait", 0.4]]
-
-# ---------------------------------------------------------------- 今
+	return [
+		["still", ["gr_healer", "gr_villager"], true],
+		["bgm", "lullaby_sad"],
+		["cam", Vector2(11.5, 7.2), 0.9],
+		["light", "gr_sick", 44],
+		["emote&", "gr_villager", "tear", 2.0],
+		["wait", 0.8],
+	]
 
 static func now() -> Array:
 	var t := LINES
 	return [
-		["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 9.6), "angle": StoryRegions.BACK, "bgm": "lullaby_sad", "actors": {"hero": ["hero", Vector2(12.8, 7.4), S], "old_mom": ["granny", Vector2(11.2, 10.4), S], "elder": ["elder", Vector2(8.6, 6.6), E], "man": ["miner", Vector2(15.4, 6.4), W]}}],
-		["title&", "いま――", 1.8], ["still", ["old_mom"], true], ["walk", "hero", Vector2(12.3, 9.0), 34.0], ["face", "hero", "old_mom"], ["zoom&", 1.8, 1.2], ["cam", Vector2(11.6, 10.2), 1.2], ["wait", 0.4], ["say", "", t["gr_stand"]], ["ember", "old_mom", 0.8], ["wait", 0.5], ["say", "", t["gr_chase"]], ["emote", "hero", "!"], ["wait", 0.4],
-		["zoom&", 1.0, 1.6], ["cam", Vector2(11.5, 12.2), 1.6], ["say", "", t["gr_who"]],
+		["stage", {
+			"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 7.8), "angle": StoryRegions.BACK, "bgm": "lullaby_sad",
+			"actors": {
+				"hero": ["hero", Vector2(10.2, 7.6), E],
+				"wrap": ["wrap", Vector2(11.6, 7.6)],
+				"gr_villager": ["young", Vector2(13.2, 7.4), W],
+			},
+		}],
+		["title&", "いま――", 1.8],
+		["walk", "hero", Vector2(10.9, 7.6), 34.0],
+		["face", "hero", "wrap"],
+		["light", "wrap", 40],
+		["emote", "hero", "dots", 1.6],
+		["say", "hero", t["gr_now1"]],
+		["say", "hero", t["gr_now2"]],
+		["zoom&", 1.0, 1.6],
+		["turn", 0.25, 1.8],
 	]
 
-# ---------------------------------------------------------------- 話の続き
-
-## 見たことを、草原の旅人（追い出された子）に話す → 村へ帰る。遊ぶ人は、小さな蛇に たまごを 置く。
-static func truth(p: Array) -> Array:
+static func truth(pages: Array) -> Array:
 	var id := "trav_gr"
+	var t := LINES
 	return [
-		["emote", id, "!"], ["cam&", id, 0.6], ["face", id, "hero"], ["walk", "hero", id, 44.0], ["face", "hero", id], ["emote&", "hero", "light", 1.6], ["say", "", StoryRegions.LINES["told_trav"]], ["bgm", "lullaby_sad"], ["emote", id, "!"], ["say", id, p[0]], ["face", id, S], ["emote", id, "dots", 1.6],
-		["zoom&", 2.0, 1.0], ["cam", id, 0.8], ["say", id, p[1]], ["say", id, p[2]], ["wait", 0.3], ["face", id, "hero"], ["say", id, p[3]], ["wait", 0.3],
-		# 村の入口
-		["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 12.0), "angle": 0.35, "bgm": "", "actors": {id: ["traveler", Vector2(11.4, 15.4), N], "hero": ["hero", Vector2(12.6, 16.0), N], "old_mom": ["granny", Vector2(11.4, 9.6), S]}}],
-		["walk&", "hero", Vector2(12.8, 13.6), 34.0], ["walk", id, Vector2(11.4, 13.0), 34.0], ["emote", "old_mom", "!"], ["pose", "old_mom", "raise"], ["say", "old_mom", p[4]], ["pose", "old_mom", ""], ["emote", "old_mom", "?", 1.4], ["cam&", Vector2(12.4, 13.6), 1.2], ["face", "old_mom", Vector2(0.5, 1)], ["wait", 0.9], ["say", "", p[5]], ["cam&", Vector2(11.5, 11.0), 1.2], ["wait", 0.8], ["bgm", "lullaby"],
-		["walk", "old_mom", Vector2(11.4, 11.4), 20.0], ["face", "old_mom", id], ["zoom&", 2.0, 1.2], ["cam", Vector2(11.5, 12.2), 1.0], ["emote", "old_mom", "tear", 1.8], ["say", "old_mom", p[6]], ["emote", id, "tear", 1.6], ["say", id, p[7]], ["emote", "old_mom", "dots", 1.6], ["say", "old_mom", p[8]], ["walk", id, "old_mom", 26.0], ["emote&", "old_mom", "heart", 1.8], ["wait", 1.0], ["fade", 0.0, 0.7],
-		# 村の広場：小さくもどった蛇
-		["stage", {"set": "snake_village", "air": "dawn", "cam": Vector2(12.0, 7.0), "angle": 0.35, "zoom": 1.4, "bgm": "lullaby", "actors": {"god": ["snakelet", Vector2(12.6, 5.6), S], "old_mom": ["granny", Vector2(9.8, 5.6), E], "broom": ["broom", Vector2(10.15, 5.75), E], id: ["traveler", Vector2(13.7, 6.9), N], "hero": ["hero", Vector2(11.6, 8.8), N], "elder": ["elder", Vector2(14.6, 5.2), W], "man": ["miner", Vector2(15.4, 6.6), W]}}],
-		["wait", 0.5], ["watch", "god", ["old_mom", id, "elder", "man"]], ["say", "", p[9]], ["emote&", "old_mom", "anger", 1.4], ["hop&", "old_mom"], ["emote", "god", "dots", 1.6],
-		["go", Vector2(12.2, 7.0), "小さな 蛇の 前へ", {"range": 11.0, "sec": 20.0}],
-		["face", "hero", "god"], ["pose", "hero", "reach"], ["wait", 0.4], ["spawn", "egg", "egg", Vector2(12.5, 6.4)], ["sfx", "pickup", -6.0], ["pose", "hero", ""], ["zoom&", 2.0, 1.0], ["cam&", Vector2(12.6, 5.8), 1.0], ["emote", "god", "!"], ["wait", 0.5], ["say", id, p[10]], ["hop", "god", 2], ["emote", "god", "heart", 1.8], ["emote&", "old_mom", "dots", 1.6], ["wait", 0.8],
-		["zoom&", 1.0, 1.4], ["turn", 0.3, 2.2],
+		["emote", id, "!"],
+		["cam&", id, 0.6],
+		["face", id, "hero"],
+		["walk", "hero", id, 44.0],
+		["face", "hero", id],
+		["say", "", StoryRegions.LINES["told_trav"]],
+		["bgm", "lullaby_sad"],
+		["emote", id, "dots", 1.4],
+		["say", id, StoryRegions.page(pages, 0, t["gr_t0"])],
+		["say", id, StoryRegions.page(pages, 1, t["gr_t1"])],
+		["say", id, StoryRegions.page(pages, 2, t["gr_t2"])],
+		["stage", {
+			"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 7.6), "angle": 0.35, "bgm": "lullaby",
+			"actors": {
+				id: ["traveler", Vector2(12.8, 7.2), W],
+				"hero": ["hero", Vector2(10.0, 8.2), N],
+				"wrap": ["wrap", Vector2(11.5, 6.9)],
+				"fl": ["flowers", Vector2(10.8, 6.8)],
+			},
+		}],
+		["light", "wrap", 48],
+		["go", Vector2(11.5, 7.5), "包みの そばへ", {"range": 12.0, "sec": 20.0}],
+		["face", "hero", "wrap"],
+		["pose", "hero", "kneel"],
+		["sfx", "seal", -6.0],
+		["ember", "wrap", 1.0],
+		["wait", 0.6],
+		["pose", "hero", ""],
+		["emote&", id, "tear", 1.8],
+		["say", id, t["gr_t_done"]],
+		["say", "hero", t["gr_t_end"]],
+		["zoom&", 1.0, 1.8],
+		["turn", 0.3, 2.0],
 	]

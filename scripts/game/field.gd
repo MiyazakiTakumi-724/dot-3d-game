@@ -29,7 +29,6 @@ var trial_floor: TrialFloor
 var trial_reward: Array = []
 var _trial_next := {}
 var _trial_ask := ""
-var _lava_ask := false  ## 溶岩の旅人への答えを選んでいる（FieldScenes.lava_chosen）
 var _trial_wait := 0.0
 var _trial_hint := false
 var _trial_safe := Vector2i.ZERO
@@ -150,7 +149,6 @@ var shop_menu: ShopMenu
 var travel_menu: TravelMenu
 ## 主人公の家の明かり [位置, 高さpx, 半径px, 強さ, 輝き]
 var _home_lights: Array = []
-var village_fire: StackSprite  ## 灯りの村の跡の、広場の火（FieldVillage）
 ## バッドエンド後に全体マップの印を知らせる案内フラグ
 var _bad_end_notice := false
 ## 話す・読む画面（2026-11-26、ストーリー）
@@ -191,7 +189,7 @@ const TITLE_TURN := 0.12  ## タイトル画面でカメラが回る速さ（1�
 var _ui_layer: CanvasLayer
 ## 鉤縄（2026-11-26 独自の開発1）
 var hook := Hook.new()
-## 胸の灯りの力（2026-12-26。FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
+## 記憶の残滓視（FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
 var light := LightMemory.new()
 ## 人の心や、大切なものの、小さな灯り（遊んでいる画面の絵）
 var heart_lights: HeartLights
@@ -453,7 +451,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_shrine = {}
 	FieldShrine.place_gate(self)
 	FieldTrial.place_gate(self)
-	FieldVillage.place(self)
 	_place_story(info)
 	FieldRequests.place(self, info)
 	_place_boulders(info)
@@ -682,25 +679,27 @@ func _on_boss_part_died(b: Boss) -> void:
 		run.add_feat("hard_clear")
 	_drop_loot(cell, BossKind.drops(g))
 	var seal_before := run.seal_broken()
+	var top_before := run.tower_top_unlocked()
 	var levels := run.on_boss_killed(g, BossKind.exp_reward(g))
 	camera.shake(4.0)
 	var fl := Story.flags(run)
+	var revealed: bool = fl["midpoint"]
 	if g == Story.BRIGHT:
 		if Story.true_route(fl):
 			notice("ブライトを倒した！", 4.0)
 	elif not seal_before and run.seal_broken():
-		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g, fl["garde_known"]), 6.0)
-	elif g in RunState.REGION_BOSSES and run.mist_bosses_left() == 0 and RunState.REGION_BOSSES.size() - run.seal_bosses_left() == Story.MIST_BOSSES:
-		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g, fl["garde_known"]), 6.0)
+		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g, revealed), 6.0)
+	elif g == Story.DARK_KING:
+		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g, revealed), 6.0)
+	elif not top_before and run.tower_top_unlocked():
+		notice("%sを倒した！\n塔の最上階の封印が解けた" % BossKind.title(g, revealed), 6.0)
 	elif levels > 0:
-		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g, fl["garde_known"]), run.stats.level, _k("inventory")], 5.0)
+		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g, revealed), run.stats.level, _k("inventory")], 5.0)
 	else:
-		notice("%sを倒した！" % BossKind.title(g, fl["garde_known"]), 4.0)
+		notice("%sを倒した！" % BossKind.title(g, revealed), 4.0)
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
 	_last_boss_cell = cell
 	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
-	if g == Story.DARK_KING:
-		FieldVillage.relight(self)
 	apply_stats()
 	if not (g == Story.BRIGHT and not Story.true_route(fl)):
 		autosave()
@@ -1361,7 +1360,7 @@ func _update_switch(delta: float) -> void:
 			FieldScenes.on_arrive(self)
 			if _bad_end_notice:
 				_bad_end_notice = false
-				notice("胸の灯りが かけらのありかを 映している\n%s：全体マップに 印がともった" % _k("map"), 4.5)
+				notice("記憶のかけらの気配が 浮かび上がった\n%s：全体マップに 未回収の印がともった" % _k("map"), 4.5)
 
 func _process(delta: float) -> void:
 	hitstop.update(delta / maxf(Engine.time_scale, 0.01))
@@ -2032,7 +2031,7 @@ func _on_picked(id: String, amount: int) -> void:
 			text += "\n%sの材料がそろった！" % ItemCatalog.name_of(run.goal)
 		notice(text, 1.5)
 	if id == Story.KEEPSAKE:
-		_story_queue.append([0.8, "", Story.CHARM_FOUND, false])
+		_story_queue.append([0.8, "", Story.CREST_FOUND, false])
 
 ## 手に持つ道具（5番、ホイールで替える）を使う。
 func use_tool() -> bool:
@@ -2159,18 +2158,19 @@ func try_open_door() -> bool:
 		return false
 	run.open_door(ex.door_id)
 	player.anim.play_push()
-	Sfx.play("seal" if ex.door_id == RunState.SEAL_DOOR else "door")
+	var is_seal := ex.door_id == RunState.SEAL_DOOR or ex.door_id == Story.TOP_DOOR
+	Sfx.play("seal" if is_seal else "door")
 	for c in ex.cells(area.size()):
 		map.set_blocker(c, HeightMap.Blocker.NONE)
 	if ex.door_id == Story.KEEP_DOOR:
-		FieldVillage.clear_fog(_gate_nodes.get(ex.door_id, []))
+		FieldStory.clear_fog(_gate_nodes.get(ex.door_id, []))
 	else:
 		for s in _gate_nodes.get(ex.door_id, []):
 			s.queue_free()
 	_gate_nodes.erase(ex.door_id)
 	_add_arrows(ex)
 	if ex.door_id == Story.KEEP_DOOR:
-		_story_queue.append([0.6, "", Story.CHARM_ANSWERS, false])
+		_story_queue.append([0.6, "", Story.CREST_ANSWERS, false])
 	return true
 
 func _gate_here() -> ExitDef:
@@ -2185,13 +2185,14 @@ func _gate_here() -> ExitDef:
 
 func _close_gate(ex: ExitDef) -> void:
 	var nodes := []
-	var fog := ex.door_id == Story.KEEP_DOOR  # 村の裏口をふさぐ、黒い霧（2026-12-27）
-	var model := Props.seal() if ex.door_id == RunState.SEAL_DOOR else (Props.black_fog() if fog else Props.gate())
+	var fog := ex.door_id == Story.KEEP_DOOR  # 忘却の古砦をふさぐ、黒い霧
+	var seal := ex.door_id == RunState.SEAL_DOOR or ex.door_id == Story.TOP_DOOR
+	var model := Props.seal() if seal else (Props.black_fog() if fog else Props.gate())
 	for c in ex.cells(area.size()):
 		map.set_blocker(c, HeightMap.Blocker.DOOR)
 		var s := _marker(c, model, 1, not fog)
 		if fog:
-			FieldVillage.drift(s, c.x)
+			FieldStory.drift_fog(s, c.x)
 		nodes.append(s)
 	_gate_nodes[ex.door_id] = nodes
 
@@ -2603,7 +2604,7 @@ func _update_lights() -> void:
 ## 暗い地方の石の壁と柱の上に、ところどころかがり火を置く（マスで決まる。MAX_BRAZIERS まで）。
 func _place_braziers() -> void:
 	_braziers.clear()
-	if not area.theme in BRAZIER_THEMES or Shrine.is_room(area.id) or area.id == VillagePlaces.AREA:  # 灯りの村の跡に、火はない（2026-12-27）
+	if not area.theme in BRAZIER_THEMES or Shrine.is_room(area.id):
 		return
 	for y in map.size.y:
 		for x in map.size.x:
@@ -2886,7 +2887,7 @@ func _update_ui() -> void:
 	_message.text = ui_message()
 	_boss_bar.visible = b != null and not FieldScenes.playing(self)
 	if b != null:
-		_boss_label.text = BossKind.bar_text(b.group, b.phase == 2, b.guard.broken(), Story.flags(run)["garde_known"])
+		_boss_label.text = BossKind.bar_text(b.group, b.phase == 2, b.guard.broken(), Story.flags(run)["midpoint"])
 		_guard_fill.size.x = 148.0 * (b.guard.stagger / BossGuard.STAGGER if b.guard.broken() else b.guard.ratio())
 		_guard_fill.color = Color("ffd54a") if b.guard.broken() else Color("c8c0a0")
 		var twin_hp := 0
@@ -2975,29 +2976,31 @@ func hotbar_text() -> String:
 		parts.append("[%s]" % t if item == hotbar.selected else " %s " % t)
 	return "".join(parts)
 
-## 開かない門の知らせ。封印の門はボスの数、ボスの間の門は地方の印の数。
+## 開かない門の知らせ。アプローチ3の解放条件に合わせて案内を出す。
 func door_hint(door_id: String) -> String:
 	if RunState.BOSS_DOORS.has(door_id):
 		var seal: String = RunState.BOSS_DOORS[door_id]
 		return "%sが%d個そろうと開く（あと%d個）\n寄り道のエリアで探そう" % [ItemCatalog.label(seal), RunState.SEALS_PER_DOOR, run.seals_left(door_id)]
 	if door_id == Story.MIST_DOOR:
-		return "霧が濃くて進めない\n地方のぬしをあと%d体倒すと霧が薄くなる" % run.mist_bosses_left()
+		return "霧が濃くて進めない\n塔の最上階前の闇の騎士を倒すと霧が薄くなる"
 	if door_id == Story.KEEP_DOOR:
-		return "黒い 霧が、村の 裏口を ふさいでいる\n……近くに、なにか 落ちて いないだろうか"
-	if run.seal_broken():  # 封印は解けたが、まだ塔に挑むと決めていない（2026-12-26 夜。StoryMina）
-		if not LightMemory.awake(run.flags):
-			return "封印は 解けている。\n……なのに、足が 前へ 出ない。\n（町の ミナと 話そう）"
+		return "黒い霧が、忘却の古砦の入口をふさいでいる\n……近くに、紋章が落ちていないだろうか"
+	if door_id == Story.TOP_DOOR:
+		if not run.is_boss_defeated(Story.DARK_KING):
+			return "塔の最上階の封印\nまずは、ここにいる闇の騎士を倒せ"
+		var missing: Array[String] = []
+		if not run.is_boss_defeated(Story.GUARDIAN):
+			missing.append("忘却の番人")
 		var unseen := LightMemory.CLUES.size() - LightMemory.seen_count(run.flags)
 		if unseen > 0:
-			return "封印は 解けている。\nまだ 見ていない うらが、あと%dつ ある。\n（%s：灯りに 聞く）" % [unseen, _k("light")]
-		return "封印は 解けている。\nミナが、そばで 待っている。"
+			missing.append("記憶の断片（あと%dつ）" % unseen)
+		if not missing.is_empty():
+			return "塔の最上階の封印\n%sを確かめると道が開く\n（%s：記憶の残滓視）" % ["と".join(missing), _k("light")]
+		if not run.tower_resolved():
+			return "塔の最上階の封印\n……向き合う覚悟が、まだ決まらない\n（町でミナと話そう）"
+		return "塔の最上階の封印"
 	var left := run.seal_bosses_left()
-	var dark := run.is_boss_defeated(Story.DARK_KING)
-	if left > 0 and not dark:
-		return "神秘の塔の封印の門\n地方のぬしをあと%d体と、闇の王を倒すと開く" % left
-	if left > 0:
-		return "神秘の塔の封印の門\n地方のぬしをあと%d体倒すと開く" % left
-	return "神秘の塔の封印の門\n霧の谷の闇の王を倒すと開く"
+	return "神秘の塔の封印の門\n地方のぬしをあと%d体倒すと開く" % left
 
 ## 画面の真ん中に出す言葉。なければ空。
 func ui_message() -> String:
@@ -3033,12 +3036,12 @@ func ui_message() -> String:
 	var talk := _talk_here()
 	if talk != "" and not shop_menu.is_open():
 		return talk
-	var recall := _k("light") + "：おもかげ灯し（昔の 日を 見る）" if FieldLight.recall_here(self) else ""
+	var recall := _k("light") + "：記憶の残滓視（記憶の断片を見る）" if FieldLight.recall_here(self) else ""
 	var who := person_here()
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
 		if not FieldLight.thing_here(self).is_empty():
-			return _k("light") + "：こころ灯り（ちいさな 灯り）"
+			return _k("light") + "：記憶の残滓視（記憶の断片）"
 		if pp["name"] == "":
 			return _k("interact") + "：しらべる"
 		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]] + ("\n" + recall if recall != "" else "")
@@ -3302,14 +3305,10 @@ func _maybe_screenshot() -> void:
 			for i in int(float(a.trim_prefix("--steps=")) / 0.05):
 				cutscene.step(0.05)
 		elif a == "--ending":
-			_open_dialogue("", Story.ending(Story.flags(run)), true)
-		elif a.begins_with("--ending="):  # bad・prelude・choice・break・sleep（2026-11-27）
-			if a == "--ending=choice":
-				_open_dialogue("", ["…"], true)
-				dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES)
-			else:
-				var e := a.trim_prefix("--ending=")
-				_debug_scene({"bad": "bad_end", "prelude": "true_prelude"}.get(e, "end_" + e))
+			_debug_scene("true_end" if Story.true_route(Story.flags(run)) else "bad_end")
+		elif a.begins_with("--ending="):
+			var e := a.trim_prefix("--ending=")
+			_debug_scene("true_end" if e == "true" else "bad_end")
 		elif a.begins_with("--walk="):  # 町の人を その秒だけ 歩かせてから写す（2026-11-27）
 			for i in int(float(a.trim_prefix("--walk=")) / 0.05):
 				_step_people(0.05)
@@ -3415,7 +3414,7 @@ func _debug_scene(id: String) -> void:
 		ctx["from"] = int(id.get_slice("@", 1))
 		id = id.get_slice("@", 0)
 	var region := id.get_slice("_", 0)
-	if id.ends_with("_truth") or id.ends_with("_memory") or id in ["lv_show", "lv_hide"]:  # 地方の話の続き（2026-12-26）：ぬしを倒したことにする
+	if (id.ends_with("_truth") or id.ends_with("_memory")) and StoryRegions.BOSS.has(region):  # 第2部の4地方調査：ぬしを倒したことにする
 		run.on_boss_killed(StoryRegions.BOSS[region], 0)
 		run.flags[LightMemory.FLAG] = true
 		run.flags[LightMemory.memory_flag(region)] = not id.ends_with("_memory")
@@ -3428,10 +3427,8 @@ func _debug_scene(id: String) -> void:
 		ctx["voice"] = StoryRegions.IDS.find(region) + 1
 		player.mover.place(bosses[0].walker.cell() + Vector2i(0, 4))
 	if id.begins_with("sena_") or id.begins_with("mina_"):  # 待っているセナ・ミナが出る進み具合にして、エリアを作り直す
-		if id == "sena_fort":
-			run.visit("mv_2")
-		elif not id.contains("_ask"):
-			for b in RunState.REGION_BOSSES + ([Story.DARK_KING] if id in ["sena_tower", "mina_gate", "mina_vow"] else []):
+		if not id.contains("_ask"):
+			for b in RunState.REGION_BOSSES + ([Story.DARK_KING, Story.GUARDIAN] if id in ["sena_tower", "mina_gate", "mina_vow"] else []):
 				run.on_boss_killed(b, 0)
 		if id in ["sena_tower", "mina_gate", "mina_vow"]:
 			for r in LightMemory.CLUES:
@@ -3447,22 +3444,19 @@ func _debug_scene(id: String) -> void:
 				player.mover.place(FieldScenes.beside(self, p["cell"] + Vector2i(0, 1)))
 	if id == "boss_beat":
 		ctx["pages"] = Story.boss_beat(Story.STORY_BOSSES[0])
-	if id == "king_intro":  # 二軒の家の間から、広場を見た所
-		player.mover.place(VillagePlaces.field_cell(Vector2i(14, 3)))
+	if id == "king_intro":  # tw_3 北側からの導入確認用
+		player.mover.place(area.bosses[0][0] + Vector2i(0, -4))
 	elif id == "bright_intro":  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_fall", "garde", "boss_beat"] or id.ends_with("_after"):
+	if id in ["king_reveal", "boss_beat"] or id.ends_with("_after"):
 		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id.ends_with("_after") else -3)
 		for b in bosses:
 			b.queue_free()
 		bosses.clear()
 	if id == "bad_end":
-		ctx.merge({"got": 7, "near": FieldScenes.near_fragment(self), "lava": "hide"}, true)
-	elif id == "true_prelude":
-		ctx["lava"] = "show"
-	if id == "garde_late":  # 村の跡の かぶとの前（2026-12-26）
-		run.on_boss_killed(Story.DARK_KING, 0)
-		enter_area(area.id, area.bosses[0][0] + Vector2i(0, 4))
+		ctx.merge({"got": 7, "near": FieldScenes.near_fragment(self)}, true)
+	elif id == "true_end":
+		ctx["got"] = Story.FRAGMENTS.size()
 	camera.follow(player.mover.pos, player.mover.height * StackSprite.LEVEL_PX, 1.0)
 	FieldScenes.play(self, id, ctx, func(): if cutscene.auto and _screenshot_mode(): get_tree().quit())
 
@@ -3702,18 +3696,36 @@ func start_new_game(slot: int) -> void:
 ## 地図の調整でたき火のマスが変わっていても、古いセーブのたき火の座標を現在の有効な位置へ合わせる。
 func _sync_saved_bonfires() -> void:
 	if world.area(run.checkpoint_area) == null:
-		var town_info: Dictionary = Continent.load_map(world.area(Continent.START_AREA))[1]
-		run.set_checkpoint(Continent.START_AREA, town_info.get("checkpoint", Continent.START_CELL - Vector2i(0, 1)))
+		_fallback_checkpoint()
 	var ids: Array[String] = run.bonfire_areas()
 	if not ids.has(run.checkpoint_area):
 		ids.append(run.checkpoint_area)
 	for aid in ids:
 		var a := world.area(aid)
 		if a == null:
+			run.remove_bonfire(aid)
 			continue
-		var info: Dictionary = Continent.load_map(a)[1]
+		var loaded := Continent.load_map(a)
+		var m: HeightMap = loaded[0]
+		var info: Dictionary = loaded[1]
 		if info.has("checkpoint"):
 			run.sync_bonfire_cell(aid, info["checkpoint"])
+		else:
+			var cell := run.checkpoint_cell if aid == run.checkpoint_area else run.bonfire_cell(aid)
+			if not _valid_spawn(m, cell, cell + Vector2i(0, 1)):
+				run.remove_bonfire(aid)
+				if aid == run.checkpoint_area:
+					_fallback_checkpoint()
+
+func _valid_spawn(m: HeightMap, cp: Vector2i, sp: Vector2i) -> bool:
+	for c in [cp, sp]:
+		if not m.in_bounds(c) or m.is_void(c) or m.is_wall(c) or m.is_pit(c) or m.is_water(c):
+			return false
+	return true
+
+func _fallback_checkpoint() -> void:
+	var town_info: Dictionary = Continent.load_map(world.area(Continent.START_AREA))[1]
+	run.set_checkpoint(Continent.START_AREA, town_info.get("checkpoint", Continent.START_CELL - Vector2i(0, 1)))
 
 ## つづきから：枠 slot を読み、最後に休んだたき火から始める。
 func load_game(slot: int) -> bool:

@@ -107,7 +107,7 @@ static func beside(f, c: Vector2i) -> Vector2i:
 
 # ---------------------------------------------------------------- はじまり
 
-## 新しく始めたとき：村が焼かれた夜 → はじまりの町で目がさめる（セナが鉤縄をくれる）。
+## 新しく始めたとき：ベッドの目覚めと旅立ち → はじまりの町でセナから鉤縄を受け取る。
 static func start_prologue(f) -> void:
 	play(f, "prologue", {}, func(): play_wake(f))
 
@@ -121,7 +121,7 @@ static func play_wake(f) -> void:
 		pages.pop_back()
 	play(f, "wake", {"pages": pages, "gift": gift}, func():
 		f.run.flags[Story.heard_flag("sena")] = Story.talk_key(sena["person"], Story.flags(f.run))
-		f.notice("たき火の そばで %s：おもかげ灯し\n胸の 灯りの中に、昔の 日が 見える" % KeyBinds.label("light"), 6.0)
+		f.notice("たき火の そばで %s：記憶の残滓視\nたき火の前で、記憶の断片が見える" % KeyBinds.label("light"), 6.0)
 		if gift:
 			FieldStory.give_hook(f)
 		f.autosave())
@@ -158,32 +158,21 @@ static func step(f) -> void:
 	var fl := Story.flags(f.run)
 	for p in f._people:
 		var id: String = p["person"]["id"]
-		var waits := id == "mina" and StoryMina.ask_due(id, f.run.flags, Story.region_count(f.run)) != ""  # ミナは、相談に来たのが分かる
+		var waits := id == "mina" and (StoryMina.ask_due(id, f.run.flags, Story.region_count(f.run)) != "" or StoryMina.guilt_due(id, f.run.flags, bool(fl.get("midpoint", false)), bool(fl.get("resolved", false)), bool(fl.get("cleared", false))))  # ミナは相談・罪悪感イベントで呼びとめる
 		if not waits and StoryScenes.meet_scene(id, Story.talk_key(p["person"], fl)) == "":
 			continue
 		if f.player.mover.pos.distance_to(HeightMap.cell_center(p["cell"])) <= StoryScenes.MEET_RANGE and meet(f, p):
 			return
-	# 灯りをもらう前の日も まざっていると気づく思い出は、だれもが見るように、たき火に着いたら ひとりでに始まる（2026-12-26 夜）
+	# 記憶の違和感に気づく断片（recall:2）は、地方ボスを1体倒したあと、たき火に着いたら ひとりでに始まる
 	if f.near_campfire() and StoryRecall.notice_due(f.run.flags, Story.region_count(f.run)):
 		play_recall(f, StoryRecall.NOTICE)
 
 ## 村の跡で、その場所まで歩いたら始まる場面（2026-12-27）。始めたら true。
 const KING_NEAR := Boss.WAKE_RANGE + 12.0  ## 王が動き出す少し前（px）
 
-static func _spot(f) -> bool:
-	if f.area.id != VillagePlaces.AREA:
-		return false
-	var king = null
-	for b in f.bosses:
-		if is_instance_valid(b) and b.walker.alive:
-			king = b
-	var near: bool = king != null and (king.active or king.walker.pos.distance_to(f.player.mover.pos) < KING_NEAR)
-	var id := StoryScenes.on_spot(f.area.id, f.player.mover.cell() - VillagePlaces.OFFSET, f.run.flags, king != null, near)
-	if id == "":
-		return false
-	f.run.flags[StoryScenes.seen_flag(id)] = true
-	play(f, id)
-	return true
+static func _spot(_f) -> bool:
+	# 旧 VillagePlaces 参照を一時的に無効化（Task 5 で再接続）
+	return false
 
 ## 人との場面を始める。もう見た話なら false。
 static func meet(f, p: Dictionary) -> bool:
@@ -199,27 +188,28 @@ static func meet(f, p: Dictionary) -> bool:
 		return true
 	var fl := Story.flags(f.run)
 	var key := Story.talk_key(who, fl)
+	if StoryMina.guilt_due(id, f.run.flags, bool(fl.get("midpoint", false)), bool(fl.get("resolved", false)), bool(fl.get("cleared", false))):
+		f.run.flags[StoryScenes.seen_flag("mina_guilt")] = true
+		f.run.flags[Story.heard_flag(id)] = key
+		play(f, "mina_guilt", {}, func(): f.autosave())
+		return true
 	var heard = f.run.flags.get(Story.heard_flag(id))
-	if StoryScenes.meet_scene(id, key) == "" or (heard != null and String(heard) == key):
+	var scene := StoryScenes.meet_scene(id, key)
+	if scene == "" or (heard != null and String(heard) == key) or (scene == "mina_guilt" and (bool(fl.get("resolved", false)) or bool(fl.get("cleared", false)) or f.run.flags.get(StoryScenes.seen_flag(scene), false))):
 		return false
 	f.run.flags[Story.heard_flag(id)] = key
 	var pages := Story.lines(who, fl)
-	var scene := StoryScenes.meet_scene(id, key)
 	f.run.flags[StoryScenes.seen_flag(scene)] = true
+	if scene == "mina_gate":
+		f.run.flags[LightMemory.RESOLVE] = true
 	play(f, scene, {"pages": pages}, func():
-		if scene == "garde_late":  # かぶとは セナが持って帰った
-			remove_person(f, id)
 		if StoryMina.has(scene):
 			after_mina(f, scene)
 			return
-		if scene == "lv_truth":  # 見たことを話すか、首をふるか
-			f._lava_ask = true
-			f.dialogue.open_choice(StoryRegions.LV_CHOICE, StoryRegions.LV_CHOICES, true)
-		else:
-			f.autosave())
+		f.autosave())
 	return true
 
-## たき火のそばで、灯りの中の昔の日を1つ見る（StoryRecall。ぬしを倒すと増える）。
+## たき火のそばで、記憶の断片を1つ見る（StoryRecall。地方のぬしを倒すと増える）。
 static func play_recall(f, which := 0) -> void:
 	var n := which if which > 0 else StoryRecall.next(f.run.flags, Story.region_count(f.run))
 	var id := "recall:%d" % n
@@ -227,15 +217,11 @@ static func play_recall(f, which := 0) -> void:
 	f.run.flags[StoryScenes.seen_flag(id)] = true
 	play(f, id, {}, func(): f.autosave())
 
-## ミナの場面は、続けて流す（StoryMina.NEXT）。たき火のそばで目覚め、塔の門の前で決める（2026-12-26 夜）。
+## ミナの場面は、続けて流す（StoryMina.NEXT）。塔の門の前で決意し、最上階の封印を開く。
 static func after_mina(f, scene: String) -> void:
-	match scene:
-		"mina_song": f.run.flags[LightMemory.FLAG] = true
-		"mina_gate": f.run.flags[LightMemory.RESOLVE] = true
+	if scene == "mina_gate":
+		f.run.flags[LightMemory.RESOLVE] = true
 	if not StoryMina.NEXT.has(scene):
-		if scene == "mina_seek":
-			f.run.flags[Story.heard_flag("mina")] = Story.talk_key(person(f, "mina").get("person", {"talk": []}), Story.flags(f.run))
-			FieldLight.place_things(f)
 		f.autosave()
 		return
 	var next: String = StoryMina.NEXT[scene]
@@ -252,7 +238,7 @@ static func play_memory(f, region: String) -> void:
 		var n := LightMemory.seen_count(f.run.flags)
 		var text := "うらを 見た（%d／%d）\nこの ことを、%sに つたえよう" % [n, LightMemory.CLUES.size(), StoryRegions.TELL[region]]
 		if LightMemory.all_seen(f.run.flags):
-			text += "\n" + ("塔の 門の 前で、ミナが 待っている" if f.run.seal_broken() else "のこるは、霧の谷の 黒い王")
+			text += "\n" + ("塔の 門の 前で、ミナが 待っている" if f.run.is_boss_defeated(Story.GUARDIAN) else "のこるは、霧の谷の 忘却の古砦だ")
 		f.notice(text, 6.0)
 		f.autosave())
 
@@ -264,33 +250,31 @@ static func remove_person(f, id: String) -> void:
 	f.map.set_blocker(p["cell"], HeightMap.Blocker.NONE)
 	p["node"].queue_free()
 
-## 溶岩の旅人への答え（2026-12-26）。塔の上で、ブライトがこのことを言う。
-static func lava_chosen(f, i: int) -> void:
-	var id: String = StoryRegions.LV_CHOICE_IDS[clampi(i, 0, 1)]
-	f._lava_ask = false
-	f.run.flags[StoryRegions.LV_FLAG] = id
-	play(f, "lv_" + id, {}, func(): f.autosave())
-
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
 
 ## _story_queue の1つ（[残り秒, "@場面", ctx, full, after]）を始める。
 static func start_queued(f, id: String, ctx: Dictionary) -> void:
 	match id:
-		"true_prelude":
-			play(f, id, ctx, func(): f.dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES, true))
-		"charm":
-			f.run.flags[Story.GARDE_FLAG] = true
-			play(f, id, ctx)
 		"bad_end":
 			play(f, id, ctx, func():
 				FieldStory.after_bad_end(f)
 				f._switch_time = f.FADE_SECONDS)  # もう黒いので、すぐ移る
+		"true_end":
+			play(f, id, ctx, func():
+				f.run.flags[Story.TRUE_END_FLAG] = true
+				f.run.cleared = true
+				var home_cell: Vector2i = f.run.bonfire_cell(Continent.START_AREA)
+				if home_cell.x >= 0:
+					f.run.set_checkpoint(Continent.START_AREA, home_cell)
+				var dest: Vector2i = home_cell + Vector2i(0, 1) if home_cell.x >= 0 else Continent.START_CELL
+				f.enter_area(Continent.START_AREA, dest)
+				f.notice("クリアおめでとう！\nたき火から 周回・再戦・連戦が 楽しめる", 5.0))
 		_:
 			play(f, id, ctx)
 
 ## 塔の上のさいごの場面に わたすこと（StoryEnding の頭）。
 static func ending_ctx(f) -> Dictionary:
-	return {"lava": String(f.run.flags.get(StoryRegions.LV_FLAG, "")), "again": bool(f.run.flags.get(Story.BAD_END_FLAG, false)),
+	return {"again": bool(f.run.flags.get(Story.BAD_END_FLAG, false)),
 		"got": Story.fragment_count(f.run.flags), "near": near_fragment(f)}
 
 ## やり直すたき火から いちばん近い、まだ拾っていないかけらのあるエリアの名前（なければ ""）。
@@ -311,15 +295,19 @@ static func near_fragment(f) -> String:
 ## ボスを倒したあとの場面を順番に入れる。
 static func queue_boss(f, group: String, fl: Dictionary) -> void:
 	if group == Story.BRIGHT:
-		f._story_queue.append([3.0, "@" + ("true_prelude" if Story.true_route(fl) else "bad_end"), ending_ctx(f)])
+		f._story_queue.append([3.0, "@" + ("true_end" if Story.true_route(fl) else "bad_end"), ending_ctx(f)])
 		return
 	if group == Story.DARK_KING:
-		var scene := "garde" if fl.get("all_frags", false) else "king_fall"
-		if not f.run.flags.get(Story.GARDE_FLAG, false):  # 一撃で倒して、札の落ちる所を まだ見ていない
-			f._story_queue.append([1.6, "@charm", {}])
-		f.run.flags[StoryScenes.seen_flag(scene)] = true
-		f._story_queue.append([2.0, "@" + scene, {}])
-	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す（2026-12-26 夜）
+		# 一撃撃破やカットシーンのスキップでも第2部が進行不能にならないよう、
+		# 再生前に反転フラグと記憶の残滓視を確定させる（Review Focus #1）。
+		f.run.flags[Story.REVEAL_FLAG] = true
+		f.run.flags[LightMemory.FLAG] = true
+		f.run.flags[StoryScenes.seen_flag("king_reveal")] = true
+		f._story_queue.append([2.0, "@king_reveal", {}])
+	elif group == Story.GUARDIAN:
+		f.run.flags[StoryScenes.seen_flag("valley_truth")] = true
+		f._story_queue.append([2.0, "@valley_truth", {}])
+	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す
 		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group), "voice": Story.voice_number(group, f.run)}])
 		return
 	elif not Story.boss_beat(group).is_empty():
@@ -327,26 +315,23 @@ static func queue_boss(f, group: String, fl: Dictionary) -> void:
 	var voice := Story.voice_number(group, f.run)
 	if voice > 0:
 		f._story_queue.append([0.6, "@voice:%d" % voice, {}])
-	if group == Story.DARK_KING and not fl.get("all_frags", false) and Story.next_fragment(f.run.flags) > Story.DARK_FRAGS.keys().min():
+	if group == Story.DARK_KING and Story.DARK_FRAGS.keys().any(func(n): return f.run.flags.get(Story.fragment_flag(n), false)):
 		f._story_queue.append([0.4, "", Story.DARK_OPENS, false])
 
-## 戦いの途中で、闇の王の首もとから 対のお守りの もう片方が落ちる（体力が半分。Boss._check_phase から）。場面のあとで then を呼ぶ。
-## はじめてのときだけ場面になる。やられて挑みなおしたときは、ひとことだけ。
-static func charm(f, then: Callable) -> void:
-	if f.run.flags.get(Story.GARDE_FLAG, false) or f.run.is_boss_defeated(Story.DARK_KING):
-		f.notice(Story.CHARM_AGAIN, 2.0)
-		then.call()
-		return
-	f.run.flags[Story.GARDE_FLAG] = true
-	if not f.scenes_on or playing(f):
-		then.call()
-		return
-	play(f, "charm", {}, then)
+## 戦いの途中（体力が半分）：ネタバレなしの短い抵抗演出（左手が右腕を抑えて震える）。
+## 正体発覚フラグ（Story.REVEAL_FLAG）は絶対に立てない（発覚は撃破時のみ。Review Focus #4）。
+static func king_struggle(f, then: Callable) -> void:
+	f.notice(StoryKing.STRUGGLE_NOTICE, 2.4)
+	if f.scenes_on and not playing(f):
+		Sfx.play("growl")
+		f.camera.shake(2.5)
+	for b in f.bosses:
+		if is_instance_valid(b) and b.group == Story.DARK_KING:
+			b._tele = maxf(b._tele, 0.7)
+			b._ready_t = maxf(b._ready_t, Boss.COVER_TIME + 0.01)
+			b._show_pose(0.0)
+	then.call()
 
 ## 記憶のかけらを拾った。
 static func fragment(f, n: int, got: int) -> void:
-	play(f, "frag:%d" % n, {"got": got, "known": Story.flags(f.run)["garde_known"]})
-
-## 最後の選択のあと。
-static func ending(f, choice: String) -> void:
-	play(f, "end_" + choice)
+	play(f, "frag:%d" % n, {"got": got, "known": Story.flags(f.run)["midpoint"]})

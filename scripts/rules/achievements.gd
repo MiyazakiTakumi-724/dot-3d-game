@@ -14,7 +14,7 @@ const BONFIRE_GOAL := 10
 ## [id（Steam の API 名）, 名前, 説明]
 const LIST := [
 	["LEVEL_10", "一人前の狩人", "レベル10になる"],
-	["LEVEL_20", "灯りの戦士", "レベル20になる"],
+	["LEVEL_20", "歴戦の冒険者", "レベル20になる"],
 	["LEDGE_1", "足元に ご用心", "崖から落として 敵を倒す"],
 	["LEDGE_50", "崖の支配者", "崖から落として 50体倒す"],
 	["HIGH_30", "重さより 高さ", "2段以上から落とした鉄球で 30体倒す"],
@@ -24,8 +24,8 @@ const LIST := [
 	["BOSS_LAVA", "満ち引きの主", "満ち引きする溶岩 イグナを倒す"],
 	["BOSS_CASTLE", "王の間の静けさ", "廃城の主 ローランを倒す"],
 	["BOSS_HIDDEN", "かくれた ぬしたち", "隠れたぬしを 4体とも倒す"],
-	["BOSS_DARK", "霧が晴れる", "闇の王を倒す"],
-	["CLEAR", "灯りの瞳", "ブライトを倒し、終わりまで見る"],
+	["BOSS_DARK", "霧が晴れる", "闇の騎士を倒す"],
+	["CLEAR", "俺は勇者じゃない！", "ブライトを倒し、終わりまで見る"],
 	["FRAG_1", "はじめの記憶", "記憶のかけらを 見つける"],
 	["FRAG_ALL", "ひとりの 記憶", "記憶のかけらを すべて集める"],
 	["CHARM_ALL", "宝さがし", "装飾品を すべて集める"],
@@ -35,23 +35,23 @@ const LIST := [
 	["SHRINE_LV", "炉の底から", "火口の炉を抜ける"],
 	["SHRINE_MV", "もうひとりの自分", "写し身の社を抜ける"],
 	["REQUEST_1", "たのまれごと", "頼みごとを 1つかなえる"],
-	["REQUEST_ALL", "町の灯り", "頼みごとを すべてかなえる"],
+	["REQUEST_ALL", "町の頼れる人", "頼みごとを すべてかなえる"],
 	["RANK_5", "鍛冶屋の誇り", "ランク5の装備を 手に入れる"],
 	["BEASTS", "魔物博士", "すべての種類の魔物を 倒す"],
 	["BONFIRE_10", "灯をつなぐ", "10か所の たき火で休む"],
 	["REMATCH_5", "ぬしと もう一度", "再戦で ぬしを 5回倒す"],
-	["TRIAL_10", "十の灯り", "試練の階段の 10階をこえる"],
+	["TRIAL_10", "十段の突破", "試練の階段の 10階をこえる"],
 	["TRIAL_30", "階段の頂", "試練の階段の 30階をこえる"],
 	["ELITE_10", "二つ名狩り", "二つ名の魔物を 10体倒す"],
 	["FORGE_5", "鍛えに鍛えて", "装備を ＋5まで鍛える"],
 	["REGION_1", "すみずみまで", "どこかの地方の 踏破率を100%にする"],
-	["REGION_ALL", "大陸の灯り守", "すべての地方の 踏破率を100%にする"],
+	["REGION_ALL", "大陸の踏破者", "すべての地方の 踏破率を100%にする"],
 	["DUNGEON_STAR", "からくりの達人", "ダンジョンを1つ、時間内と無傷の 両方で抜ける"],
 	["BOSS_SAFE", "指一本 ふれさせず", "再戦で ぬしに無傷で勝つ"],
 	["RUSH", "ぬしの連戦", "すべての ぬしに 続けて勝つ"],
 	["STAR_50", "五十の星", "★を50 ためる"],
 	["STAR_100", "百の星", "★を100 ためる"],
-	["CYCLE_2", "ふたたび 灯りを", "次の周を はじめる"],
+	["CYCLE_2", "ふたたび 旅路へ", "次の周を はじめる"],
 	["HARD_CLEAR", "きびしい夜を こえて", "難易度「難しい」で ブライトを倒す"],
 ]
 
@@ -87,7 +87,7 @@ static func met(id: String, run: RunState) -> bool:
 		"BOSS_DARK":
 			return run.is_boss_defeated(Story.DARK_KING)
 		"CLEAR":
-			return run.cleared and run.flags.has(Story.ENDING_FLAG)
+			return run.cleared
 		"FRAG_1":
 			return Story.fragment_count(run.flags) >= 1
 		"FRAG_ALL":
@@ -179,5 +179,6 @@ func journal_rows(run: RunState) -> Array:
 		out.append(["ぬしを倒した時間（遊んだ時間）", false])
 	for n in names:
 		var best := float(run.flags.get(RunState.REMATCH_BEST + str(n), 0.0))
-		out.append(["　%s　%s%s" % [SaveGame.time_text(run.marks[n]), n, "　再戦 %d秒" % ceili(best) if best > 0.0 else ""], false])
+		var label := String(BossKind.DISPLAY_KIND.get(str(n), str(n)))
+		out.append(["　%s　%s%s" % [SaveGame.time_text(run.marks[n]), label, "　再戦 %d秒" % ceili(best) if best > 0.0 else ""], false])
 	return out

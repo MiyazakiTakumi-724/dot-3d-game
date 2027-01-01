@@ -2,16 +2,15 @@ class_name TitleMenu
 extends CanvasLayer
 ## タイトル画面（2026-11-26 独自の開発1）。うしろには、はじまりの町をカメラがゆっくり回って映す（field.gd の title モード）。
 ## つづきから（セーブの枠を選ぶ）・はじめから（空いた枠を選ぶ。使っている枠なら上書きを確かめる）・設定・おわる。
-## ゲームの名前は【提案】「灯りの瞳」（主人公は灯りの村の生き残りで、塔の上の目＝ブライトと戦う。カメラを回して物の
-## 本当の姿を見る力を「灯りの瞳」と呼ぶ。docs/superpowers/specs/2026-11-26-steam-push-1.md）。
+## ゲームの名前は「俺は勇者じゃない！」（― I Am Not the Hero! ―）。
 
 signal start_new(slot: int)
 signal load_slot(slot: int)
 signal quit_game
 signal settings_changed
 
-const GAME_TITLE := "灯りの瞳"
-const GAME_SUBTITLE := "― Lantern Eye ―"
+const GAME_TITLE := "俺は勇者じゃない！"
+const GAME_SUBTITLE := "― I Am Not the Hero! ―"
 const VERSION := "v0.1　開発中"
 
 enum Mode { MAIN, LOAD, NEW, CONFIRM, SETTINGS }

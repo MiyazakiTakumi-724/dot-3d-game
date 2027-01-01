@@ -4,6 +4,24 @@ extends RefCounted
 
 const WANDER_RADIUS := 4
 const CHEST_REACH := 20.0
+const FOG_FADE := 1.6  ## 霧が晴れる秒
+
+## 門の霧を、ゆっくり うずまかせる（_close_gate から。i は何番目か）。
+static func drift_fog(s: StackSprite, i: int) -> void:
+	s.modulate.a = 0.8
+	s.always_redraw = true
+	s.shadow_radius = 0.0
+	var from := i * 1.7
+	s.turn = from
+	s.create_tween().set_loops().tween_property(s, "turn", from + (TAU if i % 2 == 0 else -TAU), 16.0).from(from)
+
+## 門の霧（_close_gate の絵）を、うすくして消す。
+static func clear_fog(nodes: Array) -> void:
+	for s in nodes:
+		if is_instance_valid(s):
+			var t: Tween = s.create_tween()
+			t.tween_property(s, "modulate:a", 0.0, FOG_FADE)
+			t.tween_callback(s.queue_free)
 
 static func open_dialogue(f, name_: String, pages: Array, full := false) -> void:
 	if pages.is_empty() or f.dialogue == null:
@@ -25,9 +43,6 @@ static func on_dialogue_done(f) -> void:
 	var then: String = f._after_dialogue
 	f._after_dialogue = ""
 	match then:
-		"final_choice":
-			f.dialogue.open_choice(Story.CHOICE_PROMPT, Story.CHOICES)
-			return
 		"bad_end":
 			after_bad_end(f)
 		"give_hook":
@@ -49,7 +64,7 @@ static func give_hook(f) -> void:
 		f.notice("鉤縄を手に入れた！（%s で投げる）" % f._k("hook"), 2.5)
 		f.autosave()
 
-## 最後の選択（2026-11-27）：目を壊す・瞳で眠らせる。選んだ終わりの言葉を出す。
+## 選択肢の結果を振り分ける（旧・最終選択肢は撤廃済み）。
 static func on_dialogue_chose(f, i: int) -> void:
 	if f._cycle_asked:
 		FieldAfter.cycle_chosen(f, i)
@@ -59,17 +74,11 @@ static func on_dialogue_chose(f, i: int) -> void:
 		FieldTrial.chosen(f, i)
 		release(f)
 		return
-	if f._lava_ask:
-		FieldScenes.lava_chosen(f, i)
-		return
 	if f._offered != "":
 		FieldRequests.chose(f, i)
 		release(f)
 		return
-	var id: String = Story.CHOICE_IDS[clampi(i, 0, Story.CHOICE_IDS.size() - 1)]
-	f.run.flags[Story.ENDING_FLAG] = id
-	f.autosave()
-	FieldScenes.ending(f, id)  # 2026-12-22：文字だけの画面から、イベントシーンに
+	release(f)
 
 ## 悪い終わりのあと：ブライトは倒れていないことにして、最後に休んだたき火から やり直す。
 static func after_bad_end(f) -> void:
@@ -572,8 +581,6 @@ static func open_phantom_chest(f) -> bool:
 			f.run.flags[Story.fragment_flag(n)] = true
 			var got := Story.fragment_count(f.run.flags)
 			FieldScenes.fragment(f, n, got)
-			if got == Story.FRAGMENTS.size() and f.run.is_boss_defeated(Story.DARK_KING):
-				f._story_queue.append([0.4, "", Story.HELMET_CALLS, false])
 	elif reward != "":
 		f.run.inventory.add(reward, 1)
 		f.apply_stats()

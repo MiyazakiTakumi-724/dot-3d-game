@@ -1,5 +1,14 @@
 extends GutTest
-## 主人公が、胸の灯りの中に見る自分の記憶（2026-12-26 夜。ユーザーの決定：はじめから、灯りにある記憶を見られる）。
+## たき火の断片記憶（StoryRecall 1〜5）：第1部でネタバレせず闇の騎士の伏線を張るフラッシュバックのテスト。
+
+const FORBIDDEN_LEGACY := [
+	"灯りの村", "灯りの瞳", "ガルド", "リナ", "ダン", "十年",
+	"対のお守り", "こころ灯り", "おもかげ灯し", "目を 壊す", "瞳で 眠らせ",
+	"灯り守", "かたぐるま",
+]
+const FORBIDDEN_SPOILERS := [
+	"魂を入れ替", "入れ替わ", "本物の勇者", "元・闇の騎士", "俺が闇の騎士", "闇の騎士だ", "お前が闇の騎士",
+]
 
 func _fl(seen: Array, last := 0) -> Dictionary:
 	var out := {StoryRecall.LAST: last}
@@ -7,14 +16,31 @@ func _fl(seen: Array, last := 0) -> Dictionary:
 		out[StoryScenes.seen_flag("recall:%d" % n)] = true
 	return out
 
-func test_more_days_come_back_as_the_lords_fall():
+func _said(id: String) -> String:
+	var out := ""
+	for o in StoryScenes.build(id)["steps"]:
+		if String(o[0]).begins_with("say"):
+			out += o[2] + "\n"
+	return out
+
+func _valid_look(look: String) -> bool:
+	return look in ["hero", "eye", "eyelet"] \
+		or ActorModels.has_person(look) \
+		or StoryProps.has(look) \
+		or ActorSprite.KINGS.has(look) \
+		or ActorSprite.BOSSES.has(look) \
+		or ActorSprite.ENEMIES.has(look) \
+		or look in ActorSprite.PROP_LOOKS
+
+func test_more_recalls_open_as_region_bosses_fall():
+	assert_eq(StoryRecall.COUNT, 5)
 	assert_eq(StoryRecall.open_count(0), 1)
 	assert_eq(StoryRecall.open_count(1), 3)
 	assert_eq(StoryRecall.open_count(4), StoryRecall.COUNT)
 
 func test_goes_around_in_order():
 	assert_eq(StoryRecall.next({}, 0), 1)
-	assert_eq(StoryRecall.next(_fl([1], 1), 0), 1, "1つしかなければ、同じ日")
+	assert_eq(StoryRecall.next(_fl([1], 1), 0), 1, "1つしかなければ、同じ断片")
 	assert_eq(StoryRecall.next(_fl([1], 1), 1), 2)
 	assert_eq(StoryRecall.next(_fl([1, 2, 3, 4, 5], 5), 4), 1)
 
@@ -24,55 +50,78 @@ func test_fresh_until_seen():
 	assert_true(StoryRecall.fresh(_fl([1], 1), 2))
 	assert_false(StoryRecall.fresh(_fl([1, 2, 3, 4, 5], 5), 4))
 
-## はじめに見えるのは、灯りをもらったあとの、町での日々（立体）。もらう前の日が まざっていると、あとで気づく（2026-12-26 22:30 のユーザーの決定）。
-func test_first_memories_are_from_after_the_light():
-	var ops: Array = StoryScenes.build("prologue")["steps"]
-	var from: int = ops.find_custom(func(o): return o[0] == "title" and "十年" in o[1])
-	assert_gt(from, 0)
-	for id in ["prologue", "recall:1"]:
-		var steps: Array = StoryScenes.build(id)["steps"]
-		for i in range(from if id == "prologue" else 0, steps.size()):
-			if steps[i][0] == "stage":
-				assert_eq(steps[i][1]["set"], "hamlet", id + "：はじまりの町")
-				assert_false(steps[i][1].has("flat"), id + "：灯りの瞳で見た日なので、立体")
-	assert_false(ops.any(func(o): return o[0] == "say" and "まえの 日" in o[2]), "はじまりでは、まだ気づかない")
-
-func test_he_notices_the_older_days_by_the_fire():
-	assert_false(StoryRecall.notice_due({}, 0), "ぬしを倒すまでは、町の日々だけ")
-	assert_true(StoryRecall.notice_due({}, 1))
-	assert_false(StoryRecall.notice_due(_fl([StoryRecall.NOTICE]), 1), "1回だけ")
-	var said := _said("recall:%d" % StoryRecall.NOTICE)
-	assert_lt(said.find("父さんの かた"), said.find("もらう 前の 記憶……？"), "だれなのかが分かってから、おどろく")
-	assert_string_contains(said.replace("\n", "").replace(" ", ""), "これは灯りをもらう前の記憶……？どうして……？", "ユーザーの決めた言葉（2026-12-27）")
-	assert_false(said.contains("まざって"), "わけは、目覚めるまで分からない")
-
-func _said(id: String) -> String:
-	var out := ""
-	for o in StoryScenes.build(id)["steps"]:
-		if o[0] == "say":
-			out += o[2] + "\n"
-	return out
-
-## 灯りを受け継ぐと、もとの記憶は だんだん なくなっていく（2026-12-27 01:32 のユーザーの決定）。十年後の主人公は、父の顔も思い出せない。
-func test_his_own_old_days_are_gone_after_ten_years():
-	var said := _said("prologue")
-	assert_string_contains(said.substr(said.find("おだんご")), "父さんの\n顔も 思い出せない")
-	var said2 := _said("recall:3")
-	assert_string_contains(said2, "母さんは、もう", "母も、灯りをもらう前のことを忘れている")
-	assert_string_contains(_said("recall:4"), "顔は、もう", "母も、自分の母の顔を思い出せない")
-
-## ミナは、忘れていく主人公の かわりに、昔を話してくれる。
-func test_mina_tells_him_the_old_days():
-	assert_string_contains(_said("prologue"), "話して あげる")
-	var mina: Dictionary = Story.PEOPLE["town"].filter(func(p): return p["id"] == "mina")[0]
-	assert_false(JSON.stringify(mina["talk"]).contains("おぼえてる？"), "忘れている人に、おぼえてるかとは聞かない")
-	assert_true(mina["chat"].any(func(c): return c[0] == "?old_day" and JSON.stringify(c).contains("わすれちゃう")), "もらう前の日が見えると聞いて、おどろく")
-
-func test_every_older_day_is_a_flat_scene():
-	for id in StoryRecall.all_ids().slice(StoryRecall.NOTICE - 1):
+func test_all_five_recalls_build_valid_stages_and_actors():
+	var ids := StoryRecall.all_ids()
+	assert_eq(ids.size(), 5)
+	for id in ids:
 		assert_true(StoryScenes.all_ids().has(id), id)
 		var ops: Array = StoryScenes.build(id)["steps"]
 		var stages := ops.filter(func(o): return o[0] == "stage")
-		assert_gt(stages.size(), 0, id)
+		assert_gt(stages.size(), 0, "%s に舞台がある" % id)
 		for s in stages:
-			assert_true(s[1].has("flat"), id + "：灯りをもらう前の日は、平らな絵")
+			var info: Dictionary = s[1]
+			assert_true(SceneSets.has(info["set"]), "%s の舞台が存在する：%s" % [id, info["set"]])
+			var map: HeightMap = SceneSets.load_set(info["set"])[0]
+			for aid in info.get("actors", {}):
+				var a: Array = info["actors"][aid]
+				assert_true(_valid_look(a[0]), "%s の見た目：%s (%s)" % [id, a[0], aid])
+				var cell := Vector2i(a[1])
+				assert_true(map.in_bounds(cell), "%s の位置が範囲内：%s @ %s" % [id, aid, cell])
+				assert_false(map.is_void(cell), "%s の位置が穴でない：%s @ %s" % [id, aid, cell])
+				assert_false(map.is_wall(cell), "%s の位置が壁でない：%s @ %s" % [id, aid, cell])
+
+func test_recall_1_keeps_hero_sprite_out_of_past_stage():
+	var steps: Array = StoryScenes.build("recall:1")["steps"]
+	var stages := steps.filter(func(o): return o[0] == "stage")
+	assert_gt(stages.size(), 0)
+	for s in stages:
+		var actors: Dictionary = s[1].get("actors", {})
+		assert_false(actors.has("hero"), "魂入れ替え前の回想舞台に主人公の体を出さない")
+		for aid in actors:
+			assert_ne(actors[aid][0], "hero", "魂入れ替え前の回想舞台に hero 見た目を使わない")
+	var fade_idx := -1
+	for i in steps.size():
+		if String(steps[i][0]).begins_with("fade"):
+			fade_idx = i
+			break
+	assert_gt(fade_idx, 0, "暗転してから現在の反応に移る")
+	for i in fade_idx:
+		if String(steps[i][0]).begins_with("say"):
+			assert_ne(steps[i][1], "hero", "暗転前の過去独白は主人公スプライトではなく地の文で語る")
+	assert_true(steps.slice(fade_idx).any(func(o): return String(o[0]).begins_with("say") and o[1] == "hero"), "暗転後に現在の主人公の反応がある")
+
+func test_recall_2_triggers_heros_doubt():
+	assert_eq(StoryRecall.NOTICE, 2)
+	assert_false(StoryRecall.notice_due({}, 0), "地方ボスを倒すまでは自動発火しない")
+	assert_true(StoryRecall.notice_due({}, 1), "地方ボス1体撃破で自動発火する")
+	assert_false(StoryRecall.notice_due(_fl([StoryRecall.NOTICE]), 1), "1回見たら再発火しない")
+	assert_false(StoryRecall.notice_due({LightMemory.FLAG: true}, 1), "第2部以降は自動発火しない")
+	var steps: Array = StoryScenes.build("recall:%d" % StoryRecall.NOTICE)["steps"]
+	var said := _said("recall:%d" % StoryRecall.NOTICE)
+	assert_true(steps.any(func(o): return String(o[0]).begins_with("say") and o[1] == "hero"), "主人公自身が違和感を口にする")
+	assert_true("おかしい" in said or "本当に、俺の記憶" in said, "recall:2 で主人公の疑問が芽生える")
+
+func test_recalls_plant_clues_without_act1_spoilers_or_legacy_lore():
+	var all_said := ""
+	for id in StoryRecall.all_ids():
+		all_said += _said(id)
+	for name_val in StoryRecall.NAMES.values():
+		all_said += "\n" + String(name_val)
+	for word in FORBIDDEN_LEGACY:
+		assert_false(word in all_said, "旧設定語が混入していない：%s" % word)
+	for word in FORBIDDEN_SPOILERS:
+		assert_false(word in all_said, "第1部ネタバレが混入していない：%s" % word)
+	# 不穏な伏線要素が含まれる（見下ろす視点・黒い鎧/籠手・目の声・俺口調）
+	assert_true("見下ろし" in all_said, "塔の上から見下ろす視点の伏線")
+	assert_true("黒い" in all_said, "黒い鎧・籠手の伏線")
+	assert_true("俺" in all_said, "粗暴な俺口調の独白")
+
+func test_recall_dialogue_fits_box_limits():
+	for id in StoryRecall.all_ids():
+		for st in StoryScenes.build(id)["steps"]:
+			if not String(st[0]).begins_with("say"):
+				continue
+			var lines: PackedStringArray = String(st[2]).split("\n")
+			assert_lte(lines.size(), 3, "%s 3行以内：%s" % [id, st[2]])
+			for line in lines:
+				assert_lte(line.length(), 28, "%s 28文字以内：%s" % [id, line])

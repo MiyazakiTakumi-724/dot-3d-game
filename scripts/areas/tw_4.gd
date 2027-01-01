@@ -74,7 +74,7 @@ const OBJECTS := [
 ]
 ## [辺, from, to, 相手, 門の id, この側から門を開けられるか]
 const EXITS := [
-	[ExitDef.Edge.NORTH, 15, 19, "tw_3", "", false],
+	[ExitDef.Edge.NORTH, 15, 19, "tw_3", "tower_top", false],
 ]
 ## [マス, 向き, 種類, レベル（倒したボスの数は足す前）]
 const ENEMIES := [

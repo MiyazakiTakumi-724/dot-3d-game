@@ -1,6 +1,6 @@
 class_name BgmSynth
 extends RefCounted
-## 曲（BGM）をコードで作る（2026-11-27。パズル「箱庭外伝」の作り方を写し、曲を灯りの瞳の地方に合わせた。曲の中身は【提案】）。
+## 曲（BGM）をコードで作る（2026-11-27。パズル「箱庭外伝」の作り方を写し、曲を各地方に合わせた。曲の中身は【提案】）。
 ## 曲ごとに、速さ・調・和音の進み・楽器の組み合わせを決め、旋律は決まった種（seed）の乱数で作る（同じ名前なら毎回同じ曲）。
 ## 16小節（A A' B A''）で、終わりの音の余韻ははじめへ回り込むので、つなぎ目なく繰り返せる。
 ## 1曲 16小節を作るのに数秒かかるので、Bgm が別のスレッドで作り、user:// に取っておく（VERSION を変えると作り直す）。
@@ -17,7 +17,7 @@ const SINE := 2
 ## lead：旋律（wave・duty・vol・oct は主音からのオクターブ・rest は休む割合）、bass：低音の型、pad：和音をのばす大きさ、
 ## arp：和音を分けて鳴らす（0 でなし、8 か 16 で細かさ）、drums：打楽器の型。
 const TRACKS := {
-	"title": {"name": "灯りのまどろみ", "bpm": 76, "root": 62, "scale": "major", "seed": 11,
+	"title": {"name": "忘却のまどろみ", "bpm": 76, "root": 62, "scale": "major", "seed": 11,
 		"prog_a": [0, 5, 3, 4], "prog_b": [3, 4, 2, 5],
 		"lead": {"wave": TRI, "duty": 0.5, "vol": 0.20, "oct": 1, "rest": 0.35},
 		"bass": "whole", "pad": 0.035, "arp": 8, "arp_vol": 0.045, "drums": "none"},
@@ -57,23 +57,23 @@ const TRACKS := {
 		"prog_a": [0, 6, 5, 4], "prog_b": [3, 4, 5, 6],
 		"lead": {"wave": PULSE, "duty": 0.125, "vol": 0.085, "oct": 1, "rest": 0.1},
 		"bass": "drive", "pad": 0.025, "arp": 16, "arp_vol": 0.025, "drums": "drive"},
-	# 母リナの子守歌（2026-12-26）：同じ旋律を、オルゴール・悲しい形（短調でゆっくり）・終わりの形で使う
-	"lullaby": {"name": "灯りの子守歌", "bpm": 72, "root": 65, "scale": "major", "seed": 1, "notes": "lullaby",
+	# 記憶の旋律：同じ旋律を、オルゴール・悲しい形（短調でゆっくり）・終わりの形で使う
+	"lullaby": {"name": "記憶の子守歌", "bpm": 72, "root": 65, "scale": "major", "seed": 1, "notes": "lullaby",
 		"prog_a": [0, 3, 4, 0], "prog_b": [5, 2, 3, 4],
 		"lead": {"wave": SINE, "duty": 0.5, "vol": 0.24, "oct": 1, "rest": 0.0},
 		"bass": "whole", "pad": 0.028, "arp": 8, "arp_vol": 0.03, "drums": "none"},
-	"lullaby_sad": {"name": "灯りの子守歌（遠い記憶）", "bpm": 58, "root": 62, "scale": "minor", "seed": 1, "notes": "lullaby",
+	"lullaby_sad": {"name": "記憶の子守歌（遠い記憶）", "bpm": 58, "root": 62, "scale": "minor", "seed": 1, "notes": "lullaby",
 		"prog_a": [0, 3, 4, 0], "prog_b": [5, 2, 3, 4],
 		"lead": {"wave": TRI, "duty": 0.5, "vol": 0.2, "oct": 0, "rest": 0.0},
 		"bass": "whole", "pad": 0.045, "arp": 0, "arp_vol": 0.0, "drums": "none"},
-	"lullaby_end": {"name": "灯りの子守歌（夜明け）", "bpm": 84, "root": 67, "scale": "major", "seed": 1, "notes": "lullaby",
+	"lullaby_end": {"name": "記憶の子守歌（夜明け）", "bpm": 84, "root": 67, "scale": "major", "seed": 1, "notes": "lullaby",
 		"prog_a": [0, 3, 4, 0], "prog_b": [5, 2, 3, 4],
 		"lead": {"wave": TRI, "duty": 0.5, "vol": 0.19, "oct": 1, "rest": 0.0},
 		"bass": "root5", "pad": 0.04, "arp": 16, "arp_vol": 0.03, "drums": "light"},
 }
 
 ## 書いた旋律（2026-12-26。乱数で作らない）。TRACKS の "notes" で名前を指す。小節ごとに [長さ（8分音符の数）, 音階の何番目（-1 は休み）]。
-## 母リナの子守歌：村の人が、塔の目を眠らせるときに歌った歌。A A' B A'' の16小節で、ゆりかごのように 3・1 で ゆれる。
+## 記憶の子守歌：A A' B A'' の16小節で、ゆりかごのように 3・1 で ゆれる。
 const MELODIES := {
 	"lullaby": [
 		[[3, 4], [1, 5], [2, 4], [2, 2]], [[3, 5], [1, 4], [4, 5]], [[3, 4], [1, 3], [2, 1], [2, 3]], [[6, 2], [2, -1]],

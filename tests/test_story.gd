@@ -1,5 +1,5 @@
 extends GutTest
-## ストーリー（2026-11-26 の4回目の直し）：言葉は進み具合で変わる。霧の門と村の裏口の霧。
+## ストーリー（『俺は勇者じゃない！』）：進行フラグ・NPC会話・門条件・エンディング・世間話。
 
 func _run() -> RunState:
 	return RunState.new("town", Vector2i(10, 10))
@@ -8,36 +8,51 @@ func test_flags_follow_progress() -> void:
 	var r := _run()
 	var f := Story.flags(r)
 	assert_false(f["boss1"])
+	assert_false(f["seal"])
 	assert_false(f["mist"])
+	assert_false(f["midpoint"])
 	r.on_boss_killed("岩転がしの巨人", 0)
 	assert_true(Story.flags(r)["boss1"])
-	assert_false(Story.flags(r)["mist"])
+	assert_false(Story.flags(r)["seal"])
 	r.on_boss_killed("草むらの大蛇", 0)
-	assert_true(Story.flags(r)["mist"], "ぬしを2体で霧が薄くなる")
+	assert_false(Story.flags(r)["mist"], "霧の谷は闇の騎士撃破まで開かない")
+	r.on_boss_killed("満ち引きする溶岩", 0)
+	r.on_boss_killed("廃城の主", 0)
+	assert_true(Story.flags(r)["regions"])
+	assert_true(Story.flags(r)["seal"], "4地方のぬし撃破で塔の封印が開く")
+	assert_false(Story.flags(r)["mist"])
 	r.on_boss_killed(Story.DARK_KING, 0)
 	assert_true(Story.flags(r)["dark_king"])
+	assert_true(Story.flags(r)["midpoint"])
+	assert_true(Story.flags(r)["mist"], "闇の騎士撃破で霧の谷が開く")
 
 func test_lines_change_with_progress() -> void:
 	var sena: Dictionary = Story.people("town")[0]
 	var r := _run()
 	var first := Story.lines(sena, Story.flags(r))
 	assert_gt(first.size(), 0)
-	r.on_boss_killed("岩転がしの巨人", 0)
-	r.on_boss_killed("草むらの大蛇", 0)
+	for b in RunState.REGION_BOSSES:
+		r.on_boss_killed(b, 0)
+	var sealed := Story.lines(sena, Story.flags(r))
+	assert_ne(first, sealed, "4地方ボス撃破でセナの言葉が変わる")
+	r.on_boss_killed(Story.DARK_KING, 0)
 	var later := Story.lines(sena, Story.flags(r))
-	assert_ne(first, later, "霧が薄くなると、セナの言葉が変わる")
+	assert_ne(sealed, later, "中盤反転後でセナの言葉が変わる")
 
 func test_mist_gate_and_keepsake_door() -> void:
 	var r := _run()
 	assert_false(r.can_open_door(Story.MIST_DOOR))
-	assert_eq(r.mist_bosses_left(), 2)
-	r.on_boss_killed("満ち引きする溶岩", 0)
-	r.on_boss_killed("廃城の主", 0)
-	assert_true(r.can_open_door(Story.MIST_DOOR))
+	for b in RunState.REGION_BOSSES:
+		r.on_boss_killed(b, 0)
+	assert_false(r.can_open_door(Story.MIST_DOOR), "地方ボスだけでは霧の門は開かない")
+	assert_eq(r.mist_bosses_left(), 1)
+	r.on_boss_killed(Story.DARK_KING, 0)
+	assert_true(r.can_open_door(Story.MIST_DOOR), "闇の騎士撃破で霧の門が開く")
+	assert_eq(r.mist_bosses_left(), 0)
 	assert_false(r.can_open_door(Story.KEEP_DOOR))
 	r.inventory.add(Story.KEEPSAKE)
-	assert_true(r.can_open_door(Story.KEEP_DOOR), "対のお守りで村の裏口の霧が晴れる")
-	assert_true(ItemCatalog.is_key(Story.KEEPSAKE), "お守りは売れない")
+	assert_true(r.can_open_door(Story.KEEP_DOOR), "黒騎士の割れた紋章で忘却の古砦の霧が晴れる")
+	assert_true(ItemCatalog.is_key(Story.KEEPSAKE), "紋章は売れない")
 
 func test_every_person_has_words_that_fit() -> void:
 	var f := {}
@@ -47,10 +62,13 @@ func test_every_person_has_words_that_fit() -> void:
 			for t in p["talk"]:
 				convs.append(t[1])
 			convs.append_array(p.get("chat", []))
+			for k in p:
+				if String(k).begins_with("chat_"):
+					convs.append_array(p[k])
 			for conv in convs:
 				for page in conv:
 					var rows: PackedStringArray = String(page).split("\n")
-					assert_lte(rows.size(), 3, "%s のページは3行まで" % p["id"])
+					assert_lte(rows.size(), 3, "%s のページは3行まで：%s" % [p["id"], page])
 					for row in rows:
 						assert_lte(row.length(), 28, "%s の1行は28文字まで：%s" % [p["id"], row])
 			assert_gt(Story.lines(p, f).size(), 0, "%s ははじめから話す" % p["id"])
@@ -62,10 +80,10 @@ func test_beats_hints_and_ending() -> void:
 	for k in Gimmick.Kind.values():
 		assert_ne(Story.gimmick_hint(k), "", "仕掛けのヒント %s" % Gimmick.Kind.keys()[k])
 	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size(), "なくした仕掛けのヒントは残さない")
-	assert_eq(Story.PROLOGUE.size(), 1, "はじまりの黒い画面の言葉は、ユーザーが決めた1ページだけ（2026-12-26 夜）")
+	assert_eq(StoryOpening.parts().size(), 2, "プロローグはベッドの目覚めと町での決意の2部")
 	var a := Story.ending({"all_frags": true})
 	var b := Story.ending({"all_frags": false})
-	assert_ne(a, b, "記憶のかけらを すべて集めたかで終わりの言葉が変わる（2026-11-27）")
+	assert_ne(a, b, "記憶のかけらを すべて集めたかで終わりの言葉が変わる")
 
 func test_people_areas_exist() -> void:
 	var w := Continent.build()
@@ -97,7 +115,7 @@ func test_town_people_are_placed_and_talk() -> void:
 		if Story.present(p, Story.flags(f.run)):
 			assert_has(ids, p["id"], "%s が町にいる" % p["id"])
 	assert_has(ids, "mina", "ミナは はじめから町にいる")
-	assert_does_not_have(ids, "mina_gate", "塔の門の前にいるのは、封印が解けてから")
+	assert_does_not_have(ids, "mina_gate", "塔の門の前にいるのは、決意直前だけ")
 	var sena: Dictionary = f._people[ids.find("sena")]
 	_stand_next_to(f, sena["cell"])
 	assert_string_contains(f.ui_message(), "話す")
@@ -146,7 +164,7 @@ func test_boss_beat_is_queued() -> void:
 	assert_true(f.dialogue.is_open())
 	assert_eq(f.dialogue.speaker, "岩転がしの巨人")
 
-# ---------------------------------------------------------------- 2026-11-27：看板は1つずつ・人が歩く・読む間はカメラを止める
+# ---------------------------------------------------------------- 看板・移動・カメラ
 
 func _hint_signs(f, kind: int) -> int:
 	var n := 0
@@ -210,7 +228,7 @@ func test_town_people_walk_around() -> void:
 	if HomeArea.TOWNS.has(f.area.id):
 		held[HomeArea.lantern_cell(f.area.id)] = true
 	if f.area.id == Trial.GATE_AREA:
-		held[Trial.GATE] = true  # 試練の階段の門（2026-12-24）
+		held[Trial.GATE] = true
 	for y in f.map.size.y:
 		for x in f.map.size.x:
 			var c := Vector2i(x, y)
@@ -264,7 +282,6 @@ func test_reading_a_sign_locks_the_camera() -> void:
 			return
 	fail_test("町に看板がない")
 
-## 2026-11-27：話しかけるたびに言葉が変わる。進み具合の話を聞いたら、次からは世間話を順に。進むと、また新しい話から。
 func test_talking_again_gives_small_talk_in_turn() -> void:
 	var sena: Dictionary = Story.people("town")[0]
 	var f := {}
@@ -273,7 +290,7 @@ func test_talking_again_gives_small_talk_in_turn() -> void:
 	assert_eq(Story.next_words(sena, f, key, 0), sena["chat"][0])
 	assert_eq(Story.next_words(sena, f, key, 1), sena["chat"][1])
 	assert_eq(Story.next_words(sena, f, key, sena["chat"].size()), sena["chat"][0], "ひとまわりしたら はじめから")
-	var later := {"mist": true}
+	var later := {"midpoint": true, "dark_king": true, "mist": true}
 	assert_eq(Story.next_words(sena, later, key, 3), Story.lines(sena, later), "進むと、新しい話を まず聞く")
 
 func test_every_villager_has_small_talk() -> void:
@@ -285,7 +302,7 @@ func test_every_villager_has_small_talk() -> void:
 func test_field_remembers_what_was_heard() -> void:
 	var f = _field()
 	var hana: Dictionary = {}
-	Requests.accept(f.run, "hana_yarn")  # 頼みごとを終えて、もう頼みがないとき
+	Requests.accept(f.run, "hana_yarn")
 	f.run.flags["req:hana_yarn"] = "done"
 	for p in f._people:
 		if p["person"]["id"] == "hana":
@@ -301,7 +318,7 @@ func test_field_remembers_what_was_heard() -> void:
 	assert_eq(heard[1], hana["person"]["chat"][0])
 	assert_eq(heard[2], hana["person"]["chat"][1])
 
-# ---------------------------------------------------------------- 2026-11-27：ユーザーの決めたストーリーの直し
+# ---------------------------------------------------------------- 進行・かけら・エンディング（アプローチ3）
 
 func test_fragments_are_read_in_order_wherever_picked() -> void:
 	var fl := {}
@@ -325,61 +342,55 @@ func test_bright_speaks_after_each_story_boss_in_turn() -> void:
 	for b in Story.STORY_BOSSES:
 		assert_true(BossKind.DATA.has(b), b)
 
-func test_tower_waits_for_the_dark_king() -> void:
+func test_tower_opens_at_four_regions_and_mist_waits_for_dark_knight() -> void:
 	var r := _run()
 	for b in RunState.REGION_BOSSES:
 		r.on_boss_killed(b, 0)
 	assert_true(Story.flags(r)["regions"])
-	assert_false(Story.flags(r)["seal"])
+	assert_true(Story.flags(r)["seal"], "4地方撃破で塔の封印が開く")
+	assert_false(Story.flags(r)["mist"], "霧の谷はまだ閉じている")
 	r.on_boss_killed(Story.DARK_KING, 0)
-	assert_true(Story.flags(r)["seal"])
+	assert_true(Story.flags(r)["mist"], "闇の騎士撃破で霧の谷が開く")
 
-func test_sena_moves_to_the_fort_and_the_tower() -> void:
+func test_sena_moves_to_the_tower() -> void:
 	var r := _run()
 	var town_sena: Dictionary = Story.people("town")[0]
-	var fort_sena: Dictionary = Story.people("mv_4")[0]
 	var tower_sena: Dictionary = Story.people("tw_1")[0]
-	assert_eq(fort_sena["id"], "sena_fort")
 	assert_eq(tower_sena["id"], "sena_tower")
 	assert_true(Story.present(town_sena, Story.flags(r)))
-	assert_false(Story.present(fort_sena, Story.flags(r)))
-	r.visit("mv_2")
-	assert_true(Story.present(fort_sena, Story.flags(r)), "谷のたき火まで来ると、村の裏口の前で待っている")
-	assert_false(Story.present(town_sena, Story.flags(r)), "そのあいだ町にはいない")
-	var said := "".join(Story.lines(fort_sena, Story.flags(r)))
-	assert_string_contains(said, "お前まで 失いたくない")
-	for b in RunState.REGION_BOSSES:
+	assert_false(Story.present(tower_sena, Story.flags(r)))
+	for b in RunState.REGION_BOSSES + [Story.DARK_KING, Story.GUARDIAN]:
 		r.on_boss_killed(b, 0)
-	r.on_boss_killed(Story.DARK_KING, 0)
-	assert_false(Story.present(fort_sena, Story.flags(r)))
-	assert_true(Story.present(town_sena, Story.flags(r)), "決意するまでは、町で相談に のってくれる")
+	for reg in LightMemory.CLUES:
+		r.flags[LightMemory.memory_flag(reg)] = true
+	assert_true(Story.present(town_sena, Story.flags(r)), "決意するまでは、町にいる")
 	assert_false(Story.present(tower_sena, Story.flags(r)))
 	r.flags[LightMemory.RESOLVE] = true
-	assert_true(Story.present(tower_sena, Story.flags(r)), "封印が解けると、塔のふもとで止めに来る")
+	assert_true(Story.present(tower_sena, Story.flags(r)), "最上階の封印が開くと、塔のふもとで見送る")
 	assert_false(Story.present(town_sena, Story.flags(r)))
 	r.on_boss_killed(Story.BRIGHT, 0)
 	assert_true(Story.present(town_sena, Story.flags(r)), "終わったら町へ戻る")
 
 func test_endings_depend_on_fragments() -> void:
 	assert_eq(Story.ending({"all_frags": false}), Story.BAD_ENDING)
-	assert_string_contains("".join(Story.BAD_ENDING), "やはり 人間は 愚かだ")
-	assert_eq(Story.ending({"all_frags": true}), Story.TRUE_PRELUDE)
-	assert_eq(Story.CHOICES.size(), 2)
-	assert_string_contains(Story.ending_after("break").back(), "ほんとうの おわり")
-	assert_string_contains(Story.ending_after("sleep").back(), "ほんとうの おわり")
-	assert_ne(Story.ending_after("break"), Story.ending_after("sleep"))
+	assert_string_contains("".join(Story.BAD_ENDING), "俺は勇者なんかじゃなかった")
+	assert_string_contains("".join(Story.BAD_ENDING), "地図の上")
+	assert_eq(Story.ending({"all_frags": true}), Story.TRUE_ENDING)
+	assert_string_contains("".join(Story.TRUE_ENDING), "キミだって勇者だよ")
+	assert_string_contains("".join(Story.TRUE_ENDING), "俺は勇者じゃない！")
 
-func test_father_is_dan() -> void:
-	var said := ""
-	for p in Story.people("mv_5"):
-		said += "".join(Story.lines(p, {}))
-	assert_string_contains(said, "ダン")
+func test_mv_npcs_align_with_forgotten_fort() -> void:
+	assert_eq(Story.people("mv_5"), [], "mv_5 に旧ヘルメットは置かない")
+	var mv2 := "".join(Story.lines(Story.people("mv_2")[0], {}))
+	assert_string_contains(mv2, "忘却の古砦")
+	assert_string_contains(mv2, "黒騎士の割れた紋章")
 
 func test_full_screen_pages_fit() -> void:
-	var all: Array = Story.PROLOGUE + Story.BAD_ENDING + Story.TRUE_PRELUDE + Story.ENDING_BREAK + Story.ENDING_SLEEP
+	var all: Array = Story.BAD_ENDING + Story.TRUE_ENDING + Story.DOUBT + Story.CREST_FOUND + Story.CREST_ANSWERS
 	for b in Story.BRIGHT_VOICE:
 		all.append_array(b)
-	all.append_array(Story.CHARM_BEAT + Story.GARDE_OPEN + Story.GARDE_BEAT + Story.GARDE_LATE)
+	for g in Story.BOSS_BEATS:
+		all.append_array(Story.BOSS_BEATS[g])
 	for page in all:
 		var rows: PackedStringArray = String(page).split("\n")
 		assert_lte(rows.size(), 4, page)
@@ -420,7 +431,6 @@ func test_town_npcs_mention_hero_house() -> void:
 	assert_string_contains("".join(town_sena["chat"].back()), "青い提灯")
 	assert_string_contains("".join(inn_toma["chat"].back()), "ベッド")
 
-## ポーズ中に会話ウィンドウへクリックが届いてもページが進まない
 func test_dialogue_ignores_click_while_paused() -> void:
 	var f = _field()
 	f.dialogue.open("案内", ["テスト1", "テスト2"])
@@ -434,8 +444,7 @@ func test_dialogue_ignores_click_while_paused() -> void:
 	assert_true(f.dialogue.is_open())
 	assert_eq(f.dialogue.index, 0)
 
-## 進み具合で変わる世間話（chat_<条件>）は、その人の talk にある条件だけに付く。長さも同じ決まり（2026-12-26）
-func test_changing_small_talk_matches_the_talk():
+func test_changing_small_talk_matches_the_talk() -> void:
 	for area in Story.PEOPLE:
 		for p in Story.PEOPLE[area]:
 			var keys: Array = p["talk"].map(func(t): return t[0])
@@ -449,19 +458,55 @@ func test_changing_small_talk_matches_the_talk():
 						for row in String(page).split("\n"):
 							assert_lte(row.length(), 28, row)
 
-## 選んだ終わりで、町の人の言葉が変わる。終わったあとは「仇を討つ気か」とは言わない
-func test_town_remembers_the_ending():
+## 3-b ①：クリア後の町は告白前の状態。村人たちは正体を知らず、感謝と温かさを向けてくる。
+func test_town_remembers_the_ending() -> void:
 	var run := RunState.new("town", Vector2i(10, 10))
 	run.cleared = true
 	var sena: Dictionary = Story.people("town")[0]
-	var said := {}
-	for choice in Story.CHOICE_IDS:
-		run.flags[Story.ENDING_FLAG] = choice
-		var f := Story.flags(run)
-		said[choice] = "".join(Story.lines(sena, f))
-		var small := ""
-		for n in 6:
-			small += "".join(Story.next_words(sena, f, Story.talk_key(sena, f), n))
-		assert_false(small.contains("仇を"), choice)
-		assert_string_contains(small, "黒い 光が")
-	assert_ne(said["break"], said["sleep"])
+	var f := Story.flags(run)
+	var said := "".join(Story.lines(sena, f))
+	assert_gt(said.length(), 0)
+	var small := ""
+	for n in 6:
+		small += "".join(Story.next_words(sena, f, Story.talk_key(sena, f), n))
+	assert_false(small.contains("仇を"))
+	assert_false(said.contains("本物の勇者"))
+	assert_false(said.contains("元・闇の騎士"))
+	run.flags[Story.TRUE_END_FLAG] = true
+	var f_true := Story.flags(run)
+	assert_eq("".join(Story.lines(sena, f_true)), said, "告白前の町なので、クリア後会話は同じ")
+
+func test_sena_and_toma_act2_guidance() -> void:
+	var r := _run()
+	for b in RunState.REGION_BOSSES:
+		r.on_boss_killed(b, 0)
+	r.on_boss_killed(Story.DARK_KING, 0)
+	r.flags[LightMemory.FLAG] = true
+	for reg in LightMemory.CLUES:
+		r.flags[LightMemory.memory_flag(reg)] = true
+	var sena: Dictionary = Story.people("town")[0]
+	var toma: Dictionary = Story.people(Story.INN_TOWN)[0]
+	var fl := Story.flags(r)
+	assert_false(fl["mina_wait"])
+	assert_true(fl["mems"])
+	assert_eq(Story.talk_key(sena, fl), "mems")
+	var sena_mems := "".join(Story.lines(sena, fl))
+	assert_string_contains(sena_mems, "忘却の古砦")
+	assert_false(sena_mems.contains("ミナが待っている"), "クロノ撃破前の mems ではミナ待機と言わない")
+	var sena_chat_mems := "".join(sena["chat_mems"][0])
+	assert_string_contains(sena_chat_mems, "忘却の古砦")
+	assert_false(sena_chat_mems.contains("ミナが待っている"))
+
+	assert_eq(Story.talk_key(toma, fl), "midpoint")
+	var toma_mid := "".join(Story.lines(toma, fl))
+	assert_false(toma_mid.contains("消えた"), "クロノ撃破前に気配が消えたとは言わない")
+	assert_string_contains(toma_mid, "砦")
+	assert_string_contains(toma_mid, "気配")
+
+	r.on_boss_killed(Story.GUARDIAN, 0)
+	var fl2 := Story.flags(r)
+	assert_true(fl2["mina_wait"])
+	assert_eq(Story.talk_key(sena, fl2), "mina_wait")
+	assert_string_contains("".join(Story.lines(sena, fl2)), "ミナが待っている")
+	assert_true(sena.has("chat_mina_wait"))
+	assert_string_contains("".join(sena["chat_mina_wait"][0]), "ミナが待っている")
