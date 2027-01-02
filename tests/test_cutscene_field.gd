@@ -6,6 +6,7 @@ var f
 func before_each():
 	f = load("res://scenes/field.tscn").instantiate()
 	add_child_autofree(f)
+	f.run.flags[Story.LORD_FRAGMENT] = true  # 1体目のぬしのかけらは test_the_first_lord_leaves_a_fragment で見る
 
 func _run_to_end(limit := 4000) -> bool:
 	f.cutscene.auto = true
@@ -91,9 +92,9 @@ func _wait_for_sena(id: String, area: String) -> Dictionary:
 	if area == "tw_3":
 		for b in RunState.REGION_BOSSES + [Story.DARK_KING, Story.GUARDIAN]:
 			f.run.on_boss_killed(b, 0)
-		for r in LightMemory.CLUES:
-			f.run.flags[LightMemory.memory_flag(r)] = true
-		f.run.flags[LightMemory.RESOLVE] = true
+		for r in RegionMemory.PLACES:
+			f.run.flags[RegionMemory.memory_flag(r)] = true
+		f.run.flags[RegionMemory.RESOLVE] = true
 	f.enter_area(area, Vector2i(1, 1))
 	var p := FieldScenes.person(f, id)
 	assert_false(p.is_empty(), id + " が待っている")
@@ -189,3 +190,50 @@ func test_only_the_hero_wears_the_equipped_armor():
 	assert_eq(f.cutscene._actors["hero"].armor, "armor_chain")
 	assert_eq(f.cutscene._actors["real_hero"].armor, "")
 	f.cutscene.skip_all()
+
+## たき火で休むと、悪い夢を1つ見る（2027-01-02）。1回の休みに1つだけ。
+func test_resting_at_a_campfire_brings_one_bad_dream():
+	f.scenes_on = true
+	f.enter_area("town", f.run.respawn_cell())
+	FieldScenes.step(f)
+	assert_false(f.cutscene.is_playing(), "町のたき火では、まだ見ない")
+	f.run.on_boss_killed(Story.GIANT, 0)
+	f.run.on_boss_killed(Story.SNAKE, 0)
+	f.run.flags[StoryScenes.seen_flag("recall:1")] = true
+	for who in ["mina", "sena"]:
+		f.run.flags[StoryScenes.seen_flag("%s_ask:1" % who)] = true
+		f.run.flags[StoryScenes.seen_flag("%s_ask:2" % who)] = true
+	f.player.mover.place(f._campfire_cell + Vector2i(4, 4))
+	FieldScenes.dream(f)
+	f.player.mover.place(f.run.respawn_cell())
+	FieldScenes.dream(f)
+	assert_eq(f.cutscene.scene_id, "recall:2")
+	f.cutscene.skip_all()
+	FieldScenes.dream(f)
+	assert_false(f.cutscene.is_playing(), "1回の休みに、夢は1つ")
+	f.player.mover.place(f._campfire_cell + Vector2i(4, 4))
+	FieldScenes.dream(f)
+	assert_false(f.cutscene.is_playing(), "たき火から離れていれば、見ない")
+	f.player.mover.place(f.run.respawn_cell())
+	FieldScenes.dream(f)
+	assert_eq(f.cutscene.scene_id, "recall:3", "次に休んだとき、次の夢")
+	f.cutscene.skip_all()
+	f.scenes_on = false
+
+## 1体目のぬしのあと、その場で記憶のかけらを拾って見る（2027-01-02）
+func test_the_first_lord_leaves_a_fragment() -> void:
+	f.run.flags.erase(Story.LORD_FRAGMENT)
+	f.scenes_on = true
+	f.enter_area("gr_5", f.world.area("gr_4").bosses[0][0] if not f.world.area("gr_4").bosses.is_empty() else Vector2i(12, 12))
+	f.run.on_boss_killed(Story.SNAKE, 0)
+	f._last_boss_cell = FieldScenes.beside(f, f.player.mover.cell())
+	FieldScenes.step(f)
+	assert_eq(f.cutscene.scene_id, "lord_shard")
+	assert_true(f.run.flags.get(Story.fragment_flag(1), false), "とばしても、かけらは手に入っている")
+	assert_true(_run_to_end())
+	assert_eq(f.cutscene.scene_id, "frag:1")
+	assert_true(_run_to_end())
+	assert_true(f.player.controllable)
+	FieldScenes.step(f)
+	assert_false(f.cutscene.is_playing(), "1回だけ")
+	f.scenes_on = false

@@ -285,11 +285,11 @@ func seal_broken() -> bool:
 
 ## 塔の最上階に挑むと決めたか。四つの断片と忘却の番人を確かめ、ミナと話すと決める。
 func tower_resolved() -> bool:
-	return cleared or flags.get(LightMemory.RESOLVE, false) or flags.get(Story.BAD_END_FLAG, false)
+	return cleared or flags.get(RegionMemory.RESOLVE, false) or flags.get(Story.BAD_END_FLAG, false)
 
 ## 塔の最上階の封印（tower_top）が開いているか。
 func tower_top_unlocked() -> bool:
-	return is_boss_defeated(Story.DARK_KING) and is_boss_defeated(Story.GUARDIAN) and LightMemory.all_seen(flags) and tower_resolved()
+	return is_boss_defeated(Story.DARK_KING) and is_boss_defeated(Story.GUARDIAN) and RegionMemory.all_seen(flags) and tower_resolved()
 
 ## 霧の門（霧の谷への門）を開けるのに、あと何体倒せばよいか（闇の騎士を倒したときだけ 0）。
 func mist_bosses_left() -> int:
@@ -450,12 +450,10 @@ func load_dict(d: Dictionary) -> void:
 	play_time = float(d.get("play_time", 0.0))
 	var raw_flags = d.get("flags", {})
 	flags = raw_flags.duplicate(true) if raw_flags is Dictionary else {}
-	# 旧版（灯りの瞳）のセーブ互換：garde_known → truth_revealed・light_memory、旧クリア済み → true_end
+	# 旧版（灯りの瞳）のセーブ互換：garde_known → truth_revealed、旧クリア済み → true_end
 	if bool(flags.get("garde_known", false)) or is_boss_defeated(Story.DARK_KING):
 		if not flags.has(Story.REVEAL_FLAG):
 			flags[Story.REVEAL_FLAG] = true
-		if not flags.has(LightMemory.FLAG):
-			flags[LightMemory.FLAG] = true
 	_check_cleared()
 	kills = {}
 	var kd = d.get("kills", {})

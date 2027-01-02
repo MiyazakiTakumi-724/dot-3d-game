@@ -50,8 +50,8 @@ func test_turning_away_on_the_bridge_drops_the_hero():
 	assert_lt(f.player.mover.height, b.height, "足場が消えて、下へ落ちた")
 
 func test_chest_beyond_gives_a_memory_fragment():
-	_enter("hills")
-	assert_eq(Story.phantom_reward("hills"), "frag:1")
+	_enter("forest")
+	assert_eq(Story.phantom_reward("forest"), "frag:2")
 	f.player.mover.place(f._phantom_chest_cell)
 	assert_true(f.phantom_chest_here())
 	assert_true(f.try_open_chest())

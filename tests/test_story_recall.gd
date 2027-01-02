@@ -1,17 +1,19 @@
 extends GutTest
-## たき火の断片記憶（StoryRecall 1〜5）：第1部でネタバレせず闇の騎士の伏線を張るフラッシュバックのテスト。
+## たき火で見る悪い夢（StoryRecall 1〜5）。だれの記憶なのかは、できるだけ分からないようにする（2027-01-02 ユーザー）。
 
 const FORBIDDEN_LEGACY := [
 	"灯りの村", "灯りの瞳", "ガルド", "リナ", "ダン", "十年",
 	"対のお守り", "こころ灯り", "おもかげ灯し", "目を 壊す", "瞳で 眠らせ",
 	"灯り守", "かたぐるま",
 ]
-const FORBIDDEN_SPOILERS := [
-	"魂を入れ替", "入れ替わ", "本物の勇者", "元・闇の騎士", "俺が闇の騎士", "闇の騎士だ", "お前が闇の騎士",
+## 夢の持ち主に気づかせる言葉
+const GIVEAWAYS := [
+	"騎士", "鎧", "籠手", "兜", "剣", "刃", "黒い", "命令", "刈", "狩", "奪", "塔の目", "ブライト", "石段", "入れ替", "勇者",
+	"俺の記憶", "俺が、あんなこと", "見下ろ",
 ]
 
-func _fl(seen: Array, last := 0) -> Dictionary:
-	var out := {StoryRecall.LAST: last}
+func _fl(seen: Array) -> Dictionary:
+	var out := {}
 	for n in seen:
 		out[StoryScenes.seen_flag("recall:%d" % n)] = true
 	return out
@@ -32,23 +34,20 @@ func _valid_look(look: String) -> bool:
 		or ActorSprite.ENEMIES.has(look) \
 		or look in ActorSprite.PROP_LOOKS
 
-func test_more_recalls_open_as_region_bosses_fall():
+func test_one_new_dream_after_each_lord():
 	assert_eq(StoryRecall.COUNT, 5)
-	assert_eq(StoryRecall.open_count(0), 1)
-	assert_eq(StoryRecall.open_count(1), 3)
-	assert_eq(StoryRecall.open_count(4), StoryRecall.COUNT)
+	assert_eq(StoryRecall.due({}, 0, true), 1)
+	assert_eq(StoryRecall.due(_fl([1]), 0, true), 0, "ぬしを倒すまで、次の夢は見ない")
+	assert_eq(StoryRecall.due(_fl([1]), 1, true), 2)
+	assert_eq(StoryRecall.due(_fl([1, 2, 3]), 4, true), 4, "見ていない夢を、順番に1つずつ")
+	assert_eq(StoryRecall.due(_fl([1, 2, 3, 4, 5]), 4, true), 0)
 
-func test_goes_around_in_order():
-	assert_eq(StoryRecall.next({}, 0), 1)
-	assert_eq(StoryRecall.next(_fl([1], 1), 0), 1, "1つしかなければ、同じ断片")
-	assert_eq(StoryRecall.next(_fl([1], 1), 1), 2)
-	assert_eq(StoryRecall.next(_fl([1, 2, 3, 4, 5], 5), 4), 1)
+func test_the_first_dream_comes_away_from_the_town():
+	assert_eq(StoryRecall.due({}, 0, false), 0, "旅立つ前の町では見ない")
+	assert_eq(StoryRecall.due(_fl([1]), 1, false), 2, "あとの夢は、町のたき火でも見る")
 
-func test_fresh_until_seen():
-	assert_true(StoryRecall.fresh({}, 0))
-	assert_false(StoryRecall.fresh(_fl([1], 1), 0))
-	assert_true(StoryRecall.fresh(_fl([1], 1), 2))
-	assert_false(StoryRecall.fresh(_fl([1, 2, 3, 4, 5], 5), 4))
+func test_no_more_dreams_once_he_remembers():
+	assert_eq(StoryRecall.due({Story.REVEAL_FLAG: true}, 4, true), 0)
 
 func test_all_five_recalls_build_valid_stages_and_actors():
 	var ids := StoryRecall.all_ids()
@@ -70,50 +69,46 @@ func test_all_five_recalls_build_valid_stages_and_actors():
 				assert_false(map.is_void(cell), "%s の位置が穴でない：%s @ %s" % [id, aid, cell])
 				assert_false(map.is_wall(cell), "%s の位置が壁でない：%s @ %s" % [id, aid, cell])
 
-func test_recall_1_keeps_hero_sprite_out_of_past_stage():
-	var steps: Array = StoryScenes.build("recall:1")["steps"]
-	var stages := steps.filter(func(o): return o[0] == "stage")
-	assert_gt(stages.size(), 0)
-	for s in stages:
-		var actors: Dictionary = s[1].get("actors", {})
-		assert_false(actors.has("hero"), "魂入れ替え前の回想舞台に主人公の体を出さない")
-		for aid in actors:
-			assert_ne(actors[aid][0], "hero", "魂入れ替え前の回想舞台に hero 見た目を使わない")
-	var fade_idx := -1
-	for i in steps.size():
-		if String(steps[i][0]).begins_with("fade"):
-			fade_idx = i
-			break
-	assert_gt(fade_idx, 0, "暗転してから現在の反応に移る")
-	for i in fade_idx:
-		if String(steps[i][0]).begins_with("say"):
-			assert_ne(steps[i][1], "hero", "暗転前の過去独白は主人公スプライトではなく地の文で語る")
-	assert_true(steps.slice(fade_idx).any(func(o): return String(o[0]).begins_with("say") and o[1] == "hero"), "暗転後に現在の主人公の反応がある")
+func test_the_dreamer_is_never_shown():
+	for id in StoryRecall.all_ids():
+		var steps: Array = StoryScenes.build(id)["steps"]
+		for st in steps:
+			if st[0] != "stage":
+				continue
+			for aid in st[1].get("actors", {}):
+				var look: String = st[1]["actors"][aid][0]
+				assert_false(ActorSprite.KINGS.has(look), id + "：闇の騎士の姿を見せない")
+				assert_false(look in ["hero", "real_hero", "eye"], "%s：主人公・勇者・塔の目の姿も見せない（%s）" % [id, look])
 
-func test_recall_2_triggers_heros_doubt():
-	assert_eq(StoryRecall.NOTICE, 2)
-	assert_false(StoryRecall.notice_due({}, 0), "地方ボスを倒すまでは自動発火しない")
-	assert_true(StoryRecall.notice_due({}, 1), "地方ボス1体撃破で自動発火する")
-	assert_false(StoryRecall.notice_due(_fl([StoryRecall.NOTICE]), 1), "1回見たら再発火しない")
-	assert_false(StoryRecall.notice_due({LightMemory.FLAG: true}, 1), "第2部以降は自動発火しない")
-	var steps: Array = StoryScenes.build("recall:%d" % StoryRecall.NOTICE)["steps"]
-	var said := _said("recall:%d" % StoryRecall.NOTICE)
-	assert_true(steps.any(func(o): return String(o[0]).begins_with("say") and o[1] == "hero"), "主人公自身が違和感を口にする")
-	assert_true("なんだ、今の" in said and "夢" in said, "recall:2 で主人公の疑問が芽生える（目の呪いの夢だと思いこむ）")
+func test_nothing_tells_whose_dream_it_is():
+	for id in StoryRecall.all_ids():
+		var said := _said(id)
+		for word in GIVEAWAYS + FORBIDDEN_LEGACY:
+			assert_false(word in said, "%s：答えを言わない（%s）" % [id, word])
+		for st in StoryScenes.build(id)["steps"]:
+			if String(st[0]).begins_with("say"):
+				assert_true(st[1] in ["", "hero"], "%s：夢の中で、だれかの名前を出して話させない" % id)
 
-func test_recalls_plant_clues_without_act1_spoilers_or_legacy_lore():
+func test_he_wakes_up_and_wonders():
+	for id in StoryRecall.all_ids():
+		var steps: Array = StoryScenes.build(id)["steps"]
+		var dark := -1
+		for i in steps.size():
+			if String(steps[i][0]).begins_with("fade") and steps[i][1] == 0.0:
+				dark = i
+		assert_gt(dark, 0, id + "：夢は、暗くなって終わる")
+		for i in steps.size():
+			if String(steps[i][0]).begins_with("say"):
+				assert_eq(steps[i][1] == "hero", i > dark, id + "：夢の間は地の文、目がさめてから主人公")
+		assert_true(steps.slice(dark).any(func(o): return String(o[0]).begins_with("say")), id)
+
+func test_he_blames_the_curse_of_the_eye():
 	var all_said := ""
 	for id in StoryRecall.all_ids():
 		all_said += _said(id)
-	for name_val in StoryRecall.NAMES.values():
-		all_said += "\n" + String(name_val)
-	for word in FORBIDDEN_LEGACY:
-		assert_false(word in all_said, "旧設定語が混入していない：%s" % word)
-	for word in FORBIDDEN_SPOILERS:
-		assert_false(word in all_said, "第1部ネタバレが混入していない：%s" % word)
-	# 不穏な伏線要素が含まれる（黒い籠手・目の声・俺口調）
-	assert_true("黒い" in all_said, "黒い鎧・籠手の伏線")
-	assert_true("俺" in all_said, "粗暴な俺口調の独白")
+	assert_string_contains(all_said, "目の呪い", "目の呪いの悪い夢だと思っている")
+	assert_string_contains(all_said, "返して", "あとで、奪った側の記憶だったと分かる手がかり")
+	assert_string_contains(all_said, "やめるんだ", "あとで、本物の勇者の声だったと分かる手がかり")
 
 func test_recall_dialogue_fits_box_limits():
 	for id in StoryRecall.all_ids():
@@ -124,15 +119,3 @@ func test_recall_dialogue_fits_box_limits():
 			assert_lte(lines.size(), 3, "%s 3行以内：%s" % [id, st[2]])
 			for line in lines:
 				assert_lte(line.length(), 28, "%s 28文字以内：%s" % [id, line])
-
-## 第1部の断片で「主人公＝闇の騎士」と分かってしまわないこと（2027-01-02 レビュー）
-func test_recalls_do_not_give_the_answer_away():
-	for n in range(1, 5):
-		var id := "recall:%d" % n
-		for st in StoryScenes.build(id)["steps"]:
-			if st[0] == "stage":
-				for a in st[1].get("actors", {}).values():
-					assert_false(ActorSprite.KINGS.has(a[0]), id + "：闇の騎士の姿を見せない")
-		var said := _said(id)
-		for giveaway in ["俺の剣", "見下ろしてる", "俺の記憶なのか", "俺が、あんなこと"]:
-			assert_false(giveaway in said, "%s：答えを言わない（%s）" % [id, giveaway])

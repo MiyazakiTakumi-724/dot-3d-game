@@ -173,18 +173,18 @@ func test_tower_seal_and_approach3_gates():
 	assert_false(rs.can_open_door(Story.TOP_DOOR))
 	rs.on_boss_killed(Story.GUARDIAN, 10)
 	assert_false(rs.tower_top_unlocked(), "4つの断片と決意が要る")
-	for r in LightMemory.CLUES:
-		rs.flags[LightMemory.memory_flag(r)] = true
+	for r in RegionMemory.PLACES:
+		rs.flags[RegionMemory.memory_flag(r)] = true
 	assert_false(rs.tower_top_unlocked(), "決意が要る")
-	rs.flags[LightMemory.RESOLVE] = true
+	rs.flags[RegionMemory.RESOLVE] = true
 	assert_true(rs.tower_top_unlocked())
 	assert_true(rs.can_open_door(Story.TOP_DOOR))
 	# いずれか1つ欠けると最上階は開かない
 	var rs_no_dark := RunState.new("town", Vector2i(1, 1))
 	rs_no_dark.on_boss_killed(Story.GUARDIAN, 0)
-	for r in LightMemory.CLUES:
-		rs_no_dark.flags[LightMemory.memory_flag(r)] = true
-	rs_no_dark.flags[LightMemory.RESOLVE] = true
+	for r in RegionMemory.PLACES:
+		rs_no_dark.flags[RegionMemory.memory_flag(r)] = true
+	rs_no_dark.flags[RegionMemory.RESOLVE] = true
 	assert_false(rs_no_dark.tower_top_unlocked())
 	assert_eq(rs_no_dark.mist_bosses_left(), 1)
 	rs.inventory.add(Story.KEEPSAKE, 1)
@@ -224,7 +224,7 @@ func test_story_schema_and_voice_numbers():
 	var fl := Story.flags(r)
 	var expected := [
 		"boss1", "r1", "r2", "r3", "giant", "snake", "lava", "castle", "regions", "seal",
-		"dark_king", "midpoint", "mist", "chrono", "awake", "old_day",
+		"dark_king", "midpoint", "mist", "chrono", "raid", "old_day",
 		"mem_mt", "mem_gr", "mem_lv", "mem_cs", "mems", "resolved",
 		"tower_top", "mina_wait", "tower_wait", "cleared", "true_end", "bad_end",
 		"frag4", "frag8", "all_frags", "keepsake",
@@ -243,13 +243,13 @@ func test_story_schema_and_voice_numbers():
 	assert_true(fl["midpoint"])
 	assert_false(fl["mina_wait"])
 	r.on_boss_killed(Story.GUARDIAN, 0)
-	for reg in LightMemory.CLUES:
-		r.flags[LightMemory.memory_flag(reg)] = true
+	for reg in RegionMemory.PLACES:
+		r.flags[RegionMemory.memory_flag(reg)] = true
 	fl = Story.flags(r)
 	assert_true(fl["chrono"])
 	assert_true(fl["mina_wait"])
 	assert_false(fl["tower_top"])
-	r.flags[LightMemory.RESOLVE] = true
+	r.flags[RegionMemory.RESOLVE] = true
 	fl = Story.flags(r)
 	assert_true(fl["tower_top"])
 	assert_true(fl["tower_wait"])
@@ -272,7 +272,7 @@ func test_legacy_save_loads_without_crash_or_lockout():
 	var loaded := RunState.new("town", Vector2i(1, 1))
 	loaded.load_dict(legacy)
 	assert_true(bool(loaded.flags.get(Story.REVEAL_FLAG, false)), "garde_known は truth_revealed へ写像される")
-	assert_true(LightMemory.awake(loaded.flags), "garde_known の旧セーブも light_memory を解放して進行不能を防ぐ")
+	assert_true(Story.midpoint(loaded), "garde_known の旧セーブも2部として進められる")
 	assert_true(Story.flags(loaded)["midpoint"], "garde_known は midpoint として見える")
 	assert_true(loaded.seal_broken(), "4地方撃破で封印は解けている")
 	assert_eq(loaded.mist_bosses_left(), 1, "闇の騎士を倒すまで霧の門は閉じる")
@@ -289,7 +289,7 @@ func test_legacy_save_loads_without_crash_or_lockout():
 	var loaded2 := RunState.new("town", Vector2i(1, 1))
 	loaded2.load_dict(cleared_legacy)
 	assert_true(Story.flags(loaded2)["midpoint"], "闇の騎士撃破だけで midpoint が真になる")
-	assert_true(LightMemory.awake(loaded2.flags), "闇の騎士撃破済みの旧セーブも light_memory を解放する")
+	assert_true(Story.midpoint(loaded2))
 	assert_eq(loaded2.mist_bosses_left(), 0)
 	assert_true(Story.flags(loaded2)["true_end"], "旧 bad_end 経由のクリア済みセーブも true_end 扱い")
 	assert_gte(loaded2.checkpoint_cell.x, 0)

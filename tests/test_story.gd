@@ -80,7 +80,7 @@ func test_beats_hints_and_ending() -> void:
 	for k in Gimmick.Kind.values():
 		assert_ne(Story.gimmick_hint(k), "", "仕掛けのヒント %s" % Gimmick.Kind.keys()[k])
 	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size(), "なくした仕掛けのヒントは残さない")
-	assert_eq(StoryOpening.parts().size(), 2, "プロローグはベッドの目覚めと町での決意の2部")
+	assert_eq(StoryOpening.parts().size(), 3, "ベッドの目覚め・町・数日後の模擬戦")
 
 func test_people_areas_exist() -> void:
 	var w := Continent.build()
@@ -358,11 +358,11 @@ func test_sena_moves_to_the_tower() -> void:
 	assert_false(Story.present(tower_sena, Story.flags(r)))
 	for b in RunState.REGION_BOSSES + [Story.DARK_KING, Story.GUARDIAN]:
 		r.on_boss_killed(b, 0)
-	for reg in LightMemory.CLUES:
-		r.flags[LightMemory.memory_flag(reg)] = true
+	for reg in RegionMemory.PLACES:
+		r.flags[RegionMemory.memory_flag(reg)] = true
 	assert_true(Story.present(town_sena, Story.flags(r)), "決意するまでは、町にいる")
 	assert_false(Story.present(tower_sena, Story.flags(r)))
-	r.flags[LightMemory.RESOLVE] = true
+	r.flags[RegionMemory.RESOLVE] = true
 	assert_true(Story.present(tower_sena, Story.flags(r)), "最上階の封印が開くと、塔のふもとで見送る")
 	assert_false(Story.present(town_sena, Story.flags(r)))
 	r.finish_story()
@@ -399,6 +399,31 @@ func test_inn_town_has_rumor_people() -> void:
 	assert_not_null(w.area(Story.INN_TOWN))
 	assert_eq(w.area(Story.INN_TOWN).theme, "town")
 
+## 1体目の地方のぬしは、記憶のかけらを必ず1つ持っている（2027-01-02）
+func test_the_first_lord_always_holds_a_fragment() -> void:
+	var r := RunState.new("town", Continent.START_CELL)
+	assert_false(Story.lord_fragment_due(r))
+	r.on_boss_killed(Story.SNAKE, 0)
+	assert_true(Story.lord_fragment_due(r))
+	r.flags[Story.LORD_FRAGMENT] = true
+	assert_false(Story.lord_fragment_due(r), "1回だけ")
+	var from_bridges: int = Story.PHANTOM_REWARDS.values().filter(func(v): return v.begins_with("frag")).size()
+	assert_eq(from_bridges + 1, Story.FRAGMENTS.size(), "ぜんぶで12個のまま")
+	var old := RunState.new("town", Continent.START_CELL)
+	old.on_boss_killed(Story.SNAKE, 0)
+	old.flags["phantom:hills"] = true
+	old.flags[Story.fragment_flag(1)] = true
+	assert_false(Story.lord_fragment_due(old), "前のセーブで丘陵のかけらを取っていれば、もう出ない")
+
+func test_the_hero_thinks_about_who_he_was() -> void:
+	for n in range(1, 7):
+		assert_ne(Story.fragment_thought(n, false), "", str(n))
+		assert_ne(Story.fragment_thought(n, true), Story.fragment_thought(n, false), "%d：自分がだれか知ったあとは、ちがうことを思う" % n)
+	assert_string_contains(Story.fragment_thought(3, false), "町が")
+	for n in range(7, 13):
+		assert_eq(Story.fragment_thought(n, false), "", "読めないかけらには、何も言わない")
+	assert_eq(StoryScenes.build("frag:1", {"known": false})["steps"].back()[2], Story.fragment_thought(1, false))
+
 func test_bad_end_reveals_remaining_fragments_on_world_map() -> void:
 	assert_string_contains("".join(Story.BAD_ENDING), "地図の上")
 	var w := Continent.build()
@@ -409,12 +434,12 @@ func test_bad_end_reveals_remaining_fragments_on_world_map() -> void:
 	assert_eq(view.fragment_marks().size(), 0, "バッドエンド前はかけらの印を出さない")
 
 	r.flags[Story.BAD_END_FLAG] = true
-	assert_eq(view.fragment_marks().size(), 12, "バッドエンド後は未取得のかけらエリア12か所に印が出る")
-	r.flags["phantom:hills"] = true
+	assert_eq(view.fragment_marks().size(), 11, "1つは地方のぬしから必ず手に入るので、のこりの11か所に印が出る")
+	r.flags["phantom:forest"] = true
 	r.flags[Story.fragment_flag(1)] = true
 	var marks := view.fragment_marks()
-	assert_eq(marks.size(), 11)
-	assert_false("hills" in marks, "拾ったかけらの印は消える")
+	assert_eq(marks.size(), 10)
+	assert_false("forest" in marks, "拾ったかけらの印は消える")
 
 	for i in range(2, Story.FRAGMENTS.size() + 1):
 		r.flags[Story.fragment_flag(i)] = true
@@ -423,7 +448,7 @@ func test_bad_end_reveals_remaining_fragments_on_world_map() -> void:
 func test_town_npcs_mention_hero_house() -> void:
 	var town_sena: Dictionary = Story.people("town")[0]
 	var inn_toma: Dictionary = Story.people(Story.INN_TOWN)[0]
-	assert_string_contains("".join(town_sena["chat"].back()), "青い提灯")
+	assert_true(town_sena["chat"].any(func(c): return "".join(c).contains("青い提灯")))
 	assert_string_contains("".join(inn_toma["chat"].back()), "ベッド")
 
 func test_dialogue_ignores_click_while_paused() -> void:
@@ -476,9 +501,9 @@ func test_sena_and_toma_act2_guidance() -> void:
 	for b in RunState.REGION_BOSSES:
 		r.on_boss_killed(b, 0)
 	r.on_boss_killed(Story.DARK_KING, 0)
-	r.flags[LightMemory.FLAG] = true
-	for reg in LightMemory.CLUES:
-		r.flags[LightMemory.memory_flag(reg)] = true
+	r.flags[Story.REVEAL_FLAG] = true
+	for reg in RegionMemory.PLACES:
+		r.flags[RegionMemory.memory_flag(reg)] = true
 	var sena: Dictionary = Story.people("town")[0]
 	var toma: Dictionary = Story.people(Story.INN_TOWN)[0]
 	var fl := Story.flags(r)
@@ -486,10 +511,10 @@ func test_sena_and_toma_act2_guidance() -> void:
 	assert_true(fl["mems"])
 	assert_eq(Story.talk_key(sena, fl), "mems")
 	var sena_mems := "".join(Story.lines(sena, fl))
-	assert_string_contains(sena_mems, "忘却の古砦")
+	assert_string_contains(sena_mems, "霧の谷の古砦")
 	assert_false(sena_mems.contains("ミナが待っている"), "クロノ撃破前の mems ではミナ待機と言わない")
 	var sena_chat_mems := "".join(sena["chat_mems"][0])
-	assert_string_contains(sena_chat_mems, "忘却の古砦")
+	assert_string_contains(sena_chat_mems, "霧の谷の古砦")
 	assert_false(sena_chat_mems.contains("ミナが待っている"))
 
 	assert_eq(Story.talk_key(toma, fl), "midpoint")
@@ -511,4 +536,5 @@ func test_fragment_voice_names_the_right_person() -> void:
 	for n in range(1, Story.FRAGMENTS.size() + 1):
 		var real := n <= 6 or n >= 11
 		assert_eq(Story.fragment_voice(n, true), "本物の勇者の記憶" if real else "闇の騎士の記憶", str(n))
-		assert_eq(Story.FRAGMENTS[n - 1].contains("俺"), not real and n != 8, "言葉づかいも同じ：%d" % n)
+		for word in (["俺"] if real else ["僕", "キミ"]):
+			assert_false(Story.FRAGMENTS[n - 1].contains(word), "言葉づかいも同じ：%d" % n)

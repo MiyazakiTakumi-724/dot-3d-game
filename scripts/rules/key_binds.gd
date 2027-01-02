@@ -21,7 +21,6 @@ const ACTIONS := [
 	["spin", "回転斬り", [KEY_SPACE]],
 	["crouch", "しゃがみ・回避", [KEY_C, KEY_CTRL]],
 	["hook", "鉤縄", [KEY_R]],
-	["light", "記憶の残り火", [KEY_G]],
 	["cam_left", "カメラを左へ", [KEY_Q]],
 	["cam_right", "カメラを右へ", [KEY_E]],
 ]
@@ -38,7 +37,6 @@ const PAD_BUTTONS := {
 	"interact": [JOY_BUTTON_A],
 	"spin": [JOY_BUTTON_X],
 	"hook": [JOY_BUTTON_Y],
-	"light": [JOY_BUTTON_LEFT_STICK],
 	"crouch": [JOY_BUTTON_B],
 	"inventory": [JOY_BUTTON_BACK],
 	"map": [JOY_BUTTON_DPAD_UP],

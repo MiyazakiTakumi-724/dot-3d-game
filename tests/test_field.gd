@@ -263,8 +263,6 @@ func test_inventory_keeps_world_running_and_closes():
 func test_start_hint_then_nothing():
 	assert_string_contains(f.ui_message(), "矢印")
 	f._process(9.0)
-	assert_string_contains(f.ui_message(), "記憶の残り火")  # たき火のそばで、まだ見ていない記憶の断片がある
-	f.run.flags[StoryScenes.seen_flag("recall:1")] = true
 	assert_eq(f.ui_message(), "")
 
 func test_arrows_on_open_exits_only():
@@ -1082,16 +1080,16 @@ func test_tower_seal_and_tower_top_gates():
 	assert_string_contains(f.door_hint(Story.TOP_DOOR), "闇の騎士")
 	assert_false(f.try_open_door())
 	f.run.on_boss_killed(Story.DARK_KING, 1)
-	assert_string_contains(f.door_hint(Story.TOP_DOOR), "忘却の番人")
+	assert_string_contains(f.door_hint(Story.TOP_DOOR), "古砦")
 	assert_false(f.try_open_door())
 	f.run.on_boss_killed(Story.GUARDIAN, 1)
-	assert_string_contains(f.door_hint(Story.TOP_DOOR), "記憶の断片")
+	assert_string_contains(f.door_hint(Story.TOP_DOOR), "四つの地方")
 	assert_false(f.try_open_door())
-	for r in LightMemory.CLUES:
-		f.run.flags[LightMemory.memory_flag(r)] = true
+	for r in RegionMemory.PLACES:
+		f.run.flags[RegionMemory.memory_flag(r)] = true
 	assert_string_contains(f.door_hint(Story.TOP_DOOR), "ミナ")
 	assert_false(f.try_open_door())
-	f.run.flags[LightMemory.RESOLVE] = true
+	f.run.flags[RegionMemory.RESOLVE] = true
 	assert_true(f.try_open_door())
 	assert_true(f.run.is_door_open(Story.TOP_DOOR))
 	# 旧 mv_5 の範囲外チェックポイントや廃止エリアでも town へ安全に退避し、無効なたき火記録を消す

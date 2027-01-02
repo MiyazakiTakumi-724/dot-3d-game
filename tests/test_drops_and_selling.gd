@@ -216,7 +216,7 @@ func test_field_picks_up_duplicate_and_shows_goal():
 	f.spawn_drop(f.player.mover.cell(), "hide", 1)
 	f._process(0.016)
 	assert_string_contains(f._notice_text, "1/5")
-	assert_eq(f.hud.goal_lines()[0], ["目標：革の服★2", false])
+	assert_eq(f.hud.goal_lines()[0], ["作る物：革の服★2", false])
 
 func test_smith_row_has_goal_button():
 	var f = load("res://scenes/field.tscn").instantiate()

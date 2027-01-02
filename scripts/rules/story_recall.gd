@@ -1,64 +1,41 @@
 class_name StoryRecall
 extends RefCounted
-## たき火のそばで蘇る記憶の断片（recall:1〜5）。
-## 「町を外から冷たく眺める独白」「逃げる人々と黒い籠手」「目の声の命令」「振り下ろされる剣」「白い閃光と澄んだ声」など、
-## 第1部のネタバレを避けつつ、中盤反転後にすべて繋がるミステリー伏線を張る。
-## 1〜4 では、だれの目で見ているのか・だれが剣を振ったのかを言わず、闇の騎士の姿も出さない（2027-01-02。見せると答えになっていた）。
-## 主人公は「目の呪いの悪い夢」「塔へ向かう前に見たもの」と思いこむ。
-##
-## たき火のそばで G を使うと recall:1〜5 を順に見る。地方のぬしを倒すと増える。
-## recall:2（NOTICE）は地方ボス1体撃破後、たき火に着いたときに自動で始まり、主人公の疑問が芽生える。
+## たき火で見る悪い夢（recall:1〜5。2026-12-26 の「思い出」→ 2027-01-02 に作り直した）。
+## たき火で休むと、ひとりでに始まる（1回の休みに1つ）。1つ目は旅立って最初の休み、あとは地方のぬしを1体倒すごとに1つ。
+## だれの夢なのかは、できるだけ分からないようにする（2027-01-02 ユーザー）：
+## 塔の目・騎士の姿・鎧・剣・命令は出さず、言葉にもしない。主人公は「目の呪いの悪い夢」だと思っている。
+## 闇の騎士を倒したあとで、奪った側の記憶だったと分かる（StoryKing の king_alone）。そのあとは見ない。
 
-const N := Vector2(0, -1)
-const S := Vector2(0, 1)
-const E := Vector2(1, 0)
-const W := Vector2(-1, 0)
-const TONE := 0.38  ## 過去の記憶のセピア調
-const DARK := StoryScenes.DARK
-const GOLD := StoryScenes.GOLD
-
+const TONE := 0.42
 const COUNT := 5
-## 何体の地方のぬしを倒したら、その断片が増えるか
-const UNLOCK := [0, 1, 1, 2, 3]
-## 主人公が「自分の記憶なのか？」と違和感を抱く断片の番号
-const NOTICE := 2
-## さいごに見た断片の番号を覚える run.flags のキー
-const LAST := "recall_last"
+## 何体の地方のぬしを倒したら、その夢を見るか
+const UNLOCK := [0, 1, 2, 3, 4]
 
-const NAMES := {
-	"hero": "主人公",
-	"mina": "ミナ",
-	"mayor": "町長のバルド",
-	"eye": "ブライトの声",
-	"shadow": "？？？",
-	"man": "旅人",
-	"p1": "旅人",
-	"p2": "おばあさん",
-	"light": "？？？",
-}
+const NAMES := {"hero": "主人公"}
 
 const LINES := {
-	# 1. はじまりの町を外から見下ろす冷たい独白
-	"r1_mina": "……あの日も、あんなふうに\nみんな笑っていたのに。",
-	"r1_cold": "……くだらねえ。\n温い火に群がって、\n何を守れるってんだ。",
-	"r1_hero": "……なんだ、今の声。\n誰だよ、あんなことを\n言いやがったのは。",
-	# 2. 石段の下を逃げる人々と、よぎる黒い鉄の籠手（NOTICE：主人公の疑問が芽生える）
-	"r2_view": "高い石段の下を、\n人々が逃げていく。",
-	"r2_hand": "視界の端を、\n黒い鉄の籠手がよぎった。",
-	"r2_doubt1": "……なんだ、今の。",
-	"r2_doubt2": "目の呪いってやつは、\n妙な夢まで見せやがるのか。\n……嫌な汗が止まらねえ。",
-	# 3. 塔の目の冷たい命令（第1部の表向きの理由＝支配のための忘却）
-	"r3_eye": "……行け。人の記憶を刈り取れ。\n反抗する心ごと、\nすべて霧に沈めるのだ。",
-	"r3_weight": "冷たい光が、\n塔の下へ降りていく。",
-	"r3_hero": "……くそっ、頭が痛い。\nあの『目』、いったい\n誰に命じてるんだ……？",
-	# 4. 草原での記憶狩り（選別の片鱗）
-	"r4_blade": "泣き叫ぶ声の前で、\n剣が振り下ろされた。",
-	"r4_order": "『強い心ほど、先に奪え』\n耳の奥で、冷たい声が笑う。",
-	"r4_hero": "……ひでえ。\n俺は、こんなものを見て\n塔へ向かったってのか……？",
-	# 5. 霧の中の白い閃光と澄んだ声
-	"r5_clash": "刃がぶつかった瞬間、\n世界が真っ白に弾けた。",
-	"r5_voice": "『――だめだ、これ以上は……！』\nひどく澄んだ声が、\nすぐ目の前で響いた気がした。",
-	"r5_hero": "……誰の声だ、今の。\n知らないはずなのに、\n胸の奥が張り裂けそうだ。",
+	"title": "その夜、夢を見た。",
+	# 1. 遠くから見る、町の火
+	"r1_cold": "寒い。\n遠くに、町の火が見える。",
+	"r1_far": "みんな、笑っている。\n……あそこへは、行けない。",
+	"r1_hero": "……変な夢だな。\n俺の家は、あそこにあるのに。",
+	# 2. 逃げていく人たち
+	"r2_run": "みんなが、走って逃げていく。",
+	"r2_hand": "手をのばしても、\nだれも振り返らない。",
+	"r2_hero1": "……なんだ、今の。",
+	"r2_hero2": "これも、目の呪いなのか。\n……みんな、何から\n逃げてたんだ。",
+	# 3. まぶしい光
+	"r3_light": "まぶしくて、何も見えない。",
+	"r3_name": "だれかに名前を呼ばれた。\n知らない名前なのに、\n返事をした。",
+	"r3_hero": "……おかしな夢だ。\nみんなに教わった名前とも、\n違ってた。",
+	# 4. 手の中の光
+	"r4_warm": "手の中に、\nあたたかい光がある。",
+	"r4_cry": "だれかが泣いている。\n『返して』と言っている。",
+	"r4_hero": "……だれの物だったんだ、あれは。\n……手が、まだあたたかい。",
+	# 5. 白い光と、声
+	"r5_white": "何かがぶつかって、\n目の前が、まっ白になった。",
+	"r5_voice": "『――やめるんだ！\nそれ以上は……！』",
+	"r5_hero": "……知らない声だ。\nなのに、なんで\nこんなに苦しいんだ。",
 }
 
 static func has(id: String) -> bool:
@@ -67,151 +44,131 @@ static func has(id: String) -> bool:
 static func all_ids() -> Array:
 	return range(1, COUNT + 1).map(func(n): return "recall:%d" % n)
 
-## いま見られる断片の数。region は倒した地方のぬしの数。
-static func open_count(region: int) -> int:
-	return UNLOCK.filter(func(n): return region >= n).size()
+static func seen(flags: Dictionary, n: int) -> bool:
+	return flags.get(StoryScenes.seen_flag("recall:%d" % n), false)
 
-## つぎに見る断片の番号（さいごまで見たら、はじめから）。
-static func next(flags: Dictionary, region: int) -> int:
-	return int(flags.get(LAST, 0)) % open_count(region) + 1
+## 夢を1つでも見たか。
+static func any_seen(flags: Dictionary) -> bool:
+	return range(1, COUNT + 1).any(func(n): return seen(flags, n))
 
-## 「本当に俺の記憶なのか？」と気づく断片を、まだ見ていない（ぬしを1体倒したあと、たき火のそばで自動発火）。
-static func notice_due(flags: Dictionary, region: int) -> bool:
-	return region >= UNLOCK[NOTICE - 1] and not flags.get(LightMemory.FLAG, false) and not flags.get(StoryScenes.seen_flag("recall:%d" % NOTICE), false)
-
-## まだ見ていない断片があるか。
-static func fresh(flags: Dictionary, region: int) -> bool:
-	return range(1, open_count(region) + 1).any(func(n): return not flags.get(StoryScenes.seen_flag("recall:%d" % n), false))
+## いま たき火で休んだら見る夢の番号（なければ 0）。region は倒した地方のぬしの数、away は町の外のたき火か。
+static func due(flags: Dictionary, region: int, away: bool) -> int:
+	if flags.get(Story.REVEAL_FLAG, false):
+		return 0
+	for n in range(1, COUNT + 1):
+		if not seen(flags, n):
+			return n if region >= UNLOCK[n - 1] and (n > 1 or away) else 0
+	return 0
 
 static func steps(id: String) -> Array:
 	match int(id.get_slice(":", 1)):
-		1: return _recall_town()
-		2: return _recall_tower_foot()
-		3: return _recall_eye_order()
-		4: return _recall_plain()
-	return _recall_clash()
+		1: return _dream(_far_fire(), ["r1_hero"])
+		2: return _dream(_running(), ["r2_hero1", "r2_hero2"])
+		3: return _dream(_called(), ["r3_hero"])
+		4: return _dream(_warm_light(), ["r4_hero"])
+	return _dream(_white_flash(), ["r5_hero"])
 
-## 1. 町を外から眺める冷たい独白（魂入れ替え前の視点のため主人公の体は置かず、暗い外れから地の文で語る）
-static func _recall_town() -> Array:
-	var t := LINES
+## どの夢も同じ形：黒い画面に「夢を見た」→ 夢 → 暗くなって目がさめる → 主人公のひとこと。
+static func _dream(inside: Array, wake: Array) -> Array:
+	var stage: Dictionary = inside[0][1]
+	stage.merge({"tone": TONE, "angle": 0.0, "dark": true})
+	return [inside[0], ["title", LINES["title"], 1.8], ["fade", 1.0, 1.0]] + inside.slice(1) \
+		+ [["bgm", ""], ["fade", 0.0, 0.8], ["wait", 0.5]] + wake.map(func(k): return ["say", "hero", LINES[k]])
+
+## 1. 暗い外れから、町の火と笑っている人たちを見る。近づけない。
+static func _far_fire() -> Array:
 	return [
 		["stage", {
-			"set": "village", "air": "dusk", "tone": TONE, "bgm": "mist", "cam": Vector2(14.8, 8.6), "angle": 0.15,
+			"set": "village", "air": "night", "bgm": "mist", "cam": Vector2(21.0, 11.0),
 			"actors": {
 				"f": ["fire", Vector2(14.5, 7.8)],
-				"mina": ["mina", Vector2(13.6, 8.8), E],
-				"mayor": ["elder", Vector2(15.4, 8.8), W],
+				"mina": ["mina", Vector2(13.2, 8.4), Vector2(1, 0)],
+				"mayor": ["elder", Vector2(15.8, 8.4), Vector2(-1, 0)],
+				"boy": ["child", Vector2(14.5, 9.4), Vector2(0, -1)],
 			},
 		}],
 		["light", "f", 90],
-		["wait", 0.5],
-		["say", "mina", t["r1_mina"]],
-		["cam", Vector2(19.4, 10.2), 1.6],
 		["wait", 0.4],
-		["say", "", t["r1_cold"]],
-		["wait", 0.6],
-		["fade", 0.0, 0.7],
-		["say", "hero", t["r1_hero"]],
+		["cam", Vector2(17.0, 9.4), 2.6],
+		["say", "", LINES["r1_cold"]],
+		["emote&", "mina", "note", 1.2],
+		["hop", "boy", 2],
+		["cam&", Vector2(20.0, 10.6), 2.4],
+		["say", "", LINES["r1_far"]],
 	]
 
-## 2. 石段の下を逃げる人々と、よぎる黒い鉄の籠手（NOTICE：主人公の疑問が芽生える）
-static func _recall_tower_foot() -> Array:
-	var t := LINES
+## 2. 人々が、こちらに背を向けて逃げていく。
+static func _running() -> Array:
 	return [
 		["stage", {
-			"set": "tower_foot", "air": "omen", "tone": 0.45, "bgm": "tower", "cam": Vector2(7.5, 7.8), "angle": 0.0,
+			"set": "plain", "air": "dusk", "bgm": "mist", "cam": Vector2(8.5, 8.4),
 			"actors": {
-				"man": ["traveler", Vector2(7.5, 7.4), N],
-				"p1": ["young", Vector2(5.8, 7.8), N],
-				"p2": ["granny", Vector2(9.2, 7.9), N],
+				"man": ["traveler", Vector2(5.8, 8.2), Vector2(0, 1)],
+				"p1": ["young", Vector2(4.2, 8.6), Vector2(0, 1)],
+				"p2": ["granny", Vector2(11.8, 8.4), Vector2(0, 1)],
 			},
 		}],
-		["wait", 0.4],
+		["wait", 0.3],
 		["emote&", "man", "!"],
-		["shiver", "man", 0.7],
-		["walk&", "man", Vector2(7.5, 10.4), 46.0],
-		["walk&", "p1", Vector2(4.6, 10.2), 44.0],
-		["walk&", "p2", Vector2(10.4, 10.0), 34.0],
-		["cam&", Vector2(7.5, 9.6), 1.4],
-		["say", "", t["r2_view"]],
-		["grains", Vector2(7.5, 7.6), DARK, 24, 18.0, 22.0, 1.4],
-		["sfx", "stomp", -10.0],
-		["shake", 1.0],
-		["say", "", t["r2_hand"]],
-		["fade", 0.0, 0.6],
-		["say", "hero", t["r2_doubt1"]],
-		["say", "hero", t["r2_doubt2"]],
-	]
-
-## 3. 塔の目の冷たい命令
-static func _recall_eye_order() -> Array:
-	var t := LINES
-	return [
-		["stage", {
-			"set": "tower_top", "air": "omen", "tone": 0.5, "bgm": "tower", "cam": Vector2(6.0, 5.2), "angle": 0.0,
-			"actors": {
-				"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0],
-			},
-		}],
-		["light", "eye", 80],
+		["shiver", "man", 0.6],
+		["walk&", "man", Vector2(5.4, 4.2), 44.0],
+		["walk&", "p1", Vector2(3.2, 4.8), 42.0],
+		["walk&", "p2", Vector2(12.6, 5.2), 32.0],
+		["cam&", Vector2(8.5, 6.6), 1.8],
+		["say", "", LINES["r2_run"]],
 		["wait", 0.5],
-		["say", "eye", t["r3_eye"]],
-		["flow", "eye", Vector2(6.0, 8.0), DARK, 36],
-		["shake", 1.0],
-		["say", "", t["r3_weight"]],
-		["fade", 0.0, 0.7],
-		["say", "hero", t["r3_hero"]],
+		["say", "", LINES["r2_hand"]],
 	]
 
-## 4. 草原での記憶狩り（選別の片鱗）
-static func _recall_plain() -> Array:
-	var t := LINES
+## 3. まぶしい光の中で、だれかに名前を呼ばれる。
+static func _called() -> Array:
 	return [
-		["stage", {
-			"set": "plain", "air": "omen", "tone": 0.45, "bgm": "last", "cam": Vector2(8.5, 6.0), "angle": -0.1,
-			"actors": {
-				"p1": ["traveler", Vector2(6.2, 8.8), N],
-				"p2": ["granny", Vector2(10.8, 8.8), N],
-			},
-		}],
-		["wait", 0.4],
-		["sfx", "enemy_swing", -6.0],
-		["flash", 0.18],
-		["shake", 1.6],
-		["emote&", "p1", "!"],
-		["emote&", "p2", "!"],
-		["walk&", "p1", Vector2(4.4, 9.6), 66.0],
-		["walk&", "p2", Vector2(12.6, 9.6), 60.0],
-		["grains", Vector2(8.5, 8.4), DARK, 28, 28.0, 20.0, 1.5],
-		["say", "", t["r4_blade"]],
+		["stage", {"set": "void", "air": "night", "bgm": "mist", "cam": Vector2(8.0, 6.0), "actors": {"glow": ["mote_light", Vector2(8.0, 6.0)]}}],
+		["light", "glow", 50],
+		["float&", "glow", 10.0],
+		["wait", 0.6],
+		["light", "glow", 130],
+		["flash", 0.6],
+		["say", "", LINES["r3_light"]],
+		["sfx", "seal", -10.0],
 		["wait", 0.5],
-		["say", "", t["r4_order"]],
-		["fade", 0.0, 0.7],
-		["say", "hero", t["r4_hero"]],
+		["say", "", LINES["r3_name"]],
+		["light", "glow", 30],
 	]
 
-## 5. 霧の中の白い閃光と澄んだ声
-static func _recall_clash() -> Array:
-	var t := LINES
+## 4. 手の中のあたたかい光。うずくまって泣いている人がいる。
+static func _warm_light() -> Array:
 	return [
 		["stage", {
-			"set": "mist", "air": "night", "tone": 0.45, "bgm": "mist", "cam": Vector2(8.0, 5.6), "angle": 0.0,
+			"set": "plain", "air": "dusk", "bgm": "mist", "cam": Vector2(8.5, 7.4),
 			"actors": {
-				"light": ["hero", Vector2(5.6, 5.6), E],
-				"shadow": ["king", Vector2(10.4, 5.6), W],
+				"glow": ["mote_light", Vector2(8.5, 8.0)],
+				"p1": ["young", Vector2(7.2, 6.4), Vector2(0, 1)],
+				"p2": ["granny", Vector2(9.8, 6.2), Vector2(0, 1)],
 			},
 		}],
-		["light", "light", 55],
-		["walk&", "light", Vector2(7.3, 5.6), 68.0],
-		["walk", "shadow", Vector2(8.7, 5.6), 68.0],
-		["pose", "light", "sword"],
-		["pose", "shadow", "sword"],
+		["float&", "glow", 8.0],
+		["light", "glow", 52],
+		["wait", 0.5],
+		["say", "", LINES["r4_warm"]],
+		["pose", "p1", "kneel"],
+		["emote&", "p1", "tear", 1.6],
+		["emote&", "p2", "tear", 1.6],
+		["shiver", "p1", 1.0],
+		["say", "", LINES["r4_cry"]],
+	]
+
+## 5. ぶつかる音と白い光。声だけが聞こえる。
+static func _white_flash() -> Array:
+	return [
+		["stage", {"set": "mist", "air": "night", "bgm": "mist", "cam": Vector2(8.0, 5.6), "actors": {}}],
+		["wait", 0.8],
 		["sfx", "strike"],
-		["flash", 0.35],
+		["flash", 0.9],
 		["shake", 2.4],
-		["grains", "light", GOLD, 36, 30.0, 24.0, 1.4],
-		["say", "", t["r5_clash"]],
-		["say", "", t["r5_voice"]],
-		["fade", 0.0, 0.7],
-		["say", "hero", t["r5_hero"]],
+		["say", "", LINES["r5_white"]],
+		["wait", 0.5],
+		["say", "", LINES["r5_voice"]],
+		["sfx", "seal", -6.0],
+		["flash", 0.6],
 	]

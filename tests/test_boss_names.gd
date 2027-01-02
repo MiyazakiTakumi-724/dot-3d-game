@@ -51,6 +51,4 @@ func test_rebranded_title_items_and_keybinds():
 	assert_eq(ItemCatalog.name_of("ember_stone"), "記憶石")
 	assert_eq(ItemCatalog.name_of("charm_cup"), "勇者の杯")
 	assert_false(ItemCatalog.describe("keepsake").contains("ガルド"))
-	assert_eq(KeyBinds.title("light"), "記憶の残り火")
-	assert_true(SettingsPanel.PAD_LINES.any(func(l): return l.contains("記憶の残り火")))
 	assert_false(SettingsPanel.PAD_LINES.any(func(l): return l.contains("おもかげ灯し")))

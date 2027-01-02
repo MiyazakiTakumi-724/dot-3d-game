@@ -1,9 +1,9 @@
 class_name Story
 extends RefCounted
-## ストーリー定義（『俺は勇者じゃない！』／アプローチ3）。
-## 第1部：記憶喪失の主人公（粗暴な「俺」口調）が4地方のぬしを倒して塔の封印を解き、塔の最上階前（tw_3）で闇の騎士を倒す。
+## ストーリー定義（『俺は勇者じゃない！』／アプローチ3。2027-01-02 に説明を減らして作り直した）。
+## 第1部：記憶喪失の主人公（「俺」口調）が自分のために旅立ち、2体目のぬしのあとの町への襲撃で「守りたい」と気づき、塔の最上階前（tw_3）で闇の騎士を倒す。
 ## 反転：主人公は元・闇の騎士であり、斬り殺した黒鎧の中身こそ本物の勇者（優しい「僕・キミ」口調）だったと知る。
-## 第2部：記憶の残り火（LightMemory）が覚醒。4地方の記憶の断片と、霧の谷（mv_1〜mv_6）・忘却の古砦（mv_5）の忘却の番人クロノを追い、
+## 第2部：記憶が戻る。四つの地方で自分のしたことを思い出し（RegionMemory）、霧の谷（mv_1〜mv_6）・忘却の古砦（mv_5）の忘却の番人クロノを追い、
 ## 最上階（tw_4）の封印を解いてブライトと対峙する。
 ## 結末：記憶のかけら不足エンド（巻き戻し＋マップガイド）と、12個全回収の真エンド（本物の勇者からの承認→告白直前でタイトル回収）。
 
@@ -115,23 +115,23 @@ static func voice_number(group: String, run: RunState) -> int:
 const FRAGMENTS := [
 	"おはよう、ミナ。\n今日は少し霧が濃いね。\nもし僕が戻れなくても、泣かないでね。",
 	"困っている人がいたら、放っておけないよ。\nキミが笑ってくれるなら、\n僕は何度だって歩き出せる。",
-	"塔へ上る前に、セナに声をかけたんだ。\n……不思議だな。塔の上から、\nずっと誰かに見られている気がする。",
-	"各地で、大切な記憶を失う人が増えてきた。\n昨日まで笑っていた人が、\n今日は家族の名前さえ呼べないなんて。",
-	"僕が止めに行かなきゃ。\n塔の目は、きっと人の一番やさしい部分を\n狙っている。",
-	"最上階の扉の前まで、やっと来た。\n扉の向こうの光が、急に強くなって……\nそこから先は、白くかすんでいる。",
-	"『四つの美徳を選別して奪え』\n勇気、慈愛、献身、誇り……\n反抗心を消すためだと、俺は信じていた。",
-	"だが、集めた記憶は消されてはいなかった。\n不要な記憶だけが霧の谷へ捨てられ、\n綺麗なものだけが塔の上へ吸い上げられていく。",
-	"あの日、塔の最上階前で勇者に追い詰められた。\nもう終わりだと思った瞬間、\n目が俺たちの魂を入れ替えた。",
-	"俺は用済みの駒として勇者の体へ押し込まれ、\n記憶を奪われたまま塔の外へ放り出された。\n……俺が、あの人を黒鎧に閉じ込めたんだ。",
+	"塔へ行く前に、セナに頼んだんだ。\n僕が留守の間、町をよろしくって。\n……この町が、好きだから。",
+	"昨日まで笑っていた人が、\n今日は家族の名前を呼べない。\n……こんなの、放っておけないよ。",
+	"怖くないわけじゃないよ。\nでも、だれかが行かなきゃ。\nなら、僕が行く。",
+	"最上階の前まで来た。\n黒い騎士が、剣を構えている。\n……そこから先は、まっ白だ。",
+	"勇気、慈愛、献身、誇り。\n奪えと言われて、俺は奪った。\nわけなんて、聞きもしなかった。",
+	"集めた記憶は、分けられていた。\nいらない物は霧の谷へ。\nきれいな物だけが、塔の上へ。",
+	"勇者に追い詰められて、\nもう終わりだと思った。\n目が光ったのは、そのときだ。",
+	"気がつくと、俺は\n俺の名前も知らないまま、\n塔の外に転がっていた。",
 	"（……キミが、無事でよかった。\n声も体も奪われたけれど、\n左手だけはまだ、僕のものだ）",
 	"（もしキミと剣を交えることになっても、\n僕は絶対にキミを斬らない。\n……みんなを、頼んだよ）",
 ]
 
 ## 幻の橋の向こうの宝（エリア → "frag" 記憶のかけらか装飾品の id）。ない所はお金。
-## "frag:<番号>" の番号は、置き場所の目じるし（読む中身は拾った順。next_fragment）。
+## "frag:<番号>" の番号は、置き場所の目じるし（読む中身は拾った順。next_fragment）。1 は1体目のぬしが持っている（LORD_FRAGMENT）。
 ## 幻の橋は field.gd が地図から決めて置く（PhantomBridge）。tests/test_story.gd が、ここのエリアに橋があるかを確かめる。
 const PHANTOM_REWARDS := {
-	"hills": "frag:1", "forest": "frag:2", "mt_1": "frag:3", "gr_3": "frag:4", "cs_3": "frag:5", "lv_4": "frag:6",
+	"forest": "frag:2", "mt_1": "frag:3", "gr_3": "frag:4", "cs_3": "frag:5", "lv_4": "frag:6",
 	"mt_8": "frag:7", "gr_8": "frag:8", "cs_8": "frag:9", "lv_8": "frag:10", "mv_1": "frag:11", "mv_4": "frag:12",
 	"gr_4": "charm_eye", "mt_6": "skill_book", "cs_4": "charm_gloves", "cs_7": "charm_ring",
 	"lv_7": "charm_cape", "tw_5": "charm_hawk",
@@ -170,6 +170,36 @@ static func fragment(n: int, known := true) -> String:
 	if is_dark(n, known):
 		return DARK_FRAG + "\n" + DARK_FRAGS[n]
 	return FRAGMENTS[n - 1] if n >= 1 and n <= FRAGMENTS.size() else ""
+
+## かけらを見たあとの、主人公のひとこと（2027-01-02）。闇の騎士を倒す前は「前の俺」の記憶だと思っている。あとは「お前」（本物の勇者）の記憶だと知っている。
+const THOUGHTS := {
+	1: "……ミナのことが、\n大事だったんだな。",
+	2: "困ってる人を、\n放っておけなかったのか。",
+	3: "前の俺は、この町が\n好きだったんだな。\n……俺も、そう思えるのか？",
+	4: "……怒ってるのか。\n前の俺は、人のために\n怒れるやつだったんだな。",
+	5: "怖かったのか。\n……それでも、行ったんだな。",
+	6: "ここで、記憶を取られたのか。\n……黒い騎士。\nあいつがやったのか？",
+}
+const THOUGHTS_KNOWN := {
+	1: "……ミナが待ってたのは、\nお前だったんだな。",
+	2: "……お前は、そういうやつか。",
+	3: "……町なら、まだ無事だ。\nだから、もう少し待ってろ。",
+	4: "……奪ってたのは、俺だ。",
+	5: "……怖くても、行ったんだな。\n俺も、そうする。",
+	6: "……この先のことは、\nもう知ってる。",
+	11: "……左手だけは、\nずっとお前だったんだな。",
+	12: "……ああ。頼まれた。",
+}
+
+static func fragment_thought(n: int, known: bool) -> String:
+	return (THOUGHTS_KNOWN if known else THOUGHTS).get(n, "")
+
+## 1体目の地方のぬしは、記憶のかけらを必ず1つ持っている（2027-01-02。前は丘陵の幻の橋の先にあったので、もう取ったセーブでは出ない）。
+const LORD_FRAGMENT := "frag_lord"
+
+static func lord_fragment_due(run: RunState) -> bool:
+	return region_count(run) >= 1 and next_fragment(run.flags) > 0 \
+		and not run.flags.get(LORD_FRAGMENT, false) and not run.flags.get("phantom:hills", false)
 
 static func fragment_flag(n: int) -> String:
 	return "frag_%d" % n
@@ -622,6 +652,10 @@ const PEOPLE := {
 }
 
 ## 進み具合。run は RunState（アプローチ3のスキーマ）。
+## 闇の騎士を倒して、自分がだれかを知ったか（2部）。旧セーブの garde_known も同じ。
+static func midpoint(run: RunState) -> bool:
+	return run.is_boss_defeated(DARK_KING) or bool(run.flags.get(REVEAL_FLAG, false)) or bool(run.flags.get("garde_known", false))
+
 static func flags(run: RunState) -> Dictionary:
 	var region := region_count(run)
 	var dark := run.is_boss_defeated(DARK_KING)
@@ -630,9 +664,9 @@ static func flags(run: RunState) -> Dictionary:
 	var keep := run.inventory.count(KEEPSAKE) > 0
 	var seal := run.seal_broken()
 	var resolved := run.tower_resolved()
-	var mems := LightMemory.all_seen(run.flags)
+	var mems := RegionMemory.all_seen(run.flags)
 	# 旧セーブの garde_known も midpoint へ写像する
-	var midpoint := dark or bool(run.flags.get(REVEAL_FLAG, false)) or bool(run.flags.get("garde_known", false))
+	var reveal := midpoint(run)
 	var tower_top := run.tower_top_unlocked()
 	return {
 		"boss1": region >= 1,
@@ -646,15 +680,15 @@ static func flags(run: RunState) -> Dictionary:
 		"regions": region >= RunState.REGION_BOSSES.size(),
 		"seal": seal,
 		"dark_king": dark,
-		"midpoint": midpoint,
+		"midpoint": reveal,
+		"raid": bool(run.flags.get(TownRaid.DONE, false)),
 		"mist": dark,
 		"chrono": chrono,
-		"awake": LightMemory.awake(run.flags),
-		"old_day": bool(run.flags.get(StoryScenes.seen_flag("recall:%d" % StoryRecall.NOTICE), false)),
-		"mem_mt": LightMemory.seen(run.flags, "mt"),
-		"mem_gr": LightMemory.seen(run.flags, "gr"),
-		"mem_lv": LightMemory.seen(run.flags, "lv"),
-		"mem_cs": LightMemory.seen(run.flags, "cs"),
+		"old_day": StoryRecall.seen(run.flags, 2),
+		"mem_mt": RegionMemory.seen(run.flags, "mt"),
+		"mem_gr": RegionMemory.seen(run.flags, "gr"),
+		"mem_lv": RegionMemory.seen(run.flags, "lv"),
+		"mem_cs": RegionMemory.seen(run.flags, "cs"),
 		"told_cs": bool(run.flags.get(StoryScenes.seen_flag("cs_truth"), false)),
 		"mems": mems,
 		"resolved": resolved,

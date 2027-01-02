@@ -189,11 +189,8 @@ const TITLE_TURN := 0.12  ## タイトル画面でカメラが回る速さ（1�
 var _ui_layer: CanvasLayer
 ## 鉤縄（2026-11-26 独自の開発1）
 var hook := Hook.new()
-## 記憶の残り火（FieldLight）と、飛んでいる光の粒 [StackSprite, 元, 先, 経った秒]
-var light := LightMemory.new()
-## 人の心や、大切なものの、小さな灯り（遊んでいる画面の絵）
-var heart_lights: HeartLights
-var _light_nodes: Array = []
+## いまのたき火で、もう休んだか（悪い夢は1回の休みに1つ。FieldScenes.dream）
+var rested := false
 var hook_rope: HookRope
 var _hook_pull := {}  # 体を引き上げている間：{"from": 位置, "h0": 段, "to": マス, "t": 秒}
 var _shots: Array = []  # 飛んでいる矢 [Arrow, StackSprite, ダメージ]
@@ -245,9 +242,6 @@ func _ready() -> void:
 	ball = Ball.new()
 	ball.rules_ball.landed.connect(_on_ball_landed)
 	add_child(ball)
-	heart_lights = HeartLights.new()
-	heart_lights.camera = camera
-	add_child(heart_lights)
 	add_child(OverlapSorter.new(self))
 	aim_marker = StackSprite.new()
 	aim_marker.camera = camera
@@ -355,7 +349,7 @@ func _cancel_hook() -> void:
 
 func enter_area(id: String, cell: Vector2i) -> void:
 	_cancel_hook()
-	FieldLight.reset(self)
+	_last_boss_cell = Vector2i(-1, -1)
 	for e in enemies:
 		if is_instance_valid(e):
 			if e.shot.is_connected(_on_enemy_shot):
@@ -1407,7 +1401,6 @@ func _process(delta: float) -> void:
 		FieldHazards.step_sinks(self, delta)
 		_step_rollers(delta)
 		_step_boulders(delta)
-		FieldLight.step(self, delta)
 		_step_phantom(delta)
 		FieldShrine.step(self, delta)
 		FieldTrial.step(self, delta)
@@ -1628,8 +1621,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			spin_slash()
 		elif KeyBinds.event_is(event, "hook"):
 			use_hook()
-		elif KeyBinds.event_is(event, "light"):
-			FieldLight.use(self)
 		else:
 			return
 		get_viewport().set_input_as_handled()
@@ -2513,7 +2504,6 @@ func _update_lights() -> void:
 	if atmosphere.is_dark():
 		var mv := player.mover
 		list.append([mv.pos, mv.height * StackSprite.LEVEL_PX + 8.0, 64.0, 0.8, 0.0])
-	FieldLight.add_lights(self, list, flick)
 	for l in _home_lights:
 		var g := float(l[4]) if l.size() > 4 else 0.8
 		list.append([l[0], l[1], float(l[2]) * flick, float(l[3]), g])
@@ -2933,12 +2923,12 @@ func door_hint(door_id: String) -> String:
 			return "塔の最上階の封印\nまずは、ここにいる闇の騎士を倒せ"
 		var missing: Array[String] = []
 		if not run.is_boss_defeated(Story.GUARDIAN):
-			missing.append("忘却の番人")
-		var unseen := LightMemory.CLUES.size() - LightMemory.seen_count(run.flags)
+			missing.append("霧の谷の古砦")
+		var unseen := RegionMemory.PLACES.size() - RegionMemory.seen_count(run.flags)
 		if unseen > 0:
-			missing.append("記憶の断片（あと%dつ）" % unseen)
+			missing.append("四つの地方（あと%dつ）" % unseen)
 		if not missing.is_empty():
-			return "塔の最上階の封印\n%sを確かめると道が開く\n（%s：記憶の残り火）" % ["と".join(missing), _k("light")]
+			return "塔の最上階の封印\n……まだ、確かめていないことがある\n（%s）" % "と".join(missing)
 		if not run.tower_resolved():
 			return "塔の最上階の封印\n……向き合う覚悟が、まだ決まらない\n（町でミナと話そう）"
 		return "塔の最上階の封印"
@@ -2979,15 +2969,12 @@ func ui_message() -> String:
 	var talk := _talk_here()
 	if talk != "" and not shop_menu.is_open():
 		return talk
-	var recall := _k("light") + "：記憶の残り火（記憶の断片を見る）" if FieldLight.recall_here(self) else ""
 	var who := person_here()
 	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
 		var pp: Dictionary = who["person"]
-		if not FieldLight.thing_here(self).is_empty():
-			return _k("light") + "：記憶の残り火（記憶の断片）"
 		if pp["name"] == "":
 			return _k("interact") + "：しらべる"
-		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]] + ("\n" + recall if recall != "" else "")
+		return ("%s：読む（%s）" if Story.is_object(pp["look"]) else "%s：話す（%s）") % [_k("interact"), pp["name"]]
 	var at_shrine := FieldShrine.message(self) + FieldTrial.message(self)
 	if at_shrine != "":
 		return at_shrine
@@ -3001,10 +2988,10 @@ func ui_message() -> String:
 			if HomeArea.near_exit(area.id, hc):
 				return _k("interact") + "：外に出る"
 	if travel_menu != null and near_campfire() and not travel_menu.is_open() and travel_menu.rows().size() > 1:
-		return _k("interact") + "：たき火から移動する" + ("\n" + recall if recall != "" else "")
+		return _k("interact") + "：たき火から移動する"
 	if _start_hint_time > 0.0:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
-	return recall
+	return ""
 
 ## 確認用：エリアの敵を消し、すべての種類の敵をプレイヤーのまわりに並べて止める（`--zoo`）。
 func _show_zoo() -> void:
@@ -3308,13 +3295,6 @@ func _maybe_screenshot() -> void:
 		player.mover.place(place)
 		player.mover.pos += offset
 		camera.focus_height = player.mover.height * StackSprite.LEVEL_PX
-	if "--light" in OS.get_cmdline_user_args():  # 記憶の残り火：光の粒が行き先を教え、まわりの人の胸に小さな灯りが見える所（2026-12-26）
-		run.flags[LightMemory.FLAG] = true
-		for b in RunState.REGION_BOSSES:
-			run.on_boss_killed(b, 0)
-		FieldLight.use(self)
-		for i in 9:
-			FieldLight.step(self, 0.1)
 	if ball_offset != null:
 		var b := ball.rules_ball
 		b.pos = player.mover.pos + ball_offset
@@ -3360,8 +3340,8 @@ func _debug_scene(id: String) -> void:
 	var region := id.get_slice("_", 0)
 	if (id.ends_with("_truth") or id.ends_with("_memory")) and StoryRegions.BOSS.has(region):  # 第2部の4地方調査：ぬしを倒したことにする
 		run.on_boss_killed(StoryRegions.BOSS[region], 0)
-		run.flags[LightMemory.FLAG] = true
-		run.flags[LightMemory.memory_flag(region)] = not id.ends_with("_memory")
+		run.flags[Story.REVEAL_FLAG] = true
+		run.flags[RegionMemory.memory_flag(region)] = not id.ends_with("_memory")
 	if StoryRegions.has(id) and not StoryRegions.people(id).is_empty():
 		var who := FieldScenes.person(self, StoryRegions.people(id)[0])
 		ctx["pages"] = Story.lines(who["person"], Story.flags(run))
@@ -3375,10 +3355,10 @@ func _debug_scene(id: String) -> void:
 			for b in RunState.REGION_BOSSES + ([Story.DARK_KING, Story.GUARDIAN] if id in ["sena_tower", "mina_gate", "mina_vow"] else []):
 				run.on_boss_killed(b, 0)
 		if id in ["sena_tower", "mina_gate", "mina_vow"]:
-			for r in LightMemory.CLUES:
-				run.flags[LightMemory.memory_flag(r)] = true
-			run.flags[LightMemory.FLAG] = true
-			run.flags[LightMemory.RESOLVE] = id == "sena_tower"
+			for r in RegionMemory.PLACES:
+				run.flags[RegionMemory.memory_flag(r)] = true
+			run.flags[Story.REVEAL_FLAG] = true
+			run.flags[RegionMemory.RESOLVE] = id == "sena_tower"
 		enter_area(area.id, player.mover.cell())
 	var who_id: String = StoryMina.people(id)[0] if StoryMina.has(id) else ("sena" if id == "wake" else id)
 	for p in _people:
@@ -3392,7 +3372,7 @@ func _debug_scene(id: String) -> void:
 		player.mover.place(area.bosses[0][0] + Vector2i(0, -4))
 	elif id == "bright_intro":  # 入口から入ってきた所
 		player.mover.place(FieldScenes.ahead(self, area.exits[0].cells(map.size)[1], bosses[0].walker.cell(), 3))
-	if id in ["king_reveal", "king_alone", "boss_beat"] or id.ends_with("_after"):
+	if id in ["king_reveal", "king_alone", "boss_beat", "lord_shard"] or id.ends_with("_after"):
 		_last_boss_cell = player.mover.cell() + Vector2i(0, -4 if id.ends_with("_after") else -3)
 		for b in bosses:
 			b.queue_free()

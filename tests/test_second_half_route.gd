@@ -9,17 +9,16 @@ func before_each() -> void:
 	for b in RunState.REGION_BOSSES + ["双子", Story.DARK_KING]:
 		f.run.on_boss_killed(b, 0)
 	f.run.flags[Story.REVEAL_FLAG] = true
-	f.run.flags[LightMemory.FLAG] = true
 
 func after_each() -> void:
 	get_tree().paused = false
 
 func _see(regions: Array) -> void:
 	for r in regions:
-		f.run.flags[LightMemory.memory_flag(r)] = true
+		f.run.flags[RegionMemory.memory_flag(r)] = true
 
 func _see_all() -> void:
-	_see(LightMemory.CLUES.keys())
+	_see(RegionMemory.PLACES.keys())
 
 func _person(area: String, id: String) -> Dictionary:
 	for p in Story.people(area):
@@ -34,59 +33,44 @@ func _chats(area: String, id: String) -> String:
 	var p := _person(area, id)
 	return str(p.get("chat_" + Story.talk_key(p, Story.flags(f.run)), p.get("chat", [])))
 
-# ---------------------------------------------------------------- G の道案内（B-5 の2）
+# ---------------------------------------------------------------- 左上の目標（2027-01-02。前は G の道案内）
 
-func test_light_leads_to_the_next_step_of_the_story() -> void:
+func _goal() -> Array[String]:
+	return StoryGoal.lines(f.run, f.area.id)
+
+func test_goal_follows_the_story() -> void:
 	f.enter_area("town", Vector2i(10, 10))
-	assert_has(["mt_4", "gr_4", "lv_4", "cs_4"], FieldLight.target(f)["goal"], "1. まだ見ていない記憶の断片")
+	assert_eq(_goal(), ["四つの地方を確かめる 0/4", "霧の谷の古砦へ行く"])
+	assert_eq(StoryGoal.areas(f.run), ["mt_4", "gr_4", "lv_4", "cs_4", "mv_4"])
+	_see(["mt"])
+	assert_eq(_goal()[0], "四つの地方を確かめる 1/4")
+	assert_eq(StoryGoal.lines(f.run, "gr_4")[0], "この近くに、見覚えがある")
+	assert_eq(StoryGoal.lines(f.run, "mt_4")[0], "四つの地方を確かめる 1/4", "もう思い出した所では、そう言わない")
 	_see_all()
-	var t := FieldLight.target(f)
-	assert_eq(t["goal"], "mv_4", "2. 古砦の霧を払う、割れた紋章")
+	assert_eq(_goal(), ["霧の谷の古砦へ行く"])
+	assert_eq(StoryGoal.lines(f.run, "mv_2"), ["古砦の霧を払う紋章を探す"])
 	f.run.inventory.add(Story.KEEPSAKE, 1)
-	t = FieldLight.target(f)
-	assert_eq(t["goal"], "mv_5", "3. 忘却の番人クロノ")
-	assert_string_contains(t["text"], "忘却の")
+	assert_eq(StoryGoal.lines(f.run, "mv_2"), ["霧の谷の古砦へ行く"])
+	assert_eq(StoryGoal.areas(f.run), ["mv_5"])
 	f.run.on_boss_killed(Story.GUARDIAN, 0)
-	f.enter_area("town", Vector2i(10, 10))
-	t = FieldLight.target(f)
-	assert_eq(t["goal"], "town", "4. 塔の門の前のミナ")
-	assert_string_contains(t["text"], "ミナ")
-	assert_eq(t["pos"], HeightMap.cell_center(FieldScenes.person(f, "mina_gate")["cell"]))
-	f.run.flags[LightMemory.RESOLVE] = true
-	t = FieldLight.target(f)
-	assert_true(Story.PHANTOM_REWARDS.get(t["goal"], "").begins_with("frag"), "5. 未回収の記憶のかけら：%s" % t)
-	for id in Story.PHANTOM_REWARDS:
-		f.run.flags["phantom:" + id] = true
-	assert_eq(FieldLight.target(f)["goal"], "tw_4", "6. 塔の最上階")
+	assert_eq(_goal(), ["塔の門の前のミナと話す"])
+	assert_eq(StoryGoal.areas(f.run), ["town"])
+	f.run.flags[RegionMemory.RESOLVE] = true
+	assert_eq(_goal(), ["塔の最上階へ行く"])
+	assert_eq(StoryGoal.areas(f.run), ["tw_4"])
+	f.run.flags[Story.BAD_END_FLAG] = true
+	assert_eq(_goal(), ["記憶のかけらを集める 0/12"])
+	for n in range(1, Story.FRAGMENTS.size() + 1):
+		f.run.flags[Story.fragment_flag(n)] = true
+	assert_eq(_goal(), ["塔の最上階へ行く"])
 	f.run.on_boss_killed(Story.BRIGHT, 0)
 	f.run.finish_story()
-	assert_eq(FieldLight.target(f), {}, "クリアのあとは、導く先がない")
+	assert_eq(_goal(), [], "クリアのあとは、目標がない")
+	assert_eq(StoryGoal.areas(f.run), [])
 
-func test_light_points_at_the_boss_in_the_same_area() -> void:
-	_see_all()
-	f.run.inventory.add(Story.KEEPSAKE, 1)
-	f.enter_area("mv_5", Vector2i(22, 24))
-	var t := FieldLight.target(f)
-	assert_eq(t["goal"], "mv_5")
-	assert_eq(t["pos"], f.bosses[0].walker.pos)
-
-# ---------------------------------------------------------------- たき火の記憶（B-10）
-
-func test_new_recall_plays_at_the_campfire_even_in_the_second_half() -> void:
-	f.enter_area("town", Vector2i(10, 10))
-	f.player.mover.place(f.run.respawn_cell())
-	assert_true(f.near_campfire())
-	assert_true(FieldLight.recall_here(f), "まだ見ていない記憶があることを画面に出す")
-	assert_true(FieldLight.use(f))
-	assert_true(f.cutscene.scene_id.begins_with("recall:"))
-	f.cutscene.skip_all()
-	for id in StoryRecall.all_ids():
-		f.run.flags[StoryScenes.seen_flag(id)] = true
-	f.light.wait = 0.0
-	assert_false(FieldLight.recall_here(f))
-	assert_true(FieldLight.use(f))
-	assert_false(f.cutscene.is_playing(), "ぜんぶ見ていれば、たき火のそばでも次の行き先を教える")
-	assert_gt(f._light_nodes.size(), 0)
+func test_the_map_marks_the_goal() -> void:
+	f._sync_map()
+	assert_eq(f.map_view.goal_marks(), StoryGoal.areas(f.run))
 
 # ---------------------------------------------------------------- ミナの決意のあと（B-4）
 
@@ -110,7 +94,7 @@ func test_mina_at_the_gate_does_not_repeat_herself() -> void:
 func test_sena_waits_where_the_hero_always_passes() -> void:
 	_see_all()
 	f.run.on_boss_killed(Story.GUARDIAN, 0)
-	f.run.flags[LightMemory.RESOLVE] = true
+	f.run.flags[RegionMemory.RESOLVE] = true
 	assert_true(_person("tw_1", "sena_tower").is_empty(), "たき火で飛ぶと通らない tw_1 では待たない")
 	var info: Dictionary = Continent.load_map(f.world.area("tw_3"))[1]
 	f.run.set_checkpoint("tw_3", info["checkpoint"])
@@ -167,6 +151,6 @@ func test_castle_traveler_waits_until_gord_has_heard() -> void:
 func test_tower_traveler_knows_the_dark_knight_has_fallen() -> void:
 	assert_false(_words("tw_1", "trav_tw").contains("騎士がいるらしい"))
 	f.run.undo_boss(Story.DARK_KING)
-	for k in [Story.REVEAL_FLAG, LightMemory.FLAG]:
+	for k in [Story.REVEAL_FLAG]:
 		f.run.flags.erase(k)
 	assert_string_contains(_words("tw_1", "trav_tw"), "騎士がいるらしい")

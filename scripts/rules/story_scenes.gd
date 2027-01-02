@@ -58,7 +58,7 @@ const MEET_BY_KEY := {
 	"trav_lv": {"mem_lv": "lv_truth"},
 	"gord": {"mem_cs": "cs_truth"},
 	"mina_gate": {"resolved": ""},
-	"mina": {"awake": "mina_guilt", "mems": "mina_guilt", "dark_king": "mina_guilt"},
+	"mina": {"mems": "mina_guilt", "dark_king": "mina_guilt"},
 }
 
 static func meet_scene(id: String, key: String) -> String:
@@ -70,7 +70,7 @@ const MEET_RANGE := 72.0
 static func all_ids() -> Array:
 	var out := [
 		"prologue", "wake", "sena_tower",
-		"king_intro", "king_reveal", "king_alone", "valley_truth", "bright_intro",
+		"king_intro", "king_reveal", "king_alone", "valley_truth", "bright_intro", "lord_shard",
 		"boss_beat", "bad_end", "true_end",
 	] + StoryRecall.all_ids() + StoryMina.all_ids() + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
@@ -86,7 +86,7 @@ static func build(id: String, ctx := {}) -> Dictionary:
 	if id.begins_with("frag:"):
 		var n := int(id.trim_prefix("frag:"))
 		var known: bool = ctx.get("known", true)
-		out = {"steps": _dark_fragment(n, int(ctx.get("got", 1))) if Story.is_dark(n, known) else _fragment(n, int(ctx.get("got", 1))), "names": {"voice": Story.fragment_voice(n, known)}}
+		out = {"steps": _dark_fragment(n, int(ctx.get("got", 1))) if Story.is_dark(n, known) else _fragment(n, int(ctx.get("got", 1))) + _thought(n, known), "names": {"voice": Story.fragment_voice(n, known)}}
 	elif id.begins_with("voice:"):
 		out = {"steps": _voice(int(id.trim_prefix("voice:")))}
 	elif id.begins_with("prologue"):
@@ -108,6 +108,7 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"king_alone": out = {"steps": StoryKing.alone(pts), "names": StoryKing.NAMES.duplicate()}
 			"valley_truth": out = {"steps": StoryValley.truth(pts, ctx.get("mems", true)), "names": StoryValley.NAMES.duplicate()}
 			"bright_intro": out = {"steps": _bright_intro()}
+			"lord_shard": out = {"steps": _lord_shard()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}
 			"bad_end", "true_end": out = {"steps": StoryEnding.steps(id, ctx)}
 	if ctx.has("points"):
@@ -223,6 +224,22 @@ static func _dark_fragment(n: int, got: int) -> Array:
 		["wait", 0.4], ["fade", 1.0, 0.7], ["emote", "hero", "dots", 1.4],
 	]
 
+## 見おわって目を開けた主人公のひとこと（ない番号では、何も足さない）。
+static func _thought(n: int, known: bool) -> Array:
+	var t := Story.fragment_thought(n, known)
+	return [["fade", 0.0, 0.7], ["wait", 0.3], ["say", "hero", t]] if t != "" else []
+
+## 1体目のぬしのいた所に落ちている、記憶のかけらを拾う（その場。このあと frag:N が続く）。
+static func _lord_shard() -> Array:
+	return [
+		["spawn", "shard", "mote_light", "boss"], ["float&", "shard", 8.0], ["light", "shard", 60], ["sfx", "seal", -6.0],
+		["face", "hero", "boss"], ["emote", "hero", "?", 1.0], ["cam&", "boss", 0.8],
+		["say", "", "ぬしのいた所に、\n光るかけらが残っている。"],
+		["walk", "hero", "beside_boss", 44.0], ["face", "hero", "boss"], ["pose", "hero", "reach"], ["wait", 0.4],
+		["sfx", "chest"], ["light", "shard", 120], ["say", "hero", "……なんだ、これ。\nあたたかい。"],
+		["flash", 0.5], ["hide", "shard"],
+	]
+
 static func _fragment(n: int, got: int) -> Array:
 	var t := Story.fragment(n)
 	var title := _frag_title(n, got)
@@ -237,30 +254,31 @@ static func _fragment(n: int, got: int) -> Array:
 			return [_memory("village", "dawn", Vector2(14.7, 8.6), a), title,
 				["light", "f", 80], ["pose", "real_hero", "reach"], ["hop&", "hana"],
 				["say", "voice", t], ["emote&", "hana", "heart", 1.4], ["pose", "real_hero", ""], ["wait", 0.5]]
-		3:  # 本物の勇者：塔の前でセナに声をかけ、上からの視線を感じる
-			var a := {"real_hero": ["hero", Vector2(7.0, 9.4), E], "sena": ["hunter", Vector2(8.6, 9.4), W]}
-			return [_memory("tower_foot", "omen", Vector2(7.6, 8.4), a, {"bgm": "tower"}), title,
-				["cam&", Vector2(7.5, 6.8), 2.2], ["face", "real_hero", N], ["emote", "real_hero", "?", 1.0],
-				["say", "voice", t], ["shiver", "real_hero", 0.8], ["wait", 0.4]]
+		3:  # 本物の勇者：旅立つ前、セナに町を頼む
+			var a := {"f": ["fire", Vector2(14.5, 7.8)], "real_hero": ["hero", Vector2(13.6, 9.6), E], "sena": ["hunter", Vector2(15.2, 9.6), W],
+				"hana": ["child", Vector2(12.0, 7.8), S], "granny": ["granny", Vector2(11.0, 7.8), E]}
+			return [_memory("village", "dusk", Vector2(14.0, 8.6), a), title,
+				["light", "f", 80], ["hop&", "hana", 2], ["face", "real_hero", "hana"], ["wait", 0.8], ["face", "real_hero", "sena"],
+				["say", "voice", t], ["emote&", "sena", "dots", 1.2], ["wait", 0.5]]
 		4:  # 本物の勇者：各地で広がる忘却の病
 			var a := {"real_hero": ["hero", Vector2(7.0, 7.6), E], "p1": ["traveler", Vector2(9.6, 7.4), W], "p2": ["granny", Vector2(10.8, 7.8), W, "kneel"]}
 			return [_memory("plain", "dusk", Vector2(8.5, 6.8), a, {"bgm": "lullaby_sad"}), title,
 				["grains", "p2", DARK, 24, 20.0, 26.0, 1.8], ["walk", "real_hero", Vector2(9.4, 7.8), 46.0], ["pose", "real_hero", "kneel"],
 				["say", "voice", t], ["emote&", "p1", "tear", 1.4], ["wait", 0.5]]
-		5:  # 本物の勇者：目の狙いに気づき、塔へ向かう決意
+		5:  # 本物の勇者：ふるえながら、塔へ向かう
 			var a := {"real_hero": ["hero", Vector2(7.5, 9.4), N]}
 			return [_memory("tower_foot", "omen", Vector2(7.5, 7.4), a, {"bgm": "tower"}), title,
-				["light", "real_hero", 50], ["pose", "real_hero", "sword"], ["sfx", "sword", -8.0],
-				["walk&", "real_hero", Vector2(7.5, 6.6), 30.0], ["say", "voice", t], ["wait", 0.5]]
+				["light", "real_hero", 50], ["shiver", "real_hero", 1.0], ["say", "voice", t],
+				["pose", "real_hero", "sword"], ["sfx", "sword", -8.0], ["walk", "real_hero", Vector2(7.5, 6.6), 34.0], ["wait", 0.4]]
 		6:  # 本物の勇者：最上階前で黒鎧と剣を交え、白い光に裂かれる
-			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0], "real_hero": ["hero", Vector2(4.8, 8.0), E, "sword"], "knight": ["king", Vector2(7.2, 8.0), W, "sword"]}
-			return [_memory("tower_top", "omen", Vector2(6.0, 5.2), a, {"bgm": "last"}), title,
-				["walk&", "real_hero", Vector2(5.6, 8.0), 48.0], ["walk", "knight", Vector2(6.4, 8.0), 48.0],
+			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0], "real_hero": ["hero", Vector2(4.4, 7.4), E, "sword"], "knight": ["king", Vector2(7.6, 7.4), W, "sword"]}
+			return [_memory("tower_top", "omen", Vector2(6.0, 5.6), a, {"bgm": "last"}), title,
+				["walk&", "real_hero", Vector2(4.9, 7.4), 48.0], ["walk", "knight", Vector2(7.2, 7.4), 48.0],
 				["sfx", "strike"], ["flash", 0.3], ["shake", 2.2], ["flow", "eye", "real_hero", DARK, 40],
 				["pose", "real_hero", "kneel"], ["say", "voice", t], ["wait", 0.5]]
 		7:  # 闇の騎士：4つの美徳を選別して奪えという命令
-			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0], "knight": ["king", Vector2(6.0, 7.8), N, "kneel"]}
-			return [_memory("tower_top", "omen", Vector2(6.0, 5.4), a, {"bgm": "tower"}), title,
+			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0], "knight": ["king", Vector2(6.0, 7.4), N, "kneel"]}
+			return [_memory("tower_top", "omen", Vector2(6.0, 5.6), a, {"bgm": "tower"}), title,
 				["light", "eye", 76], ["flow", "eye", "knight", DARK, 44], ["shiver", "knight", 1.2],
 				["say", "voice", t], ["pose", "knight", ""], ["wait", 0.5]]
 		8:  # 闇の騎士：不要な記憶は霧の谷へ捨てられ、綺麗なものだけが塔へ上がる
@@ -269,8 +287,8 @@ static func _fragment(n: int, got: int) -> Array:
 				["grains", "m1", DARK, 30, 26.0, 14.0, 2.0], ["grains", "m2", GOLD, 30, 16.0, 48.0, 2.0],
 				["say", "voice", t], ["wait", 0.5]]
 		9:  # 闇の騎士：勇者に追い詰められ、目が魂を入れ替えた
-			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0], "real_hero": ["hero", Vector2(4.6, 8.0), E, "sword"], "knight": ["king", Vector2(7.4, 8.0), W, "kneel"]}
-			return [_memory("tower_top", "omen", Vector2(6.0, 5.2), a, {"bgm": "last"}), title,
+			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "open", 6.0], "real_hero": ["hero", Vector2(4.6, 7.4), E, "sword"], "knight": ["king", Vector2(7.4, 7.4), W, "kneel"]}
+			return [_memory("tower_top", "omen", Vector2(6.0, 5.6), a, {"bgm": "last"}), title,
 				["flow", "real_hero", "knight", GOLD, 50], ["flow", "knight", "real_hero", DARK, 50],
 				["flash", 0.3], ["shake", 2.4], ["morph", "knight", "king_torn"], ["pose", "knight", "hold"],
 				["say", "voice", t], ["wait", 0.5]]
@@ -285,8 +303,8 @@ static func _fragment(n: int, got: int) -> Array:
 				["light", "knight", 46], ["shiver", "knight", 1.4],
 				["say", "voice", t], ["grains", "knight", GOLD, 24, 18.0, 26.0, 1.8], ["wait", 0.5]]
 		_:  # 黒鎧の本物の勇者：絶対にキミを斬らない、みんなを頼んだよ
-			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "half", 6.0], "knight": ["king_torn", Vector2(6.0, 8.2), S, "grip"]}
-			return [_memory("tower_top", "night", Vector2(6.0, 5.2), a, {"bgm": "lullaby_sad"}), title,
+			var a := {"eye": ["eye", Vector2(6.0, 4.0), S, "half", 6.0], "knight": ["king_torn", Vector2(6.0, 7.4), S, "grip"]}
+			return [_memory("tower_top", "night", Vector2(6.0, 5.6), a, {"bgm": "lullaby_sad"}), title,
 				["light", "knight", 44], ["ember", "knight", 1.0],
 				["say", "voice", t], ["pose", "knight", "kneel"],
 				["grains", "knight", GOLD, 36, 22.0, 38.0, 2.0], ["wait", 0.6]]

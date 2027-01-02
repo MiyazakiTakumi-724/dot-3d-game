@@ -4,7 +4,7 @@ extends RefCounted
 ## ・第1部（mina_ask:1..3 / sena_ask:1..3）：口調（僕→俺）や剣の構え・魔物への反応の違和感を伏線として描く（ネタバレなし）。
 ## ・第2部（mina_guilt）：中盤反転後、何も知らず「勇者様」と頼るミナを前に、主人公が罪悪感に苛まれる。
 ## ・最上階前（mina_gate → mina_vow）：4地方の記憶の断片とクロノ撃破のあと、塔の門の前でミナと向き合い、
-##   罪を背負ったまま人々を守るため最上階へ向かう決意を固める（LightMemory.RESOLVE を立てて Story.TOP_DOOR を開く）。
+##   罪を背負ったまま人々を守るため最上階へ向かう決意を固める（RegionMemory.RESOLVE を立てて Story.TOP_DOOR を開く）。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)

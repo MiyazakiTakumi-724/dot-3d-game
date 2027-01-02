@@ -56,17 +56,15 @@ func test_dark_frags_stay_masked_until_midpoint_and_12_chests_intact():
 	for n in range(1, 13):
 		assert_false(f.run.flags.get(Story.fragment_flag(n), false), "frag_%d はカットシーンで消費されない" % n)
 
-## Review Focus #4：50% HP 演出はネタバレしない（REVEAL_FLAG・midpoint・LightMemory を立てない）
+## Review Focus #4：50% HP 演出はネタバレしない（REVEAL_FLAG・midpointを立てない）
 func test_half_hp_struggle_does_not_reveal_truth():
 	f.scenes_on = true
 	assert_false(bool(f.run.flags.get(Story.REVEAL_FLAG, false)))
 	assert_false(Story.flags(f.run)["midpoint"])
-	assert_false(LightMemory.awake(f.run.flags))
 	var b := _half()
 	assert_false(f.cutscene.is_playing(), "50% HP ではネタバレカットシーンを流さない")
 	assert_false(bool(f.run.flags.get(Story.REVEAL_FLAG, false)), "REVEAL_FLAG を立てない")
 	assert_false(Story.flags(f.run)["midpoint"], "midpoint を立てない")
-	assert_false(LightMemory.awake(f.run.flags), "LightMemory を立てない")
 	assert_eq(b.pose_name(), "hold", "左手が右腕を抑える姿勢を見せる")
 	assert_eq(f._notice_text, StoryKing.STRUGGLE_NOTICE)
 
@@ -79,7 +77,6 @@ func test_skipping_king_reveal_still_unlocks_act2():
 	FieldScenes.queue_boss(f, Story.DARK_KING, Story.flags(f.run))
 	# カットシーン開始前・スキップ前でもフラグと第2部解放は完了している
 	assert_true(bool(f.run.flags.get(Story.REVEAL_FLAG, false)))
-	assert_true(LightMemory.awake(f.run.flags))
 	assert_true(Story.flags(f.run)["midpoint"])
 	assert_true(f.run.can_open_door(Story.MIST_DOOR))
 	assert_eq(f.run.mist_bosses_left(), 0)
@@ -93,7 +90,6 @@ func test_skipping_king_reveal_still_unlocks_act2():
 	assert_eq(f.cutscene.scene_id, "king_reveal")
 	f.cutscene.skip_all()
 	assert_true(bool(f.run.flags.get(Story.REVEAL_FLAG, false)))
-	assert_true(LightMemory.awake(f.run.flags))
 	assert_true(f.run.can_open_door(Story.MIST_DOOR))
 	assert_false(Story.is_dark(12, Story.flags(f.run)["midpoint"]))
 	assert_true(f.player.controllable)
@@ -102,13 +98,11 @@ func test_skipping_king_reveal_still_unlocks_act2():
 func test_old_save_that_beat_dark_knight_already_knows_midpoint():
 	var r := RunState.new("town", Vector2i(5, 6))
 	assert_false(Story.flags(r)["midpoint"])
-	assert_false(LightMemory.awake(r.flags))
 	r.load_dict({
 		"bosses": [Story.DARK_KING],
 		"flags": {},
 	})
 	assert_true(Story.flags(r)["midpoint"])
-	assert_true(LightMemory.awake(r.flags))
 	assert_true(r.can_open_door(Story.MIST_DOOR))
 
 func test_the_journal_hides_the_dark_memories():

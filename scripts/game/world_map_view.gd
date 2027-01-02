@@ -21,6 +21,7 @@ const GATE_CLOSED_COLOR := Color("e0402a")
 const GATE_OPEN_COLOR := Color("7ae07a")
 const UNKNOWN_COLOR := Color(0.75, 0.8, 0.95, 0.45)
 const FRAGMENT_COLOR := Color("6ee7f7")
+const GOAL_COLOR := Color("ff8ad0")
 const LEGEND_BASE := "黄：道　赤：閉門　緑：開門　橙：火"
 
 var world: WorldMap
@@ -89,6 +90,10 @@ func fragment_marks() -> Array:
 			out.append(id)
 	return out
 
+## いまの目標のあるエリア（StoryGoal。2027-01-02）。
+func goal_marks() -> Array:
+	return StoryGoal.areas(run).filter(func(id): return world.area(id) != null) if run != null else []
+
 ## 行ったエリアの出口の印。[{from, to, kind（path・gate_closed・gate_open）, door, edge, cells（大陸のマス）}]
 func exit_marks() -> Array:
 	var out: Array = []
@@ -125,7 +130,7 @@ func exit_gaps() -> Array:
 func layout() -> Dictionary:
 	var bounds := Rect2i()
 	var first := true
-	for id in run.visited_ids() + unvisited_neighbors() + fragment_marks():
+	for id in run.visited_ids() + unvisited_neighbors() + fragment_marks() + goal_marks():
 		var r := world.area(id).rect()
 		bounds = r if first else bounds.merge(r)
 		first = false
@@ -207,8 +212,15 @@ func _draw() -> void:
 			draw_rect(r, Color(FRAGMENT_COLOR, 0.1))
 			draw_rect(r, Color(FRAGMENT_COLOR, 0.45), false, 1.0)
 		_draw_fragment_mark(r.get_center())
+	var goals := goal_marks()
+	for id in goals:
+		var r := area_rect(id, lay)
+		if not run.has_visited(id) and not neighbors.has(id):
+			draw_rect(r, Color(GOAL_COLOR, 0.1))
+			draw_rect(r, Color(GOAL_COLOR, 0.45), false, 1.0)
+		_draw_goal_mark(r.get_center())
 	if _legend != null:
-		_legend.text = LEGEND_BASE + ("" if frags.is_empty() else "　水：かけら")
+		_legend.text = LEGEND_BASE + ("" if goals.is_empty() else "　旗：目標") + ("" if frags.is_empty() else "　水：かけら")
 	if current_id != "" and run.has_visited(current_id):
 		var cr := area_rect(current_id, lay)
 		draw_rect(cr.grow(1.0), Color("ffe27a"), false, 1.0)
@@ -232,6 +244,14 @@ func _draw_fragment_mark(center: Vector2) -> void:
 	var pts := PackedVector2Array([p + Vector2(0, -3.5), p + Vector2(3.5, 0), p + Vector2(0, 3.5), p + Vector2(-3.5, 0)])
 	draw_colored_polygon(pts, Color(FRAGMENT_COLOR, pulse))
 	draw_rect(Rect2(p - Vector2(1, 1), Vector2(2, 2)), Color(0.96, 1.0, 1.0, pulse))
+
+## 目標の印（小さな旗。ゆっくり上下する）。
+func _draw_goal_mark(center: Vector2) -> void:
+	var p := (center + Vector2(0, -roundf(1.5 + 1.5 * sin(_blink * 4.0)))).round()
+	draw_rect(Rect2(p + Vector2(-3, -9), Vector2(3, 11)), Color(0, 0, 0, 0.9))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-1, -10), p + Vector2(8, -6), p + Vector2(-1, -2)]), Color(0, 0, 0, 0.9))
+	draw_rect(Rect2(p + Vector2(-2, -8), Vector2(1, 9)), Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-1, -8), p + Vector2(5, -6), p + Vector2(-1, -3)]), GOAL_COLOR)
 
 ## 出口の印：エリアのふちに、外へ向かう太い線（道は黄色、門は赤か緑）。門には柵の印も付ける。
 func _draw_exit(m: Dictionary, lay: Dictionary) -> void:

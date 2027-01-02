@@ -80,7 +80,7 @@ static func steps(id: String, pages: Array) -> Array:
 ## その場に立つ人（場面の id → 町の人の id）。
 static func people(id: String) -> Array:
 	if id.ends_with("_memory"):
-		return [LightMemory.CLUES[id.get_slice("_", 0)][1]]
+		return [RegionMemory.PLACES[id.get_slice("_", 0)][1]]
 	return {"mt_truth": ["trav_mt"], "gr_truth": ["trav_gr"], "lv_truth": ["trav_lv"], "cs_truth": ["gord"]}.get(id, [])
 
 # ---------------------------------------------------------------- 形：ぬしから霧がほどける → 表の絵（→ ブライトの声）
@@ -90,7 +90,7 @@ static func after(r: String, p: Array) -> Array:
 
 ## 第2部：痕跡に残った記憶の断片に触れる（表の絵 → 回転して裏の真相 → いま）。
 static func memory(r: String) -> Array:
-	var id: String = LightMemory.CLUES[r][1]
+	var id: String = RegionMemory.PLACES[r][1]
 	return [
 		["walk", "hero", id, 40.0], ["face", "hero", id], ["zoom&", 2.0, 0.9], ["cam&", id, 0.9], ["ember", id, 0.6, true], ["pose", "hero", "reach"], ["light", "hero", 40], ["wait", 0.6], ["ember", id, 1.0], ["sfx", "seal", -4.0], ["light", id, 60], ["flow", id, "hero", GOLD, 50], ["wait", 0.9], ["bgm", "lullaby"], ["wait", 0.5],
 		["say", "", LINES[r + "_thing"]], ["pose", "hero", ""], ["sfx", "flash", -6.0], ["fx", "beam", id], ["flash", 0.35],

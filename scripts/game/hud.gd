@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## 遊んでいる間の画面の表示（2026-11-25 夜の設計 1章）。
-## 左上：いのちのバー（赤）とマナのバー（青）と数、細い経験値のバー、レベル・お金・薬の残り・作りたい装備の目標。
+## 左上：いのちのバー（赤）とマナのバー（青）と数、細い経験値のバー、レベル・お金・薬の残り・いまの目標・作りたい装備。
 ## 下の真ん中：手に持つ物の5つの箱（アイコンと番号。持っていない武器は暗い）。選んでいる物の名前は箱の上。
 ## 杖を持つと、使える魔法を小さな箱で並べ、待ち時間の間は箱が暗くなって残り秒を出す（マナが足りなければ赤い印）。
 ## 右上：方位（北が画面のどちらか。カメラを回すと一緒に回る。全体マップの上が北）。2026-11-25 夜の2回目の直しで足した。
@@ -73,6 +73,7 @@ func _draw_toast() -> void:
 
 func _process(_delta: float) -> void:
 	_step_toast(_delta / maxf(Engine.time_scale, 0.01))
+	_step_goal(_delta / maxf(Engine.time_scale, 0.01))
 	_deny_t = maxf(0.0, _deny_t - _delta / maxf(Engine.time_scale, 0.01))
 	queue_redraw()
 
@@ -113,7 +114,6 @@ func _draw() -> void:
 	_draw_elites()
 	_draw_crouch()
 	_draw_hotbar()
-	_draw_light()
 	Compass.draw_on(self, COMPASS_POS, north_dir(), COMPASS_RADIUS)
 	_draw_toast()
 
@@ -178,9 +178,44 @@ func _draw_status() -> void:
 		y_extra += 11.0
 	if field.trial != null:
 		return
+	y_extra = _draw_story_goal(y_extra)
 	for l in goal_lines():
 		_text(Vector2(4, y_extra), l[0], Color("9ae08a") if l[1] else Color("ffe9a0"))
 		y_extra += 11.0
+
+## いまの目標（StoryGoal。2027-01-02）：暗い箱に「目標」と1〜2行。言葉が変わったら、左からすべって出て、ふちが光る。
+const GOAL_SHOW := 1.6
+var _goal: Array[String] = []
+var _goal_t := 0.0
+
+func story_goal() -> Array[String]:
+	return StoryGoal.lines(field.run, field.area.id if field.area != null else "")
+
+func _step_goal(delta: float) -> void:
+	if field == null or field.area == null:
+		return
+	_goal_t = maxf(0.0, _goal_t - delta)
+	var now := story_goal()
+	if now != _goal:
+		_goal = now
+		_goal_t = GOAL_SHOW
+
+## 箱を描いて、次の行の y を返す。
+func _draw_story_goal(y: float) -> float:
+	if _goal.is_empty():
+		return y
+	var w := 0.0
+	for l in _goal:
+		w = maxf(w, _font().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+	var h := 15.0 + 11.0 * _goal.size()
+	var k := clampf((GOAL_SHOW - _goal_t) / 0.3, 0.0, 1.0)
+	var at := Vector2(roundf(4.0 - (w + 20.0) * (1.0 - k)), y - 6.0)
+	draw_rect(Rect2(at, Vector2(w + 12.0, h)), Color(0.07, 0.06, 0.09, 0.82))
+	draw_rect(Rect2(at, Vector2(2, h)), Color.WHITE if _goal_t > 0.0 and fmod(_goal_t, 0.4) > 0.2 else Color("ffd54a"))
+	_text(at + Vector2(6, 11), "目標", Color("ffd54a"))
+	for i in _goal.size():
+		_text(at + Vector2(6, 22 + 11 * i), _goal[i])
+	return y + h + 6.0
 
 ## 作りたい装備の目標（2026-12-24）：[文字, そろったか] の行。
 func goal_lines() -> Array:
@@ -188,7 +223,7 @@ func goal_lines() -> Array:
 	var rows := run.goal_rows()
 	if rows.is_empty():
 		return []
-	var out: Array = [["目標：%s" % ItemCatalog.label(run.goal), run.goal_ready()]]
+	var out: Array = [["作る物：%s" % ItemCatalog.label(run.goal), run.goal_ready()]]
 	if run.goal_ready():
 		out.append(["　鍛冶屋で作れる！", true])
 		return out
@@ -242,23 +277,6 @@ func _draw_hotbar() -> void:
 	if hb.selected == Hotbar.Item.STAFF:
 		name_y = _draw_spells() - 3.0
 	_text(Vector2(0, name_y), cur.get("name", ""), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 320)
-
-## 胸の灯り（手に持つ物の右）：小さな炎・キー・次に使えるまで（2026-12-26 夜）。そばで記憶が見られるときは、ふちが明るくまたたく。
-func _draw_light() -> void:
-	var at := slot_pos(5) + Vector2(5, 2)
-	var l: LightMemory = field.light
-	draw_rect(Rect2(at - Vector2.ONE, Vector2(SPELL + 2, SPELL + 2)), UiText.OUTLINE_COLOR)
-	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), SLOT_BG)
-	var c := at + Vector2(SPELL * 0.5 + 2, SPELL * 0.5 + 3)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(4, -2), c + Vector2(3, 3), c + Vector2(-3, 3), c + Vector2(-4, -2)]), Color(1.0, 0.72, 0.22))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(2, 0), c + Vector2(1, 3), c + Vector2(-1, 3), c + Vector2(-2, 0)]), Color(1.0, 0.96, 0.75))
-	if not l.ready():
-		draw_rect(Rect2(at, Vector2(SPELL, SPELL * l.wait / LightMemory.WAIT)), Color(0, 0, 0, 0.6))
-	var edge := Color("ffd860") if l.ready() else Color("4a5060")
-	if (FieldLight.recall_here(field) or not FieldLight.thing_here(field).is_empty()) and fmod(Time.get_ticks_msec() / 1000.0, 0.6) < 0.3:
-		edge = Color.WHITE
-	draw_rect(Rect2(at, Vector2(SPELL, SPELL)), edge, false, 1.0)
-	_text(at + Vector2(1, 8), KeyBinds.label("light"), Color("c8d0e0"))
 
 ## 杖の魔法の箱を並べ、いちばん上の y を返す。
 func _draw_spells() -> float:

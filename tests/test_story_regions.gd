@@ -201,7 +201,7 @@ func _pages(n: int) -> Array:
 func test_scenes_play_and_can_be_skipped():
 	for row in [["mt", "mt_2", "mt_5"], ["gr", "gr_2", "gr_5"], ["lv", "lv_2", "lv_5"], ["cs", "gr_t", "cs_5"]]:
 		var r: String = row[0]
-		f.enter_area(LightMemory.CLUES[r][0], Vector2i(6, 6))
+		f.enter_area(RegionMemory.PLACES[r][0], Vector2i(6, 6))
 		FieldScenes.play_memory(f, r)
 		assert_eq(f.cutscene.scene_id, r + "_memory")
 		assert_true(_run(), r + "_memory が終わる")

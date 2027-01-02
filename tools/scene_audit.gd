@@ -10,7 +10,7 @@ extends SceneTree
 ## 出る行：「場面 手の番号 できごと → 向いていない人」。
 
 ## 場面 → 流すエリア（書いていない場面は町）
-const AREAS := {
+const AREAS := {"lord_shard": "gr_5", 
 	"sena_tower": "tw_3", "king_intro": "tw_3", "king_reveal": "tw_3", "king_alone": "tw_3",
 	"valley_truth": "mv_5", "bright_intro": "tw_4",
 	"bad_end": "tw_4", "true_end": "tw_4", "cs_truth": "gr_t", "boss_beat": "mv_5",

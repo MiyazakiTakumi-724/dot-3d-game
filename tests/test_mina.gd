@@ -32,9 +32,9 @@ func _beat(n: int, king := false, chrono := false) -> void:
 			f.run.on_boss_killed(b, 0)
 
 func _see_all() -> void:
-	f.run.flags[LightMemory.FLAG] = true
-	for r in LightMemory.CLUES:
-		f.run.flags[LightMemory.memory_flag(r)] = true
+	f.run.flags[Story.REVEAL_FLAG] = true
+	for r in RegionMemory.PLACES:
+		f.run.flags[RegionMemory.memory_flag(r)] = true
 
 func _near(id: String) -> void:
 	f.player.mover.place(FieldScenes.beside(f, FieldScenes.person(f, id)["cell"]))
@@ -105,11 +105,11 @@ func test_act1_consultations_plant_clues_without_spoiling():
 
 func test_mina_guilt_plays_once_in_act2():
 	assert_eq(StoryScenes.meet_scene("mina", "dark_king"), "mina_guilt")
-	assert_eq(StoryScenes.meet_scene("mina", "awake"), "mina_guilt")
+	assert_eq(StoryScenes.meet_scene("mina", "dark_king"), "mina_guilt")
 	assert_eq(StoryScenes.meet_scene("mina", "regions"), "")
 	assert_false(StoryMina.guilt_due("mina", f.run.flags, false), "反転前は再生しない")
 	_beat(4, true)
-	f.run.flags[LightMemory.FLAG] = true
+	f.run.flags[Story.REVEAL_FLAG] = true
 	f.enter_area("town", Vector2i(10, 10))
 	f.scenes_on = true
 	_near("mina")
@@ -128,7 +128,7 @@ func test_mina_guilt_does_not_fire_after_resolved_or_cleared():
 	# resolved == true（mina_vow 後、未視聴のまま町へ戻ったケース）
 	_beat(4, true, true)
 	_see_all()
-	f.run.flags[LightMemory.RESOLVE] = true
+	f.run.flags[RegionMemory.RESOLVE] = true
 	assert_false(StoryMina.guilt_due("mina", f.run.flags, true, true, false), "resolved 後は guilt_due が false")
 	f.enter_area("town", Vector2i(10, 10))
 	f.scenes_on = true
@@ -141,7 +141,7 @@ func test_mina_guilt_does_not_fire_after_resolved_or_cleared():
 	# cleared == true（クリア後、未視聴のまま町へ戻ったケース）
 	f.run = RunState.new("town", Vector2i(10, 10))
 	_beat(4, true, true)
-	f.run.flags[LightMemory.FLAG] = true
+	f.run.flags[Story.REVEAL_FLAG] = true
 	f.run.cleared = true
 	assert_false(StoryMina.guilt_due("mina", f.run.flags, true, false, true), "cleared 後は guilt_due が false")
 	f.enter_area("town", Vector2i(10, 10))
@@ -199,7 +199,7 @@ func test_mina_gate_to_vow_sets_resolve_and_opens_top_door():
 	assert_eq(f.cutscene.scene_id, "mina_gate")
 	assert_true(_run_to_end())
 	assert_eq(f.cutscene.scene_id, "mina_vow", "続けて決意の場面")
-	assert_true(f.run.flags.get(LightMemory.RESOLVE, false), "LightMemory.RESOLVE が立つ")
+	assert_true(f.run.flags.get(RegionMemory.RESOLVE, false), "RegionMemory.RESOLVE が立つ")
 	assert_true(f.run.can_open_door(Story.TOP_DOOR), "Story.TOP_DOOR が開く")
 	assert_true(f.player.controllable)
 	FieldScenes.step(f)
@@ -214,7 +214,7 @@ func test_mina_gate_skip_all_still_sets_resolve_and_opens_top_door():
 	f.enter_area("town", Vector2i(10, 10))
 	assert_true(FieldScenes.meet(f, FieldScenes.person(f, "mina_gate")))
 	f.cutscene.skip_all()
-	assert_true(f.run.flags.get(LightMemory.RESOLVE, false), "1回目の skip_all 後でも RESOLVE が立っている")
+	assert_true(f.run.flags.get(RegionMemory.RESOLVE, false), "1回目の skip_all 後でも RESOLVE が立っている")
 	assert_true(f.run.can_open_door(Story.TOP_DOOR), "skip_all 後でも Story.TOP_DOOR が開く")
 	for i in 4:
 		if f.cutscene.is_playing():

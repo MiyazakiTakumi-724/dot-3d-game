@@ -7,7 +7,7 @@ extends SceneTree
 
 const SAVE_DIR := "user://soak/"
 const MOVES := ["move_up", "move_down", "move_left", "move_right", "cam_left", "cam_right", "crouch"]
-const KEYS := ["interact", "inventory", "map", "spin", "hook", "light"]
+const KEYS := ["interact", "inventory", "map", "spin", "hook"]
 
 var f
 var rng := RandomNumberGenerator.new()
@@ -116,7 +116,6 @@ func _jump() -> void:
 	if rng.randf() < 0.5:
 		r.stats.add_exp(rng.randi_range(20, 400))
 	if rng.randf() < 0.3:
-		r.flags[LightMemory.FLAG] = true  # おもかげ灯し（2026-12-26）
 	while r.stats.points > 0 and rng.randf() < 0.9:
 		f.menu.allocate(rng.randi() % PlayerStats.Stat.size())
 	for k in 4:
@@ -133,7 +132,6 @@ func _jump() -> void:
 			r.on_boss_killed(g, 10)
 			if g == Story.DARK_KING:  # 本編と同じ印も付ける（FieldScenes.queue_boss。付けないと、読み込みの直しが「変わった」と出る）
 				r.flags[Story.REVEAL_FLAG] = true
-				r.flags[LightMemory.FLAG] = true
 	f.settings.difficulty = rng.randi() % 3
 	# やりこみ要素（2026-12-24）：試練の階段・ぬしの連戦
 	if rng.randf() < (0.9 if only_trial else 0.06):
@@ -144,7 +142,6 @@ func _jump() -> void:
 	if rng.randf() < 0.03:
 		for g in BossKind.DATA:  # 本編と同じ印も付ける
 			r.flags[Story.REVEAL_FLAG] = true
-			r.flags[LightMemory.FLAG] = true
 			r.on_boss_killed(g, 0)
 		if FieldAfter.start_rush(f):
 			_count("連戦")

@@ -235,7 +235,15 @@ static func place_story(f, info: Dictionary) -> void:
 		if walks(p["look"]) and not p.get("stay", false):
 			entry["walker"] = Wanderer.make(c, wander_cells(f, c, reach, avoid), hash([f.area.id, p["id"]]))
 		f._people.append(entry)
-	FieldLight.place_things(f)
+
+## 進み具合が変わって いなくなった物（拾って持っていった物など）を、その場で片付ける（2027-01-02）。歩く人には使わない。
+static func take_away(f, id: String) -> void:
+	for p in f._people:
+		if p["person"]["id"] == id:
+			f.map.set_blocker(p["cell"], HeightMap.Blocker.NONE)
+			p["node"].queue_free()
+			f._people.erase(p)
+			return
 
 static func hint_flag(kind: Gimmick.Kind) -> String:
 	return "hint_sign:" + String(Gimmick.Kind.keys()[kind])  # 番号だと、種類を入れかえたときに前のセーブとずれる

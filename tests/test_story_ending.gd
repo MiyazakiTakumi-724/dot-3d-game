@@ -143,11 +143,11 @@ func test_true_end_post_clear_town_and_ng_plus_reset():
 		f.run.on_boss_killed(b, 0)
 	f.run.flags[Story.REVEAL_FLAG] = true
 	f.run.flags[Story.BAD_END_FLAG] = true
-	f.run.flags[LightMemory.FLAG] = true
-	f.run.flags[LightMemory.RESOLVE] = true
+	f.run.flags[Story.REVEAL_FLAG] = true
+	f.run.flags[RegionMemory.RESOLVE] = true
 	f.run.flags[StoryScenes.seen_flag("king_intro")] = true
-	for r in LightMemory.CLUES:
-		f.run.flags[LightMemory.memory_flag(r)] = true
+	for r in RegionMemory.PLACES:
+		f.run.flags[RegionMemory.memory_flag(r)] = true
 	for door_id in [RunState.SEAL_DOOR, Story.MIST_DOOR, Story.KEEP_DOOR, Story.TOP_DOOR]:
 		f.run.open_door(door_id)
 	for i in Story.FRAGMENTS.size():
@@ -191,7 +191,7 @@ func test_true_end_post_clear_town_and_ng_plus_reset():
 	f.run.start_cycle(Continent.START_AREA, info["checkpoint"])
 	assert_eq(f.run.cycle, 1)
 	assert_false(f.run.cleared)
-	for cleared_flag in [Story.TRUE_END_FLAG, Story.BAD_END_FLAG, Story.REVEAL_FLAG, LightMemory.FLAG, LightMemory.RESOLVE, StoryScenes.seen_flag("king_intro")]:
+	for cleared_flag in [Story.TRUE_END_FLAG, Story.BAD_END_FLAG, Story.REVEAL_FLAG, RegionMemory.RESOLVE, StoryScenes.seen_flag("king_intro")]:
 		assert_false(f.run.flags.has(cleared_flag), "周回でリセットされる: " + cleared_flag)
 	for door_id in [RunState.SEAL_DOOR, Story.MIST_DOOR, Story.KEEP_DOOR, Story.TOP_DOOR]:
 		assert_false(f.run.is_door_open(door_id), "周回で門が閉じる: " + door_id)

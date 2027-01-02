@@ -45,6 +45,7 @@ static func points(f) -> Dictionary:
 		out["step_in"] = ahead(f, here, out["boss"], 3)
 		out.merge(around(f, out["boss"]))
 		out["level"] = f.map.get_height(out["boss"])
+		out["beside_boss"] = next_to(f, out["boss"], here)
 	out["angle"] = f.camera.angle
 	out["beside"] = beside(f, here)
 	for ex in f.area.exits:
@@ -65,6 +66,12 @@ static func points(f) -> Dictionary:
 static func ahead(f, from: Vector2i, to: Vector2i, n: int) -> Vector2i:
 	var path := HeightPath.find(f.map, from, to, 1, 3)
 	return path[mini(n, path.size()) - 1] if not path.is_empty() else from
+
+## c のとなりの立てるマスのうち、from にいちばん近い所。
+static func next_to(f, c: Vector2i, from: Vector2i) -> Vector2i:
+	var cells := [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP].map(func(d): return c + d).filter(func(n): return f._walkable(n) and f.map.get_height(n) == f.map.get_height(c))
+	cells.sort_custom(func(a, b): return Vector2(a - from).length() < Vector2(b - from).length())
+	return cells[0] if not cells.is_empty() else from
 
 ## 向かいあう所：before 前・behind うら（どちらも2マス先）・side となり。平らにならぶ向きを、主人公に近い側からさがす（向きなおらなくてよいように。2026-12-27）。
 static func around(f, c: Vector2i) -> Dictionary:
@@ -116,7 +123,6 @@ static func play_wake(f) -> void:
 		pages.pop_back()
 	play(f, "wake", {"pages": pages, "gift": gift}, func():
 		f.run.flags[Story.heard_flag("sena")] = Story.talk_key(sena["person"], Story.flags(f.run))
-		f.notice("たき火のそばで %s：記憶の残り火\n記憶の断片が見える" % KeyBinds.label("light"), 6.0)
 		if gift:
 			FieldStory.give_hook(f)
 		f.autosave())
@@ -156,17 +162,40 @@ static func step(f) -> void:
 			continue
 		if f.player.mover.pos.distance_to(HeightMap.cell_center(p["cell"])) <= StoryScenes.MEET_RANGE and meet(f, p):
 			return
-	# 記憶の違和感に気づく断片（recall:2）は、地方ボスを1体倒したあと、たき火に着いたら ひとりでに始まる
-	if f.near_campfire() and StoryRecall.notice_due(f.run.flags, Story.region_count(f.run)):
-		play_recall(f, StoryRecall.NOTICE)
+	if lord_fragment(f) or remember(f):
+		return
+	dream(f)
+
+## 1体目のぬしの記憶のかけら（Story.LORD_FRAGMENT）。ぬしのあとの場面が終わるとすぐ、その場で拾う。
+static func lord_fragment(f) -> bool:
+	if not Story.lord_fragment_due(f.run):
+		return false
+	f.run.flags[Story.LORD_FRAGMENT] = true
+	var n := Story.next_fragment(f.run.flags)
+	f.run.flags[Story.fragment_flag(n)] = true
+	var see := func(): fragment(f, n, Story.fragment_count(f.run.flags))
+	if f._last_boss_cell.x >= 0:
+		play(f, "lord_shard", {}, see)
+	else:
+		see.call()
+	f.autosave()
+	return true
+
+## たき火で休むと、悪い夢を1つ見る（StoryRecall。1回の休みに1つ。たき火から離れると、また見られる）。
+static func dream(f) -> void:
+	if not f.near_campfire():
+		f.rested = false
+		return
+	var n := 0 if f.rested else StoryRecall.due(f.run.flags, Story.region_count(f.run), f.area.id != Continent.START_AREA)
+	f.rested = true
+	if n > 0:
+		f.run.flags[StoryScenes.seen_flag("recall:%d" % n)] = true
+		play(f, "recall:%d" % n, {}, func(): f.autosave())
 
 ## 人との場面を始める。もう見た話なら false。
 static func meet(f, p: Dictionary) -> bool:
 	var who: Dictionary = p["person"]
 	var id: String = who["id"]
-	if FieldLight.can_read(f, id):
-		play_memory(f, LightMemory.region_of(id))
-		return true
 	var ask := StoryMina.ask_due(id, f.run.flags, Story.region_count(f.run))
 	if ask != "":
 		f.run.flags[StoryScenes.seen_flag(ask)] = true
@@ -187,7 +216,7 @@ static func meet(f, p: Dictionary) -> bool:
 	var pages := Story.lines(who, fl)
 	f.run.flags[StoryScenes.seen_flag(scene)] = true
 	if scene == "mina_gate":
-		f.run.flags[LightMemory.RESOLVE] = true
+		f.run.flags[RegionMemory.RESOLVE] = true
 	play(f, scene, {"pages": pages}, func():
 		if StoryMina.has(scene):
 			after_mina(f, scene)
@@ -195,18 +224,10 @@ static func meet(f, p: Dictionary) -> bool:
 		f.autosave())
 	return true
 
-## たき火のそばで、記憶の断片を1つ見る（StoryRecall。地方のぬしを倒すと増える）。
-static func play_recall(f, which := 0) -> void:
-	var n := which if which > 0 else StoryRecall.next(f.run.flags, Story.region_count(f.run))
-	var id := "recall:%d" % n
-	f.run.flags[StoryRecall.LAST] = n
-	f.run.flags[StoryScenes.seen_flag(id)] = true
-	play(f, id, {}, func(): f.autosave())
-
 ## ミナの場面は、続けて流す（StoryMina.NEXT）。塔の門の前で決意し、最上階の封印を開く。
 static func after_mina(f, scene: String) -> void:
 	if scene == "mina_gate":
-		f.run.flags[LightMemory.RESOLVE] = true
+		f.run.flags[RegionMemory.RESOLVE] = true
 	if not StoryMina.NEXT.has(scene):
 		f.autosave()
 		return
@@ -214,18 +235,24 @@ static func after_mina(f, scene: String) -> void:
 	f.run.flags[StoryScenes.seen_flag(next)] = true
 	play(f, next, {}, func(): after_mina(f, next))
 
-## 大切なものの小さな灯りにふれて、その人の記憶を見る（2026-12-26 夜）。見たあと、その話の人に会いに行ける。
+## 2部の四つの地方：ぬしの間の手前まで来ると、自分がそこで何をしたかを、ひとりでに思い出す（2027-01-02）。
+static func remember(f) -> bool:
+	var region := RegionMemory.due(f.run, f.area.id)
+	if region == "":
+		return false
+	var thing := person(f, RegionMemory.PLACES[region][1])
+	if thing.is_empty() or f.player.mover.pos.distance_to(HeightMap.cell_center(thing["cell"])) > RegionMemory.RANGE * HeightMap.CELL_PX:
+		return false
+	play_memory(f, region)
+	return true
+
 static func play_memory(f, region: String) -> void:
 	var id := region + "_memory"
 	f.run.flags[StoryScenes.seen_flag(id)] = true
-	f.run.flags[LightMemory.memory_flag(region)] = true
+	f.run.flags[RegionMemory.memory_flag(region)] = true
 	play(f, id, {}, func():
-		FieldLight.place_things(f)
-		var n := LightMemory.seen_count(f.run.flags)
-		var text := "記憶の断片を見た（%d／%d）\nこのことを、%sに伝えよう" % [n, LightMemory.CLUES.size(), StoryRegions.TELL[region]]
-		if LightMemory.all_seen(f.run.flags):
-			text += "\n" + ("塔の門の前で、ミナが待っている" if f.run.is_boss_defeated(Story.GUARDIAN) else "残るは、霧の谷の忘却の古砦だ")
-		f.notice(text, 6.0)
+		FieldStory.take_away(f, RegionMemory.PLACES[region][1])
+		f.notice("%sに会いに行こう" % StoryRegions.TELL[region], 5.0)
 		f.autosave())
 
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
@@ -311,14 +338,13 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 		return
 	if group == Story.DARK_KING:
 		# 一撃撃破やカットシーンのスキップでも第2部が進行不能にならないよう、
-		# 再生前に反転フラグと記憶の残り火を確定させる（Review Focus #1）。
+		# 再生前に反転フラグを確定させる。
 		f.run.flags[Story.REVEAL_FLAG] = true
-		f.run.flags[LightMemory.FLAG] = true
 		f.run.flags[StoryScenes.seen_flag("king_reveal")] = true
 		f._story_queue.append([2.0, "@king_reveal", {}])
 	elif group == Story.GUARDIAN:
 		f.run.flags[StoryScenes.seen_flag("valley_truth")] = true
-		f._story_queue.append([2.0, "@valley_truth", {"mems": LightMemory.all_seen(f.run.flags)}])
+		f._story_queue.append([2.0, "@valley_truth", {"mems": RegionMemory.all_seen(f.run.flags)}])
 	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す
 		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group), "voice": Story.voice_number(group, f.run)}])
 		return
