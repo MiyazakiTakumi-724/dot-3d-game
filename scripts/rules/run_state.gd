@@ -161,18 +161,20 @@ func on_boss_killed(boss_name: String, exp_reward: int) -> int:
 	bosses_defeated += 1
 	if not marks.has(boss_name):
 		marks[boss_name] = play_time
-	if boss_name == "ブライト":
-		cleared = true
 	return stats.add_exp(exp_reward)
+
+## 真エンドを見終えた。ここだけでクリアになる（ブライトを倒しただけでは、かけらが足りない終わりかもしれない。2027-01-02）。
+func finish_story() -> void:
+	flags[Story.TRUE_END_FLAG] = true
+	cleared = true
 
 ## 倒したことを取り消す（悪い終わりのあと、ブライトとはもう一度戦う。2026-11-27）。経験値はそのまま。
 func undo_boss(boss_name: String) -> void:
 	if not _bosses.has(boss_name):
 		return
 	_bosses.erase(boss_name)
+	marks.erase(boss_name)
 	bosses_defeated = maxi(0, bosses_defeated - 1)
-	if boss_name == "ブライト":
-		cleared = false
 
 func is_boss_defeated(boss_name: String) -> bool:
 	return _bosses.has(boss_name)
@@ -188,6 +190,19 @@ func cycle_levels() -> int:
 ## ボスの強さに使う数（倒したボスの数と、周の分）。
 func boss_power() -> int:
 	return bosses_defeated + cycle_levels()
+
+## 読んだセーブのクリア済みが正しいかを確かめる。旧版のクリア済み（最後に選んだ ending がある）は真エンド扱い。
+## 前の版は倒した瞬間にクリア済みにしていたので、終わりを見ていないセーブは、つづきから終わりの場面を流す（StoryPending）。
+func _check_cleared() -> void:
+	if not cleared:
+		return
+	var seen: bool = flags.get(Story.TRUE_END_FLAG, false) and Story.fragment_count(flags) >= Story.FRAGMENTS.size()
+	if flags.has("ending") or seen:
+		flags[Story.TRUE_END_FLAG] = true
+		return
+	cleared = false
+	flags.erase(Story.TRUE_END_FLAG)
+	StoryPending.put(flags, Story.BRIGHT)
 
 ## 次の周を始められるか（本当の終わりを見ている）。
 func can_start_cycle() -> bool:
@@ -442,9 +457,7 @@ func load_dict(d: Dictionary) -> void:
 			flags[Story.REVEAL_FLAG] = true
 		if not flags.has(LightMemory.FLAG):
 			flags[LightMemory.FLAG] = true
-	# 終わりの場面を流す前にやめたセーブは、かけら不足エンドのこともあるので、まだ決めない（StoryPending）
-	if cleared and not flags.has(Story.TRUE_END_FLAG) and StoryPending.group(flags) == "":
-		flags[Story.TRUE_END_FLAG] = true
+	_check_cleared()
 	kills = {}
 	var kd = d.get("kills", {})
 	if kd is Dictionary:

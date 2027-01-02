@@ -18,6 +18,7 @@ func _wait_switch(f) -> void:
 func _clear(run: RunState) -> void:
 	for g in BossKind.DATA:
 		run.on_boss_killed(g, 0)
+	run.finish_story()
 
 func test_hard_hits_harder() -> void:
 	assert_eq(Damage.enemy_hit(10, false, 0, true), 15)

@@ -599,7 +599,7 @@ func _spawn(id: String, look: String, pos: Vector2, facing: Vector2) -> ActorSpr
 	a.place(pos, _map)
 	a.face(facing)
 	var s := ActorSprite.new()
-	s.setup(a, camera, _map, field.run.inventory.equipment.current(Equipment.Slot.ARMOR) if look == "hero" else "")
+	s.setup(a, camera, _map, field.run.inventory.equipment.current(Equipment.Slot.ARMOR) if id == "hero" and look == "hero" else "")  # 本物の勇者や昔の勇者は、いつもの姿
 	_world.add_child(s)
 	_actors[id] = s
 	s.refresh()

@@ -153,8 +153,6 @@ func test_from_afar_the_light_shows_the_way():
 	assert_eq(f._light_nodes.size(), 0, "粒は消える")
 	for r in LightMemory.CLUES:
 		f.run.flags[LightMemory.memory_flag(r)] = true
-	t = FieldLight.target(f)
-	assert_true(Story.PHANTOM_REWARDS.get(t["goal"], "").begins_with("frag"), "ぜんぶ見たら、記憶のかけらのほう：%s" % t)
 
 ## 前の割り当てを保存していても、新しい動作のキーが重なって ぜんぶ元に戻ったりしない
 func test_new_key_does_not_reset_saved_binds():

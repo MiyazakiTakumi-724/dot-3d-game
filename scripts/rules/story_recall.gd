@@ -96,17 +96,17 @@ static func _recall_town() -> Array:
 	var t := LINES
 	return [
 		["stage", {
-			"set": "hamlet", "air": "dusk", "tone": TONE, "bgm": "mist", "cam": Vector2(8.6, 8.6), "angle": 0.15,
+			"set": "village", "air": "dusk", "tone": TONE, "bgm": "mist", "cam": Vector2(14.8, 8.6), "angle": 0.15,
 			"actors": {
-				"f": ["fire", Vector2(8.3, 7.8)],
-				"mina": ["mina", Vector2(7.4, 8.8), E],
-				"mayor": ["elder", Vector2(9.2, 8.8), W],
+				"f": ["fire", Vector2(14.5, 7.8)],
+				"mina": ["mina", Vector2(13.6, 8.8), E],
+				"mayor": ["elder", Vector2(15.4, 8.8), W],
 			},
 		}],
 		["light", "f", 90],
 		["wait", 0.5],
 		["say", "mina", t["r1_mina"]],
-		["cam", Vector2(13.2, 10.2), 1.6],
+		["cam", Vector2(19.4, 10.2), 1.6],
 		["wait", 0.4],
 		["say", "", t["r1_cold"]],
 		["wait", 0.6],

@@ -88,7 +88,7 @@ func test_wake_gives_the_hook_and_sena_walks_over():
 	_back_to_play("wake")
 
 func _wait_for_sena(id: String, area: String) -> Dictionary:
-	if area == "tw_1":
+	if area == "tw_3":
 		for b in RunState.REGION_BOSSES + [Story.DARK_KING, Story.GUARDIAN]:
 			f.run.on_boss_killed(b, 0)
 		for r in LightMemory.CLUES:
@@ -100,7 +100,7 @@ func _wait_for_sena(id: String, area: String) -> Dictionary:
 	return p
 
 func test_sena_calls_out_when_the_hero_comes_near():
-	var p := _wait_for_sena("sena_tower", "tw_1")
+	var p := _wait_for_sena("sena_tower", "tw_3")
 	f.scenes_on = true
 	f.player.mover.place(FieldScenes.beside(f, p["cell"]))
 	FieldScenes.step(f)
@@ -165,3 +165,17 @@ func test_true_ending_plays_through_without_choice_and_warps_to_town():
 	assert_true(f.run.cleared)
 	assert_eq(f.area.id, "town")
 	_back_to_play("true_end")
+
+## 今の防具を着るのは主人公だけ。本物の勇者は、いつもの姿（B-9）
+func test_only_the_hero_wears_the_equipped_armor():
+	f.run.inventory.equipment.gain("armor_chain")
+	f.run.inventory.equipment.equip("armor_chain")
+	f.cutscene.play("test", {"steps": [["stage", {"set": "void", "cam": Vector2(8, 8), "angle": 0.0, "actors": {
+		"hero": ["hero", Vector2(7, 8), Vector2.RIGHT], "real_hero": ["hero", Vector2(9, 8), Vector2.LEFT]}}], ["wait", 9.0]]})
+	for i in 60:
+		if f.cutscene.on_set() and f.cutscene._actors.has("real_hero"):
+			break
+		f.cutscene.step(0.1)
+	assert_eq(f.cutscene._actors["hero"].armor, "armor_chain")
+	assert_eq(f.cutscene._actors["real_hero"].armor, "")
+	f.cutscene.skip_all()

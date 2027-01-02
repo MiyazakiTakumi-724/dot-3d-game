@@ -701,8 +701,7 @@ func _on_boss_part_died(b: Boss) -> void:
 	_last_boss_cell = cell
 	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
 	apply_stats()
-	if not (g == Story.BRIGHT and not Story.true_route(fl)):
-		autosave()
+	autosave()
 
 ## ボスが手下を呼ぶ（廃城の主の亡霊・女王蜂の蜂・ブライトの影）。手下は倒しても落とし物も経験値もなく、戻ってもこない。
 func spawn_minion(kind: EnemyKind.Kind, at: Vector2) -> Enemy:
@@ -3221,6 +3220,7 @@ func _maybe_screenshot() -> void:
 		elif a == "--cleared":  # クリアのあと（たき火の画面に 次の周と再戦が出る。2026-12-24）
 			for g in BossKind.DATA:
 				run.on_boss_killed(g, 0)
+			run.finish_story()
 		elif a == "--travel":  # たき火から移動する画面
 			get_tree().create_timer(0.05).timeout.connect(travel_menu.open.bind(area.id))
 		elif a == "--cycle":  # 次の周の確かめ

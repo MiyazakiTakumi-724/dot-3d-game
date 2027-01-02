@@ -113,3 +113,58 @@ func test_load_drops_a_pending_scene_whose_boss_is_alive():
 	assert_true(f.load_game(1))
 	assert_eq(StoryPending.group(f.run.flags), "")
 	assert_true(f._story_queue.is_empty())
+
+# ---------------------------------------------------------------- ブライトを倒しただけではクリアにしない（B-1）
+
+## 神秘の塔の踏破率を、ブライト以外は100%にする。
+func _walk_the_tower() -> void:
+	for id in f.world.ids():
+		var a: AreaDef = f.world.area(id)
+		if a.region != "神秘の塔":
+			continue
+		f.run.visit(id)
+		for i in a.pickups.size():
+			f.run.collect(a.pickup_id(i), ItemCatalog.MONEY, 1)
+		for g in a.gimmicks:
+			f.run.open_gimmick(g.id)
+		f.run.flags["phantom:" + id] = true
+
+func test_waiting_for_the_bad_end_unlocks_nothing():
+	_walk_the_tower()
+	_beat_bright(5)
+	FieldAfter.step(f, FieldAfter.CHECK * 2.0)
+	assert_false(f.run.cleared, "倒しただけでは、クリアにならない")
+	assert_false(f.run.can_start_cycle())
+	assert_false(f.achievements.unlocked.has("CLEAR"), "場面が始まる前に CLEAR を解除しない")
+	assert_false(Completion.is_done(f.run, "神秘の塔"), "場面が始まる前に 踏破にしない")
+	_play_all()
+	f._switch_phase = 0
+	FieldAfter.step(f, FieldAfter.CHECK * 2.0)
+	assert_false(f.achievements.unlocked.has("CLEAR"))
+	assert_false(Completion.is_done(f.run, "神秘の塔"), "ブライトとはもう一度戦うので、踏破にならない")
+
+func test_true_end_unlocks_clear_only_after_the_scene():
+	_walk_the_tower()
+	_beat_bright(12)
+	FieldAfter.step(f, FieldAfter.CHECK * 2.0)
+	assert_false(f.achievements.unlocked.has("CLEAR"))
+	assert_eq(_play_all(), ["true_end"])
+	FieldAfter.step(f, FieldAfter.CHECK * 2.0)
+	assert_true(f.run.can_start_cycle())
+	assert_true(f.achievements.unlocked.has("CLEAR"))
+	assert_true(Completion.is_done(f.run, "神秘の塔"))
+
+func test_closing_the_window_during_the_bad_end_never_becomes_a_clear():
+	_beat_bright(11)
+	for i in 80:
+		f._process(0.05)
+		if FieldScenes.playing(f):
+			break
+	assert_eq(f.cutscene.scene_id, "bad_end")
+	f.autosave()  # ×で閉じたとき（NOTIFICATION_WM_CLOSE_REQUEST）と同じ
+	assert_true(f.load_game(1))
+	assert_false(f.run.cleared)
+	assert_false(f.run.flags.has(Story.TRUE_END_FLAG))
+	assert_eq(_play_all().front(), "bad_end", "見ていない終わりを、もう一度はじめから流す")
+	assert_false(f.run.is_boss_defeated(Story.BRIGHT))
+	assert_true(f.run.flags.get(Story.BAD_END_FLAG, false))

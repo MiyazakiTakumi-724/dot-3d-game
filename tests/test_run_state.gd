@@ -299,21 +299,53 @@ func test_legacy_save_loads_without_crash_or_lockout():
 func test_undo_boss_after_bad_end():
 	rs.on_boss_killed("双子", 10)
 	rs.on_boss_killed("ブライト", 10)
-	assert_true(rs.cleared)
 	rs.undo_boss("ブライト")
-	assert_false(rs.cleared)
 	assert_false(rs.is_boss_defeated("ブライト"))
+	assert_false(rs.marks.has("ブライト"), "倒した時間の記録も取り消す")
 	assert_eq(rs.bosses_defeated, 1, "敵のレベルも戻る")
 
-## 倒したボスは戻らない。2回目は数えない。ブライトでゲームの終わり
+## 真エンドを見終えたときだけクリアになる（B-1）
+func test_only_the_true_end_clears_the_game():
+	rs.on_boss_killed("ブライト", 10)
+	assert_false(rs.cleared, "倒しただけでは、まだ終わりを見ていない")
+	assert_false(rs.can_start_cycle())
+	rs.finish_story()
+	assert_true(rs.cleared)
+	assert_true(rs.can_start_cycle())
+	assert_true(rs.flags.get(Story.TRUE_END_FLAG, false))
+
+## 前の版で、かけらが足りないのに真エンド済みになったセーブは、見ていない終わりの前へ戻す（B-1）
+func test_false_clears_go_back_to_the_unseen_ending():
+	for marked in [true, false]:
+		var d := RunState.new("town", Vector2i(1, 1)).to_dict()
+		d["bosses"] = [Story.DARK_KING, Story.GUARDIAN, Story.BRIGHT]
+		d["cleared"] = true
+		d["flags"] = {"frag_1": true}
+		if marked:
+			d["flags"][Story.TRUE_END_FLAG] = true
+		var r := RunState.new("town", Vector2i(1, 1))
+		r.load_dict(d)
+		assert_false(r.cleared)
+		assert_false(r.flags.has(Story.TRUE_END_FLAG))
+		assert_eq(StoryPending.group(r.flags), Story.BRIGHT, "つづきから始めると、終わりの場面が流れる")
+
+func test_real_clears_stay_cleared():
+	rs.on_boss_killed("ブライト", 10)
+	for i in Story.FRAGMENTS.size():
+		rs.flags[Story.fragment_flag(i + 1)] = true
+	rs.finish_story()
+	var r := RunState.new("town", Vector2i(1, 1))
+	r.load_dict(rs.to_dict())
+	assert_true(r.cleared)
+	assert_true(r.flags.get(Story.TRUE_END_FLAG, false))
+	assert_eq(StoryPending.group(r.flags), "")
+
+## 倒したボスは戻らない。2回目は数えない
 func test_bosses_are_remembered():
 	assert_gt(rs.on_boss_killed("双子", 60), 0)
 	assert_eq(rs.on_boss_killed("双子", 60), 0)
 	assert_eq(rs.bosses_defeated, 1)
 	assert_true(rs.is_boss_defeated("双子"))
-	assert_false(rs.cleared)
-	rs.on_boss_killed("ブライト", 10)
-	assert_true(rs.cleared)
 
 ## ボスの間の門は、その地方の印が3つあると開く
 func test_boss_doors_need_three_seals():

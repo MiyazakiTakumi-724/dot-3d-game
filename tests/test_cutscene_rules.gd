@@ -173,7 +173,7 @@ func test_scenes_keep_all_the_words():
 		"king_reveal": [king_pages[0], king_pages[1], king_pages[2], king_pages[4]],
 		"valley_truth": Story.BOSS_BEATS[Story.GUARDIAN],
 		"bright_intro": StoryScenes.BRIGHT_INTRO,
-		"sena_tower": CTX["pages"].slice(0, 6),
+		"sena_tower": CTX["pages"].slice(0, 4),
 		"wake": CTX["pages"],
 	}
 	for i in Story.FRAGMENTS.size():

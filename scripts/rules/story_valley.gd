@@ -34,7 +34,9 @@ const LINES := {
 	"hero_shock": "……くそっ。\n俺が塔へ戻って、あいつを斬る。\n全部、あの目の筋書きだったのか。",
 	"hero_anger": "本物の勇者の魂まで奪って、\n完璧な存在、だと？\nふざけるな……。",
 	"seal_hint": "廃棄された記録が共鳴し、\n塔の最上階の封印を破る\n手がかりが浮かび上がった。",
-	"hero_next": "四つの地方に残る記憶と、\nこの真実を確かめたら――\n塔の門へ戻るぞ。",
+	# 霧の谷と四つの地方は、どちらを先に回ってもよい
+	"hero_next": "四つの記憶と、この真実。\n……もう、迷う理由はねえ。\n塔の門へ戻るぞ。",
+	"hero_left": "まだ、確かめてねえ記憶がある。\n四つの地方を見届けてから、\n塔の門へ戻るぞ。",
 }
 
 static func _dir(pts: Dictionary) -> Vector2:
@@ -42,7 +44,8 @@ static func _dir(pts: Dictionary) -> Vector2:
 	return d.normalized() if d.length() > 0.1 else S
 
 ## クロノ撃破後のカットシーン（mv_5 その場 → 霧の谷の廃棄記録 → mv_5 へ戻る）。
-static func truth(pts := {}) -> Array:
+## mems は、四つの地方の記憶の断片をもう全部見たか。
+static func truth(pts := {}, mems := true) -> Array:
 	var t := LINES
 	var p: Array = Story.BOSS_BEATS[Story.GUARDIAN]
 	var has_boss := pts.has("boss")
@@ -118,7 +121,7 @@ static func truth(pts := {}) -> Array:
 		["flow", "seal", "hero", GOLD, 36],
 		["sfx", "seal"],
 		["say", "", t["seal_hint"]],
-		["say", "hero", t["hero_next"]],
+		["say", "hero", t["hero_next" if mems else "hero_left"]],
 		["wait", 0.4],
 		["fade", 0.0, 0.6],
 	])

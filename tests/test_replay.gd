@@ -297,7 +297,7 @@ func test_boss_rush_goes_to_the_next_boss() -> void:
 	var f = _field()
 	for g in BossKind.DATA:
 		f.run.on_boss_killed(g, 0)
-	assert_true(f.run.cleared)
+	f.run.finish_story()
 	var rows := FieldAfter.menu_rows(f.run, f.world)
 	assert_true(rows.any(func(r): return r[0] == FieldAfter.RUSH))
 	assert_true(FieldAfter.chosen(f, FieldAfter.RUSH))
@@ -325,6 +325,7 @@ func test_boss_rush_can_be_finished() -> void:
 	var f = _field()
 	for g in BossKind.DATA:
 		f.run.on_boss_killed(g, 0)
+	f.run.finish_story()
 	FieldAfter.start_rush(f)
 	for i in BossRush.ORDER.size():
 		f.enter_area(f._switch_to["area"], f._switch_to["cell"])

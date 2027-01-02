@@ -10,6 +10,7 @@ const MIDPOINT_SPOILERS := [
 	"本物の勇者", "元・闇の騎士", "魂を入れ替", "魂の入れ替", "入れ替えた", "入れ替え",
 	"捨て駒", "継ぎ接ぎ", "完璧な存在", "記憶の廃棄場", "勇者の体へ押し込",
 	"黒鎧の中身", "中身は勇者", "偽物の勇者",
+	"引き裂", "器と中身", "お前のものではない", "塔の外へ放り出",
 ]
 
 const PRE_CONFESSION_FORBIDDEN := [
@@ -130,6 +131,13 @@ func test_no_spoilers_before_midpoint_reveal() -> void:
 	# 4. 記憶のかけら 1〜12 の反転前プレビュー
 	for n in range(1, Story.FRAGMENTS.size() + 1):
 		chunks.append(["frag_preview:%d" % n, Story.fragment_voice(n, false) + "\n" + Story.fragment(n, false)])
+		assert_false(Story.fragment(n, false).contains("鎧"), "かけら%d は、黒鎧との戦いを先に見せない" % n)
+
+	# 4b. 闇の騎士の前に聞く、ブライトの声とボスのあとの言葉
+	for i in 5:
+		chunks.append(["BRIGHT_VOICE:%d" % (i + 1), "".join(Story.BRIGHT_VOICE[i])])
+	for g in RunState.REGION_BOSSES + ["双子"]:
+		chunks.append(["BOSS_BEAT:%s" % g, "".join(Story.boss_beat(g))])
 
 	# 5. 品物・素材・道具・矢・大事なもの・紋章拾得テキスト
 	for table in [ItemCatalog.ITEMS, ItemCatalog.MATERIALS, ItemCatalog.TOOLS, ItemCatalog.ARROWS, ItemCatalog.KEYS]:

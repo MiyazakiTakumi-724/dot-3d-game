@@ -61,6 +61,7 @@ const MEET_BY_KEY := {
 	"trav_gr": {"mem_gr": "gr_truth"},
 	"trav_lv": {"mem_lv": "lv_truth"},
 	"gord": {"mem_cs": "cs_truth"},
+	"mina_gate": {"resolved": ""},
 	"mina": {"awake": "mina_guilt", "mems": "mina_guilt", "dark_king": "mina_guilt"},
 }
 
@@ -109,7 +110,7 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"king_intro": out = {"steps": StoryKing.intro(pts), "hide_bosses": true}
 			"king_reveal": out = {"steps": StoryKing.reveal(pts), "names": StoryKing.NAMES.duplicate()}
 			"king_alone": out = {"steps": StoryKing.alone(pts), "names": StoryKing.NAMES.duplicate()}
-			"valley_truth": out = {"steps": StoryValley.truth(pts), "names": StoryValley.NAMES.duplicate()}
+			"valley_truth": out = {"steps": StoryValley.truth(pts, ctx.get("mems", true)), "names": StoryValley.NAMES.duplicate()}
 			"bright_intro": out = {"steps": _bright_intro()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}
 			"bad_end", "true_end": out = {"steps": StoryEnding.steps(id, ctx)}
@@ -165,16 +166,10 @@ static func _wake(pages: Array, gift: bool) -> Array:
 
 static func _sena_tower(p: Array) -> Array:
 	var id := "sena_tower"
-	if p.size() <= 4:
-		return [["emote", id, "!"], ["follow", id], ["walk", id, "hero", 74.0], ["say", id, p[0]], ["emote", id, "dots", 1.2], ["say", id, p[1]],
-			["face", "hero", id], ["say", id, p[2]], ["emote", "hero", "light"], ["hop", id], ["say", id, p[3]]]
 	return [
-		["emote", id, "!"], ["say", id, p[0]], ["follow", id], ["walk", id, "hero", 70.0], ["face", "hero", id],
-		["face", id, "tower"], ["emote&", id, "dots", 1.4], ["say", id, p[1]],
-		["face", id, "hero"], ["hop", id, 2], ["emote&", id, "tear", 1.6], ["say", id, p[2]],
-		["wait", 0.3], ["face", "hero", "tower"], ["light", "hero", 46], ["sfx", "seal", -8.0], ["wait", 0.9], ["face", "hero", id],
-		["emote", id, "dots", 1.2], ["say", id, p[3]], ["face", id, "exit"], ["say", id, p[4]],
-		["face", "hero", id], ["say", id, p[5]], ["emote", "hero", "light"], ["hop", id],
+		["emote", id, "!"], ["follow", id], ["walk", id, "hero", 74.0], ["face", "hero", id], ["say", id, p[0]],
+		["face", id, "tower"], ["emote", id, "dots", 1.2], ["say", id, p[1]], ["face", id, "hero"], ["say", id, p[2]],
+		["face", "hero", "tower"], ["emote", "hero", "light"], ["face", "hero", id], ["say", id, p[3]], ["face", id, "exit"],
 	]
 
 static func _bright_intro() -> Array:
@@ -235,13 +230,13 @@ static func _fragment(n: int, got: int) -> Array:
 	var title := _frag_title(n, got)
 	match n:
 		1:  # 本物の勇者：出発の朝、ミナへの言葉
-			var a := {"f": ["fire", Vector2(8.3, 7.8)], "real_hero": ["hero", Vector2(7.2, 9.0), E], "mina": ["mina", Vector2(9.6, 9.0), W]}
-			return [_memory("hamlet", "dusk", Vector2(8.5, 8.6), a), title,
-				["light", "f", 80], ["walk", "real_hero", Vector2(8.0, 9.0), 32.0], ["emote&", "mina", "dots", 1.2],
+			var a := {"f": ["fire", Vector2(14.5, 7.8)], "real_hero": ["hero", Vector2(13.4, 9.0), E], "mina": ["mina", Vector2(15.8, 9.0), W]}
+			return [_memory("village", "dusk", Vector2(14.7, 8.6), a), title,
+				["light", "f", 80], ["walk", "real_hero", Vector2(14.2, 9.0), 32.0], ["emote&", "mina", "dots", 1.2],
 				["say", "voice", t], ["emote&", "mina", "tear", 1.4], ["wait", 0.5]]
 		2:  # 本物の勇者：困った人を放っておけない優しさ
-			var a := {"f": ["fire", Vector2(8.3, 7.8)], "real_hero": ["hero", Vector2(8.0, 9.0), E], "hana": ["child", Vector2(9.6, 9.0), W], "granny": ["granny", Vector2(6.8, 9.4), E]}
-			return [_memory("hamlet", "dawn", Vector2(8.5, 8.6), a), title,
+			var a := {"f": ["fire", Vector2(14.5, 7.8)], "real_hero": ["hero", Vector2(14.2, 9.0), E], "hana": ["child", Vector2(15.8, 9.0), W], "granny": ["granny", Vector2(13.0, 9.4), E]}
+			return [_memory("village", "dawn", Vector2(14.7, 8.6), a), title,
 				["light", "f", 80], ["pose", "real_hero", "reach"], ["hop&", "hana"],
 				["say", "voice", t], ["emote&", "hana", "heart", 1.4], ["pose", "real_hero", ""], ["wait", 0.5]]
 		3:  # 本物の勇者：塔の前でセナに声をかけ、上からの視線を感じる

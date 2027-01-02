@@ -69,8 +69,7 @@ static func use(f) -> bool:
 	var thing := thing_here(f)
 	if not thing.is_empty():
 		return FieldScenes.meet(f, thing)
-	# 断片をぜんぶ見たあとは、たき火のそばなら過去のフラッシュバックを見る（行き先は、離れて使えば教える）
-	if f.near_campfire() and LightMemory.all_seen(f.run.flags):
+	if recall_here(f):  # たき火のそばなら、まだ見ていない昔の日を先に見る。ぜんぶ見ていれば、次の行き先を教える
 		FieldScenes.play_recall(f)
 		return true
 	show_hearts(f)
@@ -84,16 +83,37 @@ static func use(f) -> bool:
 
 ## たき火のそばで、まだ見ていない昔の日を見られるか（画面に出す）。
 static func recall_here(f) -> bool:
-	return f.near_campfire() and (not awake(f) or LightMemory.all_seen(f.run.flags)) and StoryRecall.fresh(f.run.flags, Story.region_count(f.run))
+	return f.near_campfire() and StoryRecall.fresh(f.run.flags, Story.region_count(f.run))
 
-## 灯りが教える先：まだ見ていない大切なもの、ぜんぶ見ていれば まだ拾っていない記憶のかけら。
+## 灯りが教える先（2027-01-02 物語の順に並べた）：まだ見ていない記憶の断片 → 忘却の番人 → 塔の門の前のミナ → 記憶のかけら → 塔の最上階。
 ## {"goal": エリアの id, "pos": このエリアの中で向かう点, "text": 言葉}。なければ空。
 static func target(f) -> Dictionary:
-	var goals := LightMemory.unseen_areas(f.run.flags)
-	var what := THING
-	if goals.is_empty():
-		goals = Story.PHANTOM_REWARDS.keys().filter(func(id): return Story.PHANTOM_REWARDS[id].begins_with("frag") and not f.run.flags.get("phantom:" + id, false))
-		what = "記憶のかけら"
+	for step_ in _steps(f):
+		var t := _way_to(f, step_[0], step_[1], step_[2])
+		if not t.is_empty():
+			return t
+	return {}
+
+## これから行く所を、先に行く順に [エリアの一覧, 呼び名, そのエリアの中で向かう点（なければ Vector2.INF）を返す Callable] で返す。
+static func _steps(f) -> Array:
+	var run: RunState = f.run
+	var out := []
+	if not LightMemory.all_seen(run.flags):
+		out.append([LightMemory.unseen_areas(run.flags), THING, func() -> Vector2: return _person_pos(f, func(id): return LightMemory.region_of(id) != "")])
+	if not run.is_boss_defeated(Story.GUARDIAN):
+		if run.inventory.count(Story.KEEPSAKE) == 0:
+			out.append([[Story.KEEPSAKE_AREA], "古砦の霧を払う紋章", func() -> Vector2: return _pickup_pos(f, Story.KEEPSAKE)])
+		else:
+			out.append([[FieldAfter.boss_areas(f.world)[Story.GUARDIAN]], "忘却の番人", func() -> Vector2: return _boss_pos(f)])
+	elif not run.tower_resolved():
+		out.append([["town"], "塔の門の前のミナ", func() -> Vector2: return _person_pos(f, func(id): return id == "mina_gate")])
+	var frags := Story.PHANTOM_REWARDS.keys().filter(func(id): return Story.PHANTOM_REWARDS[id].begins_with("frag") and not run.flags.get("phantom:" + id, false))
+	out.append([frags, "記憶のかけら", func() -> Vector2: return HeightMap.cell_center(f.phantom.start) if f.phantom != null else Vector2.INF])
+	if not run.cleared:
+		out.append([[FieldAfter.boss_areas(f.world)[Story.BRIGHT]], "塔の最上階の目", func() -> Vector2: return _boss_pos(f)])
+	return out
+
+static func _way_to(f, goals: Array, what: String, here: Callable) -> Dictionary:
 	var way := LightMemory.route(f.world, f.area.id, goals, func(e: ExitDef): return e.door_id == "" or f.run.is_door_open(e.door_id) or f.run.can_open_door(e.door_id))
 	if way.is_empty():
 		return {}
@@ -102,12 +122,28 @@ static func target(f) -> Dictionary:
 	if ex != null:
 		var cells: Array = ex.cells(f.map.size)
 		return {"goal": goal, "pos": HeightMap.cell_center(cells[cells.size() / 2]), "text": "記憶の残り火が『%s』のほうへ流れた\n（%s）" % [f.world.area(goal).title, what]}
+	var pos: Vector2 = here.call()
+	if pos == Vector2.INF:
+		return {}
+	return {"goal": goal, "pos": pos, "text": "記憶の残り火が強く揺れた\n（この近くだ：%s）" % what}
+
+static func _person_pos(f, is_it: Callable) -> Vector2:
 	for p in f._people:
-		if what == THING and LightMemory.region_of(p["person"]["id"]) != "":
-			return {"goal": goal, "pos": HeightMap.cell_center(p["cell"]), "text": "記憶の残り火が強く揺れた\n（記憶の断片は、この近くにある）"}
-	if f.phantom != null and what != THING:
-		return {"goal": goal, "pos": HeightMap.cell_center(f.phantom.start), "text": "記憶の残り火が強く揺れた\n（記憶のかけらは、この近くにある）"}
-	return {}
+		if is_it.call(p["person"]["id"]):
+			return HeightMap.cell_center(p["cell"])
+	return Vector2.INF
+
+static func _boss_pos(f) -> Vector2:
+	for b in f.bosses:
+		if is_instance_valid(b) and b.walker.alive:
+			return b.walker.pos
+	return Vector2.INF
+
+static func _pickup_pos(f, item: String) -> Vector2:
+	for p in f.area.pickups:
+		if p[1] == item:
+			return HeightMap.cell_center(p[0])
+	return Vector2.INF
 
 ## 胸から、光の粒が to のほうへ飛ぶ。
 static func _send(f, to: Vector2) -> void:

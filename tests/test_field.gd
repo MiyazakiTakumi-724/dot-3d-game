@@ -1378,7 +1378,7 @@ func test_bright_ends_the_game():
 		f.run.flags[Story.fragment_flag(i + 1)] = true
 	f.enter_area("tw_4", Vector2i(9, 1))
 	f.bosses[0].walker.take_damage(99999)
-	assert_true(f.run.cleared)
+	assert_false(f.run.cleared, "終わりを見るまでは、クリアにしない")
 	assert_string_contains(f.ui_message(), "ブライト")
 	assert_eq(f.area_state.result, AreaState.Result.PLAYING)
 	for i in 40:

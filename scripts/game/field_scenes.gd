@@ -43,9 +43,6 @@ static func points(f) -> Dictionary:
 			out["boss"] = b.walker.cell()
 	if not out.has("boss") and f._last_boss_cell.x >= 0:
 		out["boss"] = f._last_boss_cell
-	var helmet := person(f, "helmet")
-	if not out.has("boss") and not helmet.is_empty():
-		out["boss"] = helmet["cell"]
 	if out.has("boss"):
 		out["step_in"] = ahead(f, here, out["boss"], 3)
 		out.merge(around(f, out["boss"]))
@@ -57,9 +54,9 @@ static func points(f) -> Dictionary:
 		if cells.is_empty():
 			continue
 		var mid: Vector2i = cells[cells.size() / 2]  # 見る向きに使うだけなので、門で閉じていてもよい
-		if ex.target == "mv_5" or (ex.target == "town" and f.area.id == "tw_1"):
+		if ex.target == "tw_2":  # セナの見送り（tw_3）：町のほうと、最上階のほう
 			out["exit"] = mid
-		if ex.target == "tw_2":
+		if ex.target == "tw_4":
 			out["tower"] = mid
 		if ex.target == "tw_1":
 			out["gate"] = mid
@@ -291,8 +288,7 @@ static func start_queued(f, id: String, ctx: Dictionary) -> void:
 				f._switch_time = f.FADE_SECONDS)  # もう黒いので、すぐ移る
 		"true_end":
 			play(f, id, ctx, func():
-				f.run.flags[Story.TRUE_END_FLAG] = true
-				f.run.cleared = true
+				f.run.finish_story()
 				var home_cell: Vector2i = f.run.bonfire_cell(Continent.START_AREA)
 				if home_cell.x >= 0:
 					f.run.set_checkpoint(Continent.START_AREA, home_cell)
@@ -341,7 +337,7 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 		f._story_queue.append([2.0, "@king_reveal", {}])
 	elif group == Story.GUARDIAN:
 		f.run.flags[StoryScenes.seen_flag("valley_truth")] = true
-		f._story_queue.append([2.0, "@valley_truth", {}])
+		f._story_queue.append([2.0, "@valley_truth", {"mems": LightMemory.all_seen(f.run.flags)}])
 	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す
 		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group), "voice": Story.voice_number(group, f.run)}])
 		return

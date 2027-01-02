@@ -355,7 +355,7 @@ func test_tower_opens_at_four_regions_and_mist_waits_for_dark_knight() -> void:
 func test_sena_moves_to_the_tower() -> void:
 	var r := _run()
 	var town_sena: Dictionary = Story.people("town")[0]
-	var tower_sena: Dictionary = Story.people("tw_1")[0]
+	var tower_sena: Dictionary = Story.people("tw_3")[0]
 	assert_eq(tower_sena["id"], "sena_tower")
 	assert_true(Story.present(town_sena, Story.flags(r)))
 	assert_false(Story.present(tower_sena, Story.flags(r)))
@@ -368,7 +368,7 @@ func test_sena_moves_to_the_tower() -> void:
 	r.flags[LightMemory.RESOLVE] = true
 	assert_true(Story.present(tower_sena, Story.flags(r)), "最上階の封印が開くと、塔のふもとで見送る")
 	assert_false(Story.present(town_sena, Story.flags(r)))
-	r.on_boss_killed(Story.BRIGHT, 0)
+	r.finish_story()
 	assert_true(Story.present(town_sena, Story.flags(r)), "終わったら町へ戻る")
 
 func test_endings_depend_on_fragments() -> void:
@@ -510,3 +510,10 @@ func test_sena_and_toma_act2_guidance() -> void:
 	assert_string_contains("".join(Story.lines(sena, fl2)), "ミナが待っている")
 	assert_true(sena.has("chat_mina_wait"))
 	assert_string_contains("".join(sena["chat_mina_wait"][0]), "ミナが待っている")
+
+## 11・12 は黒鎧の中の本物の勇者（僕・キミ）の言葉。7〜10 は闇の騎士（俺）（B-3）
+func test_fragment_voice_names_the_right_person() -> void:
+	for n in range(1, Story.FRAGMENTS.size() + 1):
+		var real := n <= 6 or n >= 11
+		assert_eq(Story.fragment_voice(n, true), "本物の勇者の記憶" if real else "闇の騎士の記憶", str(n))
+		assert_eq(Story.FRAGMENTS[n - 1].contains("俺"), not real and n != 8, "言葉づかいも同じ：%d" % n)

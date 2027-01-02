@@ -69,7 +69,10 @@ func test_opening_has_two_parts_and_valid_stages():
 	var part2 := StoryOpening.steps(2)
 	assert_eq(part1.size() + part2.size(), StoryOpening.steps().size())
 	assert_eq(part2[0][0], "stage")
-	assert_eq(part2[0][1]["set"], "hamlet", "第2部ははじまりの町")
+	assert_eq(part2[0][1]["set"], "village", "第2部ははじまりの町")
+	for id in ["bad_end", "true_end"]:
+		var sets: Array = StoryEnding.steps(id, {"got": 12}).filter(func(st): return st[0] == "stage").map(func(st): return st[1]["set"])
+		assert_has(sets, part2[0][1]["set"], "%s の町も、はじまりと同じ町" % id)
 	for st in StoryOpening.steps():
 		if st[0] != "stage":
 			continue

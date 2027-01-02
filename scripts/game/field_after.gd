@@ -164,6 +164,8 @@ static func step(f, delta: float) -> void:
 	if f._achieve_clock < CHECK:
 		return
 	f._achieve_clock = 0.0
+	if StoryPending.group(f.run.flags) != "":  # ボスのあとの場面を見終えるまで待つ（かけら不足エンドなら、ブライトは倒していないことになる）
+		return
 	FieldStars.claim(f)
 	var got: Array = f.achievements.check(f.run)
 	if got.is_empty():
