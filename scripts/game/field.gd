@@ -3360,7 +3360,7 @@ func _debug_scene(id: String) -> void:
 			run.flags[Story.REVEAL_FLAG] = true
 			run.flags[RegionMemory.RESOLVE] = id == "sena_tower"
 		enter_area(area.id, player.mover.cell())
-	var who_id: String = StoryMina.people(id)[0] if StoryMina.has(id) else ("sena" if id == "wake" else id)
+	var who_id: String = (StoryMina.people(id) + [""])[0] if StoryMina.has(id) else ("sena" if id == "wake" else id)
 	for p in _people:
 		if p["person"]["id"] == who_id:
 			ctx["pages"] = Story.lines(p["person"], Story.flags(run))

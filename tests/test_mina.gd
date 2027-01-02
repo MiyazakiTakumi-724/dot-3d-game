@@ -17,6 +17,7 @@ var f
 func before_each():
 	f = load("res://scenes/field.tscn").instantiate()
 	add_child_autofree(f)
+	f.run.flags[Story.LORD_FRAGMENT] = true  # 1体目のぬしのかけらは、もう拾ったことにする
 
 func after_each():
 	Engine.time_scale = 1.0
@@ -61,47 +62,47 @@ func test_story_mina_inventory():
 	assert_eq(StoryMina.all_ids(), EXPECTED_MINA_IDS)
 	assert_eq(StoryMina.NEXT, {"mina_gate": "mina_vow"})
 
-func test_act1_consultations_plant_clues_without_spoiling():
+## 1部の町のふだんの話（2027-01-02）：ぬしを1体倒すごとに1つ。2つ目からは、町の襲撃のあと。
+func test_daily_life_in_town_opens_one_by_one():
 	f.scenes_on = true
 	_near("mina")
 	FieldScenes.step(f)
-	assert_false(f.cutscene.is_playing(), "ぬしを倒す前は相談が始まらない")
-	var mina_text := ""
+	assert_false(f.cutscene.is_playing(), "ぬしを倒す前は始まらない")
 	for n in [1, 2, 3]:
 		_beat(n)
-		f.enter_area("town", Vector2i(10, 10))
-		_near("mina")
-		FieldScenes.step(f)
-		assert_eq(f.cutscene.scene_id, "mina_ask:%d" % n)
-		mina_text += _text_of(StoryScenes.build("mina_ask:%d" % n)["steps"]) + "\n"
-		assert_true(_run_to_end())
-		assert_true(f.player.controllable)
-		FieldScenes.step(f)
-		assert_false(f.cutscene.is_playing(), "同じ相談は1回だけ")
-	assert_true(mina_text.contains("僕"), "ミナの相談に『僕』口調の違和感がある")
-	assert_true(mina_text.contains("荒") or mina_text.contains("口調"), "ミナの相談に口調の変化がある")
+		f.run.flags[TownRaid.DONE] = n >= 2
+		for who in ["mina", "sena"]:
+			f.enter_area("town", Vector2i(10, 10))
+			_near(who)
+			assert_true(FieldScenes.meet(f, FieldScenes.person(f, who)))
+			assert_eq(f.cutscene.scene_id, "%s_ask:%d" % [who, n])
+			assert_true(_run_to_end())
+			assert_true(f.player.controllable)
+			assert_false(FieldScenes.meet(f, FieldScenes.person(f, who)), "同じ話は1回だけ")
 
-	assert_eq(StoryMina.ask_due("sena", {}, 0), "")
-	assert_eq(StoryMina.ask_due("sena", {}, 4), "")
-	assert_eq(StoryMina.ask_due("hana", {}, 2), "")
-	var sena_text := ""
-	for n in [1, 2, 3]:
-		f.run = RunState.new("town", Vector2i(10, 10))
-		_beat(n)
-		f.enter_area("town", Vector2i(10, 10))
-		assert_true(FieldScenes.meet(f, FieldScenes.person(f, "sena")))
-		assert_eq(f.cutscene.scene_id, "sena_ask:%d" % n)
-		sena_text += _text_of(StoryScenes.build("sena_ask:%d" % n)["steps"]) + "\n"
-		assert_true(_run_to_end())
-		assert_false(FieldScenes.meet(f, FieldScenes.person(f, "sena")), "同じ相談は1回だけ")
-	assert_true(sena_text.contains("構え"), "セナの相談に剣の構えの違和感がある")
-	assert_true(sena_text.contains("反応") or sena_text.contains("違う"), "セナの相談に魔物への反応・変化がある")
+func test_daily_life_waits_for_the_raid():
+	assert_eq(StoryMina.ask_due("mina", {}, 0), "")
+	assert_eq(StoryMina.ask_due("hana", {}, 1), "")
+	assert_eq(StoryMina.ask_due("mina", {}, 1), "mina_ask:1")
+	assert_eq(StoryMina.ask_due("mina", {}, 2), "", "襲撃の前は、2つ目の話をしない")
+	var after := {TownRaid.DONE: true}
+	assert_eq(StoryMina.ask_due("mina", after, 2), "mina_ask:2")
+	assert_eq(StoryMina.ask_due("sena", after, 3), "sena_ask:3")
+	assert_eq(StoryMina.ask_due("mina", after, 4), "mina_ask:3", "4体倒しても、塔へ行く前なら柵の話ができる")
+	after[Story.REVEAL_FLAG] = true
+	assert_eq(StoryMina.ask_due("mina", after, 4), "", "闇の騎士のあとは、しない")
 
-	var all_ask := mina_text + "\n" + sena_text
-	for w in ACT1_SPOILERS:
-		assert_false(all_ask.contains(w), "第1部相談にネタバレなし: " + w)
-	for w in FORBIDDEN:
-		assert_false(all_ask.contains(w), "第1部相談に禁則語なし: " + w)
+func test_daily_life_shows_taste_and_growing_attachment():
+	var all := ""
+	for id in EXPECTED_MINA_IDS.slice(0, 6):
+		all += _text_of(StoryScenes.build(id)["steps"]) + "\n"
+	var soup := _text_of(StoryScenes.build("mina_ask:1")["steps"])
+	assert_true(soup.contains("スープ") and soup.contains("苦手"), "スープの好みが変わっている（ただ1つ残した手がかり）")
+	assert_true(_text_of(StoryScenes.build("mina_ask:3")["steps"]).contains("柵"), "3体目のあとは、柵を直す")
+	for w in ACT1_SPOILERS + FORBIDDEN:
+		assert_false(all.contains(w), "町のふだんの話にない: " + w)
+	for w in ["口調", "構え", "僕", "別人"]:
+		assert_false(all.contains(w), "だれも口にしない: " + w)
 
 func test_mina_guilt_plays_once_in_act2():
 	assert_eq(StoryScenes.meet_scene("mina", "dark_king"), "mina_guilt")
@@ -121,8 +122,8 @@ func test_mina_guilt_plays_once_in_act2():
 	FieldScenes.step(f)
 	assert_false(f.cutscene.is_playing(), "mina_guilt は1回だけ")
 	var txt := _text_of(StoryScenes.build("mina_guilt")["steps"])
-	assert_true(txt.contains("勇者様") or txt.contains("信じて"), "ミナが何も知らずに頼ってくる")
-	assert_true(txt.contains("言え") or txt.contains("殺"), "主人公が罪悪感に苦しむ")
+	assert_true(txt.contains("待って"), "ミナが何も知らずに待っていた")
+	assert_true(txt.contains("言えない") and txt.contains("斬った"), "主人公は、本当のことを言えずに苦しむ")
 
 func test_mina_guilt_does_not_fire_after_resolved_or_cleared():
 	# resolved == true（mina_vow 後、未視聴のまま町へ戻ったケース）
@@ -140,6 +141,7 @@ func test_mina_guilt_does_not_fire_after_resolved_or_cleared():
 
 	# cleared == true（クリア後、未視聴のまま町へ戻ったケース）
 	f.run = RunState.new("town", Vector2i(10, 10))
+	f.run.flags[Story.LORD_FRAGMENT] = true
 	_beat(4, true, true)
 	f.run.flags[Story.REVEAL_FLAG] = true
 	f.run.cleared = true

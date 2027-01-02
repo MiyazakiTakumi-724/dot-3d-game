@@ -1,13 +1,13 @@
 class_name StoryProps
 extends RefCounted
 ## ストーリーの場面だけに出る小さな物の模型（2026-12-26）【提案】。前は +y、上は +z。一度作った形は使い回す。
-## wrap 着がえのつつみ・flowers 花たば・helmet 闇の騎士のかぶと・bed 寝台・lamp／lamp_off 窓の灯り・frame／frame_dark 光の枠。四つの地方の話の物は TaleProps
+## wrap 着がえのつつみ・flowers 花たば・helmet 闇の騎士のかぶと・bed 寝台・lamp／lamp_off 窓の灯り・frame／frame_dark 光の枠・fence／fence_broken 町の柵（横1マス）。四つの地方の話の物は TaleProps
 
-const NAMES := ["wrap", "flowers", "helmet", "bed", "lamp", "lamp_off", "frame", "frame_dark"]
+const NAMES := ["fence", "fence_broken", "wrap", "flowers", "helmet", "bed", "lamp", "lamp_off", "frame", "frame_dark"]
 ## 向きで回す物（ほかは、いつも北から南を向いたまま）
 const TURNING := ["helmet"]
 ## 足元に影を落とさない物
-const NO_SHADOW := ["bed", "frame", "frame_dark", "flowers"]
+const NO_SHADOW := ["fence", "fence_broken", "bed", "frame", "frame_dark", "flowers"]
 
 static var _cache := {}
 
@@ -44,6 +44,8 @@ static func _build(name_: String) -> VoxelGrid:
 			return _flowers()
 		"lamp_off":
 			return _lamp_off()
+		"fence", "fence_broken":
+			return _fence(name_ == "fence_broken")
 	return _frame(name_ == "frame")
 
 ## 着がえのつつみ：布でくるんで、上でむすんである。つくろった跡がある。
@@ -92,4 +94,20 @@ static func _frame(lit: bool) -> VoxelGrid:
 			g.box(Vector3(7.5, 7.5, 1.6 if i == 2 else 17.4), Vector3(5.8, 0.8, 0.8), c)
 	if lit:
 		g.ell(Vector3(7.5, 7.5, 9.5), Vector3(3.0, 1.4, 4.4), VoxelGrid.glow(Color("fff4c0")))
+	return g
+
+## 町の柵：横1マス（ならべると、つながる）。杭2本と横木2本。こわれたものは、横木が落ちて杭がかたむいている。
+static func _fence(broken: bool) -> VoxelGrid:
+	var g := VoxelGrid.new(Vector3i(32, 16, 28))
+	var wood := Color("c8985e")
+	var dark := Color("94683e")
+	for x: float in [8.0, 24.0]:
+		var lean := 6.0 if broken and x > 16.0 else 0.0
+		g.limb(Vector3(x, 7.5, 0.5), Vector3(x + lean, 7.5 + lean * 0.6, 23.0 - lean), 2.2, 1.9, dark)
+	if broken:
+		g.limb(Vector3(8.0, 9.6, 16.0), Vector3(21.0, 12.4, 2.0), 1.6, 1.4, wood)
+		g.limb(Vector3(3.0, 12.6, 1.6), Vector3(17.0, 10.6, 1.6), 1.6, 1.4, wood)
+	else:
+		for z: float in [9.0, 17.0]:
+			g.box(Vector3(15.5, 10.0, z), Vector3(16.0, 1.0, 1.9), wood)
 	return g

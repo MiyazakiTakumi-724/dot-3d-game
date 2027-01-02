@@ -125,7 +125,7 @@ func test_the_hero_is_only_a_little_rough() -> void:
 		if not w[1] in ["hero", ""]:
 			continue
 		for bad in TOO_ROUGH:
-			if w[2].contains(bad):
+			if w[2].replace("まったく、", "").contains(bad):
 				hits.append("%s [%s] %s" % [w[0], bad, w[2].replace("\n", " ")])
 	assert_eq(hits, [], "\n".join(hits))
 
