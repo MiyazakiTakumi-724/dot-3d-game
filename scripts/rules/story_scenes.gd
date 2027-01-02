@@ -72,7 +72,7 @@ static func all_ids() -> Array:
 		"prologue", "wake", "sena_tower",
 		"king_intro", "king_reveal", "king_alone", "valley_truth", "bright_intro", "lord_shard",
 		"boss_beat", "bad_end", "true_end",
-	] + StoryRecall.all_ids() + StoryMina.all_ids() + StoryRegions.all_ids()
+	] + StoryRaid.IDS + StoryRecall.all_ids() + StoryMina.all_ids() + StoryRegions.all_ids()
 	for i in Story.FRAGMENTS.size():
 		out.append("frag:%d" % (i + 1))
 	for i in Story.BRIGHT_VOICE.size():
@@ -97,6 +97,8 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			out["steps"] += _voice(ctx["voice"])
 	elif StoryRecall.has(id):
 		out = {"steps": StoryRecall.steps(id), "names": StoryRecall.NAMES.duplicate()}
+	elif StoryRaid.has(id):
+		out = {"steps": StoryRaid.steps(id, ctx.get("soup", false)), "names": StoryRaid.NAMES.duplicate()}
 	elif StoryMina.has(id):
 		out = {"steps": StoryMina.steps(id, ctx.get("pages", [])), "people": StoryMina.people(id), "names": StoryMina.NAMES.duplicate(), "black": StoryMina.black(id)}
 	else:

@@ -135,6 +135,8 @@ var awake := true
 var minion := false
 ## 魔術師：消えている残り秒（正なら消えている）、現れる所の候補
 var _blink := 0.0
+## 主人公に気づいていない間に向かう所（町の襲撃。なければ Vector2.INF）
+var lure := Vector2.INF
 var _home := Vector2.ZERO
 var _orbit := 1.0
 ## 技（2026-11-26）：ためて（_act_wind）から、向き _act_dir へ _act_t 秒走る（跳ぶ）。_act_r 以内に触れると当たる
@@ -407,6 +409,11 @@ func _process(delta: float) -> void:
 		walker.tick_slow(delta)  # 石まなこ：見られている間は動かない
 	elif stunned <= 0.0 and flipped <= 0.0 and awake and alive_target and _fuse < 0.0 and _blink <= 0.0 and _think(delta):
 		pass  # 技を始めた
+	elif stunned <= 0.0 and lure != Vector2.INF and not alive_target and flipped <= 0.0 and _fuse < 0.0:
+		walker.chase_range = INF
+		walker.speed_mult = EnemyKind.speed_mult(kind)
+		walker.chase(lure, walker.map.get_height(HeightMap.world_to_cell(lure)))
+		walker.step(delta)
 	elif stunned <= 0.0:
 		_update_kind(delta, alive_target)
 	elif kind == EnemyKind.Kind.BOMBER and _fuse >= 0.0:

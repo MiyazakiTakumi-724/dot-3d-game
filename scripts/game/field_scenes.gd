@@ -154,6 +154,8 @@ static func on_arrive(f) -> void:
 static func step(f) -> void:
 	if not _can_start(f) or not f.player.controllable:
 		return
+	if f.raid != null or FieldRaid.begin(f):
+		return
 	var fl := Story.flags(f.run)
 	for p in f._people:
 		var id: String = p["person"]["id"]

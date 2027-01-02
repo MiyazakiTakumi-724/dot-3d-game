@@ -17,7 +17,7 @@
 4. 記憶の残り火をなくす：`light_memory.gd` → `region_memory.gd`（行き先と思い出したかどうかだけ）、`field_light.gd`・G キー・炎の箱を消す。テスト `test_region_memory.gd`・`test_key_binds.gd`。
 5. 目標：`story_goal.gd`（`lines(run, area_id, raid)`・`areas(run)`）、HUD と全体マップの印。テスト `test_story_goal.gd`。
 6. 日常の話と柵の直し：`story_mina.gd`（ask 1〜3）。テスト `test_mina.gd`。
-7. 襲撃：`scripts/rules/town_raid.gd`（起きる条件・魔物の組・守る人の我慢）、`scripts/game/field_raid.gd`、場面 `raid_dinner`・`raid_after`。テスト `test_town_raid.gd`・`test_field_raid.gd`。
+7. 襲撃：`scripts/rules/town_raid.gd`（起きる条件・魔物の組・守る人の我慢）、`scripts/game/field_raid.gd`、場面 `raid_dinner`・`raid_safe`。テスト `test_town_raid.gd`・`test_field_raid.gd`。
 8. 2部と終わり：`story_king.gd`・`story_regions.gd` と4つの地方・`story_valley.gd`・`story_ending.gd`・目の声・町と旅人の話。テスト `test_story_*.gd`。
 9. お知らせ：`scripts/game/notices.gd`（帯・札・枠）、`notice()` の呼び出しを種類ごとに分ける。テスト `test_notices.gd`。
 10. 文字の音：`sfx.gd` の高さ、`Voice`（人ごとの高さ）、会話の箱と場面。テスト `test_voice.gd`。

@@ -189,7 +189,7 @@ var _goal: Array[String] = []
 var _goal_t := 0.0
 
 func story_goal() -> Array[String]:
-	return StoryGoal.lines(field.run, field.area.id if field.area != null else "")
+	return StoryGoal.lines(field.run, field.area.id if field.area != null else "", field.raid != null)
 
 func _step_goal(delta: float) -> void:
 	if field == null or field.area == null:

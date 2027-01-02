@@ -330,6 +330,9 @@ static func use_tool(f) -> bool:
 		f.player.anim.play_drink()
 		Sfx.play("drink")
 		f.notice("%s：%s" % [ItemCatalog.name_of(id), d["info"]], 1.5)
+	elif d.has("warp") and f.raid != null:
+		FieldRaid.refuse(f)
+		return false
 	elif d.has("warp"):
 		inv.take(id, 1)
 		f.notice("帰りの羽で、たき火へ戻った", 2.0)

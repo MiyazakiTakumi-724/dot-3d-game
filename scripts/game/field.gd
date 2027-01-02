@@ -28,6 +28,10 @@ var trial: Trial
 var trial_floor: TrialFloor
 var trial_reward: Array = []
 var _trial_next := {}
+## 町への襲撃の戦い（TownRaid、2027-01-02。していなければ null）・守っているふたりの絵・次におそいかかるまでの秒
+var raid: TownRaid
+var _raid_folk: Array = []
+var _raid_bite := 0.0
 var _trial_ask := ""
 var _trial_wait := 0.0
 var _trial_hint := false
@@ -443,13 +447,15 @@ func enter_area(id: String, cell: Vector2i) -> void:
 		_bonfire_node = _marker(info["checkpoint"], Props.bonfire(), 1)
 	_place_braziers()
 	_place_gimmicks()
-	_place_talkers(info)
+	if raid == null:  # 襲撃の間は、みんな家の中（FieldRaid.place がハナとおばあさんを置く）
+		_place_talkers(info)
 	_shrine_bridges.clear()
 	_shrine = {}
 	FieldShrine.place_gate(self)
 	FieldTrial.place_gate(self)
-	_place_story(info)
-	FieldRequests.place(self, info)
+	if raid == null:
+		_place_story(info)
+		FieldRequests.place(self, info)
 	_place_boulders(info)
 	_place_phantom()
 	if HomeArea.TOWNS.has(id):
@@ -487,6 +493,7 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	_spawn_bosses()
 	FieldTrial.ready_enemies(self)
 	FieldElite.roll(self)
+	FieldRaid.place(self)
 
 	if player.mover != null:
 		player.mover.map = map
@@ -701,7 +708,7 @@ func _on_boss_part_died(b: Boss) -> void:
 	autosave()
 
 ## ボスが手下を呼ぶ（廃城の主の亡霊・女王蜂の蜂・ブライトの影）。手下は倒しても落とし物も経験値もなく、戻ってもこない。
-func spawn_minion(kind: EnemyKind.Kind, at: Vector2) -> Enemy:
+func spawn_minion(kind: EnemyKind.Kind, at: Vector2, hunt := true) -> Enemy:
 	var c := HeightMap.world_to_cell(at)
 	if not map.in_bounds(c) or map.is_wall(c) or map.is_pit(c) or map.is_water(c):
 		return null
@@ -715,7 +722,8 @@ func spawn_minion(kind: EnemyKind.Kind, at: Vector2) -> Enemy:
 	e.exploded.connect(_on_enemy_exploded.bind(e))
 	e.lobbed.connect(_on_enemy_lobbed.bind(e))
 	_wire_enemy(e)
-	e.aware.hurt()  # 呼ばれた手下は、はじめから主人公に気づいている
+	if hunt:
+		e.aware.hurt()  # 呼ばれた手下は、はじめから主人公に気づいている
 	_area_root.add_child(e)
 	enemies.append(e)
 	_effect_sprite(Props.rain_ring(8.0), e.walker.pos, e.walker.height, 0.0, 0.3)
@@ -1406,6 +1414,7 @@ func _process(delta: float) -> void:
 		FieldTrial.step(self, delta)
 		FieldStars.step(self, delta)
 		FieldElite.step(self, delta)
+		FieldRaid.step(self, delta)
 		_step_gaze(delta)
 		gims.step(self, delta)
 		_step_people(delta)
@@ -1519,7 +1528,7 @@ func _play_step() -> void:
 		notice("たき火で休んだ\n死んだら、ここから やり直す", 2.5)
 		Sfx.play("rest")
 		autosave()
-	if run.is_near_checkpoint(area.id, c):
+	if raid == null and run.is_near_checkpoint(area.id, c):
 		_guts_ready = true
 		if player.hp < player.max_hp:
 			player.set_hp(player.max_hp)
@@ -1552,7 +1561,10 @@ func _play_step() -> void:
 		FieldShrine.leave(self)
 		return
 	var ex := world.exit_through(area.id, c, player.mover.edge_push)
-	if ex != null and (ex.door_id == "" or run.is_door_open(ex.door_id)):
+	if ex != null and raid != null:
+		if _notice_time <= 0.0:
+			FieldRaid.refuse(self)
+	elif ex != null and (ex.door_id == "" or run.is_door_open(ex.door_id)):
 		_start_switch(world.arrival(area.id, ex, c))
 
 ## F11：全画面とウィンドウを切りかえる（メニューを開いていても効く。2026-11-26）
@@ -1612,6 +1624,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		# キーの割り当て（KeyBinds。設定の「操作とキー」で変える。2026-11-29）
 		if KeyBinds.event_is(event, "interact"):
+			if FieldRaid.busy(self):
+				FieldRaid.refuse(self)
+				get_viewport().set_input_as_handled()
+				return
 			if not try_open_shop() and not try_use_house() and not FieldShrine.try_use(self) and not FieldTrial.try_use(self) and not try_open_chest() and not try_talk() and not try_use_campfire() \
 					and not try_push_boulder():
 				try_open_door()
@@ -2057,7 +2073,7 @@ func kill_player(fell: bool) -> void:
 	if FieldTrial.revive(self) or not area_state.on_player_died(fell):
 		return
 	_cancel_hook()
-	_lost_money = 0 if trial != null else run.on_death()  # 試練の階段では、お金は減らない
+	_lost_money = 0 if trial != null or raid != null else run.on_death()  # 試練の階段と町の襲撃では、お金は減らない
 	player.controllable = false
 	if not fell:
 		hitstop.hit(HitStop.PLAYER_DOWN)  # やられた瞬間を止めて、画面を光らせる（#003）
@@ -2076,7 +2092,9 @@ func respawn() -> void:
 	heal_cooldown = 0.0
 	_guts_ready = true
 	var back := FieldTrial.back(self)
-	if back.is_empty():
+	if FieldRaid.back(self):
+		pass  # 町の襲撃は、戦いのはじめから
+	elif back.is_empty():
 		enter_area(run.checkpoint_area, run.respawn_cell())
 	else:
 		enter_area(back["area"], back["cell"])
@@ -2945,6 +2963,8 @@ func ui_message() -> String:
 		return ""
 	if area_state.result == AreaState.Result.DYING and trial != null:
 		return FieldTrial.death_text(self)
+	if area_state.result == AreaState.Result.DYING and raid != null:
+		return "やられた…\n……まだだ。もう一度"
 	if area_state.result == AreaState.Result.DYING:
 		return "やられた…\n" + ("お金を %dG 失った\n" % _lost_money if _lost_money > 0 else "") + "たき火からやり直す"
 	var gate := _gate_here()
@@ -3323,6 +3343,8 @@ func music_track() -> String:
 			fighting = b.group
 	if FieldScenes.playing(self) and cutscene.music != "":
 		return cutscene.music
+	if raid != null:
+		return "boss"
 	return Bgm.track_for(area.theme if area != null else "town", fighting, in_title)
 
 # ---------------------------------------------------------------- ストーリー（2026-11-26 の4回目の直し）
@@ -3498,7 +3520,9 @@ func show_title() -> void:
 		if m != null and m.is_open():
 			m.close()
 	map_view.visible = false
-	if area == null or area.id != Continent.START_AREA:
+	var fighting := raid != null
+	raid = null
+	if area == null or area.id != Continent.START_AREA or fighting:
 		enter_area(Continent.START_AREA, Continent.START_CELL)
 	player.visible = false
 	player.controllable = false
@@ -3537,6 +3561,7 @@ func _reset_session() -> void:
 	_offered = ""
 	_rematch = ""
 	_rush = null
+	raid = null
 	_dungeon_run = {}
 	_cycle_asked = false
 	_flash_time = 0.0
