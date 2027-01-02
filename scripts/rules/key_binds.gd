@@ -18,6 +18,7 @@ const ACTIONS := [
 	["interact", "調べる・話す", [KEY_F]],
 	["inventory", "持ち物", [KEY_TAB]],
 	["map", "全体マップ", [KEY_M]],
+	["goal", "目標を見る", [KEY_J]],
 	["spin", "回転斬り", [KEY_SPACE]],
 	["crouch", "しゃがみ・回避", [KEY_C, KEY_CTRL]],
 	["hook", "鉤縄", [KEY_R]],
@@ -40,6 +41,7 @@ const PAD_BUTTONS := {
 	"crouch": [JOY_BUTTON_B],
 	"inventory": [JOY_BUTTON_BACK],
 	"map": [JOY_BUTTON_DPAD_UP],
+	"goal": [JOY_BUTTON_LEFT_STICK],
 	"cam_left": [JOY_BUTTON_LEFT_SHOULDER],
 	"cam_right": [JOY_BUTTON_RIGHT_SHOULDER],
 }

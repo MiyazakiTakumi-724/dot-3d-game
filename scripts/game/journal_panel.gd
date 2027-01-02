@@ -2,14 +2,14 @@ class_name JournalPanel
 extends Control
 ## 記録のページ（2026-11-26 独自の開発1）【提案】。インベントリ画面の「記録」。テラリアの図鑑やコアキーパーの記録のように、
 ## 見つけたもの・倒したものを読み返せる。欄：記憶のかけら（12。番号を押すと言葉）・魔物の図鑑（倒した数と弱点）・装飾品・
-## 頼みごと（2026-12-24、Requests）・踏破（Completion）・挑戦（Stars。装いの着がえも）・実績（Achievements とボスを倒した時間）。
+## 踏破（Completion）・挑戦（Stars。装いの着がえも）・実績（Achievements とボスを倒した時間）。
 
 signal look_changed
 
-enum Tab { FRAGMENTS, BESTIARY, CHARMS, REQUESTS, REGIONS, STARS, FEATS }
+enum Tab { FRAGMENTS, BESTIARY, CHARMS, REGIONS, STARS, FEATS }
 
-const TAB_NAMES := {Tab.FRAGMENTS: "かけら", Tab.BESTIARY: "図鑑", Tab.CHARMS: "装飾品", Tab.REQUESTS: "頼みごと",
-	Tab.REGIONS: "踏破", Tab.STARS: "★の挑戦", Tab.FEATS: "実績"}
+const TAB_NAMES := {Tab.FRAGMENTS: "かけら", Tab.BESTIARY: "図鑑", Tab.CHARMS: "装飾品", Tab.REGIONS: "踏破",
+	Tab.STARS: "★の挑戦", Tab.FEATS: "実績"}
 
 const SIZE := Vector2(304, 144)
 
@@ -101,8 +101,6 @@ func refresh() -> void:
 			_fill(bestiary_rows(run))
 		Tab.CHARMS:
 			_fill(charm_rows(run))
-		Tab.REQUESTS:
-			_fill(Requests.journal_rows(run))
 		Tab.REGIONS:
 			_fill(Completion.journal_rows(run, world) if world != null else [])
 		Tab.STARS:

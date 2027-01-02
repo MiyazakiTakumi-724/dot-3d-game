@@ -10,7 +10,6 @@ const LOOK := 1.35       ## まっすぐ歩けない・見まわす分の倍率
 const PICK := 3.0        ## 拾いもの・仕掛け1つの秒
 const MENU := 25.0       ## エリア1つあたりの、店・装備・地図を見る秒
 const ROOM := 150.0      ## 祠の1部屋を解く秒
-const REQUEST := 120.0   ## 頼みごと1つ（話しに行く・戻る。目あての敵や物は寄り道の中で済む分もある）
 
 func _init() -> void:
 	var w := Continent.build()
@@ -22,10 +21,10 @@ func _init() -> void:
 	print("本筋で通るエリア %d / %d、言葉 %d 文字" % [main.size(), all.size(), text])
 	var a := _seconds(w, main, 0.6, 0.0) + 8 * BOSS * RETRY + text * 0.6 / READ
 	var b := _seconds(w, all, 1.0, 1.0) + BossKind.DATA.size() * BOSS * RETRY + text / READ
-	var more := Shrine.room_ids().size() * ROOM + Requests.LIST.size() * REQUEST
+	var more := Shrine.room_ids().size() * ROOM
 	print("本筋だけ        %s" % SaveGame.time_text(a))
 	print("寄り道もすべて  %s（足す前の版）" % SaveGame.time_text(b))
-	print("＋祠・頼みごと  %s（今の版）" % SaveGame.time_text(b + more))
+	print("＋祠            %s（今の版）" % SaveGame.time_text(b + more))
 	quit()
 
 ## 本筋：町から、地方のぬし・闇の王・塔のボスまでの道と、門に要る印のあるエリア。

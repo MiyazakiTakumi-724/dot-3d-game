@@ -40,12 +40,12 @@ var _bonfire_order: Array[String] = []
 
 ## 遊んだ時間（秒）。セーブの一覧に出す（2026-11-26 独自の開発1）
 var play_time := 0.0
-## ストーリーの進み具合（記憶のかけら・頼みごと・話した人など。名前 → 値。2026-11-26 独自の開発1）
+## ストーリーの進み具合（記憶のかけら・話した人など。名前 → 値。2026-11-26 独自の開発1）
 var flags := {}
 ## 倒した敵の数（EnemyKind.Kind → 数）。図鑑に出す（2026-11-26 独自の開発1）
 var kills := {}
-## 数えていること（名前 → 回数。頼みごとと実績に使う。2026-12-24）：ledge_kill 崖落とし・high_kill 高所の一撃・
-## guard_break 構えを崩した・request 頼みごと・rematch ボスとの再戦・shrine_<地方> 祠を抜けた など
+## 数えていること（名前 → 回数。実績に使う。2026-12-24）：ledge_kill 崖落とし・high_kill 高所の一撃・
+## guard_break 構えを崩した・rematch ボスとの再戦・shrine_<地方> 祠を抜けた など
 var feats := {}
 ## 何周目か（0 が1周目。2026-12-24）。周が進むと敵とボスが強くなる
 var cycle := 0
@@ -207,7 +207,7 @@ func _check_cleared() -> void:
 func can_start_cycle() -> bool:
 	return cleared
 
-## 次の周へ：ボス・宝箱・門・仕掛け・頼みごとが元に戻り、敵が強くなる。レベル・装備・持ち物・記憶のかけら・装飾品は残る。
+## 次の周へ：ボス・宝箱・門・仕掛けが元に戻り、敵が強くなる。レベル・装備・持ち物・記憶のかけら・装飾品は残る。
 ## たき火は、はじまりの町（home_area・home_cell）だけになる。
 func start_cycle(home_area: String, home_cell: Vector2i) -> void:
 	cycle += 1

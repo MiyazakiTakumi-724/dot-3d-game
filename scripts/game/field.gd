@@ -96,8 +96,6 @@ var hud: Hud  ## いのちとマナのバー・手に持つ物の箱・杖の魔
 var atmosphere: Atmosphere
 ## 今のエリアの溶岩のマス（明かりにする）
 var _lava_cells: Array[Vector2i] = []
-## 頼みごと（2026-12-24、FieldRequests）：落とし物 [マス, 頼みごと, 絵]・引き受けるか聞いている id・知らせを確かめる時計
-var _lost_items: Array = []
 ## 祠の幻の橋（FieldShrine）
 var _shrine_bridges: Array = []
 ## 祠の部屋の仕掛け（風の輪・上がる石・溶岩・写し身。FieldShrine が入れる）
@@ -112,8 +110,6 @@ var _dungeon_run := {}
 var _cycle_asked := false
 var achievements := Achievements.new()
 var _achieve_clock := 0.0
-var _offered := ""
-var _request_clock := 0.0
 var notices: Notices  ## お知らせ：上の帯・右の札・下の小さな枠
 var _popups: Control  ## ダメージの数字を置く所（エリアを切り替えると片付ける）
 ## 真ん中に少しの間だけ出す知らせ（レベルアップ・武器を手に入れたなど）
@@ -455,7 +451,6 @@ func enter_area(id: String, cell: Vector2i) -> void:
 	FieldTrial.place_gate(self)
 	if raid == null:
 		_place_story(info)
-		FieldRequests.place(self, info)
 	_place_boulders(info)
 	_place_phantom()
 	if HomeArea.TOWNS.has(id):
@@ -1451,7 +1446,6 @@ func _process(delta: float) -> void:
 			else:
 				_play_step()
 				_hold_to_swing()
-				FieldRequests.step(self, delta)
 				FieldAfter.step(self, delta)
 		if area_state.is_falling():
 			player.lift_px = maxf(-FALL_SINK_PX, player.lift_px - FALL_SINK_PX / AreaState.FALL_SECONDS * delta)
@@ -1610,7 +1604,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_map()
 		get_viewport().set_input_as_handled()
 		return
-	if modal_open() or not player.controllable:
+	if modal_open():
+		return
+	if KeyBinds.event_is(event, "goal"):  # 左上の目標を、もう一度見る（2027-01-03）
+		if not hud.call_goal():
+			notice("いまは、目標がない", 1.5)
+		get_viewport().set_input_as_handled()
+		return
+	if not player.controllable:
 		return
 	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		var d := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
@@ -3156,12 +3157,6 @@ func _maybe_screenshot() -> void:
 					menu.journal.show_tab(JournalPanel.Tab.BESTIARY)
 				elif a == "--inventory=journal_charms":
 					menu.journal.show_tab(JournalPanel.Tab.CHARMS)
-				elif a == "--inventory=journal_requests":  # 頼みごと（2026-12-24）
-					Requests.accept(run, "hana_yarn")
-					Requests.accept(run, "granny_herb")
-					run.inventory.add("herb", 5)
-					run.flags["req:mayor_slime"] = "done"
-					menu.journal.show_tab(JournalPanel.Tab.REQUESTS)
 				elif a == "--inventory=journal_feats":
 					run.add_feat("ledge_kill")
 					run.marks["岩転がしの巨人"] = 3100.0
@@ -3209,13 +3204,6 @@ func _maybe_screenshot() -> void:
 		elif a == "--toast":  # 実績の知らせ
 			hud.toast("実績　足元に ご用心", "崖から落として 敵を倒す")
 			hud._toast_t = 3.0
-		elif a == "--offer":  # 頼みごとの選ぶ画面
-			get_tree().create_timer(0.05).timeout.connect(FieldRequests.after.bind(self, "req_offer:hana_yarn"))
-		elif a.begins_with("--accept="):  # 頼みごとを引き受けて、エリアを作り直す（落とし物を見る）
-			Requests.accept(run, a.trim_prefix("--accept="))
-			enter_area(area.id, player.mover.cell())
-			if not _lost_items.is_empty():
-				player.mover.place(_lost_items[0][0] + Vector2i(0, -1))
 		elif a.begins_with("--bag="):  # 持ち物を足す（例 hide:3,sword_light。2026-12-24）
 			for it in a.trim_prefix("--bag=").split(","):
 				run.inventory.add(it.get_slice(":", 0), maxi(1, int(it.get_slice(":", 1))) if ":" in it else 1)
@@ -3588,7 +3576,6 @@ func _reset_session() -> void:
 	hitstop.remaining = 0.0
 	magic._spell_cd.clear()
 	_after_dialogue = ""
-	_offered = ""
 	_rematch = ""
 	_rush = null
 	raid = null
@@ -3597,6 +3584,7 @@ func _reset_session() -> void:
 	_flash_time = 0.0
 	_notice_time = 0.0
 	notices.clear()
+	hud.forget_goal()
 	_start_hint_time = 0.0
 	_last_stat_hp = -1
 	_last_stat_mana = -1

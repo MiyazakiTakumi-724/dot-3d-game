@@ -184,53 +184,82 @@ func _draw_status() -> void:
 	for l in FieldTrial.hud_lines(field) + FieldStars.hud_lines(field):
 		_text(Vector2(4, y_extra), l[0], l[1])
 		y_extra += 11.0
-	if field.trial != null:
-		return
-	y_extra = _draw_story_goal(y_extra)
-	for l in goal_lines():
+	for l in goal_lines() if field.trial == null else []:
 		_text(Vector2(4, y_extra), l[0], Color("9ae08a") if l[1] else Color("ffe9a0"))
 		y_extra += 11.0
+	_draw_story_goal(goal_top(y_extra - 6.0))
 
-## いまの目標（StoryGoal。2027-01-02）：暗い箱に「目標」と1〜2行。言葉が変わったら、左からすべって出て、ふちが光る。
-const GOAL_SHOW := 1.6
+## いまの目標（StoryGoal）：暗い箱に「目標」と1〜2行。言葉が変わったときだけ左からすべって出て、数秒で引っこむ（2027-01-03）。
+## いつでも、J キー（KeyBinds の goal）でもう一度出せる。
+const GOAL_SECONDS := 5.0  ## 出ている時間
+const GOAL_FLASH := 1.6    ## 出てすぐ、ふちが光る時間
+const GOAL_SLIDE := 0.25   ## すべって出る・引っこむ時間
 var _goal: Array[String] = []
-var _goal_t := 0.0
+var _goal_t := 0.0    ## 見せる残りの時間（見えている間だけ減る）
+var _goal_k := 0.0    ## どこまで出ているか（0 画面の外〜1）
+var _goal_low := 0.0  ## 帯が出ている間に J で出したとき、帯の下に置く高さ（ふつうは 0）
 
 func story_goal() -> Array[String]:
 	return StoryGoal.lines(field.run, field.area.id if field.area != null else "", field.raid != null)
 
-## 大事な知らせやエリアの名前の帯が出ている間は、重ならないように目標をしまう。
+## 目標を出せるところか。帯（大事な知らせ・エリアの名前）に重なるとき・会話や場面やメニューの間は出さない。
 func shows_goal() -> bool:
-	return field.notices.shown().is_empty()
+	return not field.notices_hidden() and not field.modal_open() \
+		and (field.notices.shown().is_empty() or _goal_low >= field.notices.band_bottom())
+
+func goal_on() -> bool:
+	return not _goal.is_empty() and _goal_t > 0.0 and shows_goal()
+
+## 目標をもう一度見せる（J キー）。目標がなければ false。
+func call_goal() -> bool:
+	if story_goal().is_empty():
+		return false
+	_goal = story_goal()
+	if not goal_on():
+		_goal_low = field.notices.band_bottom()
+	_goal_t = GOAL_SECONDS
+	return true
+
+## 忘れる：次に出せるとき、同じ言葉でももう一度見せる（冒険を始めたとき）。
+func forget_goal() -> void:
+	_goal = []
+	_goal_t = 0.0
+	_goal_k = 0.0
+	_goal_low = 0.0
 
 func _step_goal(delta: float) -> void:
-	if field == null or field.area == null:
+	if field == null or field.area == null or field.in_title:
 		return
-	if shows_goal():  # しまっている間に言葉が変わっても、出たときに光らせる
-		_goal_t = maxf(0.0, _goal_t - delta)
 	var now := story_goal()
 	if now != _goal:
 		_goal = now
-		_goal_t = GOAL_SHOW
+		_goal_t = GOAL_SECONDS
+	if goal_on():
+		_goal_t = maxf(0.0, _goal_t - delta)
+	_goal_k = move_toward(_goal_k, 1.0 if goal_on() else 0.0, delta / GOAL_SLIDE)
+	if _goal_k <= 0.0:
+		_goal_low = 0.0
 
-## 箱を描いて、次の行の y を返す。
-func _draw_story_goal(y: float) -> float:
-	if _goal.is_empty():
-		return y
-	var w := 0.0
+## 箱の上の端。y は、ほかの行の下。
+func goal_top(y: float) -> float:
+	return maxf(y, _goal_low)
+
+func _draw_story_goal(y: float) -> void:
+	if _goal.is_empty() or _goal_k <= 0.0:
+		return
+	var again := "%s：もう一度見る" % KeyBinds.label("goal")
+	var w := 28.0 + Notices.width_of(again, _font(), 10)
 	for l in _goal:
-		w = maxf(w, _font().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
+		w = maxf(w, Notices.width_of(l, _font(), 10))
 	var h := 15.0 + 11.0 * _goal.size()
-	if not shows_goal():
-		return y + h + 6.0
-	var k := clampf((GOAL_SHOW - _goal_t) / 0.3, 0.0, 1.0)
-	var at := Vector2(roundf(4.0 - (w + 20.0) * (1.0 - k)), y - 6.0)
+	var at := Vector2(roundf(4.0 - (w + 20.0) * (1.0 - _goal_k)), y)
+	var flash := GOAL_SECONDS - _goal_t < GOAL_FLASH and fmod(_goal_t, 0.4) > 0.2
 	draw_rect(Rect2(at, Vector2(w + 12.0, h)), Color(0.07, 0.06, 0.09, 0.82))
-	draw_rect(Rect2(at, Vector2(2, h)), Color.WHITE if _goal_t > 0.0 and fmod(_goal_t, 0.4) > 0.2 else Color("ffd54a"))
+	draw_rect(Rect2(at, Vector2(2, h)), Color.WHITE if flash else Color("ffd54a"))
 	_text(at + Vector2(6, 11), "目標", Color("ffd54a"))
+	_text(at + Vector2(34, 11), again, Color(1, 1, 1, 0.55))
 	for i in _goal.size():
 		_text(at + Vector2(6, 22 + 11 * i), _goal[i])
-	return y + h + 6.0
 
 ## 作りたい装備の目標（2026-12-24）：[文字, そろったか] の行。
 func goal_lines() -> Array:

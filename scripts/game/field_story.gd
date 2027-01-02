@@ -47,8 +47,6 @@ static func on_dialogue_done(f) -> void:
 			after_bad_end(f)
 		"give_hook":
 			give_hook(f)
-	if FieldRequests.after(f, then):
-		return
 	release(f)
 
 ## 話し終わって、世界とプレイヤーを動かす。
@@ -72,10 +70,6 @@ static func on_dialogue_chose(f, i: int) -> void:
 		return
 	if f._trial_ask != "":
 		FieldTrial.chosen(f, i)
-		release(f)
-		return
-	if f._offered != "":
-		FieldRequests.chose(f, i)
 		release(f)
 		return
 	release(f)
@@ -146,9 +140,6 @@ static func try_talk(f) -> bool:
 		return false
 	var need_hook: bool = id.begins_with("sena") and f.run.inventory.count(Hook.ID) == 0
 	var key := Story.talk_key(who, fl)
-	# 新しいストーリーの話が先。聞いたあとなら、頼みごと（2026-12-24）
-	if not need_hook and (heard != null and String(heard) == key or not Requests.errand_to(f.run, id).is_empty()) and FieldRequests.talk(f, p):
-		return true
 	if need_hook:
 		if heard != null and String(heard) == key:
 			pages = Story.HOOK_GIFT_PAGES.duplicate()

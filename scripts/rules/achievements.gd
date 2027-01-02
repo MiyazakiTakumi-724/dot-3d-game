@@ -34,8 +34,6 @@ const LIST := [
 	["SHRINE_CS", "からくり破り", "古城の からくり蔵を抜ける"],
 	["SHRINE_LV", "炉の底から", "火口の炉を抜ける"],
 	["SHRINE_MV", "もうひとりの自分", "写し身の社を抜ける"],
-	["REQUEST_1", "たのまれごと", "頼みごとを 1つかなえる"],
-	["REQUEST_ALL", "町の頼れる人", "頼みごとを すべてかなえる"],
 	["RANK_5", "鍛冶屋の誇り", "ランク5の装備を 手に入れる"],
 	["BEASTS", "魔物博士", "すべての種類の魔物を 倒す"],
 	["BONFIRE_10", "灯をつなぐ", "10か所の たき火で休む"],
@@ -96,10 +94,6 @@ static func met(id: String, run: RunState) -> bool:
 			return Charms.owned(run.inventory) >= Charms.ALL.size()
 		"SHRINE_MT", "SHRINE_GR", "SHRINE_CS", "SHRINE_LV", "SHRINE_MV":
 			return run.feat(id.to_lower()) >= 1
-		"REQUEST_1":
-			return run.feat("request") >= 1
-		"REQUEST_ALL":
-			return Requests.done_count(run) >= Requests.LIST.size()
 		"RANK_5":
 			return Equipment.Slot.values().any(func(s): return run.inventory.equipment.items(s).any(func(i): return ItemCatalog.rank(i) >= 5))
 		"BEASTS":

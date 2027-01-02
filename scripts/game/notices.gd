@@ -87,11 +87,11 @@ func cards() -> Array[Dictionary]:
 
 ## 右の列の上の端。帯が右まで届くときは、帯の下へよける。
 func column_top() -> float:
-	var b := shown()
-	if b.is_empty():
-		return CARDS_Y
-	var box := band_size(b)
-	return maxf(CARDS_Y, BAND_Y + box.y + 4.0) if box.x > 90.0 else CARDS_Y
+	return maxf(CARDS_Y, band_bottom()) if not shown().is_empty() and band_size(shown()).x > 90.0 else CARDS_Y
+
+## 帯（大事な知らせ・エリアの名前）の、すぐ下の高さ。帯がなければ 0。
+func band_bottom() -> float:
+	return 0.0 if shown().is_empty() else BAND_Y + band_size(shown()).y + 4.0
 
 ## 動いている途中の、右の列の上の端（実績の知らせ Hud もここに合わせる）。
 func column_y() -> float:

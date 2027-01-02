@@ -17,7 +17,7 @@ sprite stacking（輪切りのドット絵を重ねて3Dに見せる手法）を
 2. `docs/superpowers/specs/2026-12-24-replay-and-debug.md`：全体のデバッグと、やりこみ要素（試練の階段・二つ名の魔物・鍛え直し・★の挑戦・地方の踏破率・ぬしの連戦）。増やすのはユーザーの決定、中身は【提案】。
 2. `docs/superpowers/specs/2026-12-24-dungeons.md`：地方ごとのダンジョン5つ（山の祠・風の祠・古城のからくり蔵・火口の炉・写し身の社）。増やすのはユーザーの決定。
 2. `docs/superpowers/specs/2026-12-24-drops-and-selling.md`：敵ごとの素材・作る目標・敵だけの装備・店で売る。死ぬとお金の半分だけが消え、墓石と家の収納はなくした（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
-2. `docs/superpowers/specs/2026-12-24-volume-push.md`：足りない点を埋める（町の頼みごと20件・山の祠・山岳だけの敵・周回と再戦と難しい・実績）。英語対応と体験版はリリースの直前まで手を付けない（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
+2. `docs/superpowers/specs/2026-12-24-volume-push.md`：足りない点を埋める（山の祠・山岳だけの敵・周回と再戦と難しい・実績）。英語対応と体験版はリリースの直前まで手を付けない（ユーザーの決定）。下の文書と食い違う所はこちらが優先。
 2. `docs/superpowers/specs/2026-12-22-event-scenes.md`：ストーリーを、文字だけでなく人が動くイベントシーンで見せる（34場面。言葉と筋は前のまま）。ストーリーの「見せ方」はこちらが優先。
 2. `docs/superpowers/specs/2026-12-23-models-and-motion.md`：模型と動きの作り直し（いまも使っているのは、壁・家・物の輪切りの模型だけ。人・敵・ぬし・木・岩は 2026-12-29 の dot-models）。
 2. `docs/superpowers/specs/2026-12-22-height-review.md`：仕様と思想（高低差）に合わせる見直し。敵が段を回りこんで高い所を取り返しに来る、撃つ敵を高い所へ、巨人のもろい足場、らせん塔を登る番人、鉄球のレベルの伸び。下の文書と食い違う所はこちらが優先。
@@ -169,7 +169,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 家の戸は真ん中の1つだけ（`Terrain._house_shape`）。
 
 2026-12-24 に、Steam の似たゲームと比べて足りない点を埋めた（設計は `2026-12-24-volume-push.md`）：
-- 町の人の頼みごと（`Requests`・`FieldRequests`）、山の祠（`Shrine`・`FieldShrine`。5部屋、大陸の地図には出ない。`Continent.build().ids()` にも入らない）、
+- 山の祠（`Shrine`・`FieldShrine`。5部屋、大陸の地図には出ない。`Continent.build().ids()` にも入らない）、
   山岳だけの敵（石まなこ GAZER・岩ヤギ GOAT。敵は19種）、クリアのあとの周回・再戦と難しい難易度（`FieldAfter`・`GameSettings.difficulty`）、
   実績（`Achievements`・`SteamBridge`。Steam の部品はまだ入れていない）、装飾品「重しの石」（7つに）、長さの見積もり（`tools/length_report.gd`）。
 
@@ -230,6 +230,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 襲撃：ハナとおばあさんを守る4つの波。やられるか二人が倒れると、その場でやり直し（やり直すほど敵が弱く、2回目からは少なくなる。ミナの薬で全部治る）。途中でやめても、続きは夕食のあとの戦いから。町の外へは出られない。闇の騎士のあとのセーブでは起きない。
 - 悪い夢（`StoryRecall`）は、たき火で休むと自動で1つ。だれの目か・鎧・命令・「ブライト」「闇の騎士」を出さない（ユーザーの決定）。物から記憶が見えることはなくし、2部の四つの地方では主人公が自分で思い出す（`RegionMemory`・`*_memory`）。
 - 「記憶の残り火」（G キー・炎の箱・道案内・`LightMemory`・`FieldLight`）はなくした。代わりは左上の目標（`StoryGoal.lines`、描くのは `Hud._draw_story_goal`）と、全体マップの印。
+- 2027-01-03 のユーザーの決定：**左上の目標は、変わったときだけ数秒（`Hud.GOAL_SECONDS`）見せて消す。J キー（`KeyBinds` の goal、`Hud.call_goal`）でいつでも出せる**。**村人からクエスト（頼みごと）は受けない**（`Requests`・`FieldRequests` ごと消した。人は話をするだけ）。
 - お知らせ（`Notices`）：`field.notice(言葉, 秒, 種類)`。**大事な知らせは `Notices.Kind.BAND`（上の帯。重なったら順番に出す）、小さな知らせは `CARD`（右の札）、できない理由は何も付けない（下の小さな枠）**。拾った物は `field.notice_got(id, 数)`。1つの知らせは2行まで。場面・会話・お店の間は時間も止まる。
 - 会話の文字の音：`Voice.pitch(名前)` が人ごとの高さ（0 は鳴らさない）。新しい人を足したら `Voice.PITCH` に足す。鳴らすのは `DialogueBox._speak`（3文字に1回。「……」では鳴らさない）。
 
@@ -253,7 +254,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - 人の色や髪を変えたら、平らな絵の人（`tools/flat_art/people.py`）も直す。子どものミナは `mina_kid`、町の子ハナは `child`。
 - 見る道具：`tools/strip.gd`（こま送り）・`tools/scene_shots.gd`（場面をせりふごとに）。絵の大きさを変えたら `tools/scene_audit.gd -- --cut` も流す。
 
-テストはGUTで1259件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると3分ほど）。
+テストはGUTで1261件、すべて通る（全部で6分ほど。`-gtest=` で分けて4つ並べると3分ほど）。
 
 ゲームシステム（design.md 7・11・17章）を試作3の上に入れた（2026-11-24）：レベル・経験値・振り分けポイントと技能、17章のダメージ式（体力は数値、敵にもレベル）、
 インベントリ画面（装備・ステータス・設定）、剣・弓と矢・杖と魔法（マナ）、防具、簡単モード。（試すために野営地の宝箱に置いていた武器は、町のお店と鍛冶屋に替えた。）
@@ -263,7 +264,7 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 
 ### 操作（試作3）
 
-キーは設定で変えられる（2026-11-29、`KeyBinds`。下ははじめの割り当て。ゲームパッドのボタンは設定の「パッド」）。WASD・矢印：移動／左クリック：手に持つアイテムを使う（鉄球はカーソルの場所に落とす。届くのは1.5マス。剣はカーソルの方へ振る、押したままで連続。弓は押して溜め、離して撃つ。杖は押したままで魔法を続けて使う、ホイールで使う魔法を替える。弾の魔法は敵にカーソルを重ねるとその高さへ飛ぶ）／1〜5：手に持つアイテム（鉄球・剣・弓・杖・道具。持っていない武器は選べない。最初は鉄球だけ。道具はホイールで替える）／Tab：インベントリ（装備する品物を選ぶ、ポイントを振る。開いている間も世界は動く）／Space：回転斬り（技能）／C・左Ctrl：しゃがむ（技能。1.5秒まで、立ったら2秒待つ）／F：宝箱を開ける・人と話す・看板を読む・たき火のそばで移動の画面・門を開ける・商人のそばでお店を開く（話す画面は F・Space・Enter・クリックで次へ、Esc で閉じる）／F11：全画面とウィンドウ／R：鉤縄（持っていれば）／Esc：止める画面（つづける・設定・セーブしてタイトルへ・おわる）／F：岩を押す・幻の橋の宝箱／右ドラッグ・Q/E：カメラ／鉄球は近く（12px）を歩いて拾う。落ちているものはマスの中心から14pxで拾う。
+キーは設定で変えられる（2026-11-29、`KeyBinds`。下ははじめの割り当て。ゲームパッドのボタンは設定の「パッド」）。WASD・矢印：移動／左クリック：手に持つアイテムを使う（鉄球はカーソルの場所に落とす。届くのは1.5マス。剣はカーソルの方へ振る、押したままで連続。弓は押して溜め、離して撃つ。杖は押したままで魔法を続けて使う、ホイールで使う魔法を替える。弾の魔法は敵にカーソルを重ねるとその高さへ飛ぶ）／1〜5：手に持つアイテム（鉄球・剣・弓・杖・道具。持っていない武器は選べない。最初は鉄球だけ。道具はホイールで替える）／Tab：インベントリ（装備する品物を選ぶ、ポイントを振る。開いている間も世界は動く）／Space：回転斬り（技能）／C・左Ctrl：しゃがむ（技能。1.5秒まで、立ったら2秒待つ）／F：宝箱を開ける・人と話す・看板を読む・たき火のそばで移動の画面・門を開ける・商人のそばでお店を開く（話す画面は F・Space・Enter・クリックで次へ、Esc で閉じる）／F11：全画面とウィンドウ／R：鉤縄（持っていれば）／M：全体マップ／J：いまの目標をもう一度見る／Esc：止める画面（つづける・設定・セーブしてタイトルへ・おわる）／F：岩を押す・幻の橋の宝箱／右ドラッグ・Q/E：カメラ／鉄球は近く（12px）を歩いて拾う。落ちているものはマスの中心から14pxで拾う。
 
 ## コマンド
 
@@ -275,8 +276,8 @@ M キーで全体マップ（`scripts/game/world_map_view.gd`、行ったエリ�
 - `run_tests.sh` は、`godot` コマンドにPATHが通っている前提。Windowsでは Godot の実行ファイルに置き換えるか、エディタのGUTパネルから実行する。
 - ゲームの実行は、Godotエディタで `project.godot` を開いてF5を押す。
 - 壊れる所を探す：`godot --headless --fixed-fps 60 -s tools/soak.gd -- --seed=1 --frames=20000`（出力の `NG ` と `SCRIPT ERROR` を見る。使い方はファイルの先頭）。
-- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`king_reveal`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--light` で記憶の残り火の光の粒が行き先を教え、人の胸に小さな灯りが見えるところ、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
-`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_requests`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`・`=on,0.2`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--gimmick=mt_4:0` で仕掛けを使う所に立ち、0.6秒後に動かす（`,no` で動かさない）。`--after=秒` でその秒だけ進めてから写す（godot に `--fixed-fps 30` を付ける。`--screenshot` の代わりに `--noprologue` と `--write-movie out.avi` なら映像になる）。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
+- 画面の確認（画像は640×360）：`godot --path . res://scenes/field.tscn -- --screenshot=out.png --area=hills --player=x,y --angle=0.5`（`--inventory`・`--inventory=stats` で持ち物の画面、`--inventory=staff` で試しの杖を持って杖の欄、`--gear` で試しの武器と防具を持ち `--hold=2` で手に持つ物を選ぶ、`--exp=30` で経験値を足す。`--inventory=items` で持ち物のページ、`--shop=weapon`（tool・smith・山岳…）でお店の画面（商人のそばに `--player` で立つ）、`--boss` でボスを起こす、`--zoo` ですべての種類（17種）の敵をプレイヤーのまわりに並べる（`--fx` を足すと、手ごたえの演出を途中で止めて並べる）、`--tip=N` で持ち物のページのN番目の説明を出す。`--fps` で平均FPSも出す。`--talk=<人の id>` で話す画面、`--near=<人の id>` でその人の左上のマスに立つ（`--offset` と使って描く順を見る）、`--strikes=beam,0.6`（dark・fire・flame・rock・ring・guard）でボスの攻撃の絵を主人公のまわりに止めて出す、`--scene=<場面の id>`（`frag:1`・`voice:3`・`king_reveal`…。`--steps=秒` で進めてから写す、`--auto` で自動で進めて終わったら閉じる。映像の撮り方は event-scenes の文書）、`--prologue`・`--ending` ではじまり・終わりの言葉（画面の確認ではふだん、はじまりの言葉は出さない）。`--map` で全体マップ。`--title`（`=load`・`=new`・`=settings`）でタイトル画面、`--pause`（`=settings`）で止める画面、
+`--inventory=journal`（`journal_beasts`・`journal_charms`・`journal_regions`・`journal_stars`・`journal_feats`）で記録のページ、`--trial=8` で試練の階段のその階、`--shop=smith --forge` で鍛冶屋の「鍛える」、`--phantom`（`=off`・`=near`・`=chest`・`=on,0.2`）で幻の橋の印の後ろに立つ。`--inventory=controls`（`=pad`）で操作とキーの割り当て（パッドのボタン）のページ。`--walk=秒` で町の人をその秒だけ歩かせてから写す。`--gimmick=mt_4:0` で仕掛けを使う所に立ち、0.6秒後に動かす（`,no` で動かさない）。`--after=秒` でその秒だけ進めてから写す（godot に `--fixed-fps 30` を付ける。`--screenshot` の代わりに `--noprologue` と `--write-movie out.avi` なら映像になる）。`--offset=dx,dy` でプレイヤーをマスの中心からずらし、`--ball=dx,dy` で鉄球をそばの地面に置く）。
 
 ## 構成
 
@@ -348,7 +349,7 @@ scripts/rules/   ゲームのルール。RefCounted で描画に依存しない�
   town_raid.gd・story_raid.gd  町の襲撃のルール（波・敵・守る人・やり直し）と、夕食・あとの場面（2027-01-02。動かすのは scripts/game/field_raid.gd）
   story_valley.gd・story_pending.gd  霧の谷で目の本当の目的が分かる場面と、まだ流していないボスのあとの場面を覚える所（2027-01-02）
   story_recall.gd  たき火で休むと見る悪い夢（recall:1〜5）
-  requests.gd・shrine.gd・achievements.gd  頼みごと・祠の一覧・実績（2026-12-24）
+  shrine.gd・achievements.gd  祠の一覧・実績（2026-12-24）
   trial.gd・trial_floor.gd・elite.gd・forge.gd・stars.gd・completion.gd・boss_rush.gd  やりこみ要素のルール（2026-12-24）
   shrine_wind.gd・shrine_lift.gd・shrine_tide.gd・shrine_twin.gd・shrines/  祠の仕掛けと、部屋のデータ（2026-12-24）
 scripts/render/  描画まわり
@@ -406,7 +407,7 @@ scripts/areas/   51エリアのデータ（tools/area_maps/gen.py の生成物�
 cutscene.gd・actor_sprite.gd・actor_models.gd・scene_overlay.gd・field_scenes.gd（scripts/game/）  イベントシーンを演じる・人の絵・人と目と灯りの模型・黒い帯と頭の上の印と光の粒・いつ始めるか（2026-12-22）
 field_magic.gd・field_hazards.gd・field_story.gd・enemy_moves.gd・boss_specials.gd（scripts/game/）  field.gd・enemy.gd・boss.gd から分けたもの（2026-12 Antigravity）
 field_trial.gd・field_elite.gd・field_stars.gd（scripts/game/）  試練の階段・二つ名の魔物・★の挑戦と踏破のごほうびと装い（2026-12-24）
-field_requests.gd・field_shrine.gd・field_after.gd・steam_bridge.gd（scripts/game/）  頼みごと・祠・クリアのあとと実績・Steam へのつなぎ（2026-12-24）
+field_shrine.gd・field_after.gd・steam_bridge.gd（scripts/game/）  祠・クリアのあとと実績・Steam へのつなぎ（2026-12-24）
 scripts/audio/   効果音（2026-11-26）。sfx_synth.gd（SfxSynth：レシピから音を作る）と sfx.gd（Sfx：鳴らす、遠いほど小さい、history はテスト用）。曲（2026-11-27）は bgm_synth.gd（BgmSynth）と bgm.gd（Bgm）
 scripts/game/field.gd エリアを入れ替えるメインシーンの中身（enter_area・切り替え・死と再開・門・宝箱・UI・明かり）
 scenes/field.tscn     メインシーン（試作3）

@@ -115,8 +115,6 @@ func _all_words() -> Array:
 					for c in p[key]:
 						for page in c:
 							out.append([area_id, p["id"], page])
-	for r in Requests.LIST:
-		out.append(["request", r["who"], str(r)])
 	return out
 
 func test_the_hero_is_only_a_little_rough() -> void:
@@ -208,7 +206,7 @@ func test_no_spoilers_before_midpoint_reveal() -> void:
 			chunks.append(["ITEM:%s" % id, ItemCatalog.name_of(id) + "\n" + ItemCatalog.describe(id)])
 	chunks.append(["CREST_FOUND", "\n".join(Story.CREST_FOUND)])
 
-	# 6. 記録画面（かけら・図鑑・装飾品・頼みごと）
+	# 6. 記録画面（かけら・図鑑・装飾品）
 	var r_full := RunState.new("town", Vector2i(10, 10))
 	for i in Story.FRAGMENTS.size():
 		r_full.flags[Story.fragment_flag(i + 1)] = true
@@ -226,8 +224,6 @@ func test_no_spoilers_before_midpoint_reveal() -> void:
 		chunks.append(["JOURNAL_BESTIARY", String(row[0])])
 	for row in JournalPanel.charm_rows(r_full):
 		chunks.append(["JOURNAL_CHARMS", String(row[0])])
-	for row in Requests.journal_rows(r_full):
-		chunks.append(["JOURNAL_REQUESTS", String(row[0])])
 
 	var hits: Array[String] = []
 	for item in chunks:

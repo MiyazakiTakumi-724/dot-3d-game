@@ -3301,7 +3301,7 @@ def swap_region_enemies(g):
     swaps = REGION_SWAPS.get(g.name, {})
     g.enemies = [(*e[:3], swaps.get(e[3], e[3]), *e[4:]) for e in g.enemies]
 
-# 頼みごとの落とし物（Requests の find。FieldRequests.find_cell）は、北から見て木や段のかげになる所に落ちている。
+# 前は、頼みごとの落とし物を、北から見て木や段のかげになる所に置いていた（2027-01-03 に頼みごとはなくした。木は地図が変わらないように残す）。
 # 囲いをなくして、かげが足りなくなったエリアには、戦う所から離して木を足す（2026-12-29）。
 LOST_AREAS = ('hills', 'gr_3', 'cs_3', 'lv_3')
 HIDING = 3

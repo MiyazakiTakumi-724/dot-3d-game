@@ -54,7 +54,7 @@ func test_cycle_keeps_the_hero_and_resets_the_world() -> void:
 	run.flags["frag_1"] = true
 	run.flags["ending"] = "seal"
 	run.flags["phantom:hills"] = true
-	Requests.accept(run, "hana_yarn")
+	run.flags["req:hana_yarn"] = "on"  # 前の版のセーブに残った印
 	run.collect("rocks:0", "potion", 1)
 	run.on_death()
 	assert_true(run.can_start_cycle())
@@ -67,7 +67,7 @@ func test_cycle_keeps_the_hero_and_resets_the_world() -> void:
 	assert_true(run.flags.get("frag_1", false))
 	assert_false(run.flags.has("ending"))
 	assert_false(run.flags.has("phantom:hills"))
-	assert_eq(Requests.state(run, "hana_yarn"), "")
+	assert_false(run.flags.has("req:hana_yarn"))
 	assert_false(run.is_boss_defeated("ブライト"))
 	assert_false(run.is_picked("rocks:0"))
 	assert_eq(run.enemy_level(1), 1 + RunState.CYCLE_LEVELS)
@@ -141,14 +141,12 @@ func test_every_achievement_can_be_met() -> void:
 	var run := _run()
 	_clear(run)
 	run.stats.add_exp(200000)
-	for k in ["ledge_kill", "high_kill", "guard_break", "request", "rematch", "hard_clear", "shrine_mt", "shrine_gr", "shrine_cs", "shrine_lv", "shrine_mv"]:
+	for k in ["ledge_kill", "high_kill", "guard_break", "rematch", "hard_clear", "shrine_mt", "shrine_gr", "shrine_cs", "shrine_lv", "shrine_mv"]:
 		run.add_feat(k, 60)
 	for i in Story.FRAGMENTS.size():
 		run.flags[Story.fragment_flag(i + 1)] = true
 	for c in Charms.ALL:
 		run.inventory.add(c)
-	for r in Requests.LIST:
-		run.flags["req:" + str(r["id"])] = "done"
 	for k in EnemyKind.DATA:
 		run.kills[k] = 60
 	for id in Continent.build().ids().slice(0, 12):

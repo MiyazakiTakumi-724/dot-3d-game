@@ -1044,18 +1044,6 @@ static func gaze_statue(watching := true) -> VoxelModel:
 		_cache[key] = VoxelShade.apply(m)
 	return _cache[key]
 
-## 頼みごとの落とし物：ひもでしばった小さな包み（2026-12-24）。
-static func lost_item() -> VoxelModel:
-	if not _cache.has("lost_item"):
-		var m := VoxelModel.new()
-		m.size = Vector3i(14, 14, 12)
-		VoxelDraw.ellipsoid(m, Vector3(6.5, 6.5, 3.6), Vector3(5.4, 5.0, 4.0), Color("d9b98a"))
-		VoxelDraw.fill(m, Vector3i(6, 1, 0), Vector3i(7, 12, 8), Color("b8433a"))
-		VoxelDraw.fill(m, Vector3i(1, 6, 0), Vector3i(12, 7, 8), Color("b8433a"))
-		VoxelDraw.fill(m, Vector3i(5, 5, 8), Vector3i(8, 8, 9), Color("d9584a"))
-		_cache["lost_item"] = VoxelShade.apply(m)
-	return _cache["lost_item"]
-
 ## 主人公の家の本棚（木の棚に色とりどりの本）。
 static func home_bookshelf() -> VoxelModel:
 	if not _cache.has("home_bookshelf"):
