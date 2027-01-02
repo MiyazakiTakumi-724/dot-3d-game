@@ -55,17 +55,34 @@ func test_cards_are_three_at_most_and_the_rest_wait() -> void:
 	for t in seen:
 		assert_gt(seen[t], 1.2, "%s：読めるだけ出ている" % t)
 
-## 大きな帯と実績の知らせが出ている間は、札が下の箱や枠に重ならない。
+## 大きな帯や実績の知らせが出ている間も、札が下の箱や枠に重ならない。
 func test_cards_keep_off_the_hotbar() -> void:
-	f.notice("技能を覚えた！\n" + "あ".repeat(40), 4.0, Notices.Kind.BAND)
-	f.hud.toast("実績", "崖から落として 敵を倒す")
 	for i in 3:
 		f.notice("知らせ%d\n二行目" % i, 3.0, Notices.Kind.CARD)
+	f.hud.toast("実績", "崖から落として 敵を倒す")
+	_bottom_ok()
+	f.notice("技能を覚えた！\n" + "あ".repeat(40), 4.0, Notices.Kind.BAND)
+	_bottom_ok()
+
+func _bottom_ok() -> void:
 	var bottom: float = _n().column_top() + f.hud.toast_height()
+	assert_gt(_n().cards().size(), 0)
 	for c in _n().cards():
-		bottom += Notices.card_height(c)
-	assert_lte(bottom, Notices.CARDS_LOW + 18.0)
-	assert_eq(_n().cards().size(), 1)
+		bottom += Notices.card_height(c) + 2.0
+	assert_lte(bottom - 2.0, Notices.CARDS_LOW)
+
+## 実績の知らせは、上の帯と一緒には出さない（主人公にかぶさる）。帯のあとに、決めた秒だけ出す。
+func test_the_achievement_waits_for_the_band() -> void:
+	f.notice("ぬしを倒した！", 3.0, Notices.Kind.BAND)
+	f.hud.toast("実績", "岩転がしの巨人 ムートを倒す")
+	assert_false(f.hud.toast_on())
+	f.hud._step_toast(2.9)
+	_n().step(3.1)
+	assert_true(f.hud.toast_on())
+	f.hud._step_toast(Hud.TOAST_SECONDS - 0.1)
+	assert_true(f.hud.toast_on())
+	f.hud._step_toast(0.2)
+	assert_false(f.hud.toast_on())
 
 func test_the_key_is_boxed() -> void:
 	assert_eq(Notices.split_key("F：話す（ミナ）", "F"), ["F", "話す（ミナ）"])

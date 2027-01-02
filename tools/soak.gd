@@ -116,6 +116,7 @@ func _jump() -> void:
 	if rng.randf() < 0.5:
 		r.stats.add_exp(rng.randi_range(20, 400))
 	if rng.randf() < 0.3:
+		r.flags[TownRaid.DONE] = true  # 町の襲撃のあと（付けないと、2体目のぬしのあと町で戦いが始まる）
 	while r.stats.points > 0 and rng.randf() < 0.9:
 		f.menu.allocate(rng.randi() % PlayerStats.Stat.size())
 	for k in 4:

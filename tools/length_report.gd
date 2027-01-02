@@ -108,7 +108,7 @@ func _story_chars() -> int:
 			for t in p["talk"]:
 				for page in t[1]:
 					n += String(page).length()
-	for page in Story.PROLOGUE + Story.FRAGMENTS:
+	for page in Story.FRAGMENTS:
 		n += String(page).length()
 	for g in Story.BOSS_BEATS:
 		for page in Story.BOSS_BEATS[g]:

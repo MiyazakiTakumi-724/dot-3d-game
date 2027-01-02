@@ -51,7 +51,7 @@ func toast(title: String, text: String) -> void:
 		_toast_t = TOAST_SECONDS
 
 func _step_toast(delta: float) -> void:
-	if _toasts.is_empty():
+	if not toast_on():
 		return
 	_toast_t -= delta
 	if _toast_t <= 0.0:
@@ -59,7 +59,7 @@ func _step_toast(delta: float) -> void:
 		_toast_t = TOAST_SECONDS
 
 func _draw_toast() -> void:
-	if _toasts.is_empty():
+	if not toast_on():
 		return
 	var t: Array = _toasts[0]
 	var w := maxf(_font().get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, _font().get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 22.0
@@ -71,9 +71,13 @@ func _draw_toast() -> void:
 	_text(at + Vector2(18, 11), t[0], Color("ffe9a0"))
 	_text(at + Vector2(18, 23), t[1], Color(1, 1, 1, 0.8))
 
+## 実績の知らせは幅が広いので、上の帯（Notices）が消えてから出す（2027-01-02。帯の下へよけると、主人公にかぶさる）。場面や会話の間も待つ。
+func toast_on() -> bool:
+	return not _toasts.is_empty() and (field == null or not field.notices_hidden() and field.notices.shown().is_empty())
+
 ## 実績の知らせが出ている間、下の札（Notices）をずらす高さ。
 func toast_height() -> float:
-	return 0.0 if _toasts.is_empty() else 29.0
+	return 29.0 if toast_on() else 0.0
 
 func _process(_delta: float) -> void:
 	_step_toast(_delta / maxf(Engine.time_scale, 0.01))
