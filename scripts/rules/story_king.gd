@@ -5,7 +5,8 @@ extends RefCounted
 ## ・戦う前（intro、その場 tw_3）：カメラを裏へ回して hold 姿に違和感を覚える（正体は明かさない）。
 ## ・50% HP 抵抗（FieldScenes.king_struggle）：左手がさらに強く右腕を抑える短い抵抗演出（ネタバレなし）。
 ## ・撃破後（reveal、tw_3 → 記憶の tower_top → 現在の tower_top）：
-##   トドメの一撃 → 黒鎧から掠れた優しい声（「キミ」） → 目の魂入れ替え回想（カットシーン専用、12個の PHANTOM_REWARDS 宝箱とは別管理）
+##   トドメの一撃 → 黒鎧から掠れた優しい声（「キミ」） → 記憶が戻り、主人公がはじめて「ブライト」の名を口にする（2027-01-02）
+##   → 目の魂入れ替え回想（カットシーン専用、12個の PHANTOM_REWARDS 宝箱とは別管理）
 ##   → 本物の勇者の魂が最上階の目へ吸い上げられ、tower_top の扉に闇の封印が下りる。
 ##   何のために魂を欲しがったのかは、ここでは言わない（クロノを倒したあとの StoryValley で明かす）。
 ## ・そのあと（alone、その場 tw_3）：目の声がやんで、割れた兜の前にひとり残る。
@@ -20,13 +21,27 @@ const PALE := StoryScenes.PALE
 
 ## 戦う前：声は奪われているため、うめき声のみ
 const INTRO := "……ぐ……っ……！"
-const LEFT_HAND := "左手が、剣をもつ右腕を\n必死に掴んで止めている。\n……なぜ、自分の剣を止めるんだ？"
+const LEFT_HAND := "左手が、右腕を\nつかんでいる……？\nなんで、自分を止める？"
+## 戦う前の主人公（町のために塔を登っている。記憶が目の前の鎧の中にあるとは知らない）
+const ASK := "どけ。\nその上に、みんなの記憶が\nあるんだ。"
 ## 50% HP 抵抗演出の通知（ネタバレなし）
-const STRUGGLE_NOTICE := "闇の騎士の左手が震え、\n剣を握る右腕を必死に抑えこんだ！"
-## 真相を知った直後のせりふ
+const STRUGGLE_NOTICE := "闇の騎士の左手が、\n剣を握る右腕を押さえこんだ！"
+const LINES := {
+	"voice": "……今の声。\n記憶のかけらで聞いた、\n俺の声……？",
+	"eye_take": "勇者よ。\nその清らかな魂を、もらう。",
+	"real_cry": "あっ……体が……！\nやめてくれ……っ！",
+	"swap": "あいつと俺の魂を、\nブライトが入れ替えた。",
+	"thrown": "俺は記憶を消されて、\n勇者の体で、\n塔の外に捨てられた。",
+	"soul": "勇者の魂が、\nブライトに吸いこまれていく。",
+	"seal": "最上階の扉が、\n闇の封印で閉ざされた。",
+}
+## 真相を知った直後のせりふ（3つ目は、悪い夢を見ていたときだけ）
 const LINES_ALONE := [
 	"……俺が、斬ったのか。",
-	"みんなが待ってる勇者は、\nもう……どこにもいねえ。",
+	"温かいほうの記憶は、\n全部、あいつのものだった。",
+	"……悪い夢のほうが、\n俺だったのか。",
+	"みんなが待ってる勇者は、\nもう、どこにもいない。",
+	"……四つの地方へ行く。\n俺が何をしたのか、\nこの目で確かめる。",
 ]
 const NAMES := {
 	"king": "闇の騎士",
@@ -64,6 +79,7 @@ static func intro(pts: Dictionary) -> Array:
 		["walk", "hero", "step_in", 34.0],
 		["face", "hero", "king"],
 		["emote", "hero", "!"],
+		["say", "hero", ASK],
 		["cam&", "boss", 1.3],
 		["turn_to", _front(pts), 1.3],
 		["wait", 0.3],
@@ -126,7 +142,7 @@ static func reveal(pts: Dictionary) -> Array:
 		["shiver", "king", 1.4],
 		["say", "far", p[1]],
 		["emote", "hero", "!"],
-		["say", "hero", "……っ、なんだ、今の声……。\n誰かが、俺に……？"],
+		["say", "hero", LINES["voice"]],
 		["pose", "king", "kneel"],
 		["grains", "king", DARK, 70, 70.0, 34.0, 2.2],
 		["sfx", "boss_die"],
@@ -152,15 +168,16 @@ static func reveal(pts: Dictionary) -> Array:
 		}],
 		["fade", 1.0, 0.6],
 		["light", "eye", 76],
+		["say", "", p[3]],
 		["sfx", "seal"],
-		["say", "eye", "……お前の魂と記憶、\nもらい受けるぞ。"],
+		["say", "eye", LINES["eye_take"]],
 		["flow", "eye", "real_hero", DARK, 45],
 		["flow", "eye", "knight", GOLD, 45],
 		["sfx", "flash"],
 		["flash", 0.3],
 		["shake", 3.0],
 		["emote&", "real_hero", "!"],
-		["say", "real_hero", "あっ……体が……！\nやめてくれ……っ！"],
+		["say", "real_hero", LINES["real_cry"]],
 		["flow", "real_hero", "knight", GOLD, 50],
 		["flow", "knight", "real_hero", DARK, 50],
 		["flash", 0.25],
@@ -170,8 +187,8 @@ static func reveal(pts: Dictionary) -> Array:
 		["shiver", "knight", 1.4],
 		["pose", "real_hero", "down"],
 		["vanish&", "real_hero", 1.2],
-		["say", "", "あの日、塔の最上階前で\n目が俺たちの魂を入れ替えた。"],
-		["say", "", "俺は勇者の体へ押し込まれ、\n記憶を奪われたまま\n塔の外へ放り出されたんだ。"],
+		["say", "", LINES["swap"]],
+		["say", "", LINES["thrown"]],
 		["say", "", p[4]],
 		# 3. 現在（tower_top）：本物の勇者の魂が目へ吸い上げられ、tower_top が封印される
 		["fade", 0.0, 0.5],
@@ -198,14 +215,15 @@ static func reveal(pts: Dictionary) -> Array:
 		["sfx", "roar"],
 		["flash", 0.3],
 		["shake", 4.0],
-		["say", "", "本物の勇者の魂が、\n最上階の『目』へ吸い上げられた。"],
-		["say", "", "塔の最上階への扉に、\n強固な闇の封印が下りた。"],
+		["say", "", LINES["soul"]],
+		["say", "", LINES["seal"]],
 		["wait", 0.6],
 	]
 
-## 真相を知った直後（tw_3 のその場）：割れた兜の前で、自分のしたことを口にする。
-static func alone(pts: Dictionary) -> Array:
-	return [
+## 真相を知った直後（tw_3 のその場）：割れた兜の前で、自分のしたことを口にする。dreams は、たき火の悪い夢を見ていたか。
+static func alone(pts: Dictionary, dreams := true) -> Array:
+	var t := LINES_ALONE
+	var out: Array = [
 		["bgm", ""],
 		["spawn", "helmet", "helmet", "boss", _dir(pts)],
 		["light", "helmet", 34],
@@ -216,10 +234,19 @@ static func alone(pts: Dictionary) -> Array:
 		["pose", "hero", "kneel"],
 		["bgm", "lullaby_sad"],
 		["wait", 1.0],
-		["say", "hero", LINES_ALONE[0]],
+		["say", "hero", t[0]],
 		["wait", 0.9],
-		["say", "hero", LINES_ALONE[1]],
-		["wait", 0.8],
-		["pose", "hero", ""],
-		["wait", 0.4],
+		["say", "hero", t[1]],
 	]
+	if dreams:
+		out.append_array([["emote", "hero", "dots", 1.2], ["say", "hero", t[2]]])
+	out.append_array([
+		["wait", 0.6],
+		["say", "hero", t[3]],
+		["wait", 1.0],
+		["pose", "hero", ""],
+		["wait", 0.5],
+		["say", "hero", t[4]],
+		["wait", 0.4],
+	])
+	return out

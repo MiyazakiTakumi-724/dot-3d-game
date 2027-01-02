@@ -311,7 +311,7 @@ static func start_queued(f, id: String, ctx: Dictionary) -> void:
 ## 塔の上のさいごの場面に わたすこと（StoryEnding の頭）。
 static func ending_ctx(f) -> Dictionary:
 	return {"again": bool(f.run.flags.get(Story.BAD_END_FLAG, false)),
-		"got": Story.fragment_count(f.run.flags), "near": near_fragment(f)}
+		"got": Story.fragment_count(f.run.flags), "near": near_fragment(f), "raid": f.run.flags.get(TownRaid.DONE, false)}
 
 ## やり直すたき火から いちばん近い、まだ拾っていないかけらのあるエリアの名前（なければ ""）。
 static func near_fragment(f) -> String:
@@ -346,7 +346,7 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 		f._story_queue.append([2.0, "@king_reveal", {}])
 	elif group == Story.GUARDIAN:
 		f.run.flags[StoryScenes.seen_flag("valley_truth")] = true
-		f._story_queue.append([2.0, "@valley_truth", {"mems": RegionMemory.all_seen(f.run.flags)}])
+		f._story_queue.append([2.0, "@valley_truth", {"mems": RegionMemory.all_seen(f.run.flags), "raid": f.run.flags.get(TownRaid.DONE, false)}])
 	elif StoryRegions.after_id(group) != "":  # 塔の目の見た絵のあと、ブライトの声まで続けて流す
 		f._story_queue.append([2.0, "@" + StoryRegions.after_id(group), {"pages": Story.boss_beat(group), "voice": Story.voice_number(group, f.run)}])
 		return
@@ -356,7 +356,7 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 	if voice > 0:
 		f._story_queue.append([0.6, "@voice:%d" % voice, {}])
 	if group == Story.DARK_KING:
-		f._story_queue.append([0.4, "@king_alone", {}])
+		f._story_queue.append([0.4, "@king_alone", {"dreams": StoryRecall.any_seen(f.run.flags)}])
 	if group == Story.DARK_KING and Story.DARK_FRAGS.keys().any(func(n): return f.run.flags.get(Story.fragment_flag(n), false)):
 		f._story_queue.append([0.4, "", Story.DARK_OPENS, false])
 

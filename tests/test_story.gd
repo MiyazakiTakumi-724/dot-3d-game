@@ -370,7 +370,7 @@ func test_sena_moves_to_the_tower() -> void:
 
 func test_endings_depend_on_fragments() -> void:
 	assert_string_contains("".join(Story.BAD_ENDING), "俺は勇者なんかじゃなかった")
-	assert_string_contains("".join(Story.BAD_ENDING), "地図の上")
+	assert_string_contains("".join(Story.BAD_ENDING), "地図に出ている")
 	assert_string_contains("".join(Story.TRUE_ENDING), "キミだって勇者だよ")
 	assert_string_contains("".join(Story.TRUE_ENDING), "俺は勇者じゃない！")
 
@@ -425,7 +425,7 @@ func test_the_hero_thinks_about_who_he_was() -> void:
 	assert_eq(StoryScenes.build("frag:1", {"known": false})["steps"].back()[2], Story.fragment_thought(1, false))
 
 func test_bad_end_reveals_remaining_fragments_on_world_map() -> void:
-	assert_string_contains("".join(Story.BAD_ENDING), "地図の上")
+	assert_string_contains("".join(Story.BAD_ENDING), "地図に出ている")
 	var w := Continent.build()
 	var r := RunState.new("town", Continent.START_CELL)
 	var view := WorldMapView.new()

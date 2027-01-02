@@ -1,12 +1,11 @@
 class_name StoryValley
 extends RefCounted
-## 霧の谷・忘却の古砦（mv_5）で忘却の番人クロノを倒したあとの真実（『俺は勇者じゃない！』第2部）。
-## ・霧の谷は、かつて闇の騎士の拠点であり、目が不要な記憶を捨てていた『記憶の廃棄場』。
-## ・目の真の目的：4つの美徳と「本物の勇者の魂と記憶」を継ぎ接ぎして、自ら『完璧な存在』へ生まれ変わること。
+## 霧の谷・忘却の古砦（mv_5）で忘却の番人クロノを倒したあとの真実（『俺は勇者じゃない！』第2部。言葉は 2027-01-02 に作り直した）。
+## ・霧の谷は、闇の騎士だった主人公の拠点で、目がいらない記憶を捨てていた『記憶の廃棄場』。そこに残った、ブライト自身の声を聞く。
+## ・目の目的：4つの美徳と「本物の勇者の魂」で、『完璧な存在』へ生まれ変わること。
 ## ・なぜ入れ替えたのか：清らかな魂は守る力が残るうちは奪えないので、逆らえない黒鎧へ移して声を奪った。
-##   その黒鎧を砕けるのは勇者の体だけなので、記憶を奪った闇の騎士を勇者の体で外へ出し、斬りに来させた（2027-01-02）。
-## ・闇の騎士への命令（「反抗心を消して世界を支配する」）は嘘で、最初から用済みの捨て駒だった。
-## ・廃棄された記録から、最上階の封印を揺らす糸口をつかむ。
+##   その黒鎧を砕けるのは勇者の体だけなので、記憶を消した闇の騎士を勇者の体で外へ出し、斬りに来させた。
+## ・なぜ町を襲わせたのか：町になじんで、塔へ来なくなるのを恐れた（TownRaid のあとだけ話す）。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -21,22 +20,23 @@ const NAMES := {
 	"hero": "主人公",
 	"knight": "闇の騎士",
 	"eye": "ブライト",
-	"voice": "廃棄された記録",
+	"voice": "残されたブライトの声",
 }
 
 const LINES := {
-	"place": "ここは、かつて俺の拠点であり――\n『目』が不要な記憶を捨てていた\n『記憶の廃棄場』だったのか。",
-	"rec_lie": "『反抗する心を消し、\n世界を支配する』――\nそれは、配下へ聞かせた嘘だ。",
-	"rec_soul": "だが清廉な魂は、\n守る力が残るうちは奪えない。",
-	"rec_cage": "だから逆らえぬ黒鎧へ\n魂を閉じ込め、\n声まで奪った。",
-	"rec_break": "その黒鎧を砕けるのは、\n勇者の体が振るう剣だけ。",
-	"rec_pawn": "そのための捨て駒が、闇の騎士だ。\n記憶を消され、勇者の体で\n塔の外へ放り出された。",
-	"hero_shock": "……くそっ。\n俺が塔へ戻って、あいつを斬る。\n全部、あの目の筋書きだったのか。",
-	"hero_anger": "本物の勇者の魂まで奪って、\n完璧な存在、だと？\nふざけるな……。",
-	"seal_hint": "廃棄された記録が共鳴し、\n塔の最上階の封印を破る\n手がかりが浮かび上がった。",
+	"place": "……ここだ。\n俺は、ここから\n人の記憶を狩りに出ていた。",
+	"rec_soul": "勇者の魂は、守る力が\n残るうちは奪えない。\n逆らえぬ黒鎧に、移せ。",
+	"rec_cage": "声まで奪った。\nもう、だれにも\n助けは呼べぬ。",
+	"rec_break": "鎧を砕けるのは、\n勇者の体が振るう剣だけ。\n……あの騎士に、やらせろ。",
+	"rec_pawn": "記憶を消して、\n塔の外へ捨てておけ。\nどうせ、捨て駒だ。",
+	"rec_raid": "騎士が、町になじんだ。\n……町へ魔物を放て。\n塔を、思い出させろ。",
+	"hero_shock": "……俺があいつを斬るのも、\n全部、あの目の\n筋書きだったのか。",
+	"hero_raid": "町を襲わせたのも、\n俺を塔へ来させるためか。",
+	"hero_anger": "……ふざけるな。",
+	"seal_hint": "捨てられた記憶が、\n塔のほうへ流れていく。\n……封印が、ゆるんだ。",
 	# 霧の谷と四つの地方は、どちらを先に回ってもよい
-	"hero_next": "四つの記憶と、この真実。\n……もう、迷う理由はねえ。\n塔の門へ戻るぞ。",
-	"hero_left": "まだ、確かめてねえ記憶がある。\n四つの地方を見届けてから、\n塔の門へ戻るぞ。",
+	"hero_next": "もう、迷わない。\n塔の門へ戻る。",
+	"hero_left": "まだ、見ていない所がある。\n四つの地方を確かめてから、\n塔へ行く。",
 }
 
 static func _dir(pts: Dictionary) -> Vector2:
@@ -44,8 +44,8 @@ static func _dir(pts: Dictionary) -> Vector2:
 	return d.normalized() if d.length() > 0.1 else S
 
 ## クロノ撃破後のカットシーン（mv_5 その場 → 霧の谷の廃棄記録 → mv_5 へ戻る）。
-## mems は、四つの地方の記憶の断片をもう全部見たか。
-static func truth(pts := {}, mems := true) -> Array:
+## mems は、四つの地方でしたことをもう全部思い出したか。raid は、町が襲われたか（前のセーブでは起きていないことがある）。
+static func truth(pts := {}, mems := true, raid := true) -> Array:
 	var t := LINES
 	var p: Array = Story.BOSS_BEATS[Story.GUARDIAN]
 	var has_boss := pts.has("boss")
@@ -84,21 +84,24 @@ static func truth(pts := {}, mems := true) -> Array:
 			},
 		}],
 		["fade", 1.0, 0.6],
-		["title&", "記憶の廃棄場――残された記録", 2.4],
+		["title&", "記憶の廃棄場", 2.4],
 		["light", "core", 64],
 		["grains", "m1", DARK, 36, 30.0, 18.0, 2.0],
 		["say", "hero", t["place"]],
 		["sfx", "seal", -6.0],
 		["flow", "m1", "core", DARK, 30],
 		["flow", "m2", "core", DARK, 30],
-		["say", "voice", t["rec_lie"]],
+		["say", "voice", p[1]],
 		["grains", "core", GOLD, 50, 36.0, 24.0, 2.0],
-		["say", "", p[1]],
 		["say", "voice", t["rec_soul"]],
 		["say", "voice", t["rec_cage"]],
 		["shiver", "knight", 1.4],
 		["say", "voice", t["rec_break"]],
 		["say", "voice", t["rec_pawn"]],
+	])
+	if raid:
+		out.append_array([["wait", 0.6], ["sfx", "growl", -8.0], ["say", "voice", t["rec_raid"]]])
+	out.append_array([
 		["flash", 0.25],
 		["fade", 0.0, 0.6],
 		["stage", {
@@ -114,6 +117,10 @@ static func truth(pts := {}, mems := true) -> Array:
 		["light", "seal", 54],
 		["emote", "hero", "dots", 1.4],
 		["say", "hero", t["hero_shock"]],
+	])
+	if raid:
+		out.append(["say", "hero", t["hero_raid"]])
+	out.append_array([
 		["pose", "hero", "sword"],
 		["sfx", "sword", -8.0],
 		["say", "hero", t["hero_anger"]],

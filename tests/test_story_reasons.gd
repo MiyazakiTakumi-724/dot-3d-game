@@ -26,9 +26,27 @@ func test_why_the_eye_swapped_and_sent_the_knight_back():
 	assert_string_contains(truth, "勇者の体が振るう剣だけ")
 
 func test_why_the_tower_gate_is_closed():
-	var said := _said("prologue")
-	assert_string_contains(said, "塔の門が闇に閉ざされて")
-	assert_lt(said.find("四つの地方で暴れるぬし"), said.find("まずは四つの地方"), "町長が言ってから、主人公が決める")
+	var sena: Dictionary = Story.people("town").filter(func(p): return p["id"] == "sena")[0]
+	var pages := "".join(Story.lines(sena, {})).replace("\n", "")
+	assert_string_contains(pages, "塔の門は、闇で閉じている")
+	assert_string_contains(pages, "四つの地方のぬしを倒さないと")
+
+## 町を襲わせたわけは、襲われたセーブでだけ、クロノのあとに明かす。
+func test_why_the_town_was_attacked():
+	var with := _said("valley_truth", PTS)
+	assert_string_contains(with, "町へ魔物を放て")
+	assert_string_contains(with, "俺を塔へ来させるためか")
+	var old := PTS.duplicate(true)
+	old["raid"] = false
+	assert_false("町へ魔物" in _said("valley_truth", old))
+	assert_false("町を襲わせた" in _said("valley_truth", old))
+
+## 悪い夢を見ていなければ、夢の話はしない。
+func test_the_dreams_are_explained_only_if_he_had_them():
+	assert_string_contains(_said("king_alone", PTS), "悪い夢")
+	var none := PTS.duplicate(true)
+	none["dreams"] = false
+	assert_false("夢" in _said("king_alone", none))
 
 func test_the_hero_reacts_right_after_the_truth():
 	assert_true("king_alone" in StoryScenes.all_ids())
@@ -36,13 +54,10 @@ func test_the_hero_reacts_right_after_the_truth():
 	assert_string_contains(said, "俺が、斬ったのか")
 
 func test_each_region_answers_its_question():
-	var want := {"mt": "逃がすためだった", "gr": "帰り道を忘れて", "lv": "嘘をついた", "cs": "理由を話せば"}
+	var want := {"mt": "逃がすためだった", "gr": "帰り道を忘れて", "lv": "嘘をついた", "cs": "わけを話せば"}
 	for r in want:
 		assert_string_contains(_said(r + "_memory"), want[r])
 		assert_false(want[r] in _said(r + "_after", {"pages": ["", ""]}), r + "：第1部では まだ言わない")
-
-func test_the_hero_does_not_hold_the_knights_sword():
-	assert_false("剣を" in StoryCastle.LINES["cs_now2"], "入れ替わったのは魂だけで、闇の騎士の剣は黒鎧の側にある")
 
 func test_the_eye_speaks_differently_from_the_hero():
 	var ids := StoryScenes.all_ids()

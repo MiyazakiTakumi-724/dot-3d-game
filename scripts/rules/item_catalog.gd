@@ -118,7 +118,7 @@ const MATERIALS := {
 	"flame_tail": {"name": "火とかげの尾", "where": "溶岩洞のぬし"},
 	"twin_mirror": {"name": "双子の鏡", "where": "双子"},
 	"gear": {"name": "番人の歯車", "where": "らせん塔の番人"},
-	"bright_eye": {"name": "ブライトの瞳", "where": "ブライト"},
+	"bright_eye": {"name": "塔の目の石", "where": "ブライト"},
 	"queen_sting": {"name": "女王の針", "where": "女王蜂"},
 	"king_crown": {"name": "王の宝冠", "where": "宝箱の王"},
 	"dark_crest": {"name": "黒騎士の紋章", "where": "闇の王"},

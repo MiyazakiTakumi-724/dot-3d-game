@@ -1,10 +1,10 @@
 class_name StoryRegions
 extends RefCounted
-## 四つの地方の調査エピソードの共通基盤（『俺は勇者じゃない！』第1部 `*_after`・第2部 `*_memory`/`*_truth`）。
-## ・第1部（after）：ぬしから霧がほどけ、表の記憶（過去の青年の優しい断片と、塔の目が見た表面的な絵）を見る。ネタバレなし。
-## ・第2部（memory）：中盤の反転後、記憶の残り火で4つの痕跡（mt_4/gr_4/lv_4/cs_4）を調べると、
-##   忘却の病の犠牲と、目が4つの美徳（勇気・慈愛・献身・誇り）を選別して奪っていた真相、闇の騎士の過去の加担が明かされる。
-## ・第2部（truth）：各地の証人（山の旅人・草原の旅人・溶岩の旅人・宿場のゴード）へ伝え、最後に1つだけ自分の手で供える（go）。
+## 四つの地方の話の、共通の形（『俺は勇者じゃない！』第1部 `*_after`・第2部 `*_memory`/`*_truth`）。
+## ・第1部（after）：ぬしから霧がほどけ、だれかの優しい記憶と、塔の目が見た絵を見る。ネタバレなし。
+## ・第2部（memory）：記憶が戻った主人公が、ぬしの間の手前で、自分がそこで何をしたかをひとりでに思い出す（2027-01-02）。
+##   塔の目に見せられた絵 → 回すと、闇の騎士だった自分と、目がかくしていたこと。本物の勇者があとから来たことは、主人公は知らない。
+## ・第2部（truth）：旅人とゴードに、あの日のことを話す。相手は「あのあと来た勇者」をこの主人公だと思っているが、本当のことは言えない。最後に自分の手で返す（go）。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -20,8 +20,8 @@ const TELL := {"mt": "山の旅人", "gr": "草原の旅人", "lv": "溶岩の�
 const BACK := PI * 0.86  ## うらが見える向き
 
 static var LINES := _merged("LINES", {
-	"told_trav": "見てきたことを、\n旅人に話した。",
-	"told_gord": "見てきたことを、\nゴードに話した。",
+	"told_trav": "あの日のことを、旅人に話した。\n俺がいたことだけは、\n言えなかった。",
+	"told_gord": "あの日のことを、\nゴードに話した。俺がいた\nことだけは、言えなかった。",
 })
 static var NAMES := _merged("NAMES", {
 	"eye": "ブライト",
@@ -32,7 +32,7 @@ static var NAMES := _merged("NAMES", {
 	"voice": "だれかの声",
 })
 
-## その地方の話（LINES・NAMES・UNSEEN と、people・hidden・stage・echo_stage・echo・front・short_front・back・short_back・now・truth を持つ）。
+## その地方の話（LINES・NAMES・UNSEEN と、people・hidden・stage・echo_stage・echo・front・short_front・back・now・truth を持つ）。
 static func tale(r: String) -> GDScript:
 	match r:
 		"mt": return StoryMountain
@@ -88,13 +88,13 @@ static func people(id: String) -> Array:
 static func after(r: String, p: Array) -> Array:
 	return _fall(r, p) + front(r)
 
-## 第2部：痕跡に残った記憶の断片に触れる（表の絵 → 回転して裏の真相 → いま）。
+## 第2部：その場所に着いた主人公が、自分のしたことを思い出す（塔の目に見せられた絵 → 回して、あの日 → いま）。
 static func memory(r: String) -> Array:
 	var id: String = RegionMemory.PLACES[r][1]
 	return [
-		["walk", "hero", id, 40.0], ["face", "hero", id], ["zoom&", 2.0, 0.9], ["cam&", id, 0.9], ["ember", id, 0.6, true], ["pose", "hero", "reach"], ["light", "hero", 40], ["wait", 0.6], ["ember", id, 1.0], ["sfx", "seal", -4.0], ["light", id, 60], ["flow", id, "hero", GOLD, 50], ["wait", 0.9], ["bgm", "lullaby"], ["wait", 0.5],
-		["say", "", LINES[r + "_thing"]], ["pose", "hero", ""], ["sfx", "flash", -6.0], ["fx", "beam", id], ["flash", 0.35],
-		picture(r), ["title&", "塔の目が見た %s" % PLACE[r], 2.0], ["wait", 0.5],
+		["bgm", ""], ["walk", "hero", id, 40.0], ["zoom&", 2.0, 0.9], ["cam&", "hero", 0.9], ["light", "hero", 40], ["emote", "hero", "dots", 1.4],
+		["say", "hero", LINES[r + "_place"]], ["shiver", "hero", 0.8], ["bgm", "lullaby"], ["sfx", "flash", -6.0], ["flash", 0.35],
+		picture(r), ["title&", "目が俺に見せた %s" % PLACE[r], 2.0], ["wait", 0.5],
 	] + short_front(r) + [["say", "eye", LINES[r + "_eye"]], ["f_turn", BACK]] + back(r) + now(r)
 
 ## 倒れたぬしから黒い霧がほどけ、記憶の断片が浮かぶ（その場）。
@@ -127,11 +127,11 @@ static func front(r: String) -> Array:
 	out.append_array([picture(r), ["title&", "塔の目が見た %s" % PLACE[r], 2.2], ["wait", 0.5]])
 	return out + t.front() + [["say", "eye", LINES[r + "_eye"]]]
 
-## 表のみじかい形（memory と StoryEnding で使用）。
+## 表のみじかい形（memory で使う）。
 static func short_front(r: String) -> Array:
 	return tale(r).short_front()
 
-## 裏（第2部：忘却の病・美徳の選別・闇の騎士の加担・本物の勇者の足跡）。
+## 裏（第2部：目がかくしていたことと、闇の騎士だった自分のしたこと）。
 static func back(r: String) -> Array:
 	return tale(r).back()
 

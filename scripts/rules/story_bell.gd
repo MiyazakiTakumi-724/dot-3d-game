@@ -1,10 +1,9 @@
 class_name StoryBell
 extends RefCounted
-## 溶岩（lv）：美徳『献身』の調査エピソード（『俺は勇者じゃない！』完全新規）。
-## ・第1部（echo・front）：噴火の煙に怯える娘を過去の青年（僕・キミ）が支える断片と、
-##   仲間から離れて火口に残る救護隊長を見たブライトの冷たい言葉（ネタバレなし）。
-## ・第2部（back・now・truth）：忘れの病で動けない者を逃がすため、最後まで焼け焦げた縄（rope）を
-##   握り続けた隊長の『献身』を、目の嘘に騙された闇の騎士（＝主人公）が奪った真相と、本物の勇者の誓い。
+## 溶岩（lv）の話：救護の隊長とイグナ（『俺は勇者じゃない！』。言葉は 2027-01-02 に作り直した）。
+## ・第1部（echo・front）：噴火の煙の中で娘を支える青年の記憶と、仲間から縄を奪って火口に残る隊長を見た塔の目の言葉。
+## ・第2部（back・now）：隊長は仲間を戻らせないために嘘をついた。闇の騎士（＝主人公）にまで逃げろと言い、『献身』を奪われた。
+## ・第2部（truth）：あのあと勇者だけが「悪い人じゃない」と言っていたと、溶岩の旅人が話す。縄（rope）を隊長に返す。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -29,30 +28,29 @@ const NAMES := {
 const LINES := {
 	# 第1部（ネタバレなし）
 	"lv_echo_g": "煙で、息が……。\nもう走れないよ。",
-	"lv_echo_h": "大丈夫だよ、僕も一緒だ。\nキミを置いてはいかない。",
-	"lv_echo_h2": "ゆっくりでいい。\n出口まで、僕が支えるよ。",
+	"lv_echo_h": "僕も一緒だ。\nキミを置いてはいかない。",
+	"lv_echo_h2": "ゆっくりでいい。\nほら、つかまって。",
 	"lv_cut": "来るな！\nこの先は俺のものだ！",
 	"lv_run": "な、なんだって……！\n逃げろ、崩れるぞ！",
 	"lv_eye": "人は、仲間から\n命綱を奪って残った。\n……それだけだ。",
-	# 第2部（memory：忘却の病・『献身』・闇の騎士の加担・本物の勇者）
-	"lv_thing": "焼け焦げた縄に、\nかすかな記憶が\n残っていた。",
-	"lv_plague": "火口の縁で、人々は\n走り方も息の仕方も\n忘れかけていた。",
-	"lv_hold": "隊長はひとり残り、\n最後のひとりが抜けるまで\n縄を離さなかった。",
-	"lv_why": "ああ言わなければ、仲間は\n助けに戻ってきてしまう。\nだから嘘をついた。",
-	"lv_order": "『尽くす心を断て』\n目の命令に従い、\n闇の騎士が火口を封じた。",
-	"lv_virtue": "――狙われたのは、\n身を投げ出す『献身』だった。",
-	"lv_knight": "『献身』を砕けば、\n誰も誰かを庇わない。\n……そう、言い聞かせた。",
-	"lv_hollow": "溶岩のぬしイグナは\n霧に焦がされ、ただ\nすべてを呑む炎になった。",
-	"lv_after": "あとから来た本物の勇者が、\n切れた縄を両手で\nそっと抱きしめた。",
-	"lv_real1": "キミが命がけで守った\nこの道を、無駄にはしない。",
-	"lv_real2": "僕は必ず塔へ登る。\n二度と、こんな夜は\n来させないよ。",
-	"lv_now": "あいつが守りぬいた所を、\n俺が炎に沈めたのか……。",
+	# 第2部（memory）
+	"lv_place": "……この熱さ。\n俺は、ここに来た。",
+	"lv_true1": "隊長のうしろには、\n忘れの病で歩けない\n老人がいた。",
+	"lv_true2": "助けを呼べば、仲間は\n火の中へ戻ってくる。\nだから、嘘をついた。",
+	"lv_ask": "おい、そこの騎士！\n危ないぞ、\nあんたも逃げろ！",
+	"lv_knight": "その『献身』を、もらう。",
+	"lv_order": "敵の俺にまで、\nあいつは\n逃げろと言ったんだ。",
+	"lv_hollow": "火口のイグナも霧に狂い、\n何もかも呑みこむ\n炎になった。",
+	"lv_now1": "……俺まで、\n助けようとしたのか。",
+	"lv_now2": "この縄は、\n溶岩の旅人に届けよう。",
 	# 第2部（truth）
-	"lv_t0": "……あいつは、ひとりで\n生き残ろうとしたんじゃ\nなかったんだな。",
-	"lv_t1": "逃げ遅れた老人の手を、\n最後まで握ってたのか。\n……縄が証だな。",
-	"lv_t2": "冷えた火口のそばに、\nその縄を供えに行こう。\n……あんたも頼む。",
-	"lv_t_done": "隊長の『献身』は、\n俺たちが確かに覚えてる。",
-	"lv_t_end": "……ああ。俺はもう、\n逃げない。",
+	"lv_t0": "……隊長は、縄を\nひとりじめしたんじゃ\nなかったのか。",
+	"lv_t1": "あのあと、勇者様だけは\n言ってたんだ。『この人は、\n悪い人じゃないよ』って。",
+	"lv_t2": "だれも信じなかった。\n……あんたの言うとおり\nだったんだな。",
+	"lv_t_hero": "……俺は、\n何も言ってない。",
+	"lv_t_go": "はは、忘れちまったか。\nさあ、この縄を\n隊長に返しに行こう。",
+	"lv_t_done": "隊長。\nあんたの縄、\n返しにきたぞ。",
+	"lv_t_end": "……『逃げろ』って声は、\nちゃんと聞こえてた。",
 }
 
 static func echo_stage() -> Dictionary:
@@ -134,55 +132,31 @@ static func back() -> Array:
 		["cam", Vector2(9.5, 6.2), 1.2, 3],
 		["light", "lv_fallen", 48],
 		["light", "lv_igna", 70],
-		["say", "", t["lv_plague"]],
-		["say", "", t["lv_hold"]],
-		["say", "", t["lv_why"]],
+		["say", "", t["lv_true1"]],
+		["say", "", t["lv_true2"]],
 		["fade", 0.0, 0.7],
 		["stage", {
 			"set": "bell_town", "air": "omen", "tone": 0.35, "cam": Vector2(9.5, 8.6), "angle": StoryRegions.BACK, "zoom": 1.2, "bgm": "mist",
 			"actors": same,
 		}],
 		["title&", "そして、あの夜――", 2.0],
-		["wait", 0.5],
+		["wait", 1.0],
 		["face", "lv_lead", "knight"],
 		["emote&", "lv_lead", "!"],
+		["say", "lv_lead", t["lv_ask"]],
+		["wait", 0.6],
 		["pose", "knight", "sword"],
-		["sfx", "seal", -4.0],
-		["flow", "rope", "knight", StoryRegions.GOLD, 44],
-		["grains", "lv_igna", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
-		["say", "", t["lv_order"]],
-		["say", "", t["lv_virtue"]],
 		["say", "knight", t["lv_knight"]],
+		["sfx", "seal", -4.0],
+		["flow", "lv_lead", "knight", StoryRegions.GOLD, 44],
+		["pose", "lv_lead", "kneel"],
+		["say", "", t["lv_order"]],
+		["grains", "lv_igna", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
 		["pose", "lv_igna", "raise"],
 		["sfx", "roar", -6.0],
 		["shake", 1.8],
 		["say", "", t["lv_hollow"]],
 		["fade", 0.0, 0.7],
-		["stage", {
-			"set": "bell_town_cold", "air": "dawn", "tone": 0.3, "cam": Vector2(9.5, 9.2), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby",
-			"actors": {
-				"real_hero": ["hero", Vector2(8.2, 9.4), E],
-				"rope": ["rope", ROPE_AT],
-				"lv_worker": ["miner", Vector2(11.4, 9.4), W],
-			},
-		}],
-		["light", "rope", 44],
-		["say", "", t["lv_after"]],
-		["pose", "real_hero", "kneel"],
-		["say", "real_hero", t["lv_real1"]],
-		["emote&", "lv_worker", "tear", 1.8],
-		["say", "real_hero", t["lv_real2"]],
-		["wait", 0.5],
-	]
-
-static func short_back() -> Array:
-	return [
-		["still", ["lv_lead", "lv_worker", "lv_girl"], true],
-		["bgm", "lullaby_sad"],
-		["cam", Vector2(9.5, 5.2), 1.0, 1],
-		["light", "lv_fallen", 44],
-		["emote&", "lv_worker", "tear", 2.0],
-		["wait", 0.8],
 	]
 
 static func now() -> Array:
@@ -200,10 +174,9 @@ static func now() -> Array:
 		["face", "hero", "rope"],
 		["light", "rope", 40],
 		["emote", "hero", "dots", 1.6],
-		["pose", "hero", "reach"],
-		["wait", 0.8],
-		["pose", "hero", ""],
-		["say", "hero", t["lv_now"]],
+		["say", "hero", t["lv_now1"]],
+		["wait", 0.5],
+		["say", "hero", t["lv_now2"]],
 		["zoom&", 1.0, 1.6],
 		["turn", 0.25, 1.8],
 	]
@@ -223,6 +196,9 @@ static func truth(pages: Array) -> Array:
 		["say", id, StoryRegions.page(pages, 0, t["lv_t0"])],
 		["say", id, StoryRegions.page(pages, 1, t["lv_t1"])],
 		["say", id, StoryRegions.page(pages, 2, t["lv_t2"])],
+		["emote&", "hero", "dots", 1.4],
+		["say", "hero", t["lv_t_hero"]],
+		["say", id, t["lv_t_go"]],
 		["stage", {
 			"set": "bell_town_cold", "air": "dawn", "cam": Vector2(9.5, 9.6), "angle": 0.35, "bgm": "lullaby",
 			"actors": {
@@ -236,13 +212,11 @@ static func truth(pages: Array) -> Array:
 		["go", Vector2(9.5, 9.9), "縄のそばへ", {"range": 12.0, "sec": 20.0}],
 		["face", "hero", "rope"],
 		["pose", "hero", "kneel"],
-		["sfx", "seal", -6.0],
-		["ember", "rope", 1.0],
-		["wait", 0.6],
-		["pose", "hero", ""],
-		["emote&", id, "tear", 1.8],
 		["say", id, t["lv_t_done"]],
+		["wait", 0.6],
 		["say", "hero", t["lv_t_end"]],
+		["pose", "hero", ""],
+		["emote&", id, "?", 1.4],
 		["zoom&", 1.0, 1.8],
 		["turn", 0.3, 2.0],
 	]

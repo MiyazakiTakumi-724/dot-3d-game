@@ -116,7 +116,7 @@ func _all_words() -> Array:
 						for page in c:
 							out.append([area_id, p["id"], page])
 	for r in Requests.LIST:
-		out.append(["request", "", str(r)])
+		out.append(["request", r["who"], str(r)])
 	return out
 
 func test_the_hero_is_only_a_little_rough() -> void:

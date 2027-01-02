@@ -1,10 +1,9 @@
 class_name StoryCastle
 extends RefCounted
-## 廃城（cs）：美徳『誇り』の調査エピソード（『俺は勇者じゃない！』完全新規）。
-## ・第1部（echo・front）：震える城の民を過去の青年（僕・キミ）が励ます断片と、
-##   民を城から追い立てる城主ローランを見たブライトの冷たい言葉（ネタバレなし）。
-## ・第2部（back・now・truth）：忘却の病に侵された城で最後まで誓いの記録と灯りを守った
-##   ローランたちの『誇り』を、目の嘘に騙された闇の騎士（＝主人公）が奪った真相と、本物の勇者の約束。
+## 廃城（cs）の話：城主ローラン（『俺は勇者じゃない！』。言葉は 2027-01-02 に作り直した）。
+## ・第1部（echo・front）：名前を忘れていく民のそばにいる青年の記憶と、民を城から追い立てるローランを見た塔の目の言葉。
+## ・第2部（back・now）：ローランは民を逃がして、ひとりで残った。闇の騎士（＝主人公）が『誇り』を奪った。
+## ・第2部（truth）：あのあと勇者がランプに火をつけたと、ゴードが話す。主人公は本当のことを言いかけて、言えない。灯りを消して、ローランを休ませる。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -27,31 +26,30 @@ const NAMES := {
 
 const LINES := {
 	# 第1部（ネタバレなし）
-	"cs_echo_c": "城の誓いも、名も……\nぜんぶ薄れていく。",
-	"cs_echo_h": "大丈夫だよ、僕も一緒だ。\nキミたちの歩んだ道は、\n僕が必ず守るから。",
+	"cs_echo_c": "自分の名前も、もう\n思い出せないんだ……。",
+	"cs_echo_h": "大丈夫。忘れても、\n僕が覚えているよ。",
 	"cs_drive": "さがれ！\nここから先へは入れるな！",
 	"cs_ask": "城主さま……！\nなぜ俺たちを追うんだ！",
 	"cs_eye": "城主は、民を城から\n追い立てた。\n……それだけだ。",
-	# 第2部（memory：忘却の病・『誇り』・闇の騎士の加担・本物の勇者）
-	"cs_thing": "消えたランプに、\nかすかな記憶が\n残っていた。",
-	"cs_plague": "壁のむこうでは、記録官が\n自分の誓いを忘れたまま\n息絶えていた。",
-	"cs_oath": "ローランは民を守るため、\n消えた灯りのそばで\nひとり踏みとどまった。",
-	"cs_why": "城にはもう霧が満ち、\n理由を話せば、だれも\n城主を置いて出なかった。",
-	"cs_order": "『気高い心を折れ』\n目の命令に従い、\n闇の騎士が城へ踏み込んだ。",
-	"cs_virtue": "――狙われたのは、\n誓いを貫く『誇り』だった。",
-	"cs_knight": "『誇り』さえ砕けば、\n誰も盾を構えない。\n……そう教えられていた。",
-	"cs_hollow": "『誇り』を奪われた城主は、\n霧に縛られ、空っぽの城を\n守る亡霊に変えられた。",
-	"cs_after": "あとから来た本物の勇者が、\n冷たいランプを手に取り、\n誓いの名を呼び戻した。",
-	"cs_real1": "キミが護りたかったものは、\n今もちゃんと残っている。",
-	"cs_real2": "今度は僕が、キミを解放する。\n必ず、塔の目を止めるから。",
-	"cs_now1": "……あの城の『誇り』を\n踏みにじったのは、俺だ。",
-	"cs_now2": "あいつは最後まで守った。\n俺は、奪うことしか\nしてこなかった……。",
+	# 第2部（memory）
+	"cs_place": "……この城。\n俺は、ここに来た。",
+	"cs_true1": "城の奥には、もう\n忘れの霧が満ちて、\n倒れた者もいた。",
+	"cs_true2": "わけを話せば、だれも\nローランを置いては\n逃げなかっただろう。",
+	"cs_lord2": "……来たか、黒い騎士。\nこの先へは、\n一歩も行かせん。",
+	"cs_knight": "その『誇り』を、もらう。",
+	"cs_order": "たったひとりで\n立っていた男を、\n俺は斬った。",
+	"cs_hollow": "ローランは、空っぽの城を\n守りつづける\n亡霊になった。",
+	"cs_now1": "……何も、\n思わなかったんだ。\nあのときの俺は。",
+	"cs_now2": "宿場に、この城の兵士が\nいるらしい。\nランプを、届けよう。",
 	# 第2部（truth）
-	"cs_t0": "……城主さまは、俺たちを\n見放したんじゃなかった。",
-	"cs_t1": "自分が記憶を失っても、\n最後のランプを守って\n立っていたんだな。",
-	"cs_t2": "一緒に、奥の部屋へ\n行ってくれ。あの灯りを\n静かに休ませてやりたい。",
-	"cs_t_done": "城主さまの『誇り』は、\nようやく霧からほどけた。",
-	"cs_t_end": "……ああ。今度こそ、\n俺が背負って歩く。",
+	"cs_t0": "……城主さまは、俺たちを\n逃がすために\n追い出したのか。",
+	"cs_t1": "あのあと、勇者様が\n城へ入って、このランプに\n火をつけてくれた。",
+	"cs_t2": "あんたがつけた灯りだ。\nあれが窓に見えたから、\n俺は、ここを離れなかった。",
+	"cs_t_hero": "……ゴード、俺は――",
+	"cs_t_go": "いいんだ、病なんだろ。\n一緒に来てくれ。\nもう、休ませてやりたい。",
+	"cs_t_done": "城主さま。\nもう、朝です。",
+	"cs_t_thanks": "ありがとうな、勇者様。",
+	"cs_t_end": "……その呼び方は、\nよしてくれ。",
 }
 
 static func echo_stage() -> Dictionary:
@@ -131,53 +129,37 @@ static func back() -> Array:
 		["zoom&", 1.5, 1.0],
 		["cam", Vector2(8.5, 3.6), 1.1],
 		["light", "cs_scribe", 48],
-		["say", "", t["cs_plague"]],
-		["say", "", t["cs_oath"]],
-		["say", "", t["cs_why"]],
+		["say", "", t["cs_true1"]],
+		["say", "", t["cs_true2"]],
 		["fade", 0.0, 0.7],
 		["stage", {
 			"set": "wheat_yard", "air": "omen", "tone": 0.35, "cam": Vector2(8.5, 8.8), "angle": StoryRegions.BACK, "zoom": 1.0, "bgm": "mist",
 			"actors": same,
 		}],
 		["title&", "そして、あの朝――", 2.0],
-		["wait", 0.5],
+		["wait", 1.0],
 		["walk", "knight", Vector2(8.5, 7.2), 40.0],
 		["face", "knight", "cs_lord"],
+		["face", "cs_lord", "knight"],
+		["say", "cs_lord", t["cs_lord2"]],
+		["pose", "cs_lord", "sword"],
+		["still", ["cs_guard", "cs_citizen"], false],
+		["walk&", "cs_guard", Vector2(6.4, 15.0), 66.0],
+		["walk", "cs_citizen", Vector2(10.6, 15.0), 66.0],
+		["hide", "cs_guard"],
+		["hide", "cs_citizen"],
 		["pose", "knight", "sword"],
+		["say", "knight", t["cs_knight"]],
+		["sfx", "sword"],
+		["flash", 0.15],
 		["sfx", "seal", -4.0],
 		["flow", "cs_lord", "knight", StoryRegions.GOLD, 44],
-		["grains", "cs_lord", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
-		["say", "", t["cs_order"]],
-		["say", "", t["cs_virtue"]],
-		["say", "knight", t["cs_knight"]],
 		["pose", "cs_lord", "kneel"],
+		["say", "", t["cs_order"]],
+		["grains", "cs_lord", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
 		["shiver", "cs_lord", 1.2],
 		["say", "", t["cs_hollow"]],
 		["fade", 0.0, 0.7],
-		["stage", {
-			"set": "king_room", "air": "dawn", "tone": 0.3, "cam": Vector2(8.5, 3.6), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby",
-			"actors": {
-				"real_hero": ["hero", Vector2(8.2, 3.8), E],
-				"cs_lamp": ["lamp_off", LAMP_AT],
-				"cs_grave": ["grave", GRAVE_AT],
-			},
-		}],
-		["light", "cs_lamp", 44],
-		["say", "", t["cs_after"]],
-		["pose", "real_hero", "kneel"],
-		["say", "real_hero", t["cs_real1"]],
-		["say", "real_hero", t["cs_real2"]],
-		["wait", 0.5],
-	]
-
-static func short_back() -> Array:
-	return [
-		["still", ["cs_lord", "cs_guard", "cs_citizen"], true],
-		["bgm", "lullaby_sad"],
-		["cam", Vector2(8.5, 3.6), 0.9],
-		["light", "cs_scribe", 44],
-		["emote&", "cs_lord", "tear", 2.0],
-		["wait", 0.8],
 	]
 
 static func now() -> Array:
@@ -217,8 +199,11 @@ static func truth(pages: Array) -> Array:
 		["say", id, StoryRegions.page(pages, 0, t["cs_t0"])],
 		["say", id, StoryRegions.page(pages, 1, t["cs_t1"])],
 		["say", id, StoryRegions.page(pages, 2, t["cs_t2"])],
+		["emote&", "hero", "dots", 1.4],
+		["say", "hero", t["cs_t_hero"]],
+		["say", id, t["cs_t_go"]],
 		["stage", {
-			"set": "king_room", "air": "night", "cam": Vector2(8.5, 3.8), "angle": StoryRegions.BACK, "bgm": "lullaby",
+			"set": "king_room", "air": "dawn", "cam": Vector2(8.5, 3.8), "angle": StoryRegions.BACK, "bgm": "lullaby",
 			"actors": {
 				"cs_grave": ["grave", GRAVE_AT],
 				"cs_lamp": ["lamp", LAMP_AT],
@@ -230,6 +215,7 @@ static func truth(pages: Array) -> Array:
 		["light", "cs_lamp", 60],
 		["go", Vector2(10.6, 4.6), "ランプのそばへ", {"range": 12.0, "sec": 20.0}],
 		["face", "hero", "cs_lamp"],
+		["say", id, t["cs_t_done"]],
 		["pose", "hero", "reach"],
 		["wait", 0.5],
 		["morph", "cs_lamp", "lamp_off"],
@@ -240,7 +226,9 @@ static func truth(pages: Array) -> Array:
 		["morph", "cs_lord", "roland_rest"],
 		["spawn", "sword", "sword_down", Vector2(9.8, 3.2), Vector2(1, 0.4)],
 		["emote&", id, "tear", 1.8],
-		["say", id, t["cs_t_done"]],
+		["wait", 0.8],
+		["say", id, t["cs_t_thanks"]],
+		["face", "hero", S],
 		["say", "hero", t["cs_t_end"]],
 		["zoom&", 1.0, 1.8],
 		["turn", 0.3, 2.0],

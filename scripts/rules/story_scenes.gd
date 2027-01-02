@@ -34,9 +34,14 @@ const NAMES := {
 }
 
 const BRIGHT_INTRO := [
-	"……来たか、偽物の勇者よ。\n捨て駒の分際で、\nよくここまで登ったものだ。",
-	"すべての美徳と清らかな魂は、\nいま我が核となった。\n……お前の役目は終わりだ。",
+	"……来たか、偽物の勇者。\n捨て駒が、\nよくここまで登った。",
+	"勇者の魂は、もう我の一部だ。\nお前の役目は、\nとうに終わっている。",
 ]
+const BRIGHT_ANSWER := "返してもらうぞ。\nあいつの魂も、\nみんなの記憶も。"
+
+## 塔の目の話し手の名前。闇の騎士を倒して、主人公が名前を思い出すまでは「塔の目」（2027-01-02 ユーザー）。known は、思い出したあとか。
+static func eye_name(known: bool) -> String:
+	return "ブライト" if known else "塔の目"
 
 ## 一度だけの場面を見たことを覚える run.flags のキー
 static func seen_flag(id: String) -> String:
@@ -88,11 +93,13 @@ static func build(id: String, ctx := {}) -> Dictionary:
 		var known: bool = ctx.get("known", true)
 		out = {"steps": _dark_fragment(n, int(ctx.get("got", 1))) if Story.is_dark(n, known) else _fragment(n, int(ctx.get("got", 1))) + _thought(n, known), "names": {"voice": Story.fragment_voice(n, known)}}
 	elif id.begins_with("voice:"):
-		out = {"steps": _voice(int(id.trim_prefix("voice:")))}
+		var v := int(id.trim_prefix("voice:"))
+		out = {"steps": _voice(v), "names": {"eye": eye_name(v > 5)}}
 	elif id.begins_with("prologue"):
 		out = {"steps": StoryOpening.steps(int(id.trim_prefix("prologue").trim_prefix(":"))), "names": StoryOpening.NAMES, "black": true}
 	elif StoryRegions.has(id):
 		out = {"steps": StoryRegions.steps(id, ctx.get("pages", [])), "people": StoryRegions.people(id), "names": StoryRegions.NAMES.duplicate()}
+		out["names"]["eye"] = eye_name(not id.ends_with("_after"))
 		if id.ends_with("_after") and ctx.get("voice", 0) > 0:
 			out["steps"] += _voice(ctx["voice"])
 	elif StoryRecall.has(id):
@@ -107,8 +114,8 @@ static func build(id: String, ctx := {}) -> Dictionary:
 			"sena_tower": out = {"steps": _sena_tower(ctx["pages"]), "people": ["sena_tower"]}
 			"king_intro": out = {"steps": StoryKing.intro(pts), "hide_bosses": true}
 			"king_reveal": out = {"steps": StoryKing.reveal(pts), "names": StoryKing.NAMES.duplicate()}
-			"king_alone": out = {"steps": StoryKing.alone(pts), "names": StoryKing.NAMES.duplicate()}
-			"valley_truth": out = {"steps": StoryValley.truth(pts, ctx.get("mems", true)), "names": StoryValley.NAMES.duplicate()}
+			"king_alone": out = {"steps": StoryKing.alone(pts, ctx.get("dreams", true)), "names": StoryKing.NAMES.duplicate()}
+			"valley_truth": out = {"steps": StoryValley.truth(pts, ctx.get("mems", true), ctx.get("raid", true)), "names": StoryValley.NAMES.duplicate()}
 			"bright_intro": out = {"steps": _bright_intro()}
 			"lord_shard": out = {"steps": _lord_shard()}
 			"boss_beat": out = {"steps": _boss_beat(ctx["pages"], ctx.get("dark", true)), "names": {}}
@@ -178,7 +185,7 @@ static func _bright_intro() -> Array:
 		["bgm", ""], ["walk", "hero", "step_in", 34.0], ["emote", "hero", "!"], ["cam", "boss", 1.4],
 		["light", "boss", 80], ["sfx", "seal"], ["grains", "boss", GOLD, 40, 36.0, 30.0], ["turn&", 0.5, 6.0],
 		["say", "bright", BRIGHT_INTRO[0]], ["cam", "hero", 0.7], ["light", "hero", 46], ["flow", "boss", "hero", DARK, 24], ["wait", 0.7],
-		["say", "bright", BRIGHT_INTRO[1]],
+		["say", "bright", BRIGHT_INTRO[1]], ["pose", "hero", "sword"], ["say", "hero", BRIGHT_ANSWER], ["pose", "hero", ""],
 		["cam", "boss", 0.6], ["bgm", "last"], ["fx", "beam", "boss"], ["flash", 0.35], ["shake", 3.5], ["wait", 0.7], ["cam", "hero", 0.5],
 	]
 
@@ -321,7 +328,7 @@ static func _eye_stage(state: String, o := {}) -> Array:
 static func _voice(n: int) -> Array:
 	var p: Array = Story.BRIGHT_VOICE[n - 1]
 	match n:
-		1:  # 第1部：忘却は慈悲だと冷徹に囁く
+		1:  # 第1部：忘れるのは楽だろう、と言う
 			return [
 				_eye_stage("half", {"actors": {
 					"eye": ["eye", Vector2(6, 4), S, "half", 6.0],
@@ -335,31 +342,28 @@ static func _voice(n: int) -> Array:
 				["pose", "eye", "open"], ["sfx", "flash"], ["say", "eye", p[1]],
 				["shiver&", "eye", 1.0], ["say", "eye", p[2]],
 			]
-		2:  # 第1部：支配者の建前（記憶を奪えば争わない）
+		2:  # 第1部：町で笑っている主人公を、塔の上から見ている
 			return [
-				_memory("plain", "dusk", Vector2(8.5, 6.6), {
-					"eye": ["eye", Vector2(8.5, 5.0), S, "open", 6.0],
-					"r1": ["ancient_red", Vector2(5.8, 7.6), E],
-					"b1": ["ancient_blue", Vector2(11.2, 7.6), W],
-				}, {"bgm": "tower", "tone": 0.4}),
-				["emote&", "r1", "anger", 1.2], ["emote&", "b1", "anger", 1.2],
+				_memory("village", "dusk", Vector2(14.5, 9.0), {
+					"fire": ["fire", Vector2(14.5, 7.8)],
+					"hero": ["hero", Vector2(13.0, 9.0), E],
+					"mina": ["mina", Vector2(16.0, 9.0), W],
+					"hana": ["child", Vector2(14.5, 10.2), N],
+				}, {"bgm": "tower", "tone": 0.55}),
+				["light", "fire", 60], ["hop&", "hana"], ["emote&", "mina", "heart", 1.4],
 				["say", "eye", p[0]],
-				["flow", "eye", "r1", DARK, 24], ["flow", "eye", "b1", DARK, 24],
 				["say", "eye", p[1]],
-				["pose", "eye", "half"], ["say", "eye", p[2]],
+				_eye_stage("half", {"cam": Vector2(6, 4.4)}), ["light", "eye", 80],
+				["pose", "eye", "open"], ["shake", 1.2], ["say", "eye", p[2]],
 			]
-		3:  # 第1部：忘れゆく人々と、塔へ向かう足音
+		3:  # 第1部：塔へ近づいていく足音
 			return [
-				_memory("plain", "omen", Vector2(8.5, 6.6), {
-					"eye": ["eye", Vector2(8.5, 5.0), S, "open", 6.0],
-					"p1": ["traveler", Vector2(6.4, 8.2), N],
-					"p2": ["granny", Vector2(10.6, 8.2), N],
-				}, {"bgm": "last", "tone": 0.45}),
-				["grains", "p1", DARK, 22, 18.0, 26.0, 1.6], ["grains", "p2", DARK, 22, 18.0, 26.0, 1.6],
+				_memory("tower_foot", "omen", Vector2(7.5, 7.4), {"hero": ["hero", Vector2(7.5, 8.9), N]}, {"bgm": "last", "tone": 0.5}),
+				["light", "hero", 44], ["walk&", "hero", Vector2(7.5, 7.0), 8.0],
 				["say", "eye", p[0]],
 				["say", "eye", p[1]],
-				["pose", "eye", "half"], ["say", "eye", p[2]],
-				["say", "eye", p[3]],
+				_eye_stage("half", {"cam": Vector2(6, 4.4), "bgm": "last"}), ["light", "eye", 80],
+				["pose", "eye", "open"], ["shake", 1.2], ["say", "eye", p[2]],
 			]
 		4:  # 第1部：4つの封印が解け、主人公が苛立つ
 			return [
@@ -383,8 +387,8 @@ static func _voice(n: int) -> Array:
 				["say", "eye", p[0]],
 				["face", "hero", "lux"], ["wait", 0.25], ["face", "hero", "nox"], ["emote", "hero", "?", 1.0],
 				["say", "eye", p[1]],
-				["vanish&", "lux", 0.8], ["vanish&", "nox", 0.8], ["say", "eye", p[2]],
-				["pose", "eye", "open"], ["say", "eye", p[3]],
+				["vanish&", "lux", 0.8], ["vanish&", "nox", 0.8],
+				["pose", "eye", "open"], ["say", "eye", p[2]],
 			]
 		6:  # 闇の騎士撃破後：捨て駒への嘲笑と完璧な核
 			return [

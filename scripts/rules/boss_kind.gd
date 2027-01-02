@@ -42,6 +42,8 @@ const DISPLAY_KIND := {
 	"闇の王": "闇の騎士",
 	"らせん塔の番人": "忘却の番人",
 }
+## 闇の騎士を倒すまでは、名前を出さないボス（2027-01-02 ユーザー。主人公が思い出すまで「塔の目」）
+const HIDDEN := {"ブライト": "塔の目"}
 
 ## ボスの名前（2026-12-26、ユーザーの「ボスそれぞれにも名前を付けて、ブライト、ガルドのような形」。名前は【提案】）。
 ## データ・セーブの中では、前からの呼び名（DATA のキー）のまま使い、画面に出すときだけ title・given を使う。
@@ -59,23 +61,27 @@ const NAMES := {
 }
 
 ## 名前だけ（「ムート」）。短く呼ぶ所に使う。
-static func given(boss_name: String, _garde_known := false) -> String:
+static func given(boss_name: String, known := false) -> String:
 	var g := group(boss_name)
+	if HIDDEN.has(g) and not known:
+		return HIDDEN[g]
 	var kind := String(DISPLAY_KIND.get(g, g))
 	return String(NAMES.get(g, kind))
 
 ## 呼び名と名前（「岩転がしの巨人 ムート」）。
-static func title(boss_name: String, _garde_known := false) -> String:
+static func title(boss_name: String, known := false) -> String:
 	var g := group(boss_name)
+	if HIDDEN.has(g):
+		return given(g, known)
 	var kind := String(DISPLAY_KIND.get(g, g))
-	var n := given(g, _garde_known)
+	var n := given(g, known)
 	return kind if n == kind else kind + " " + n
 
 ## 体力のバーの上に出す文字。怒り・崩れたときは、幅に収まるように名前だけにする。
-static func bar_text(boss_name: String, angry: bool, broken: bool, garde_known := false) -> String:
+static func bar_text(boss_name: String, angry: bool, broken: bool, known := false) -> String:
 	if not angry and not broken:
-		return title(boss_name, garde_known)
-	return given(boss_name, garde_known) + ("（怒り）" if angry else "") + ("　崩れた！" if broken else "")
+		return title(boss_name, known)
+	return given(boss_name, known) + ("（怒り）" if angry else "") + ("　崩れた！" if broken else "")
 
 static func hp(boss_name: String, bosses_defeated := 0) -> int:
 	return int(DATA[group(boss_name)][0] * (1.0 + 0.1 * bosses_defeated))

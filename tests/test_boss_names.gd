@@ -17,7 +17,9 @@ func test_title_shows_the_kind_and_the_name():
 	assert_eq(BossKind.title("岩転がしの巨人"), "岩転がしの巨人 ムート")
 	assert_eq(BossKind.title("双子（左）"), "双子 ルクスとノクス")
 	assert_eq(BossKind.title("らせん塔の番人"), "忘却の番人 クロノ")
-	assert_eq(BossKind.title("ブライト"), "ブライト")
+	assert_eq(BossKind.title("ブライト"), "塔の目", "闇の騎士を倒すまでは、名前を出さない")
+	assert_eq(BossKind.title("ブライト", true), "ブライト")
+	assert_eq(BossKind.bar_text("ブライト", false, false, true), "ブライト")
 
 func test_dark_knight_display_name_has_no_legacy_alias():
 	assert_eq(BossKind.DISPLAY_KIND["闇の王"], "闇の騎士")

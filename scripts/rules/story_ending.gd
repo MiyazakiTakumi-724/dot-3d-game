@@ -25,7 +25,7 @@ static func steps(id: String, ctx: Dictionary) -> Array:
 		var safe_ctx := ctx.duplicate()
 		safe_ctx["got"] = clampi(int(safe_ctx.get("got", 0)), 0, Story.FRAGMENTS.size() - 1)
 		return _bad_end(safe_ctx)
-	return _true_end()
+	return _true_end(ctx.get("raid", false))
 
 static func _top(state: String, o := {}) -> Array:
 	var st := {
@@ -159,7 +159,8 @@ static func _bad_end(ctx: Dictionary) -> Array:
 
 # ---------------------------------------------------------------- 真エンド（12/12）
 
-static func _true_end() -> Array:
+## raid は、町の襲撃を守りきったか。
+static func _true_end(raid: bool) -> Array:
 	var p: Array = Story.TRUE_ENDING
 	var out: Array = [
 		_top("crack", {"air": "tower"}),
@@ -207,7 +208,7 @@ static func _true_end() -> Array:
 		["say", "hero", p[5]],
 		["wait", 1.2],
 		["walk", "real_hero", Vector2(8.3, 8.0), 24.0],
-		["say", "real_hero", p[6]],
+		["say", "real_hero", Story.TRUE_ENDING_RAID if raid else p[6]],
 		["pose", "real_hero", "reach"],
 		["say", "real_hero", p[7]],
 		["emote&", "hero", "!", 1.2],

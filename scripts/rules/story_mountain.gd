@@ -1,10 +1,9 @@
 class_name StoryMountain
 extends RefCounted
-## 山岳（mt）：美徳『勇気』の調査エピソード（『俺は勇者じゃない！』完全新規）。
-## ・第1部（echo・front）：吹雪で遭難しかけた子を過去の青年（僕・キミ）が励ます断片と、
-##   ムートから逃げ惑う隊員たちを見たブライトの冷たい言葉（ネタバレなし）。
-## ・第2部（back・now・truth）：忘却の病で倒れた仲間を救おうとした隊員たちの『勇気』を、
-##   目の嘘に騙された闇の騎士（＝主人公）が奪った真相と、本物の勇者が残した布（rag）。
+## 山岳（mt）の話：巨人ムート（『俺は勇者じゃない！』。言葉は 2027-01-02 に作り直した）。
+## ・第1部（echo・front）：吹雪で待つ子のそばにいる青年の記憶と、ムートから逃げる隊員たちを見た塔の目の言葉。
+## ・第2部（back・now）：ムートは倒れた仲間をかばい、走れる者を逃がそうと吠えていた。その『勇気』を、闇の騎士（＝主人公）が奪った。
+## ・第2部（truth）：あのあと勇者が来て、布（rag）を目印に置いていったと、山の旅人が話す。布を岩棚へ戻し、ムートにあやまる。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -28,32 +27,30 @@ const NAMES := {
 const LINES := {
 	# 第1部（ネタバレなし）
 	"mt_echo_kid": "こわいよ……。\nみんな、帰ってこない。",
-	"mt_echo_hero": "大丈夫だよ。\n僕だって、怖いんだ。",
-	"mt_echo_warm": "でも、キミの手は温かい。\n一緒に待とう。",
+	"mt_echo_hero": "僕も、怖いよ。\nだから、一緒に待とう。",
+	"mt_echo_warm": "……キミの手は、\n温かいね。",
 	"mt_run": "ひっ……、逃げろ！\nムートがくるぞ！",
 	"mt_leave": "置いていくな！\nおれはまだ……！",
 	"mt_eye": "人は、仲間を見すてて\n巨人から逃げた。\n……それだけだ。",
-	# 第2部（memory：忘却の病・『勇気』・闇の騎士の加担・本物の勇者）
-	"mt_thing": "すりきれた布に、\nかすかな記憶が\n残っていた。",
-	"mt_plague": "北の吹雪のむこうで、\n村人が忘れの病に\n倒れていた。",
-	"mt_forgot": "自分の名も、帰り道も\n忘れ、息さえ細く\nなりかけていた。",
-	"mt_guard": "ムートも隊員も、\n恐怖に震えながら\n仲間を守っていた。",
-	"mt_why": "ムートが吠えたのは、\n動ける者だけでも先に\n逃がすためだった。",
-	"mt_order": "『反抗する心を消せ』\n目の命令に従い、\n闇の騎士は山を断った。",
-	"mt_virtue": "――狙われたのは、\n立ち向かう『勇気』だった。",
-	"mt_knight": "『勇気』を奪えば、\n人は立ち向かわない。\n……そう、信じていた。",
-	"mt_hollow": "『勇気』を抜かれた\nムートは霧に呑まれ、\n暴走するだけになった。",
-	"mt_after": "あとから来た本物の勇者が、\n倒れた者のそばで\n静かに膝をついた。",
-	"mt_real1": "キミたちが守ろうとした\n気持ちは、消えていない。",
-	"mt_real2": "塔の目は、僕が止める。\nそれまで、この布を\n希望の目印にしよう。",
-	"mt_now1": "……あの山の『勇気』を\n奪ったのは、俺だ。",
-	"mt_now2": "俺が霧へ落としたのに、\nあいつは優しい声で\nみんなを励ましてたのか。",
+	# 第2部（memory）
+	"mt_place": "……この岩棚。\n俺は、ここに来た。",
+	"mt_true1": "忘れの病で倒れた者を、\nムートは、背中で\nかばっていた。",
+	"mt_true2": "吠えたのは、\nまだ走れる者だけでも\n逃がすためだった。",
+	"mt_knight": "その『勇気』を、もらう。",
+	"mt_order": "目の命令だった。\n俺は、わけも\n聞かなかった。",
+	"mt_hollow": "ムートは仲間の顔も忘れて、\nただ暴れるだけになった。",
+	"mt_now1": "……ムートを狂わせたのは、\n俺だったのか。",
+	"mt_now2": "それを、勇者の顔で\n倒したのか。",
+	"mt_now3": "この布は、\n山の旅人に届けよう。",
 	# 第2部（truth）
-	"mt_t0": "……そうか。\nあいつらは、仲間を\n見捨てたんじゃなかったんだな。",
-	"mt_t1": "ムートは仲間の名を忘れながら、\n最後まで前を向いた。\n……あの布は、その証だ。",
-	"mt_t2": "あんたも、つらそうだな。\n……一緒に、岩棚へ\n戻しに行ってくれ。",
-	"mt_t_done": "ほら、ムート。\nあんたの『勇気』の証だ。\nもうひとりで守らなくていい。",
-	"mt_t_end": "……俺も、\nもう目をそらさない。",
+	"mt_t0": "……そうか。\n逃げたんじゃ\nなかったのか。",
+	"mt_t1": "あのあと、勇者様が来てな。\n『目印にしよう』って、\nあの布を置いていったんだ。",
+	"mt_t2": "……あれは、あんただろ？\n倒れた連中も、みんな\n背負って下りてくれた。",
+	"mt_t_hero": "……悪い。\n覚えていないんだ。",
+	"mt_t_go": "いいさ。\n布を戻しに行こう。\nムートも、待ってる。",
+	"mt_t_done": "ムート。もう、ひとりで\n守らなくていいんだぞ。",
+	"mt_t_end": "……すまなかった。",
+	"mt_t_ask": "なんで、\nあんたが謝るんだ？",
 }
 
 static func echo_stage() -> Dictionary:
@@ -136,17 +133,15 @@ static func back() -> Array:
 		["bgm", "lullaby_sad"],
 		["cam", Vector2(8.5, 5.0), 1.1],
 		["light", "mt_lost", 48],
-		["say", "", t["mt_plague"]],
-		["say", "", t["mt_forgot"]],
+		["say", "", t["mt_true1"]],
+		["say", "", t["mt_true2"]],
 		["fade", 0.0, 0.7],
 		["stage", {
 			"set": "foothill", "air": "omen", "tone": 0.35, "cam": Vector2(8.5, 9.2), "angle": StoryRegions.BACK, "zoom": 1.0, "bgm": "mist",
 			"actors": same,
 		}],
 		["title&", "そして、あの日――", 2.0],
-		["wait", 0.5],
-		["say", "", t["mt_guard"]],
-		["say", "", t["mt_why"]],
+		["wait", 1.0],
 		["walk", "knight", Vector2(8.5, 6.8), 40.0],
 		["face", "knight", "mt_beast"],
 		["face", "mt_climber", "knight"],
@@ -154,42 +149,16 @@ static func back() -> Array:
 		["emote&", "mt_climber", "!"],
 		["emote&", "mt_elder", "!"],
 		["pose", "knight", "sword"],
+		["say", "knight", t["mt_knight"]],
 		["sfx", "seal", -4.0],
 		["flow", "mt_beast", "knight", StoryRegions.GOLD, 44],
 		["grains", "mt_beast", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
 		["say", "", t["mt_order"]],
-		["say", "", t["mt_virtue"]],
-		["say", "knight", t["mt_knight"]],
 		["morph", "mt_beast", "giant"],
+		["sfx", "roar", -6.0],
 		["shiver", "mt_beast", 1.2],
 		["say", "", t["mt_hollow"]],
 		["fade", 0.0, 0.7],
-		["stage", {
-			"set": "foothill", "air": "dawn", "tone": 0.3, "cam": Vector2(8.2, 9.2), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby",
-			"actors": {
-				"real_hero": ["hero", Vector2(6.8, 9.6), E],
-				"mt_lost": ["young", Vector2(8.6, 9.4), W, "down"],
-				"mt_kid": ["mt_kid", Vector2(9.8, 10.2), W],
-				"rag": ["rag", Vector2(8.0, 10.2)],
-			},
-		}],
-		["light", "rag", 44],
-		["say", "", t["mt_after"]],
-		["pose", "real_hero", "kneel"],
-		["say", "real_hero", t["mt_real1"]],
-		["emote&", "mt_kid", "tear", 1.8],
-		["say", "real_hero", t["mt_real2"]],
-		["wait", 0.5],
-	]
-
-static func short_back() -> Array:
-	return [
-		["still", ["mt_climber", "mt_elder", "mt_kid", "mt_beast"], true],
-		["bgm", "lullaby_sad"],
-		["cam", Vector2(8.5, 4.0), 0.9],
-		["light", "mt_lost", 44],
-		["emote&", "mt_kid", "tear", 2.0],
-		["wait", 0.8],
 	]
 
 static func now() -> Array:
@@ -211,6 +180,8 @@ static func now() -> Array:
 		["say", "hero", t["mt_now1"]],
 		["face", "hero", "mt_beast"],
 		["say", "hero", t["mt_now2"]],
+		["face", "hero", "rag"],
+		["say", "hero", t["mt_now3"]],
 		["zoom&", 1.0, 1.6],
 		["turn", 0.25, 1.8],
 	]
@@ -230,6 +201,9 @@ static func truth(pages: Array) -> Array:
 		["say", id, StoryRegions.page(pages, 0, t["mt_t0"])],
 		["say", id, StoryRegions.page(pages, 1, t["mt_t1"])],
 		["say", id, StoryRegions.page(pages, 2, t["mt_t2"])],
+		["emote&", "hero", "dots", 1.4],
+		["say", "hero", t["mt_t_hero"]],
+		["say", id, t["mt_t_go"]],
 		["stage", {
 			"set": "ledge", "air": "dawn", "cam": Vector2(8.5, 10.6), "angle": 0.35, "bgm": "lullaby",
 			"actors": {
@@ -242,14 +216,15 @@ static func truth(pages: Array) -> Array:
 		["light", "rag", 48],
 		["go", Vector2(7.4, 11.2), "布のそばへ", {"range": 12.0, "sec": 20.0}],
 		["face", "hero", "mt_beast"],
-		["pose", "hero", "kneel"],
-		["sfx", "seal", -6.0],
-		["ember", "rag", 1.0],
-		["wait", 0.6],
-		["pose", "hero", ""],
-		["emote&", "mt_beast", "heart", 1.8],
 		["say", id, t["mt_t_done"]],
+		["emote&", "mt_beast", "heart", 1.8],
+		["pose", "hero", "kneel"],
 		["say", "hero", t["mt_t_end"]],
+		["face", id, "hero"],
+		["emote&", id, "?", 1.2],
+		["say", id, t["mt_t_ask"]],
+		["emote", "hero", "dots", 1.6],
+		["pose", "hero", ""],
 		["zoom&", 1.0, 1.8],
 		["turn", -0.35, 2.0],
 	]

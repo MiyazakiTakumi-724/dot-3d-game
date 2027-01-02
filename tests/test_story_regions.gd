@@ -59,7 +59,7 @@ func test_act1_after_scenes_are_spoiler_free():
 		for w in ACT1_SPOILERS:
 			assert_false(text.contains(w), "%s：第1部ネタバレなし (%s)" % [r, w])
 
-func test_every_memory_turns_once_and_reveals_virtue_and_complicity():
+func test_every_memory_turns_once_and_the_hero_remembers_what_he_did():
 	for r in StoryRegions.IDS:
 		var steps: Array = StoryScenes.build(r + "_memory")["steps"]
 		var turn := -1
@@ -70,14 +70,48 @@ func test_every_memory_turns_once_and_reveals_virtue_and_complicity():
 				turn = i
 		assert_gt(turn, 0, r)
 		assert_eq(steps[turn - 1], ["say", "eye", StoryRegions.LINES[r + "_eye"]], r + "：塔の目の言葉のあとで回す")
-		var back_text := _text_of(StoryRegions.back(r)) + "\n" + _text_of(StoryRegions.now(r))
-		assert_true(back_text.contains(VIRTUES[r]), "%s：美徳『%s』が明かされる" % [r, VIRTUES[r]])
-		assert_true(back_text.contains("闇の騎士"), r + "：闇の騎士の過去の加担が明かされる")
-		assert_true(back_text.contains("忘"), r + "：忘却の病に触れる")
-		assert_true(back_text.contains("僕") or back_text.contains("キミ"), r + "：本物の勇者の口調（僕・キミ）が出る")
+		var back: Array = StoryRegions.back(r)
+		assert_true(back.any(func(st): return st[0] == "say" and st[1] == "knight" and String(st[2]).contains(VIRTUES[r])), "%s：闇の騎士が『%s』を奪う" % [r, VIRTUES[r]])
+		var text := _text_of(back) + "\n" + _text_of(StoryRegions.now(r))
+		assert_true(text.contains("俺"), r + "：自分のしたこととして思い出す")
+		assert_false(text.contains("本物の勇者"), r + "：本物の勇者があとから来たことは、主人公は知らない")
+		assert_false(back.any(func(st): return st[0] == "say" and st[1] == "real_hero"), r)
 		var now_steps: Array = StoryRegions.now(r)
 		assert_eq(now_steps[0][0], "stage", r)
 		assert_string_contains(str(now_steps[1]), "いま")
+
+## 物にふれて記憶を見ることはない（2027-01-02 ユーザー）：絵に変わる前に、物が光ったり、手をのばしたりしない。
+func test_the_memory_comes_from_himself_not_from_a_thing():
+	for r in StoryRegions.IDS:
+		var steps: Array = StoryScenes.build(r + "_memory")["steps"]
+		var at := steps.find_custom(func(s): return s[0] == "stage")
+		for s in steps.slice(0, at):
+			assert_false(String(s[0]).trim_suffix("&") in ["ember", "flow", "fx", "pose", "grains"], "%s：%s" % [r, s])
+			if String(s[0]).trim_suffix("&") == "light":
+				assert_eq(s[1], "hero", r)
+		assert_eq(steps.slice(0, at).filter(func(s): return s[0] == "say").map(func(s): return s[1]), ["hero"], r + "：思い出すのは主人公")
+
+## 本物の勇者があとから来たことは、証人が「あんただ」と思いこんだまま話す。主人公は、本当のことを言えない。
+func test_the_witness_thinks_it_was_him():
+	for r in StoryRegions.IDS:
+		var t := StoryRegions.LINES
+		assert_string_contains(t[r + "_t1"], "あのあと、勇者様")
+		assert_string_contains(t[r + "_t2"], "あん")
+		var says: Array = StoryRegions.steps(r + "_truth", []).filter(func(s): return s[0] == "say")
+		assert_string_contains(says[0][2], "言えなかった")
+		assert_eq(says[4], ["say", "hero", t[r + "_t_hero"]], r + "：主人公が、言葉につまる")
+		assert_false(t[r + "_t_hero"].contains("勇者"), r)
+
+func test_the_eye_has_no_name_before_the_dark_knight():
+	for r in StoryRegions.IDS:
+		assert_eq(StoryScenes.build(r + "_after", {"pages": ["", ""]})["names"]["eye"], "塔の目", r)
+		assert_eq(StoryScenes.build(r + "_memory")["names"]["eye"], "ブライト", r)
+	for i in Story.BRIGHT_VOICE.size():
+		assert_eq(StoryScenes.build("voice:%d" % (i + 1)).get("names", StoryScenes.NAMES)["eye"], "塔の目" if i < 5 else "ブライト", "voice:%d" % (i + 1))
+	var says: Array = StoryScenes.build("king_reveal")["steps"].filter(func(s): return s[0] == "say")
+	var first := says.find_custom(func(s): return String(s[2]).contains("ブライト"))
+	assert_lt(first, says.find_custom(func(s): return s[1] == "eye"), "主人公が名前を思い出してから、ブライトが話す")
+	assert_eq(says[first][1], "")
 
 func test_flat_and_3d_actor_position_consistency():
 	for r in StoryRegions.IDS:
@@ -158,10 +192,10 @@ func test_each_truth_has_one_go_step_and_zero_legacy_strings():
 
 func test_region_witness_mem_talk_has_three_pages_and_no_legacy_strings():
 	var specs := [
-		["mt_2", "trav_mt", "mem_mt", StoryMountain.LINES, "mt_t", "勇気"],
-		["gr_2", "trav_gr", "mem_gr", StorySnake.LINES, "gr_t", "慈愛"],
-		["lv_2", "trav_lv", "mem_lv", StoryBell.LINES, "lv_t", "献身"],
-		["gr_t", "gord", "mem_cs", StoryCastle.LINES, "cs_t", "誇り"],
+		["mt_2", "trav_mt", "mem_mt", StoryMountain.LINES, "mt_t"],
+		["gr_2", "trav_gr", "mem_gr", StorySnake.LINES, "gr_t"],
+		["lv_2", "trav_lv", "mem_lv", StoryBell.LINES, "lv_t"],
+		["gr_t", "gord", "mem_cs", StoryCastle.LINES, "cs_t"],
 	]
 	for sp in specs:
 		var p: Dictionary = Story.people(sp[0]).filter(func(x): return x["id"] == sp[1])[0]
@@ -178,9 +212,6 @@ func test_region_witness_mem_talk_has_three_pages_and_no_legacy_strings():
 		for w in FORBIDDEN_LORE + LEGACY_TRAGEDIES:
 			assert_false(whole_person.contains(w), "%s に旧文言なし (%s)" % [sp[1], w])
 		assert_false(joined.contains("ガルド"), sp[1])
-		# 対応する美徳は StoryRegions.tale の truth 完了側にも現れる
-		var tale_done: String = sp[3][sp[4] + "_done"]
-		assert_true(tale_done.contains(sp[5]), "%s に美徳『%s』" % [sp[1], sp[5]])
 	for clue_spec in [["mt_4", "clue_mt"], ["gr_4", "clue_gr"], ["lv_4", "clue_lv"], ["cs_4", "clue_cs"]]:
 		var c: Dictionary = Story.people(clue_spec[0]).filter(func(x): return x["id"] == clue_spec[1])[0]
 		var txt := str(c["talk"])

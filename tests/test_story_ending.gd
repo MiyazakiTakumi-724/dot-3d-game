@@ -42,7 +42,7 @@ func test_bad_end_lines_frames_and_map_guide():
 	var steps := _steps("bad_end", {"got": 7, "near": "奥の森"})
 	var said := _says("bad_end", {"got": 7, "near": "奥の森"})
 	assert_string_contains(said, "俺は勇者なんかじゃなかった……それだけだ")
-	assert_string_contains(said, "地図の上")
+	assert_string_contains(said, "地図に出ている")
 	assert_string_contains(said, "『奥の森』")
 	assert_false(_says("bad_end", {"got": 3}).contains("いちばん 近い"))
 	assert_eq(_spawned(steps, "frame"), 7, "拾ったかけらの数だけ点灯する")
@@ -95,11 +95,13 @@ func test_bad_end_rewind_to_true_end_roundtrip():
 	for id in Story.PHANTOM_REWARDS:
 		if String(Story.PHANTOM_REWARDS[id]).begins_with("frag"):
 			frag_areas.append(id)
-	assert_eq(frag_areas.size(), Story.FRAGMENTS.size())
+	assert_eq(frag_areas.size(), Story.FRAGMENTS.size() - 1, "1つは、1体目のぬしが持っている")
+	f.run.flags[Story.LORD_FRAGMENT] = true
+	f.run.flags[Story.fragment_flag(1)] = true
 	var last_area: String = frag_areas.back()
 	for i in frag_areas.size() - 1:
 		f.run.flags["phantom:" + frag_areas[i]] = true
-		f.run.flags[Story.fragment_flag(i + 1)] = true
+		f.run.flags[Story.fragment_flag(i + 2)] = true
 	assert_eq(Story.fragment_count(f.run.flags), 11)
 
 	f.enter_area("tw_4", Vector2i(9, 1))
@@ -197,3 +199,13 @@ func test_true_end_post_clear_town_and_ng_plus_reset():
 		assert_false(f.run.is_door_open(door_id), "周回で門が閉じる: " + door_id)
 	for i in Story.FRAGMENTS.size():
 		assert_true(bool(f.run.flags.get(Story.fragment_flag(i + 1), false)), "周回でもかけら %d が残る" % (i + 1))
+
+## 襲撃で守ったことを、本物の勇者も見ていた（襲撃のなかった前のセーブでは、名前を出さない）。
+func test_the_real_hero_saw_him_protect_the_two():
+	assert_string_contains(_says("true_end", {"raid": true}), "ハナとおばあさん")
+	assert_false(_says("true_end", {}).contains("ハナとおばあさん"))
+	f = load("res://scenes/field.tscn").instantiate()
+	add_child_autofree(f)
+	assert_false(FieldScenes.ending_ctx(f)["raid"])
+	f.run.flags[TownRaid.DONE] = true
+	assert_true(FieldScenes.ending_ctx(f)["raid"])

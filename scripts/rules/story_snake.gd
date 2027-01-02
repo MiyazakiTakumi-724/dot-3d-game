@@ -1,10 +1,9 @@
 class_name StorySnake
 extends RefCounted
-## 草原（gr）：美徳『慈愛』の調査エピソード（『俺は勇者じゃない！』完全新規）。
-## ・第1部（echo・front）：薬を抱えた里の若者を過去の青年（僕・キミ）が労う断片と、
-##   病の里から包みを落として走る薬師を見たブライトの冷たい言葉（ネタバレなし）。
-## ・第2部（back・now・truth）：忘却の病に伏す人々を看病し続けた薬師の『慈愛』を、
-##   目の嘘に騙された闇の騎士（＝主人公）が奪った真相と、本物の勇者が整えた薬の包み（wrap）。
+## 草原（gr）の話：薬師と大蛇シルヴァ（『俺は勇者じゃない！』。言葉は 2027-01-02 に作り直した）。
+## ・第1部（echo・front）：薬を運ぶ若者を手伝う青年の記憶と、病の里から走って出ていく薬師を見た塔の目の言葉。
+## ・第2部（back・now）：薬師は薬草を探しに出て、帰り道を忘れた。道を聞かれた闇の騎士（＝主人公）は答えず、『慈愛』を奪った。
+## ・第2部（truth）：あのあと勇者が薬師を里へ連れ帰ったと、草原の旅人が話す。包み（wrap）を返すと、薬師は仕事を思い出す。
 
 const N := Vector2(0, -1)
 const S := Vector2(0, 1)
@@ -27,30 +26,30 @@ const NAMES := {
 const LINES := {
 	# 第1部（ネタバレなし）
 	"gr_echo_v": "薬が足りなくて……。\nみんな、食べ方も忘れてく。",
-	"gr_echo_h": "ひとりで背負わないで。\n僕が運ぶのを手伝うよ。",
-	"gr_echo_k": "キミの優しさが、\nこの里を支えているんだね。",
+	"gr_echo_h": "ひとりで背負わないで。\n僕も運ぶよ。",
+	"gr_echo_k": "……ところで、キミは\nちゃんと食べてる？",
 	"gr_flee": "いやだ……もう、\n戻れない……！",
 	"gr_call": "待ってくれ！\nみんなを置いていくのか！",
 	"gr_eye": "人は、病に倒れた者を\n見すてて走った。\n……それだけだ。",
-	# 第2部（memory：忘却の病・『慈愛』・闇の騎士の加担・本物の勇者）
-	"gr_thing": "薬の染みた包みに、\nかすかな記憶が\n残っていた。",
-	"gr_plague": "土手のむこうでは、\n忘れの病で眠る者が\nあとを絶たなかった。",
-	"gr_care": "薬師は自分の眠りさえ\n削って、食べさせ、\n名前を呼びつづけた。",
-	"gr_why": "薬が尽き、薬草を探しに\n走った薬師は、途中で\n帰り道を忘れてしまった。",
-	"gr_order": "『支え合う心を断て』\n目の命令に従い、\n闇の騎士が里へ降りた。",
-	"gr_virtue": "――狙われたのは、\n傷に寄り添う『慈愛』だった。",
-	"gr_knight": "『慈愛』が消えれば、\n人はたやすく孤立する。\n……それが俺の仕事だった。",
-	"gr_hollow": "大蛇は霧に狂わされ、\n人を遠ざけるだけの\n牙へと変えられた。",
-	"gr_after": "あとから来た本物の勇者が、\n残された薬の包みを\n静かに拾い上げた。",
-	"gr_real1": "キミが誰かを思う心まで、\nあの目には奪わせない。",
-	"gr_real2": "僕がきっと取り戻す。\nだから、どうか生きて。",
-	"gr_now": "泣きながら看病してた人を、\n俺が……。",
+	# 第2部（memory）
+	"gr_place": "……この土手。\n俺は、ここに来た。",
+	"gr_true1": "土手のむこうで、薬師は\n眠らずに、忘れの病の\n人たちを看ていた。",
+	"gr_true2": "薬が尽きて、草を探しに\n走った。……そして、\n帰り道を忘れてしまった。",
+	"gr_ask": "ねえ、そこの人。\nわたしは、どこへ\n帰ればいいの……？",
+	"gr_knight": "その『慈愛』を、もらう。",
+	"gr_order": "道を聞かれたのに、\n俺は、答えなかった。",
+	"gr_hollow": "里を守っていた大蛇も、\n霧に狂って、\n人を襲うようになった。",
+	"gr_now1": "……帰り道くらい、\n教えてやれば\nよかったんだ。",
+	"gr_now2": "この包みは、\n草原の旅人に届けよう。",
 	# 第2部（truth）
-	"gr_t0": "……あの薬師さんは、\n逃げたわけじゃなかった。",
-	"gr_t1": "最後の一滴まで絞って、\n俺たちを守ろうと\nしてくれてたんだな。",
-	"gr_t2": "包みを、土手のむこうへ\n戻しに行こう。\n……あんたも来てくれ。",
-	"gr_t_done": "この里の『慈愛』は、\nいまも消えていない。",
-	"gr_t_end": "……これだけは、\n二度と踏みにじらない。",
+	"gr_t0": "……あの薬師さんは、\n逃げたんじゃ\nなかったのか。",
+	"gr_t1": "あのあと、勇者様が来てさ。\n草むらで泣いてた薬師さんを\n里へ連れて帰ってくれた。",
+	"gr_t2": "……あんたのことだぞ？\nでもあの人、里に着いても\n仕事を思い出せなくてな。",
+	"gr_t_hero": "……生きてるのか。",
+	"gr_t_go": "ああ。その包み、\nあんたの手で\n返してやってくれ。",
+	"gr_t_smell": "……この匂い。\nそうだ、わたし、\n薬を届けなくちゃ。",
+	"gr_t_way": "でも……。\nみんなの家は、\nどっちだったかしら。",
+	"gr_t_end": "……あっちだ。\n一緒に行こう。",
 }
 
 static func echo_stage() -> Dictionary:
@@ -120,54 +119,30 @@ static func back() -> Array:
 		["bgm", "lullaby_sad"],
 		["cam", Vector2(11.5, 7.2), 1.1],
 		["light", "gr_sick", 48],
-		["say", "", t["gr_plague"]],
-		["say", "", t["gr_care"]],
-		["say", "", t["gr_why"]],
+		["say", "", t["gr_true1"]],
+		["say", "", t["gr_true2"]],
 		["fade", 0.0, 0.7],
 		["stage", {
 			"set": "snake_village", "air": "omen", "tone": 0.35, "cam": Vector2(11.5, 9.6), "angle": StoryRegions.BACK, "zoom": 1.0, "bgm": "mist",
 			"actors": same,
 		}],
 		["title&", "そして、あの朝――", 2.0],
-		["wait", 0.5],
+		["wait", 1.0],
 		["face", "gr_healer", "knight"],
-		["emote&", "gr_healer", "!"],
+		["emote&", "gr_healer", "?"],
+		["say", "gr_healer", t["gr_ask"]],
+		["wait", 0.6],
 		["pose", "knight", "sword"],
-		["sfx", "seal", -4.0],
-		["flow", "wrap", "knight", StoryRegions.GOLD, 44],
-		["grains", "gr_snake", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
-		["say", "", t["gr_order"]],
-		["say", "", t["gr_virtue"]],
 		["say", "knight", t["gr_knight"]],
+		["sfx", "seal", -4.0],
+		["flow", "gr_healer", "knight", StoryRegions.GOLD, 44],
+		["pose", "gr_healer", "kneel"],
+		["say", "", t["gr_order"]],
+		["grains", "gr_snake", StoryRegions.DARK, 48, 36.0, 30.0, 1.8],
+		["sfx", "growl", -6.0],
 		["shiver", "gr_snake", 1.2],
 		["say", "", t["gr_hollow"]],
 		["fade", 0.0, 0.7],
-		["stage", {
-			"set": "snake_village", "air": "dawn", "tone": 0.3, "cam": Vector2(11.2, 7.2), "angle": StoryRegions.BACK, "zoom": 1.4, "bgm": "lullaby",
-			"actors": {
-				"real_hero": ["hero", Vector2(10.0, 7.6), E],
-				"gr_sick": ["elder", Vector2(8.6, 7.2), E, "down"],
-				"gr_villager": ["young", Vector2(12.6, 7.4), W],
-				"wrap": ["wrap", Vector2(11.0, 7.8)],
-			},
-		}],
-		["light", "wrap", 44],
-		["say", "", t["gr_after"]],
-		["pose", "real_hero", "kneel"],
-		["say", "real_hero", t["gr_real1"]],
-		["emote&", "gr_villager", "tear", 1.8],
-		["say", "real_hero", t["gr_real2"]],
-		["wait", 0.5],
-	]
-
-static func short_back() -> Array:
-	return [
-		["still", ["gr_healer", "gr_villager"], true],
-		["bgm", "lullaby_sad"],
-		["cam", Vector2(11.5, 7.2), 0.9],
-		["light", "gr_sick", 44],
-		["emote&", "gr_villager", "tear", 2.0],
-		["wait", 0.8],
 	]
 
 static func now() -> Array:
@@ -188,9 +163,9 @@ static func now() -> Array:
 		["pose", "hero", "kneel"],
 		["emote", "hero", "dots", 1.6],
 		["wait", 0.6],
-		["say", "hero", t["gr_now"]],
-		["wait", 0.5],
+		["say", "hero", t["gr_now1"]],
 		["pose", "hero", ""],
+		["say", "hero", t["gr_now2"]],
 		["zoom&", 1.0, 1.6],
 		["turn", 0.25, 1.8],
 	]
@@ -210,26 +185,41 @@ static func truth(pages: Array) -> Array:
 		["say", id, StoryRegions.page(pages, 0, t["gr_t0"])],
 		["say", id, StoryRegions.page(pages, 1, t["gr_t1"])],
 		["say", id, StoryRegions.page(pages, 2, t["gr_t2"])],
+		["emote&", "hero", "!"],
+		["say", "hero", t["gr_t_hero"]],
+		["say", id, t["gr_t_go"]],
 		["stage", {
-			"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 7.6), "angle": 0.35, "bgm": "lullaby",
+			"set": "snake_village", "air": "dawn", "cam": Vector2(11.5, 11.2), "angle": 0.35, "bgm": "lullaby",
 			"actors": {
-				id: ["traveler", Vector2(12.8, 7.2), W],
-				"hero": ["hero", Vector2(10.0, 8.2), N],
-				"wrap": ["wrap", Vector2(11.5, 6.9)],
-				"fl": ["flowers", Vector2(10.8, 6.8)],
+				"gr_healer": ["granny", HEALER_AT, S, "kneel"],
+				id: ["traveler", Vector2(9.4, 12.2), E],
+				"hero": ["hero", Vector2(11.4, 14.0), N],
+				"fl": ["flowers", Vector2(12.6, 11.0)],
 			},
 		}],
-		["light", "wrap", 48],
-		["go", Vector2(11.5, 7.5), "包みのそばへ", {"range": 12.0, "sec": 20.0}],
-		["face", "hero", "wrap"],
-		["pose", "hero", "kneel"],
-		["sfx", "seal", -6.0],
-		["ember", "wrap", 1.0],
-		["wait", 0.6],
+		["go", Vector2(11.4, 12.6), "薬師のそばへ", {"range": 12.0, "sec": 20.0}],
+		["face", "hero", "gr_healer"],
+		["pose", "hero", "reach"],
+		["spawn", "wrap", "wrap", Vector2(11.9, 12.0)],
+		["sfx", "item", -8.0],
+		["wait", 0.5],
 		["pose", "hero", ""],
-		["emote&", id, "tear", 1.8],
-		["say", id, t["gr_t_done"]],
+		["emote", "gr_healer", "dots", 1.4],
+		["light", "gr_healer", 46],
+		["say", "gr_healer", t["gr_t_smell"]],
+		["pose", "gr_healer", ""],
+		["hide", "wrap"],
+		["emote&", id, "!"],
+		["face", "gr_healer", "hero"],
+		["say", "gr_healer", t["gr_t_way"]],
+		["wait", 0.5],
+		["face", "hero", N],
+		["pose", "hero", "reach"],
 		["say", "hero", t["gr_t_end"]],
+		["pose", "hero", ""],
+		["walk&", "hero", Vector2(10.6, 9.6), 30.0],
+		["walk&", "gr_healer", Vector2(11.6, 9.4), 28.0],
+		["emote&", id, "heart", 1.8],
 		["zoom&", 1.0, 1.8],
 		["turn", 0.3, 2.0],
 	]
