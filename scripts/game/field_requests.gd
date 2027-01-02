@@ -132,7 +132,7 @@ static func after(f, then: String) -> bool:
 	if then.begins_with("req_done:"):
 		var r := Requests.get_request(then.trim_prefix("req_done:"))
 		if Requests.complete(f.run, r["id"]):
-			f.notice("「%s」のお礼をもらった\n%s" % [r["title"], Requests.reward_text(r)], 4.0)
+			f.notice("「%s」のお礼をもらった\n%s" % [r["title"], Requests.reward_text(r)], 4.0, Notices.Kind.BAND)
 			Sfx.play("chest")
 			f.apply_stats()
 			f.autosave()
@@ -144,7 +144,7 @@ static func chose(f, i: int) -> void:
 	f._offered = ""
 	if i == 0 and Requests.accept(f.run, id):
 		var r := Requests.get_request(id)
-		f.notice("頼みごとを引き受けた\n%s" % Requests.goal_text(r), 4.0)
+		f.notice("頼みごとを引き受けた\n%s" % Requests.goal_text(r), 4.0, Notices.Kind.BAND)
 		Sfx.play("item")
 		f.autosave()
 
@@ -164,6 +164,6 @@ static func step(f, delta: float) -> void:
 		return
 	f._request_clock = 0.0
 	for r in Requests.newly_ready(f.run):
-		f.notice("「%s」ができた！\n%sに話しに行こう" % [r["title"], Requests.giver_name(r["who"])], 3.5)
+		f.notice("「%s」ができた！\n%sに話しに行こう" % [r["title"], Requests.giver_name(r["who"])], 3.5, Notices.Kind.BAND)
 		Sfx.play("level_up", null, -8.0)
 		f.autosave()

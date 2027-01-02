@@ -62,7 +62,7 @@ static func restart(f, raid: TownRaid = null) -> void:
 	f.enter_area(TownRaid.AREA, TownRaid.START)
 	f.player.set_hp(f.player.max_hp)
 	f._title_time = 0.0
-	f.notice("ハナとおばあさんを守れ", 3.0)
+	f.notice("ハナとおばあさんを守れ", 3.0, Notices.Kind.BAND)
 
 ## 戦いの間か（F で話す・休む・門を開けるなどを止める）。
 static func busy(f) -> bool:
@@ -103,7 +103,7 @@ static func step(f, delta: float) -> void:
 	for foe in raid.step(delta, foes.size()):
 		_spawn(f, foe)
 	if raid.wave != was:
-		f.notice(TownRaid.WAVES[raid.wave]["say"], 2.5)
+		f.notice(TownRaid.WAVES[raid.wave]["say"], 2.5, Notices.Kind.BAND)
 		Sfx.play("growl", null, -4.0)
 		if was >= 0 and f.player.hp < f.player.max_hp:
 			f.player.set_hp(mini(f.player.max_hp, f.player.hp + ceili(f.player.max_hp * TownRaid.MEDICINE)))
@@ -145,7 +145,7 @@ static func _spawn(f, foe: Array) -> void:
 ## ふたりが囲まれて動けなくなった：暗くして、戦いのはじめから。
 static func _fail(f) -> void:
 	f.raid = f.raid.again()
-	f.notice("……守りきれなかった。\nもう一度だ", 3.0)
+	f.notice("……守りきれなかった。\nもう一度だ", 3.0, Notices.Kind.BAND)
 	Sfx.play("die")
 	f._start_switch({"area": TownRaid.AREA, "cell": TownRaid.START})
 
@@ -167,5 +167,5 @@ static func _win(f) -> void:
 		f.enter_area(TownRaid.AREA, TownRaid.START)
 		f.player.set_hp(f.player.max_hp)
 		f._title_time = 0.0
-		f.notice("町の人から、お礼をもらった\n%dG　%s×%d" % [REWARD_MONEY, ItemCatalog.name_of(REWARD_ITEM[0]), REWARD_ITEM[1]], 4.0)
+		f.notice("町の人から、お礼をもらった\n%dG　%s×%d" % [REWARD_MONEY, ItemCatalog.name_of(REWARD_ITEM[0]), REWARD_ITEM[1]], 4.0, Notices.Kind.BAND)
 		f.autosave())

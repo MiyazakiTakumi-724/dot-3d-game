@@ -61,7 +61,7 @@ static func give_hook(f) -> void:
 	if f.run.inventory.count(Hook.ID) == 0:
 		f.run.inventory.add(Hook.ID, 1)
 		Sfx.play("chest")
-		f.notice("鉤縄を手に入れた！（%s で投げる）" % f._k("hook"), 2.5)
+		f.notice("鉤縄を手に入れた！（%s で投げる）" % f._k("hook"), 2.5, Notices.Kind.BAND)
 		f.autosave()
 
 ## 選択肢の結果を振り分ける（旧・最終選択肢は撤廃済み）。
@@ -598,10 +598,10 @@ static func open_phantom_chest(f) -> bool:
 		f.apply_stats()
 		if f.phantom != null:
 			f.phantom.view_scale = Charms.EYE_VIEW if Charms.has(f.run.inventory, Charms.EYE) else 1.0
-		f.notice("%sを手に入れた！\n%s" % [ItemCatalog.name_of(reward), ItemCatalog.describe(reward)], 4.0)
+		f.notice("%sを手に入れた！\n%s" % [ItemCatalog.name_of(reward), ItemCatalog.describe(reward)], 4.0, Notices.Kind.BAND)
 		Sfx.play("item")
 	else:
 		f.run.inventory.money += Story.PHANTOM_MONEY
-		f.notice("お金 ＋%d" % Story.PHANTOM_MONEY, 1.5)
+		f.notice_got(ItemCatalog.MONEY, Story.PHANTOM_MONEY)
 	f.autosave()
 	return true

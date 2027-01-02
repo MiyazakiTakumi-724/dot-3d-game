@@ -41,7 +41,7 @@ static func step(f, delta: float) -> void:
 ## 二つ名の敵を倒した：経験値と落とし物を足す。
 static func defeated(f, e: Enemy, region: String, level: int) -> Array:
 	f.run.add_feat("elite_kill")
-	f.notice("%sを倒した！" % Elite.label(e.elite, e.kind), 3.0)
+	f.notice("%sを倒した！" % Elite.label(e.elite, e.kind), 3.0, Notices.Kind.BAND)
 	Sfx.play("skill", e.walker.pos)
 	f.camera.shake(2.5)
 	if f.run.stats.add_exp(EnemyKind.exp_reward(e.kind, level) * (Elite.EXP_MULT - 1)) > 0:

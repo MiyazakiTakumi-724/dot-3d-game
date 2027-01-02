@@ -114,7 +114,7 @@ var achievements := Achievements.new()
 var _achieve_clock := 0.0
 var _offered := ""
 var _request_clock := 0.0
-var _message: Label  ## 真ん中：エリアの名前・門のヒント・やられた
+var notices: Notices  ## お知らせ：上の帯・右の札・下の小さな枠
 var _popups: Control  ## ダメージの数字を置く所（エリアを切り替えると片付ける）
 ## 真ん中に少しの間だけ出す知らせ（レベルアップ・武器を手に入れたなど）
 var _notice_text := ""
@@ -690,17 +690,17 @@ func _on_boss_part_died(b: Boss) -> void:
 	var revealed: bool = fl["midpoint"]
 	if g == Story.BRIGHT:
 		if Story.true_route(fl):
-			notice("ブライトを倒した！", 4.0)
+			notice("ブライトを倒した！", 4.0, Notices.Kind.BAND)
 	elif not seal_before and run.seal_broken():
-		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g, revealed), 6.0)
+		notice("%sを倒した！\n神秘の塔の封印が解けた（町の南西の門）" % BossKind.title(g, revealed), 6.0, Notices.Kind.BAND)
 	elif g == Story.DARK_KING:
-		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g, revealed), 6.0)
+		notice("%sを倒した！\n霧の谷の霧が薄くなった（草原・沼の小道の南）" % BossKind.title(g, revealed), 6.0, Notices.Kind.BAND)
 	elif not top_before and run.tower_top_unlocked():
-		notice("%sを倒した！\n塔の最上階の封印が解けた" % BossKind.title(g, revealed), 6.0)
+		notice("%sを倒した！\n塔の最上階の封印が解けた" % BossKind.title(g, revealed), 6.0, Notices.Kind.BAND)
 	elif levels > 0:
-		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g, revealed), run.stats.level, _k("inventory")], 5.0)
+		notice("%sを倒した！\nレベル%dになった　%s：ポイントを振る" % [BossKind.title(g, revealed), run.stats.level, _k("inventory")], 5.0, Notices.Kind.BAND)
 	else:
-		notice("%sを倒した！" % BossKind.title(g, revealed), 4.0)
+		notice("%sを倒した！" % BossKind.title(g, revealed), 4.0, Notices.Kind.BAND)
 	# ストーリー：倒したあとの言葉（ブライトは終わりの言葉）と、ブライトの心の声（2026-11-27）
 	_last_boss_cell = cell
 	FieldScenes.queue_boss(self, g, fl)  # イベントシーン（2026-12-22）
@@ -917,7 +917,7 @@ func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: in
 		var rare := RareDrops.roll(run, kind, level, rng)
 		if rare != "":
 			drops.append([rare, 1])
-			notice("%sが めずらしい装備を落とした！" % EnemyKind.name_of(kind), 3.0)
+			notice("%sが\nめずらしい装備を落とした！" % EnemyKind.name_of(kind), 3.0, Notices.Kind.CARD)
 			Sfx.play("skill")
 		_drop_loot(w.cell(), drops)
 	if Charms.has(run.inventory, Charms.MIRROR):
@@ -932,7 +932,7 @@ func _on_enemy_died(area_id: String, index: int, kind: EnemyKind.Kind, level: in
 
 ## レベルが上がった：光の輪と言葉と音（#095）。振っていないポイントの数も出す。
 func level_up_fx() -> void:
-	notice("レベル%dになった！\nポイント %d　%s：ポイントを振る" % [run.stats.level, run.stats.points, _k("inventory")])
+	notice("レベル%dになった！\nポイント %d　%s：ポイントを振る" % [run.stats.level, run.stats.points, _k("inventory")], LEVEL_UP_SECONDS, Notices.Kind.BAND)
 	Sfx.play("level_up")
 	var fx := LevelUpFx.new()
 	fx.setup(camera, player)
@@ -1023,9 +1023,17 @@ func _pad_slot_step(d: int) -> void:
 	if hotbar.step(d, run.inventory.equipment):
 		Sfx.play("ui_click", null, -8.0)
 
-func notice(text: String, seconds := LEVEL_UP_SECONDS) -> void:
+## お知らせ。kind で出す所が変わる：BAND は上の帯（大事な知らせ）、CARD は右の札（小さな知らせ）、PROMPT は下の小さな枠（できない理由・すぐ役に立つこと）。
+func notice(text: String, seconds := LEVEL_UP_SECONDS, kind := Notices.Kind.PROMPT) -> void:
 	_notice_text = text
 	_notice_time = seconds
+	notices.post(text, seconds, kind)
+
+## 拾った物の札（右）。同じ物は数を足す。
+func notice_got(id: String, amount: int, sub := "") -> void:
+	_notice_text = Notices._card_text(id, amount) + ("" if sub == "" else "　" + sub)
+	_notice_time = 1.5
+	notices.got(id, amount, sub)
 
 func _on_melee_hit(e: Enemy) -> void:
 	if area_state.result == AreaState.Result.PLAYING and not is_switching():
@@ -1357,7 +1365,7 @@ func _update_switch(delta: float) -> void:
 			FieldScenes.on_arrive(self)
 			if _bad_end_notice:
 				_bad_end_notice = false
-				notice("記憶のかけらの気配が 浮かび上がった\n%s：全体マップに 未回収の印がともった" % _k("map"), 4.5)
+				notice("記憶のかけらの気配が 浮かび上がった\n%s：全体マップに 未回収の印がともった" % _k("map"), 4.5, Notices.Kind.BAND)
 
 func _process(delta: float) -> void:
 	hitstop.update(delta / maxf(Engine.time_scale, 0.01))
@@ -1527,7 +1535,7 @@ func _play_step() -> void:
 			and not run.is_near_checkpoint(area.id, c):
 		run.set_checkpoint(area.id, _campfire_cell)
 		_guts_ready = true
-		notice("たき火で休んだ\n死んだら、ここから やり直す", 2.5)
+		notice("たき火で休んだ\n死んだら、ここから やり直す", 2.5, Notices.Kind.CARD)
 		Sfx.play("rest")
 		autosave()
 	if raid == null and run.is_near_checkpoint(area.id, c):
@@ -1976,7 +1984,7 @@ func _on_skill_learned(skill: String) -> void:
 		"最大マナ＋15・回復": "マナが %d までたまり、自然回復も早くなる" % run.stats.max_mana(),
 		"魔法3つ目": "杖に魔法が3つあれば、3つとも使える",
 	}
-	notice("技能「%s」を覚えた！\n%s" % [skill, how.get(skill, "")], 4.0)
+	notice("技能「%s」を覚えた！\n%s" % [skill, how.get(skill, "")], 4.0, Notices.Kind.BAND)
 
 ## 拾った（宝箱・落ちているもの・敵の落とし物）ときの知らせ。
 func _on_picked(id: String, amount: int) -> void:
@@ -1986,23 +1994,23 @@ func _on_picked(id: String, amount: int) -> void:
 		var got: Array[String] = []
 		for m in run.last_salvage:
 			got.append("%s×%d" % [ItemCatalog.name_of(m), run.last_salvage[m]])
-		notice(("%sは もう持っているので、代わりに\n%s" if Charms.is_charm(id) else "%sは もう持っているので素材にした\n%s") % [ItemCatalog.name_of(id), "　".join(got)], 3.0)
+		notice(("%sは もう持っているので、代わりに\n%s" if Charms.is_charm(id) else "%sは もう持っているので素材にした\n%s") % [ItemCatalog.name_of(id), "　".join(got)], 3.0, Notices.Kind.CARD)
 	elif ItemCatalog.exists(id):
 		var slot := ItemCatalog.slot(id)
 		var how := {Equipment.Slot.SWORD: "2：持ちかえ　クリック：振る", Equipment.Slot.BOW: "3：持ちかえ　押して溜め、離して撃つ",
 			Equipment.Slot.STAFF: "4：持ちかえ　ホイール：魔法を替える", Equipment.Slot.BALL: "%s：持ち物で選ぶ" % _k("inventory"),
 			Equipment.Slot.ARMOR: "%s：持ち物で着る" % _k("inventory")}
-		notice("%sを手に入れた！\n%s" % [ItemCatalog.label(id), how.get(slot, "")], 3.0)
+		notice("%sを手に入れた！\n%s" % [ItemCatalog.label(id), how.get(slot, "")], 3.0, Notices.Kind.BAND)
 	elif id == ItemCatalog.MONEY:
-		notice("お金 ＋%d" % amount, 1.2)
+		notice_got(id, amount)
 	else:
-		var text := "%s ×%d" % [ItemCatalog.name_of(id), amount]
+		var sub := ""
 		for r in run.goal_rows():
 			if r[0] == id:
-				text += "　目標 %d/%d" % [r[1], r[2]]
+				sub = "作る物に %d/%d" % [r[1], r[2]]
 		if run.goal_ready():
-			text += "\n%sの材料がそろった！" % ItemCatalog.name_of(run.goal)
-		notice(text, 1.5)
+			sub = "%sの材料がそろった！" % ItemCatalog.name_of(run.goal)
+		notice_got(id, amount, sub)
 	if id == Story.KEEPSAKE:
 		_story_queue.append([0.8, "", Story.CREST_FOUND, false])
 
@@ -2722,7 +2730,7 @@ func try_use_house() -> bool:
 			player.set_hp(player.max_hp)
 			mana.value = mana.max_value
 			Sfx.play("rest")
-			notice("自分のベッドで ひと休みした", 2.0)
+			notice("自分のベッドで ひと休みした", 2.0, Notices.Kind.CARD)
 			autosave()
 			return true
 		if HomeArea.near_exit(area.id, c):
@@ -2781,11 +2789,9 @@ func _build_ui() -> void:
 	hud = Hud.new()
 	hud.field = self
 	layer.add_child(hud)
-	_message = UiText.label(true)
-	_message.position = Vector2(0, 92)
-	_message.size = Vector2(320, 40)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	layer.add_child(_message)
+	notices = Notices.new()
+	notices.field = self
+	layer.add_child(notices)
 	_boss_bar = Control.new()
 	_boss_bar.position = Vector2(128, 2)
 	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2837,7 +2843,6 @@ func _build_ui() -> void:
 
 func _update_ui() -> void:
 	var b := active_boss()
-	_message.text = ui_message()
 	_boss_bar.visible = b != null and not FieldScenes.playing(self)
 	if b != null:
 		_boss_label.text = BossKind.bar_text(b.group, b.phase == 2, b.guard.broken(), Story.flags(run)["midpoint"])
@@ -2955,44 +2960,67 @@ func door_hint(door_id: String) -> String:
 	var left := run.seal_bosses_left()
 	return "神秘の塔の封印の門\n地方のぬしをあと%d体倒すと開く" % left
 
-## 画面の真ん中に出す言葉。なければ空。
-func ui_message() -> String:
-	if map_view != null and map_view.visible:
+## 全体マップ・会話・場面・お店の間は、お知らせを出さない。
+func notices_hidden() -> bool:
+	return (map_view != null and map_view.visible) or (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self) \
+		or (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open())
+
+## やられたときの言葉。なければ空。
+func death_text() -> String:
+	if area_state.result != AreaState.Result.DYING:
 		return ""
-	if (dialogue != null and dialogue.is_open()) or FieldScenes.playing(self):
-		return ""
-	if (shop_menu != null and shop_menu.is_open()) or (travel_menu != null and travel_menu.is_open()):
-		return ""
-	if area_state.result == AreaState.Result.DYING and trial != null:
+	if trial != null:
 		return FieldTrial.death_text(self)
-	if area_state.result == AreaState.Result.DYING and raid != null:
+	if raid != null:
 		return "やられた…\n……まだだ。もう一度"
-	if area_state.result == AreaState.Result.DYING:
-		return "やられた…\n" + ("お金を %dG 失った\n" % _lost_money if _lost_money > 0 else "") + "たき火からやり直す"
-	var gate := _gate_here()
-	if gate != null:
-		var door := gate.door_id
-		if not run.can_open_door(door):
-			return door_hint(door)
-		return _k("interact") + "：門を開ける"
+	return "やられた…\n" + ("お金を %dG 失った\n" % _lost_money if _lost_money > 0 else "") + "たき火からやり直す"
+
+## いま一番に伝えること1つ（画面の部品は Notices が分けて出す。これは確認用）。なければ空。
+func ui_message() -> String:
+	if notices_hidden():
+		return ""
+	if death_text() != "":
+		return death_text()
+	var gate := _gate_prompt()
+	if gate != "":
+		return gate
 	if _notice_time > 0.0:
 		return _notice_text
+	var hand := _hand_prompt()
+	if hand != "":
+		return hand
+	if _title_time > 0.0:
+		return area.title if area.region == "はじまりの地" or HomeArea.is_home(area.id) else "%s\n%s" % [area.region, area.title]
+	return _near_prompt()
+
+## 下の小さな枠の言葉：門、できない理由、そばにある物の順。なければ空。
+func prompt_text() -> String:
+	for t in [_gate_prompt(), notices.small(), _hand_prompt(), _near_prompt()]:
+		if t != "":
+			return t
+	return ""
+
+func _gate_prompt() -> String:
+	var gate := _gate_here()
+	if gate == null:
+		return ""
+	return _k("interact") + "：門を開ける" if run.can_open_door(gate.door_id) else door_hint(gate.door_id)
+
+func _hand_prompt() -> String:
 	if chest_here() >= 0 or phantom_chest_here():
 		return _k("interact") + "：宝箱を開ける"
 	if boulder_here() != null:
 		return _k("interact") + "：岩を押す"
 	if on_eye_rune() and not phantom.solid or FieldShrine.on_rune(self):
 		return Story.PHANTOM_HINT.replace("Q/E", "%s/%s" % [_k("cam_left"), _k("cam_right")])
-	var wind := FieldShrine.wind_message(self)
-	if wind != "":
-		return wind
-	if _title_time > 0.0:
-		return area.title if area.region == "はじまりの地" or HomeArea.is_home(area.id) else "%s\n%s" % [area.region, area.title]
+	return FieldShrine.wind_message(self)
+
+func _near_prompt() -> String:
 	var talk := _talk_here()
-	if talk != "" and not shop_menu.is_open():
+	if talk != "":
 		return talk
 	var who := person_here()
-	if not who.is_empty() and (dialogue == null or not dialogue.is_open()):
+	if not who.is_empty():
 		var pp: Dictionary = who["person"]
 		if pp["name"] == "":
 			return _k("interact") + "：しらべる"
@@ -3009,7 +3037,7 @@ func ui_message() -> String:
 				return _k("interact") + "：ベッドで休む"
 			if HomeArea.near_exit(area.id, hc):
 				return _k("interact") + "：外に出る"
-	if travel_menu != null and near_campfire() and not travel_menu.is_open() and travel_menu.rows().size() > 1:
+	if travel_menu != null and near_campfire() and travel_menu.rows().size() > 1:
 		return _k("interact") + "：たき火から移動する"
 	if _start_hint_time > 0.0:
 		return "地面の矢印の先へ歩くと、となりのエリアへ行ける"
@@ -3530,7 +3558,7 @@ func show_title() -> void:
 	player.controllable = false
 	ball.visible = false
 	hud.visible = false
-	_message.visible = false
+	notices.visible = false
 	title_menu.open()
 
 ## タイトルから遊びに入る（新しく始める・つづきから）。
@@ -3540,7 +3568,7 @@ func _leave_title() -> void:
 	player.visible = true
 	ball.visible = true
 	hud.visible = true
-	_message.visible = true
+	notices.visible = true
 	camera.angle = 0.0
 	_fade.color.a = 1.0
 	var tw := create_tween()
@@ -3568,6 +3596,7 @@ func _reset_session() -> void:
 	_cycle_asked = false
 	_flash_time = 0.0
 	_notice_time = 0.0
+	notices.clear()
 	_start_hint_time = 0.0
 	_last_stat_hp = -1
 	_last_stat_mana = -1

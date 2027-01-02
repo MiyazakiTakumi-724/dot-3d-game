@@ -379,7 +379,7 @@ func _check_phase() -> void:
 		Sfx.play("phase")
 		Sfx.play("roar", walker.pos)
 		if (group != "双子" or not hider) and group != "闇の王":
-			field.notice("%sが怒った！" % group, 2.0)
+			field.notice("%sが怒った！" % BossKind.given(group, Story.flags(field.run)["midpoint"]), 2.0, Notices.Kind.BAND)
 		match group:
 			"廃城の主":
 				_call_minions(EnemyKind.Kind.GHOST, 2)
@@ -412,7 +412,7 @@ func _process(delta: float) -> void:
 			hider = false
 			_base_speed *= 1.6
 			walker.speed_mult = _base_speed
-			field.notice("双子の片方が倒れた\nもう片方が怒っている！", 2.0)
+			field.notice("双子の片方が倒れた\nもう片方が怒っている！", 2.0, Notices.Kind.BAND)
 	var prev_pos := walker.pos
 	if active and walker.alive and p.hp > 0 and stunned <= 0.0:
 		_t += delta
@@ -486,7 +486,7 @@ func _check_posts() -> void:
 	post += 1
 	_interrupt()
 	if field._notice_time <= 0.0:  # 「怒った！」が出ている間は、それを消さない
-		field.notice("番人が塔の上へ登った\n外周を登って追いかけよう", 2.5)
+		field.notice("番人が塔の上へ登った\n外周を登って追いかけよう", 2.5, Notices.Kind.BAND)
 	_leap(HeightMap.cell_center(posts[post]), 1.0, "ring")
 
 func _dispatch(delta: float, p: Player) -> void:

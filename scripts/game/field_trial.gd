@@ -162,7 +162,7 @@ static func on_enter(f, id: String) -> void:
 			f.world.remove(Trial.area_id(n))
 		f._trial_next.clear()
 		if top >= t.from:
-			f.notice("試練の階段　%d階まで 上った%s\n倒した魔物 %d" % [top, "！　新しい記録" if top > t.best_before else "（記録 %d階）" % f.run.feat(Trial.BEST), t.kills], RESULT_SECONDS)
+			f.notice("試練の階段　%d階まで 上った%s\n倒した魔物 %d" % [top, "！　新しい記録" if top > t.best_before else "（記録 %d階）" % f.run.feat(Trial.BEST), t.kills], RESULT_SECONDS, Notices.Kind.BAND)
 		return
 	for n in f._trial_next.keys():
 		if n < f.trial.floor_no:  # 通りすぎた階は捨てる
@@ -253,7 +253,7 @@ static func step(f, delta: float) -> void:
 		f._trial_wait = CLEAR_WAIT
 		if f._trial_hint and f._title_time <= 0.0:
 			f._trial_hint = false
-			f.notice("部屋の魔物を すべて倒すと\n奥に光がともり、次の階へ上れる", 4.0)
+			f.notice("部屋の魔物を すべて倒すと\n奥に光がともり、次の階へ上れる", 4.0, Notices.Kind.BAND)
 		return
 	f._trial_wait -= delta
 	if f._trial_wait <= 0.0:
@@ -356,7 +356,7 @@ static func boss_down(f, g: String, cell: Vector2i) -> void:
 	f.run.add_feat("trial_boss")
 	f._drop_loot(cell, [[ItemCatalog.MONEY, 100 + 10 * f.trial.floor_no], [BossKind.drops(g)[0][0], 1]])
 	f.camera.shake(4.0)
-	f.notice("%sの まぼろしが 消えた" % BossKind.title(g), 3.0)
+	f.notice("%sの まぼろしが 消えた" % BossKind.title(g), 3.0, Notices.Kind.BAND)
 
 # ---------------------------------------------------------------- 言葉
 

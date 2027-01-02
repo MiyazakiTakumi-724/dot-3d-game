@@ -295,7 +295,7 @@ static func use_tool(f) -> bool:
 		f.run.stats.points += int(d["stat_point"])
 		f.player.anim.play_drink()
 		Sfx.play("heal")
-		f.notice("%s：力のポイント＋%d" % [ItemCatalog.name_of(id), d["stat_point"]], 2.0)
+		f.notice("%s：力のポイント＋%d" % [ItemCatalog.name_of(id), d["stat_point"]], 2.0, Notices.Kind.CARD)
 	elif d.has("buffs"):
 		f.player.set_hp(f.player.max_hp)
 		f.mana.value = f.mana.max_value
@@ -306,7 +306,7 @@ static func use_tool(f) -> bool:
 		f.player.anim.play_drink()
 		Sfx.play("drink")
 		Sfx.play("heal")
-		f.notice("%s：%s" % [ItemCatalog.name_of(id), d["info"]], 2.0)
+		f.notice("%s：%s" % [ItemCatalog.name_of(id), d["info"]], 2.0, Notices.Kind.CARD)
 	elif d.has("heal"):
 		if f.player.hp >= f.player.max_hp:
 			return false
@@ -329,13 +329,13 @@ static func use_tool(f) -> bool:
 		f.buffs.add(bf[0], bf[1], bf[2])
 		f.player.anim.play_drink()
 		Sfx.play("drink")
-		f.notice("%s：%s" % [ItemCatalog.name_of(id), d["info"]], 1.5)
+		f.notice("%s：%s" % [ItemCatalog.name_of(id), d["info"]], 1.5, Notices.Kind.CARD)
 	elif d.has("warp") and f.raid != null:
 		FieldRaid.refuse(f)
 		return false
 	elif d.has("warp"):
 		inv.take(id, 1)
-		f.notice("帰りの羽で、たき火へ戻った", 2.0)
+		f.notice("帰りの羽で、たき火へ戻った", 2.0, Notices.Kind.CARD)
 		Sfx.play("teleport")
 		f._start_switch({"area": f.run.checkpoint_area, "cell": f.run.respawn_cell()})
 		return true

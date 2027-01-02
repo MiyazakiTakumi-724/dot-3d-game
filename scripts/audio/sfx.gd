@@ -55,8 +55,8 @@ static func warm_step(budget_ms := 3.0) -> bool:
 		stream(_warm_names.pop_back())
 	return _warm_names.is_empty()
 
-## 鳴らす。at（ワールドの位置）があれば、主人公から遠いほど小さい。pitch_var は高さのばらつき。
-static func play(name: String, at = null, db := 0.0, pitch_var := 0.06) -> void:
+## 鳴らす。at（ワールドの位置）があれば、主人公から遠いほど小さい。pitch_var は高さのばらつき、pitch は元の高さ（話す人の声）。
+static func play(name: String, at = null, db := 0.0, pitch_var := 0.06, pitch := 1.0) -> void:
 	if not SfxSynth.RECIPES.has(name):
 		push_warning("効果音がない：%s" % name)
 		return
@@ -90,7 +90,7 @@ static func play(name: String, at = null, db := 0.0, pitch_var := 0.06) -> void:
 		return
 	p.stream = stream(name)
 	p.volume_db = vol
-	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var))
 	p.play()
 
 ## 鳴らした回数（history の中で）。

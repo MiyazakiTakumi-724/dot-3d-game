@@ -64,12 +64,16 @@ func _draw_toast() -> void:
 	var t: Array = _toasts[0]
 	var w := maxf(_font().get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x, _font().get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 22.0
 	var out := clampf((TOAST_SECONDS - _toast_t) / 0.25, 0.0, 1.0) * clampf(_toast_t / 0.25, 0.0, 1.0)
-	var at := Vector2(roundf(320.0 - (w + 4.0) * out), 40)
+	var at := Vector2(roundf(320.0 - (w + 4.0) * out), roundf(field.notices.column_y()))
 	draw_rect(Rect2(at, Vector2(w, 27)), Color(0.07, 0.06, 0.09, 0.94))
 	draw_rect(Rect2(at, Vector2(2, 27)), Color("ffd54a"))
 	_text(at + Vector2(6, 11), "★", Color("ffd54a"))
 	_text(at + Vector2(18, 11), t[0], Color("ffe9a0"))
 	_text(at + Vector2(18, 23), t[1], Color(1, 1, 1, 0.8))
+
+## 実績の知らせが出ている間、下の札（Notices）をずらす高さ。
+func toast_height() -> float:
+	return 0.0 if _toasts.is_empty() else 29.0
 
 func _process(_delta: float) -> void:
 	_step_toast(_delta / maxf(Engine.time_scale, 0.01))
@@ -191,10 +195,15 @@ var _goal_t := 0.0
 func story_goal() -> Array[String]:
 	return StoryGoal.lines(field.run, field.area.id if field.area != null else "", field.raid != null)
 
+## 大事な知らせやエリアの名前の帯が出ている間は、重ならないように目標をしまう。
+func shows_goal() -> bool:
+	return field.notices.shown().is_empty()
+
 func _step_goal(delta: float) -> void:
 	if field == null or field.area == null:
 		return
-	_goal_t = maxf(0.0, _goal_t - delta)
+	if shows_goal():  # しまっている間に言葉が変わっても、出たときに光らせる
+		_goal_t = maxf(0.0, _goal_t - delta)
 	var now := story_goal()
 	if now != _goal:
 		_goal = now
@@ -208,6 +217,8 @@ func _draw_story_goal(y: float) -> float:
 	for l in _goal:
 		w = maxf(w, _font().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
 	var h := 15.0 + 11.0 * _goal.size()
+	if not shows_goal():
+		return y + h + 6.0
 	var k := clampf((GOAL_SHOW - _goal_t) / 0.3, 0.0, 1.0)
 	var at := Vector2(roundf(4.0 - (w + 20.0) * (1.0 - k)), y - 6.0)
 	draw_rect(Rect2(at, Vector2(w + 12.0, h)), Color(0.07, 0.06, 0.09, 0.82))
@@ -273,16 +284,20 @@ func _draw_hotbar() -> void:
 			_text(at + Vector2(0, SLOT + 1), str(info["count"]), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, SLOT)
 	# 選んでいる物の名前（箱の上）
 	var cur: Dictionary = field.hotbar_slot(hb.selected)
-	var name_y := HOTBAR_Y - 3.0
 	if hb.selected == Hotbar.Item.STAFF:
-		name_y = _draw_spells() - 3.0
-	_text(Vector2(0, name_y), cur.get("name", ""), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 320)
+		_draw_spells()
+	_text(Vector2(0, name_top() + 9.0), cur.get("name", ""), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
-## 杖の魔法の箱を並べ、いちばん上の y を返す。
-func _draw_spells() -> float:
+## 選んでいる物の名前の上の端。お知らせの小さな枠（Notices）は、このすぐ上に出す。
+func name_top() -> float:
+	var spells: bool = field.hotbar.selected == Hotbar.Item.STAFF and not field.usable_spells().is_empty()
+	return HOTBAR_Y - 12.0 - (SPELL + 5.0 if spells else 0.0)
+
+## 杖の魔法の箱を並べる。
+func _draw_spells() -> void:
 	var list: Array = field.usable_spells()
 	if list.is_empty():
-		return HOTBAR_Y
+		return
 	var magic: Magic = field.magic
 	var cur: int = field.current_spell()
 	var total := list.size() * SPELL + (list.size() - 1) * 3.0
@@ -310,4 +325,3 @@ func _draw_spells() -> float:
 			_text(at + Vector2(0, SPELL - 1.0), str(cost), Color("ff6b6b") if lack else Color("9ae0ff"), HORIZONTAL_ALIGNMENT_CENTER, SPELL)
 		var border := Color("f0e0a0") if sel else (Color("ff4a4a") if lack else Color("4a5060"))
 		draw_rect(Rect2(at, Vector2(SPELL, SPELL)), border, false, 1.0)
-	return y

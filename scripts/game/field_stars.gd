@@ -30,7 +30,7 @@ static func finish_dungeon(f, d: Dictionary) -> void:
 	var r: Dictionary = f._dungeon_run
 	f._dungeon_run = {}
 	if r.is_empty():
-		f.notice("%sを抜けた！" % d["name"], 3.0)
+		f.notice("%sを抜けた！" % d["name"], 3.0, Notices.Kind.BAND)
 		return
 	var t := maxi(1, ceili(r["time"]))
 	var best := run.feat(Stars.dungeon_best(key))
@@ -43,8 +43,8 @@ static func finish_dungeon(f, d: Dictionary) -> void:
 	var text := "%sを抜けた！　%s\n%s%s%s" % [d["name"], Stars.text(now), Stars._time(t),
 		"（最短）" if new_best and best > 0 else "", "　無傷！" if r["safe"] else ""]
 	if Stars.count(before) == 0:
-		text += "\n%s以内・無傷で抜けると ★が増える" % Stars._time(Stars.DUNGEON_TIME[key])
-	f.notice(text, 5.0)
+		text += "　%s以内・無傷なら ★が増える" % Stars._time(Stars.DUNGEON_TIME[key])
+	f.notice(text, 5.0, Notices.Kind.BAND)
 
 ## 主人公がダメージを受けた（無傷の★は、もう取れない）。
 static func on_hurt(f) -> void:

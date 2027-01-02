@@ -82,7 +82,7 @@ static func high_reach(b, p: Player) -> void:
 static func _tell(b, text: String) -> void:
 	if not b._perch_told and b.field._notice_time <= 0.0:
 		b._perch_told = true
-		b.field.notice(text, 2.5)
+		b.field.notice(text, 2.5, Notices.Kind.BAND)
 
 static func quake_at(b, p: Player) -> void:
 	b._boom(3.0)

@@ -229,8 +229,8 @@ func _enter_place(people: Array) -> void:
 func _hide_ui(on: bool) -> void:
 	if field.hud != null:
 		field.hud.visible = not on
-	if field._message != null:
-		field._message.visible = not on
+	if field.notices != null:
+		field.notices.visible = not on
 	if field._boss_bar != null and on:
 		field._boss_bar.visible = false
 	if field._popups != null:
@@ -877,11 +877,9 @@ func _op_say(who: String, text: String) -> Dictionary:
 		turned = SceneListen.listen(everyone(), a)
 		if not a.is_walking() and a.pose in ["", "raise", "reach"]:
 			a.hop()  # 話しはじめに軽くはねて、だれが話しているか分かるように
-	var held := [0.0, 0.0]
+	var held := [0.0]
 	return _task(func(d: float) -> bool:
-		if box.reveal(d * TEXT_SPEED) and int(held[1] / 0.07) != int((held[1] + d) / 0.07):
-			Sfx.play("talk", null, -14.0, 0.15)
-		held[1] += d
+		box.reveal(d * TEXT_SPEED)
 		if auto and not box.is_revealing():
 			held[0] += d
 			if held[0] >= AUTO_HOLD + text.length() * 0.012:

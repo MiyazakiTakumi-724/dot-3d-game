@@ -34,6 +34,12 @@ var _option_labels: Array = []
 var _esc_armed := false
 var _shown := 0.0
 const REVEAL_SPEED := 40.0  ## 1秒に出す文字の数
+## 文字が流れる音（2027-01-02）：話す人の高さ（0 は鳴らさない）。TALK_EVERY 文字ごとに1回。
+var voice := 0.0
+var _unsaid := 0
+const TALK_EVERY := 3
+const TALK_DB := 0.0
+const QUIET := "…。、　 \n「」『』（）！？—・"
 
 func setup() -> void:
 	layer = 12
@@ -226,11 +232,25 @@ func set_hint(text: String) -> void:
 func reveal(n: float) -> bool:
 	if not is_revealing():
 		return false
+	var from := maxi(0, _text.visible_characters)
 	_shown += n
 	_text.visible_characters = mini(int(_shown), _text.text.length())
+	_speak(_text.text.substr(from, _text.visible_characters - from))
 	if _shown >= _text.text.length():
 		reveal_all()
 	return is_revealing()
+
+## いま出た文字の分だけ声を鳴らす。だまっている間（……）と読点は鳴らさない。
+func _speak(letters: String) -> void:
+	if voice <= 0.0:
+		return
+	for c in letters:
+		if c in QUIET:
+			continue
+		_unsaid += 1
+		if _unsaid >= TALK_EVERY:
+			_unsaid = 0
+			Sfx.play("talk", null, TALK_DB, 0.03, voice)
 
 func is_revealing() -> bool:
 	return _open and not full and _text.visible_characters >= 0
@@ -250,6 +270,8 @@ func _show_page() -> void:
 		_text.text = retro_text(speaker, t) if retro else t
 		_shown = 0.0
 		_text.visible_characters = 0
+		voice = Voice.pitch(speaker)
+		_unsaid = TALK_EVERY - 1  # はじめの1文字で鳴らす
 		page_shown.emit()
 		_hint.position = PANEL_POS + Vector2(PANEL_SIZE.x - 226, PANEL_SIZE.y - 13)
 		_hint.text = KeyBinds.label("interact") + ("：次へ" if not last else "：閉じる")

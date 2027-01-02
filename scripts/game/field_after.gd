@@ -62,7 +62,7 @@ static func cycle_chosen(f, i: int) -> void:
 	f._after_load()
 	f.autosave()
 	Sfx.play("level_up")
-	f.notice("%d周目が はじまった\n魔物たちが 強くなっている" % (f.run.cycle + 1), 5.0)
+	f.notice("%d周目が はじまった\n魔物たちが 強くなっている" % (f.run.cycle + 1), 5.0, Notices.Kind.BAND)
 
 static func start_rematch(f, g: String) -> bool:
 	var id: String = boss_areas(f.world).get(g, "")
@@ -85,7 +85,7 @@ static func start_rush(f) -> bool:
 	if rush.list.is_empty() or not start_rematch(f, rush.list[0]):
 		return false
 	f._rush = rush
-	f.notice("ぬしの連戦　%d体\n1体倒すごとに いのちが少し戻る" % rush.list.size(), 4.0)
+	f.notice("ぬしの連戦　%d体\n1体倒すごとに いのちが少し戻る" % rush.list.size(), 4.0, Notices.Kind.BAND)
 	return true
 
 ## エリアに入るとき：再戦の ぬしの間でなければ、再戦も連戦もおわり（逃げた・倒れた）。
@@ -96,7 +96,7 @@ static func on_enter(f, id: String) -> void:
 		var rush: BossRush = f._rush
 		f._rush = null
 		if not rush.finished():
-			f.notice("ぬしの連戦は ここまで\n%d体に 勝った（記録 %d体）" % [rush.won, f.run.feat(BossRush.BEST_COUNT)], 4.0)
+			f.notice("ぬしの連戦は ここまで\n%d体に 勝った（記録 %d体）" % [rush.won, f.run.feat(BossRush.BEST_COUNT)], 4.0, Notices.Kind.BAND)
 
 static func _rush_won(f, g: String, best_text: String) -> void:
 	var rush: BossRush = f._rush
@@ -108,9 +108,9 @@ static func _rush_won(f, g: String, best_text: String) -> void:
 		f._rush = null
 		f.shockwave(f.player.mover.pos, f.player.mover.height, 60.0, Color(1.0, 0.9, 0.55))
 		Sfx.play("level_up")
-		f.notice("%d体の ぬしに 勝ちぬいた！\n%s　%s" % [rush.list.size(), Stars._time(ceili(rush.time)), "　".join(got.map(func(p): return FieldTrial._named(p)))], 6.0)
+		f.notice("%d体の ぬしに 勝ちぬいた！\n%s　%s" % [rush.list.size(), Stars._time(ceili(rush.time)), "　".join(got.map(func(p): return FieldTrial._named(p)))], 6.0, Notices.Kind.BAND)
 	else:
-		f.notice("%sに 勝った！　%s\nつぎは　%s" % [BossKind.given(g, true), best_text, BossKind.title(rush.current(), true)], BossRush.WAIT)
+		f.notice("%sに 勝った！　%s\nつぎは　%s" % [BossKind.given(g, true), best_text, BossKind.title(rush.current(), true)], BossRush.WAIT, Notices.Kind.BAND)
 
 static func _step_rush(f, delta: float) -> void:
 	if f._rush == null or f._rush.wait <= 0.0 or f.is_switching() or f.player.hp <= 0:
@@ -147,7 +147,7 @@ static func rematch_won(f, g: String, cell: Vector2i) -> void:
 		return
 	var mat: String = BossKind.drops(g)[0][0]
 	f._drop_loot(cell, [[mat, 1], [ItemCatalog.MONEY, REMATCH_MONEY]])
-	f.notice("%sに もう一度 勝った！　%s\n%s" % [BossKind.given(g, true), Stars.text(Stars.boss(f.run, g)), best_text], 5.0)
+	f.notice("%sに もう一度 勝った！　%s\n%s" % [BossKind.given(g, true), Stars.text(Stars.boss(f.run, g)), best_text], 5.0, Notices.Kind.BAND)
 	f.autosave()
 
 ## 難しいでは、敵とボスの体力が多い（置いたときに決まる）。

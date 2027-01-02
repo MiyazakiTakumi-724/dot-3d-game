@@ -748,7 +748,7 @@ func opened(f, g: Gimmick) -> void:
 		Gimmick.Kind.LAUNCH:
 			f.notice("おりが 飛んだ！", 1.5)
 		Gimmick.Kind.ARCH:
-			f.notice("二つの 門が つながった！\nもう いつでも 通れる", 2.5)
+			f.notice("二つの 門が つながった！\nもう いつでも 通れる", 2.5, Notices.Kind.BAND)
 		Gimmick.Kind.GRASS:
 			f.notice("草の 下から 宝が 出てきた！", 2.0)
 			Sfx.play("chest", HeightMap.cell_center(g.prize), -4.0)

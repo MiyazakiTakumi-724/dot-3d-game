@@ -254,7 +254,7 @@ static func play_memory(f, region: String) -> void:
 	f.run.flags[RegionMemory.memory_flag(region)] = true
 	play(f, id, {}, func():
 		FieldStory.take_away(f, RegionMemory.PLACES[region][1])
-		f.notice("%sに会いに行こう" % StoryRegions.TELL[region], 5.0)
+		f.notice("%sに会いに行こう" % StoryRegions.TELL[region], 5.0, Notices.Kind.BAND)
 		f.autosave())
 
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
@@ -304,7 +304,7 @@ static func start_queued(f, id: String, ctx: Dictionary) -> void:
 					f.run.set_checkpoint(Continent.START_AREA, home_cell)
 				var dest: Vector2i = home_cell + Vector2i(0, 1) if home_cell.x >= 0 else Continent.START_CELL
 				f.enter_area(Continent.START_AREA, dest)
-				f.notice("クリアおめでとう！\nたき火から 周回・再戦・連戦が 楽しめる", 5.0))
+				f.notice("クリアおめでとう！\nたき火から 周回・再戦・連戦が 楽しめる", 5.0, Notices.Kind.BAND))
 		_:
 			play(f, id, ctx)
 
@@ -363,7 +363,7 @@ static func _queue_boss(f, group: String, fl: Dictionary) -> void:
 ## 戦いの途中（体力が半分）：ネタバレなしの短い抵抗演出（左手が右腕を抑えて震える）。
 ## 正体発覚フラグ（Story.REVEAL_FLAG）は絶対に立てない（発覚は撃破時のみ。Review Focus #4）。
 static func king_struggle(f, then: Callable) -> void:
-	f.notice(StoryKing.STRUGGLE_NOTICE, 2.4)
+	f.notice(StoryKing.STRUGGLE_NOTICE, 2.4, Notices.Kind.BAND)
 	if f.scenes_on and not playing(f):
 		Sfx.play("growl")
 		f.camera.shake(2.5)
