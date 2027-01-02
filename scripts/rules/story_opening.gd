@@ -114,6 +114,7 @@ static func _bedroom() -> Array:
 		["emote&", "mina", "!"],
 		["emote&", "mayor", "!"],
 		["emote&", "sena", "dots", 1.2],
+		["face", "hero", "mina"],
 		["say", "mina", t["mina_rough"]],
 		["shiver", "granny", 0.8],
 		["say", "granny", t["granny_loss"]],

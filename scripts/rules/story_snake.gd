@@ -130,6 +130,8 @@ static func back() -> Array:
 		}],
 		["title&", "そして、あの朝――", 2.0],
 		["wait", 0.5],
+		["face", "gr_healer", "knight"],
+		["emote&", "gr_healer", "!"],
 		["pose", "knight", "sword"],
 		["sfx", "seal", -4.0],
 		["flow", "wrap", "knight", StoryRegions.GOLD, 44],

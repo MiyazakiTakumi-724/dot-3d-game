@@ -144,6 +144,8 @@ static func back() -> Array:
 		}],
 		["title&", "そして、あの夜――", 2.0],
 		["wait", 0.5],
+		["face", "lv_lead", "knight"],
+		["emote&", "lv_lead", "!"],
 		["pose", "knight", "sword"],
 		["sfx", "seal", -4.0],
 		["flow", "rope", "knight", StoryRegions.GOLD, 44],

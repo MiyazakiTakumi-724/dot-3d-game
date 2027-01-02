@@ -62,6 +62,7 @@ static func intro(pts: Dictionary) -> Array:
 		["spawn", "king", "king_torn", "boss", _dir(pts)],
 		["bgm", ""],
 		["walk", "hero", "step_in", 34.0],
+		["face", "hero", "king"],
 		["emote", "hero", "!"],
 		["cam&", "boss", 1.3],
 		["turn_to", _front(pts), 1.3],
