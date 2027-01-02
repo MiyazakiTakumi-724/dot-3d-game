@@ -14,7 +14,7 @@ static func lines(run: RunState, area_id := "", raid := false) -> Array[String]:
 		var left := run.seal_bosses_left()
 		if left > 0:
 			return ["四つの地方のぬしを倒す %d/%d" % [RunState.REGION_BOSSES.size() - left, RunState.REGION_BOSSES.size()]]
-		return ["塔の最上階を目指す"] if area_id.begins_with("tw_") else ["塔へ向かう（町の南西の門）"]
+		return ["塔の最上階を目指す" if area_id.begins_with("tw_") else "塔へ向かう（町の南西の門）"]
 	var out: Array[String] = []
 	if not RegionMemory.all_seen(run.flags):
 		if RegionMemory.due(run, area_id) != "":

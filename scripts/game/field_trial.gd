@@ -253,7 +253,7 @@ static func step(f, delta: float) -> void:
 		f._trial_wait = CLEAR_WAIT
 		if f._trial_hint and f._title_time <= 0.0:
 			f._trial_hint = false
-			f.notice("部屋の魔物を すべて倒すと\n奥に光がともり、次の階へ上れる", 4.0, Notices.Kind.BAND)
+			f.notice("部屋の魔物を すべて倒すと\n奥に光がともり、次の階へ上れる", 4.0)
 		return
 	f._trial_wait -= delta
 	if f._trial_wait <= 0.0:

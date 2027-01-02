@@ -196,12 +196,18 @@ const THOUGHTS_KNOWN := {
 static func fragment_thought(n: int, known: bool) -> String:
 	return (THOUGHTS_KNOWN if known else THOUGHTS).get(n, "")
 
-## 1体目の地方のぬしは、記憶のかけらを必ず1つ持っている（2027-01-02。前は丘陵の幻の橋の先にあったので、もう取ったセーブでは出ない）。
+## 1体目の地方のぬしは、記憶のかけらを必ず1つ持っている（2027-01-02。前は丘陵の幻の橋の先にあった）。
 const LORD_FRAGMENT := "frag_lord"
 
+## まだ開けていない橋の宝だけでは12個に足りないときに出す（丘陵の橋の宝を、今はお金として開けていても、前のセーブでかけらとして開けていても、12個そろう）。
 static func lord_fragment_due(run: RunState) -> bool:
-	return region_count(run) >= 1 and next_fragment(run.flags) > 0 \
-		and not run.flags.get(LORD_FRAGMENT, false) and not run.flags.get("phantom:hills", false)
+	if region_count(run) < 1 or run.flags.get(LORD_FRAGMENT, false):
+		return false
+	var left := 0
+	for id in PHANTOM_REWARDS:
+		if PHANTOM_REWARDS[id].begins_with("frag") and not run.flags.get("phantom:" + id, false):
+			left += 1
+	return fragment_count(run.flags) + left < FRAGMENTS.size()
 
 static func fragment_flag(n: int) -> String:
 	return "frag_%d" % n

@@ -218,7 +218,6 @@ func _draw() -> void:
 		if not run.has_visited(id) and not neighbors.has(id):
 			draw_rect(r, Color(GOAL_COLOR, 0.1))
 			draw_rect(r, Color(GOAL_COLOR, 0.45), false, 1.0)
-		_draw_goal_mark(r.get_center())
 	if _legend != null:
 		_legend.text = LEGEND_BASE + ("" if goals.is_empty() else "　旗：目標") + ("" if frags.is_empty() else "　水：かけら")
 	if current_id != "" and run.has_visited(current_id):
@@ -228,6 +227,8 @@ func _draw() -> void:
 		draw_line(_to_screen(g[0], lay), _to_screen(g[1], lay), Color(PATH_COLOR, 0.7), 1.0)
 	for m in exit_marks():
 		_draw_exit(m, lay)
+	for id in goals:  # 門の印にかくれないように、あとから描く
+		_draw_goal_mark(area_rect(id, lay).get_center())
 	_draw_player(lay)
 	_draw_compass(Vector2(BOX.end.x + 14, BOX.position.y + 12))
 	var a := world.area(current_id)

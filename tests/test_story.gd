@@ -415,6 +415,33 @@ func test_the_first_lord_always_holds_a_fragment() -> void:
 	old.flags[Story.fragment_flag(1)] = true
 	assert_false(Story.lord_fragment_due(old), "前のセーブで丘陵のかけらを取っていれば、もう出ない")
 
+## どんな順番で集めても、12個そろう（そろわないと、本当の終わりが見られない）。
+func test_twelve_fragments_can_always_be_gathered() -> void:
+	var bridges := Story.PHANTOM_REWARDS.keys().filter(func(k): return Story.PHANTOM_REWARDS[k].begins_with("frag"))
+	for old_save in [false, true]:  # 前のセーブは、丘陵の橋の先でもかけらを拾った
+		for before in [0, 3, bridges.size()]:  # 1体目のぬしを倒す前に、橋の先の宝を開けた数
+			for hills in [false, true]:
+				var r := RunState.new("town", Continent.START_CELL)
+				var take := func():
+					var n := Story.next_fragment(r.flags)
+					if n > 0:
+						r.flags[Story.fragment_flag(n)] = true
+				if hills:
+					r.flags["phantom:hills"] = true  # 今は、お金だけ
+					if old_save:
+						take.call()
+				for i in before:
+					r.flags["phantom:" + bridges[i]] = true
+					take.call()
+				r.on_boss_killed(Story.SNAKE, 0)
+				if Story.lord_fragment_due(r):
+					r.flags[Story.LORD_FRAGMENT] = true
+					take.call()
+				for i in range(before, bridges.size()):
+					r.flags["phantom:" + bridges[i]] = true
+					take.call()
+				assert_eq(Story.fragment_count(r.flags), 12, "前のセーブ %s・先に %d・丘陵 %s" % [old_save, before, hills])
+
 func test_the_hero_thinks_about_who_he_was() -> void:
 	for n in range(1, 7):
 		assert_ne(Story.fragment_thought(n, false), "", str(n))

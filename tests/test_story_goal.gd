@@ -44,3 +44,36 @@ func test_the_hud_shows_the_goal_and_the_thing_to_make_separately() -> void:
 	assert_eq(f.hud.story_goal(), ["四つの地方のぬしを倒す 0/4"])
 	f.run.set_goal("armor_leather")
 	assert_eq(f.hud.goal_lines()[0], ["作る物：革の服★2", false])
+
+## 物語の初めから終わりまで、どの進み具合でも、画面の左上に出せる。
+func test_the_hud_can_show_every_stage_of_the_story() -> void:
+	var f = load("res://scenes/field.tscn").instantiate()
+	add_child_autofree(f)
+	var r: RunState = f.run
+	var seen := {}
+	var look := func():
+		f.hud._step_goal(0.1)
+		assert_eq(f.hud._goal, f.hud.story_goal())
+		for l in f.hud._goal:
+			seen[l] = true
+		f.map_view.goal_marks()
+	look.call()
+	for b in RunState.REGION_BOSSES:
+		r.on_boss_killed(b, 0)
+		look.call()
+	r.flags[TownRaid.DONE] = true
+	look.call()
+	r.on_boss_killed(Story.DARK_KING, 0)
+	look.call()
+	for p in RegionMemory.PLACES:
+		r.flags[RegionMemory.memory_flag(p)] = true
+		look.call()
+	r.on_boss_killed(Story.GUARDIAN, 0)
+	look.call()
+	r.flags[RegionMemory.RESOLVE] = true
+	look.call()
+	r.flags[Story.BAD_END_FLAG] = true
+	look.call()
+	r.cleared = true
+	look.call()
+	assert_gt(seen.size(), 9, str(seen.keys()))

@@ -95,7 +95,7 @@ func test_every_boss_enters_phase_two_at_half_hp():
 		_run(0.1)
 		assert_eq(b.phase, 2, g)
 		if g == Story.DARK_KING:
-			assert_string_contains(f.ui_message(), "抑えこんだ", g)
+			assert_string_contains(f.ui_message(), "押さえこんでいる", g)
 		else:
 			assert_string_contains(f.ui_message(), "怒った", g)
 
