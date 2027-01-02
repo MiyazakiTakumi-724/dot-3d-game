@@ -31,8 +31,6 @@ def like(n, fn, *cl, zoom=1.0, **more):
     if zoom != 1.0: q.update(zoom=c["zoom"] * zoom, w=int(c["w"] * zoom) // 2 * 2 + 16, h=int(c["h"] * zoom) // 2 * 2 + 16, cy=int(c["cy"] * zoom) + 8)
     return q
 CAST["king_cloak"] = like("king", "king_cloak", "idle", "walk", "hold", "kneel", "raise", "sword")
-CAST["king_rest"] = like("king", "king_rest", "idle", "kneel")
-CAST["king_empty"] = like("king", "king_empty", "idle", "kneel")
 CAST["king_helm"] = dict(mod="foes", fn="king_helm", clips=dict(idle=lambda: [({}, {}, 1000, None)]), w=110, h=110, cy=76, foe=False, zoom=1.3)
 CAST["roland_rest"] = like("roland", "roland_rest", "idle", "kneel")
 CAST["mute_free"] = like("mute", "mute_free", "idle", "walk", "attack", "cast", "hurt")
@@ -41,8 +39,6 @@ CAST["slime_small"] = like("slime", "slime", "idle", "walk", "attack", "hurt", z
 # 二つ名の魔物（1.25倍。引きのばすと点の大きさがそろわないので、大きく描き直す）。擬態箱と火の玉は二つ名にならない
 BIG = ("slime", "goblin", "archer", "shield", "spear", "lobber", "mage", "shadow", "ghost", "bat", "wasp", "boar", "goat", "beetle", "gazer", "dark_knight", "wolf")
 for n in BIG: CAST[n + "_big"] = like(n, CAST[n]["fn"], *CAST[n]["clips"], zoom=1.25)
-CAST["snakelet"] = like("snake", "snake", "idle", "walk", "hurt", "attack", zoom=0.36, foe=False)
-CAST["magmalet"] = like("igna", "igna", "idle", "walk", "hurt", "attack", zoom=0.42, foe=False)
 
 import extra
 CAST["ball"] = dict(mod="extra", fn="ball_item", clips=dict(idle=lambda: [({}, {}, 1000, None)]), w=32, h=32, cy=24, foe=False, zoom=1.0, keys=("ball",), skins={b: dict(ball=(c, 1.25)) for b, c in H.BALL.items()})
@@ -63,8 +59,7 @@ CAST["thief"] = dict(mod="extra", fn="thief", clips=dict(idle=extra.thief_idle, 
 
 # ---- 人：場面の姿と、立っているときの しぐさ
 import folk
-PEOPLE8 = ("mina", "sena", "hana", "miro", "granny", "elder", "lina", "dan")
-KIDS = [n for n, o in folk.FOLK.items() if o.get("kid")]
+PEOPLE6 = ("mina", "sena", "hana", "miro", "granny", "elder")
 OLD = dict(n=8, ms=115, stride=2.8, lift=1.6, hop=0.5, arm=1.8, lean=0.05)
 def wave(): return M.GEST["mina"]()
 for n, o in folk.FOLK.items():
@@ -72,13 +67,13 @@ for n, o in folk.FOLK.items():
     CAST[n] = dict(mod="folk", fn=n, clips=dict(idle=idle, walk=lambda w=w: walk(**w)), foe=False, zoom=1.0)
     if n.startswith("merchant"): CAST[n]["clips"]["gest"] = wave
 STICK = dict(granny=dict(rh=(0.4, 5.2, -3.4)), elder=dict(rh=(1.4, 4.4, -4.2)))
-for n in (*PEOPLE8, *folk.FOLK):
+for n in (*PEOPLE6, *folk.FOLK):
     c = CAST[n]; c.update(w=92, h=92, cy=64); cl = c["clips"]
     hold = STICK.get(n, {})
     cl.setdefault("idle", (lambda h: lambda: idle(**h))(hold))
     for k in ("raise", "reach", "kneel", "hurt", "down"): cl[k] = P.keep(P.ALL[k], rw=None, **hold) if hold and k in ("raise", "reach", "kneel") else P.ALL[k]
-for n in ("garde", "kid", "sena", "ancient_red", "ancient_blue", "raider"): CAST[n]["clips"]["sword"] = P.SWORD
-for n in ("garde", "kid", "lina", "mina"): CAST[n]["clips"]["cover"] = P.COVER
+for n in ("sena", "ancient_red", "ancient_blue"): CAST[n]["clips"]["sword"] = P.SWORD
+CAST["mina"]["clips"]["cover"] = P.COVER
 LOOPS = {"raise", "reach", "kneel", "sword", "cover", "hold", "grip", "strain", "gest", "roll", "fly", "pant"}
 FROM1 = {"raise", "reach", "kneel", "sword", "cover", "hurt"}      # はじめの1コマは入るときだけ。くり返しは2コマ目から
 def loop_from(n, clip, count):

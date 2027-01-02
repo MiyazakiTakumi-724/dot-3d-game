@@ -138,7 +138,7 @@ static func _said(id: String) -> String:
 			out += st[1] + "\n"
 	return out
 
-func test_scene_inventory_and_no_legacy_sets():
+func test_scene_inventory_and_no_legacy_words():
 	var ids := StoryScenes.all_ids()
 	for req in ["prologue", "wake", "king_intro", "king_reveal", "valley_truth", "bright_intro", "bad_end", "true_end"]:
 		assert_has(ids, req, "必須場面あり: " + req)
@@ -148,9 +148,6 @@ func test_scene_inventory_and_no_legacy_sets():
 		assert_has(ids, "frag:%d" % (i + 1))
 	for i in Story.BRIGHT_VOICE.size():
 		assert_has(ids, "voice:%d" % (i + 1))
-	for removed in ["home", "charm", "garde", "garde_late", "king_fall", "mina_song", "mina_light", "mina_last", "mina_seek", "true_prelude", "end_break", "end_sleep"]:
-		assert_false(removed in ids, "旧場面は残さない: " + removed)
-
 	var check_ids: Array = StoryMina.all_ids() + ["sena_tower", "valley_truth", "bright_intro", "bad_end", "true_end"]
 	for i in Story.FRAGMENTS.size():
 		check_ids.append("frag:%d" % (i + 1))
@@ -158,9 +155,7 @@ func test_scene_inventory_and_no_legacy_sets():
 		check_ids.append("voice:%d" % (i + 1))
 	for id in check_ids:
 		for st in StoryScenes.build(id, _ctx(id))["steps"]:
-			if st[0] == "stage":
-				assert_false(st[1]["set"] in ["ruin", "village_old"], "%s が旧舞台 %s を使っている" % [id, st[1]["set"]])
-			elif String(st[0]).trim_suffix("&") == "say":
+			if String(st[0]).trim_suffix("&") == "say":
 				for ng in FORBIDDEN:
 					assert_false(String(st[2]).contains(ng), "%s に禁則語 %s (%s)" % [id, ng, st[2]])
 

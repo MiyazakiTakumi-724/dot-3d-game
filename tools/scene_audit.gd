@@ -123,7 +123,7 @@ func _report(what: String, id: String) -> void:
 		return
 	var at: Vector2 = c.actor(id).pos
 	var away := []
-	for a: SceneActor in c._same_world(id):
+	for a: SceneActor in c.everyone():
 		if a.id != id and absf(a.pos.x - c._cam.x) < 170.0 and absf(a.pos.y - c._cam.y) < 110.0 and SceneListen.looks_away(a, at):
 			away.append(a.id)
 	if not away.is_empty():
@@ -202,7 +202,7 @@ func _look_buried() -> void:
 	for id: String in c._actors:
 		var s: ActorSprite = c._actors[id]
 		var a := s.actor
-		if a.hidden or a.alpha < 0.5 or a.is_walking() or s.paint_only:
+		if a.hidden or a.alpha < 0.5 or a.is_walking():
 			continue
 		var px := buried_px(s, c._map)
 		var k := "%s/%s/%s" % [id, a.pose, (a.pos / 16.0).snapped(Vector2.ONE * 0.1)]

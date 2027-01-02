@@ -1,8 +1,7 @@
 extends GutTest
 ## 平らな絵から立体へ変わるとき、人の立つ所を変えない（2026-12-27 01:32 のユーザーの指摘
-## 「3Dに遷移したタイミングとダンの立ち位置が違いすぎて分かりにくい」）。決まりは docs/superpowers/specs/2026-12-27-story-policy.md。
-## ・絵だけに出る人（paint）は使わない。絵の中の人は、立体でも同じ人
-## ・立体で新しく見えてよい人（solid）は、家や戸のうら・まっくらな所（unseen）に かくれていた人だけ
+## 「3Dに遷移したタイミングとダンの立ち位置が違いすぎて分かりにくい」）。
+## 立体で新しく見えてよい人（solid）は、家や戸のうら・まっくらな所（unseen）に かくれていた人だけ
 
 const CTX := {"pages": ["あ", "い", "う", "え", "お", "か", "き", "く", "け", "こ", "さ"], "got": 12, "lava": "show", "again": false, "near": "奥の森"}
 
@@ -19,10 +18,6 @@ func test_there_are_flat_stages():
 	var ids := _flat_stages().map(func(r): return r[0])
 	for id in ["mt_after", "mt_memory", "gr_after", "gr_memory", "lv_after", "lv_memory", "cs_after", "cs_memory"]:
 		assert_has(ids, id)
-
-func test_nobody_is_only_in_the_picture():
-	for r in _flat_stages():
-		assert_false(r[1]["flat"].has("paint"), "%s：%s" % [r[0], r[1]["set"]])
 
 func test_people_who_appear_only_in_the_round_were_hidden():
 	for r in _flat_stages():
@@ -43,7 +38,7 @@ func test_no_twins():
 		var twins := []
 		for a in actors:
 			for b in actors:
-				if a < b and actors[a][0] == actors[b][0] and actors[a][0] in FlatMap.PEOPLE + ["giant", "king", "roland"] and (actors[a][1] as Vector2).distance_to(actors[b][1]) <= 0.9:
+				if a < b and actors[a][0] == actors[b][0] and actors[a][0] in FlatMap.PEOPLE + FlatMap.BIG and (actors[a][1] as Vector2).distance_to(actors[b][1]) <= 0.9:
 					twins.append([a, b])
 		assert_eq(twins, [], r[0])
 
@@ -60,7 +55,7 @@ func test_everything_in_the_picture_has_art():
 						for who in s[1]["actors"]:
 							if not who in flat.get("solid", []):
 								looks.append(s[1]["actors"][who][0])
-				"f_turn", "f_rise": flat = {}
+				"f_turn": flat = {}
 				"spawn", "morph": looks = [s[2]]
 			if not flat.is_empty():
 				for look in looks:

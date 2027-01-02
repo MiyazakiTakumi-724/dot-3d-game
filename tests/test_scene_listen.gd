@@ -23,7 +23,7 @@ func test_some_people_do_not_turn():
 	down.pose = "down"
 	var still := _man("still", Vector2(7, 5), Vector2.DOWN)
 	still.still = true
-	var thing := _man("thing", Vector2(8, 5), Vector2.DOWN, "firewood")
+	var thing := _man("thing", Vector2(8, 5), Vector2.DOWN, "wrap")
 	assert_eq(SceneListen.listen([a, far, down, still, thing], a), [])
 
 ## わざと向きを変えた人は、つぎの一言まで そのまま

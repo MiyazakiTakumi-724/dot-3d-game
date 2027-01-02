@@ -126,7 +126,6 @@ func test_kind_table():
 	assert_eq(EnemyKind.attack(EnemyKind.Kind.MELEE), 6)
 	assert_eq(EnemyKind.climb(EnemyKind.Kind.MELEE), 1)
 	assert_eq(EnemyKind.climb(EnemyKind.Kind.SHOOTER), 1)
-	assert_true(EnemyKind.shoots(EnemyKind.Kind.SHOOTER))
 	assert_false(EnemyKind.contact(EnemyKind.Kind.MELEE))
 	assert_true(EnemyKind.contact(EnemyKind.Kind.WEAK))
 

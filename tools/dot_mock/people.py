@@ -159,47 +159,4 @@ def bald(p, g):
     beard(b, "hair", long=4.0)
     return sc
 
-def lina(p, g):
-    b = Body(p, leg=9.4, torso=8.2, w=4.1)
-    sc = b.sc
-    sc.mat("hair", "#d58f3c", k=1.1, hair=True)
-    sc.mat("dress", "#f1e8f2"); sc.mat("over", "#a65f86"); sc.mat("gold", "#efb94e"); sc.mat("boots", "#8a5a48", bias=0.2); sc.mat("light", "#fff0a0", glow=True)
-    b.legs("dress", "boots", r=1.8)
-    b.trunk("over", belly=0.94)
-    skirt(b, "over", z=2.4, r0=7.4, r1=3.9, folds=8, depth=0.10, hem="gold", bulge=0.4)
-    apron(b, "dress", w=3.0)
-    belt(b, "gold", z=0.8, h=1.2, r=4.4)
-    for sd in (1, -1):
-        b.arm(sd, "dress", r=1.7, flare=0.3)
-    sc.mat("shawl", "#cf7a94")
-    scarf(b, "shawl", r=1.5, ring=3.6, dz=-0.6)
-    b.head(iris="#4f8f62", mouth="smile", blush="#f0a894")
-    sw, bo = p["swayx"] * 0.25, -p["bounce"]
-    # 腰までの長い髪（ゆるい波）
-    q = b.headc
-    for x in (-1, 0, 1):
-        sc.group(line=1.0, tone=1, k=0.8)
-        sc.curve([q + b.HR @ v3(x * 4.0, -4.0, 1.0), q + b.HR @ v3(x * 5.2, -5.6, -5.0), q + v3(x * 4.2 + sw * 2, -6.0 + p["sway"] * 0.4, -10.5 + bo), q + v3(x * 3.2 + sw * 4, -6.6 + p["sway"] * 0.8, -15.0 - (1.2 if x == 0 else 0) + bo * 1.4)], [3.4, 3.6, 3.0, 0.8], "hair", k=0.8)
-    hair_part(b, "hair", side=1, length=-6.0, tips=0.2)
-    return sc
-
-def dan(p, g):
-    b = Body(p, leg=8.8, torso=9.6, w=5.4, skin="#dfa478")
-    sc = b.sc
-    sc.mat("hair", "#654433", k=1.15, hair=True)
-    sc.mat("shirt", "#c2683f"); sc.mat("vest", "#6d5240"); sc.mat("pants", "#5c6076", bias=0.25); sc.mat("boots", "#54402f", bias=0.2); sc.mat("belt", "#3f302a"); sc.mat("gold", "#efb94e")
-    b.legs("pants", "boots", r=2.6, gap=2.8)
-    b.trunk("shirt", belly=1.02)
-    for sd in (1, -1):
-        sc.ell(b.chestT + b.R @ v3(sd * 5.0, 0.6, 5), (3.0, 7, 7), "vest", op=2)
-    sc.ell(b.chestT + b.R @ v3(0, -5.0, 5), (7, 4, 8), "vest", op=2)
-    skirt(b, "vest", z=6.8, r0=5.9, r1=5.2, folds=4, depth=0.04, top=2.6, bulge=0.1)
-    belt(b, "belt", z=0.2, h=1.8, r=5.0, buckle="gold")
-    for sd in (1, -1):
-        b.arm(sd, "shirt", r=2.3, upto=0.55, hand_r=2.2, flare=0.1)
-    b.head(iris="#6a4a34", mouth="", brow="#4a2e24")
-    hair_back(b, "hair")
-    beard(b, "hair", long=0.0)
-    return sc
-
-PEOPLE = {"mina": "ミナ", "sena": "セナ", "hana": "ハナ", "miro": "ミロ", "granny": "おばあさん", "bald": "町長バルド", "lina": "母リナ", "dan": "父ダン"}
+PEOPLE = {"mina": "ミナ", "sena": "セナ", "hana": "ハナ", "miro": "ミロ", "granny": "おばあさん", "bald": "町長バルド"}

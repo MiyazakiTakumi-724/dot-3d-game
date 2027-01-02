@@ -57,16 +57,9 @@ func _text_of(steps: Array) -> String:
 			out.append(String(s[1]))
 	return "\n".join(out)
 
-func test_story_mina_inventory_and_no_legacy_sets():
+func test_story_mina_inventory():
 	assert_eq(StoryMina.all_ids(), EXPECTED_MINA_IDS)
-	for old_id in ["mina_song", "mina_light", "mina_last", "mina_seek"]:
-		assert_false(StoryMina.has(old_id), "旧場面IDは残さない: " + old_id)
 	assert_eq(StoryMina.NEXT, {"mina_gate": "mina_vow"})
-	for id in StoryMina.all_ids() + ["valley_truth"]:
-		var steps: Array = StoryScenes.build(id, {"pages": ["一", "二", "三", "四", "五"]})["steps"]
-		for s in steps:
-			if s[0] == "stage":
-				assert_false(s[1]["set"] in ["ruin", "village_old"], "%s が旧舞台 %s を使っている" % [id, s[1]["set"]])
 
 func test_act1_consultations_plant_clues_without_spoiling():
 	f.scenes_on = true
@@ -247,3 +240,32 @@ func test_all_mina_and_valley_say_boxes_and_voices():
 				assert_false(txt.contains("僕"), "%s: hero に僕口調なし (%s)" % [id, txt])
 			elif who == "real_hero":
 				assert_false(txt.contains("俺"), "%s: real_hero に俺口調なし (%s)" % [id, txt])
+
+## 町のふだんの話と、ミナ・セナの相談の場面で、ほとんど同じ文をくり返さない（B-7）
+func test_daily_talk_does_not_repeat_the_scenes() -> void:
+	var split := func(text: String) -> Array:
+		var flat := text.replace("\n", "").replace("……", "").replace(" ", "")
+		for mark in ["。", "？", "！"]:
+			flat = flat.replace(mark, "\n")
+		return Array(flat.split("\n", false)).filter(func(s): return s.length() >= 8)
+	var in_scenes := {}
+	for id in StoryMina.all_ids():
+		for s in StoryScenes.build(id, {"pages": ["一", "二", "三", "四", "五"]})["steps"]:
+			if String(s[0]).trim_suffix("&") == "say":
+				for line in split.call(String(s[2])):
+					in_scenes[line] = id
+	assert_gt(in_scenes.size(), 20)
+	for p in Story.people("town"):
+		if not p["id"] in ["mina", "sena"]:  # 門の前のミナ（mina_gate）の言葉は、場面がそのまま使う
+			continue
+		var pages := []
+		for t in p["talk"]:
+			pages.append_array(t[1])
+		for k in p:
+			if String(k).begins_with("chat"):
+				for c in p[k]:
+					pages.append_array(c)
+		for page in pages:
+			for line in split.call(String(page)):
+				for other in in_scenes:
+					assert_lt(line.similarity(other), 0.65, "%s の「%s」は %s の「%s」とほぼ同じ" % [p["id"], line, in_scenes[other], other])

@@ -1019,7 +1019,7 @@ func test_arrow_on_target_lowers_bridge():
 	var a := Arrow.new()
 	a.launch(HeightMap.cell_center(g.trigger[0]), 8.0, HeightMap.cell_center(g.trigger[0]), 8.0)
 	a.from_h = 8
-	f._arrow_landed(a, 1)
+	FieldMagic.arrow_landed(f, a, 1)
 	assert_true(f.run.is_gimmick_open(g.id))
 	for c in g.cells:
 		assert_false(f.map.is_water(c))

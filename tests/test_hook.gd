@@ -68,6 +68,16 @@ func test_hook_pulls_the_hero_up_a_ledge():
 	assert_true(f.player.controllable)
 	assert_false(f.use_hook(screen), "待ち時間の間は使えない")
 
+## 飛んでいる途中で取りやめになっても（奈落から足場へ戻されるなど）、また動ける（2027-01-02）
+func test_hero_can_move_again_when_the_pull_is_cancelled():
+	var f = _field()
+	f.run.inventory.add(Hook.ID)
+	assert_true(f.use_hook(f.camera.world_to_screen(HeightMap.cell_center(Vector2i(3, 1)), 3 * StackSprite.LEVEL_PX)))
+	f._step_hook(1.0 / 60.0)
+	f._cancel_hook()
+	assert_false(f.hook_pulling())
+	assert_true(f.player.controllable)
+
 func test_hook_drags_an_enemy_down_from_a_ledge():
 	var f = _field()
 	f.run.inventory.add(Hook.ID)

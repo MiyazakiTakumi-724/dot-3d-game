@@ -43,15 +43,8 @@ func _text_of(steps: Array) -> String:
 			out.append(String(st[1]))
 	return "\n".join(out)
 
-func test_all_ids_has_exact_twelve_scenes_and_no_lv_flag():
+func test_all_ids_has_exact_twelve_scenes():
 	assert_eq(StoryRegions.all_ids(), EXPECTED_IDS)
-	var consts: Dictionary = load("res://scripts/rules/story_regions.gd").get_script_constant_map()
-	for old_const in ["LV_FLAG", "LV_CHOICE", "LV_CHOICES", "LV_CHOICE_IDS"]:
-		assert_false(consts.has(old_const), "旧定数が残っていない: " + old_const)
-	for old_id in ["mt_tale", "lv_show", "lv_hide"]:
-		assert_false(StoryRegions.has(old_id), "旧場面IDが残っていない: " + old_id)
-	assert_false(FieldScenes.new().has_method("lava_chosen"), "FieldScenes.lava_chosen が削除されている")
-	assert_eq(StoryScenes.meet_scene("trav_mt", ""), "", "trav_mt の mt_tale が削除されている")
 
 func test_act1_after_scenes_are_spoiler_free():
 	for i in StoryRegions.IDS.size():
@@ -90,7 +83,6 @@ func test_flat_and_3d_actor_position_consistency():
 	for r in StoryRegions.IDS:
 		var st: Dictionary = StoryRegions.picture(r)[1]
 		var flat: Dictionary = st["flat"]
-		assert_false(flat.has("paint"), r + "：絵だけに出る人はいない")
 		for id in st["actors"]:
 			var pos: Vector2 = st["actors"][id][1]
 			var c_round := Vector2i(pos.round())

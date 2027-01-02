@@ -2,8 +2,6 @@ class_name FieldScenes
 extends RefCounted
 ## イベントシーン（Cutscene）を、遊んでいる流れに入れる（2026-12-22）。Field から状態 f を渡して動かす。
 
-const NEAR := 1
-
 static func playing(f) -> bool:
 	return f.cutscene != null and f.cutscene.is_playing()
 
@@ -150,8 +148,6 @@ static func on_arrive(f) -> void:
 static func step(f) -> void:
 	if not _can_start(f) or not f.player.controllable:
 		return
-	if _spot(f):
-		return
 	var fl := Story.flags(f.run)
 	for p in f._people:
 		var id: String = p["person"]["id"]
@@ -163,13 +159,6 @@ static func step(f) -> void:
 	# 記憶の違和感に気づく断片（recall:2）は、地方ボスを1体倒したあと、たき火に着いたら ひとりでに始まる
 	if f.near_campfire() and StoryRecall.notice_due(f.run.flags, Story.region_count(f.run)):
 		play_recall(f, StoryRecall.NOTICE)
-
-## 村の跡で、その場所まで歩いたら始まる場面（2026-12-27）。始めたら true。
-const KING_NEAR := Boss.WAKE_RANGE + 12.0  ## 王が動き出す少し前（px）
-
-static func _spot(_f) -> bool:
-	# 旧 VillagePlaces 参照を一時的に無効化（Task 5 で再接続）
-	return false
 
 ## 人との場面を始める。もう見た話なら false。
 static func meet(f, p: Dictionary) -> bool:
@@ -238,14 +227,6 @@ static func play_memory(f, region: String) -> void:
 			text += "\n" + ("塔の門の前で、ミナが待っている" if f.run.is_boss_defeated(Story.GUARDIAN) else "残るは、霧の谷の忘却の古砦だ")
 		f.notice(text, 6.0)
 		f.autosave())
-
-static func remove_person(f, id: String) -> void:
-	var p := person(f, id)
-	if p.is_empty():
-		return
-	f._people.erase(p)
-	f.map.set_blocker(p["cell"], HeightMap.Blocker.NONE)
-	p["node"].queue_free()
 
 # ---------------------------------------------------------------- 順番待ち（_story_queue）から
 

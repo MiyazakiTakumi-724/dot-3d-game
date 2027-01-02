@@ -25,9 +25,8 @@ var _open_doors := {}
 var _open_gimmicks := {}
 var _visited := {}
 
-## 神秘の塔の封印の門。地方のボスを SEAL_BOSSES 体倒すと開けられる（アプローチ3）
+## 神秘の塔の封印の門。4つの地方のボスを倒すと開けられる（アプローチ3）
 const SEAL_DOOR := "tower_seal"
-const SEAL_BOSSES := 4
 ## ブライトを倒した（ゲームの終わり）
 var cleared := false
 

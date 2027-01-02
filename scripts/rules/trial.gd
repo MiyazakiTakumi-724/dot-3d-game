@@ -85,9 +85,6 @@ static func is_trial(area_id: String) -> bool:
 static func area_id(n: int) -> String:
 	return PREFIX + str(n)
 
-static func floor_of(id: String) -> int:
-	return int(id.trim_prefix(PREFIX)) if is_trial(id) else 0
-
 static func near_gate(id: String, cell: Vector2i) -> bool:
 	return id == GATE_AREA and absi(cell.x - GATE.x) <= 1 and cell.y == GATE.y + 1
 

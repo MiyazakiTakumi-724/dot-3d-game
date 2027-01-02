@@ -1,9 +1,9 @@
 class_name AreaState
 extends RefCounted
 ## エリアの状態。死んだら DYING になり、待ち時間が尽きたらチェックポイントから再開する。
-## ゲームオーバーはない。ゴールに着くと CLEAR で、以後は変わらない。
+## ゲームオーバーはない。
 
-enum Result { PLAYING, DYING, CLEAR }
+enum Result { PLAYING, DYING }
 
 const DEATH_SECONDS := 1.5  ## 「YOU DIED」を出しておく時間
 const FALL_SECONDS := 0.5   ## 奈落に落ちていく演出の時間
@@ -35,7 +35,3 @@ func update(delta: float) -> bool:
 		_fall_left = 0.0
 		return true
 	return false
-
-func on_goal() -> void:
-	if result == Result.PLAYING:
-		result = Result.CLEAR

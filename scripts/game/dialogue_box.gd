@@ -238,9 +238,6 @@ func is_revealing() -> bool:
 func reveal_all() -> void:
 	_text.visible_characters = -1
 
-func page_text() -> String:
-	return pages[index] if _open and index < pages.size() else ""
-
 func _show_page() -> void:
 	var t: String = pages[index]
 	var last := index == pages.size() - 1

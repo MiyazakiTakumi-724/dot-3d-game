@@ -1,7 +1,7 @@
 ## ボスなど大きいものの絵の元を作る（2026-12-26）：立体の模型を正面と横から写して PNG にする。gen.py が半分に縮めて使う。
 ## 使い方：godot --headless -s tools/flat_art/dump.gd （/tmp/flat に書く）→ python3 tools/flat_art/gen.py /tmp/flat → godot --headless --import
 extends SceneTree
-const LOOKS := {"king": ["", "raise"], "king_torn": ["", "raise"], "snake": ["", "raise"], "magma": ["", "raise"], "roland": ["", "raise"], "knight": ["", "raise"], "wolf": [""], "giant": ["", "raise"], "giant_free": ["", "raise"], "bell": [""], "sack": [""], "bars": [""], "lantern": [""], "lantern_off": [""], "boulder": [""], "door": [""], "lamp": [""], "lamp_off": [""], "grave": [""], "bundle": [""], "wrap": [""], "flowers": [""], "helmet": [""], "backgate": [""], "backgate_open": [""], "firewood": [""]}
+const LOOKS := {"giant": ["", "raise"], "roland": ["", "raise"], "wrap": [""]}
 var feet := {}  # 絵の名前 -> 足もとの点から下へ出ている高さ（本当の画面のpx）。下げた剣の先など
 ## 向きごとの絵（DirModel）は、その向きの1枚をそのまま使う。0 手前・4 右・8 うしろ。
 func dir_image(m: DirModel, side: String) -> Image:

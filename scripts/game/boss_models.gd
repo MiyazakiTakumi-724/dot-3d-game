@@ -11,19 +11,15 @@ const BODY_EXTRA := 14.0
 ## 敵側からの体当たり判定に足す量（px）
 const TOUCH_EXTRA := 8.0
 
-const POSES := ["", "walk0", "walk1", "walk2", "walk3", "wind", "hit", "follow", "cast", "hurt"]
 const SHEETS := {
 	"岩転がしの巨人": "mute", "岩窟のぬし": "dorgan", "草むらの大蛇": "snake", "満ち引きする溶岩": "igna", "廃城の主": "roland", "闇の王": "king",
 	"溶岩洞のぬし": "varga", "双子": "lux", "らせん塔の番人": "chrono", "ブライト": "bright", "女王蜂": "melissa", "宝箱の王": "midas",
 }
 ## 同じ人の、ちがう姿（場面で使う）：くさりのない巨人・剣を置いた騎士・外とうの長い王・剣をはなした王・からっぽのよろい・転がす大岩
-const VARIANTS := {"岩転がしの巨人/free": "mute_free", "廃城の主/rest": "roland_rest", "闇の王/cloak": "king_cloak", "闇の王/rest": "king_rest",
-	"闇の王/empty": "king_empty", "/boulder": "boulder", "双子/nox": "nox"}
+const VARIANTS := {"岩転がしの巨人/free": "mute_free", "廃城の主/rest": "roland_rest", "闇の王/cloak": "king_cloak",
+	"/boulder": "boulder", "双子/nox": "nox"}
 ## 剣のあとの光まで絵に入っているぬし（画面では、もう描かない）
 const ARC_IN_PICTURE := ["廃城の主", "闇の王"]
-## 闇の王の よろいと結晶の色（場面の物で使う。TaleProps）
-const EDGE := Color("6a6190")
-const CRYSTAL := Color("191624")
 
 ## boss_name が「双子（右）」なら、銀のノクス。
 static func sheet_name(g: String, variant := "", boss_name := "") -> String:

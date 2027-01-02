@@ -11,9 +11,6 @@ var angle := 0.0
 var size_k := 1.0  ## 板の大きさ（1 で画面いっぱい）
 var lens := 0.0  ## ブライトの目ごしに見ている（まわりが目の形に暗い）
 var tint := 0.0  ## ブライトの色（むらさきだけの世界）
-var grade := Color.WHITE  ## 夕ぐれ・夜・火の色
-var hole := 0.0  ## 立体に変わっていく丸い穴の大きさ
-var hole_at := Vector2(160, 90)
 var _view: SubViewport
 var _mat: ShaderMaterial
 var _edge: Node2D  ## 板のふち（絵の色を変えるシェーダーをかけない）
@@ -39,9 +36,6 @@ func update(delta: float) -> void:
 	stage.update(delta)
 	_mat.set_shader_parameter("lens", lens)
 	_mat.set_shader_parameter("tint", tint)
-	_mat.set_shader_parameter("grade", Vector3(grade.r, grade.g, grade.b))
-	_mat.set_shader_parameter("hole", hole)
-	_mat.set_shader_parameter("hole_at", hole_at)
 	queue_redraw()
 	_edge.queue_redraw()
 

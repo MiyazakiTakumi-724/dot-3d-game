@@ -1,5 +1,5 @@
 extends GutTest
-## tw_3（塔の最上階前）と mv_5（忘却の古砦）の地形とボス配置、旧・村の跡ファイルの削除を確かめる。
+## tw_3（塔の最上階前）と mv_5（忘却の古砦）の地形とボス配置、霧を確かめる。
 
 const Continent := preload("res://scripts/areas/continent.gd")
 const Reach := preload("res://tests/helpers/reach.gd")
@@ -200,10 +200,7 @@ func test_mv_4_keeps_keepsake_pickup():
 	if not found.is_empty():
 		assert_true(reach.has(found[0][0]), "keepsake に到達できる")
 
-func test_village_files_deleted_and_fog_moved_to_field_story():
-	assert_false(FileAccess.file_exists("res://scripts/rules/village_places.gd"))
-	assert_false(FileAccess.file_exists("res://scripts/game/field_village.gd"))
-	assert_false(FileAccess.file_exists("res://tests/test_village_ruin.gd"))
+func test_fog_drifts_and_clears():
 	var s := StackSprite.new()
 	add_child_autofree(s)
 	FieldStory.drift_fog(s, 0)

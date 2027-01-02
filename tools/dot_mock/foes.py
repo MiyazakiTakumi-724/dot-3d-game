@@ -314,8 +314,6 @@ def _king_eyes(sc, E, M):
     sc.stamps.append((fn, E, None, 6))
 def king(p, g): return _king(p, g)
 def king_cloak(p, g): return _king(p, g, "cloak")      # あの夜まで：長い外とう
-def king_rest(p, g): return _king(p, g, "rest")        # 剣をはなし、結晶がくずれたあと
-def king_empty(p, g): return _king(p, g, "empty")      # 中にだれもいない よろい
 def _king(p, g, v=""):
     """闇の王（今日の作り直しの特徴のまま）：枝角のかぶと・黒い結晶の右うで・青いそでの左うで・ちぎれた衣。顔は見せない。"""
     free, hollow = v in ("rest", "empty"), v == "empty"

@@ -27,16 +27,3 @@ func test_second_death_while_dying_is_ignored():
 	assert_false(s.on_player_died(false))
 	assert_false(s.update(1.9))   # 1回目の待ち時間（2.0秒）のまま
 	assert_true(s.update(0.2))
-
-func test_goal_clears_and_is_final():
-	var s := AreaState.new()
-	s.on_goal()
-	assert_eq(s.result, AreaState.Result.CLEAR)
-	assert_false(s.on_player_died(false))
-	assert_eq(s.result, AreaState.Result.CLEAR)
-
-func test_goal_ignored_while_dying():
-	var s := AreaState.new()
-	s.on_player_died(false)
-	s.on_goal()
-	assert_eq(s.result, AreaState.Result.DYING)

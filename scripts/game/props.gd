@@ -91,7 +91,6 @@ static func _put(m: VoxelModel, p: Vector3, c: Color) -> void:
 # ---------------------------------------------------------------- 小物
 
 const STONE := Color("8d8f94")
-const ASH := Color("3a3030")
 const LOG := Color("7a4a2a")
 const WOOD_LIGHT := Color("a8743f")
 const WOOD_DARK := Color("6e4526")

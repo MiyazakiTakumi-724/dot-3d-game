@@ -47,7 +47,7 @@ func test_dark_frags_stay_masked_until_midpoint_and_12_chests_intact():
 		assert_eq(masked.contains("ノイズ"), dark, "かけら%d のノイズ表示" % n)
 		assert_eq(StoryScenes.build("frag:%d" % n, {"known": false})["steps"].any(func(s): return s[0] == "stage"), not dark)
 		if dark:
-			assert_string_contains(_said("frag:%d" % n, {"known": true}), "闇の騎士の記憶")
+			assert_string_contains(_said("frag:%d" % n, {"known": true}), "闇の騎士の記憶" if n <= 10 else "本物の勇者の記憶", "かけら%d はだれの記憶か" % n)
 	# 12個の PHANTOM_REWARDS 宝箱がすべて残っており、真相発覚シーンで消費されない
 	var frag_rewards := Story.PHANTOM_REWARDS.values().filter(func(v): return String(v).begins_with("frag:"))
 	assert_eq(frag_rewards.size(), 12)

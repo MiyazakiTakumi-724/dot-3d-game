@@ -36,7 +36,6 @@ var _dropped := {}
 ## 飛んでいる間、まだ取れない宝の番号
 var _in_air := {}
 var _overlay: _Overlay
-var _seen_wrong_side := false
 
 static func handles(k: Gimmick.Kind) -> bool:
 	return k in KINDS

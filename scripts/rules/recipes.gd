@@ -130,17 +130,6 @@ static func makes(id: String) -> bool:
 			return true
 	return false
 
-## 材料の説明（例：「丈夫な枝2 鉄くず2」）。
-static func cost_text(index: int) -> String:
-	var r: Array = LIST[index]
-	var parts: Array[String] = []
-	var mats: Dictionary = r[2]
-	for m in mats:
-		parts.append("%s%d" % [ItemCatalog.name_of(m), mats[m]])
-	if r[3] > 0:
-		parts.append("%dG" % r[3])
-	return " ".join(parts)
-
 ## 持っている数も入れた材料の説明（例：「獣の皮 3/5　40G」）。
 static func cost_have_text(index: int, inv: Inventory) -> String:
 	var r: Array = LIST[index]

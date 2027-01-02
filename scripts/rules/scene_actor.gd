@@ -6,7 +6,6 @@ extends RefCounted
 
 const WALK := 38.0  ## ふつうに歩く速さ（px/秒）
 const RUN := 78.0
-const SLOW := 20.0
 const STEP_PX := 5.0  ## 足を1回出すあいだに進む距離
 const HOP_TIME := 0.24  ## 1回はねる時間
 const HOP_PX := 5.0

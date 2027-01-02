@@ -82,15 +82,14 @@ func test_charms_are_kept_on_death_and_saved():
 	assert_true(Charms.has(other.inventory, Charms.HAWK), "セーブに残る")
 	assert_true(ItemCatalog.is_key(Charms.HAWK), "大事な物なので、売れない")
 
-func test_fragments_change_the_dark_king_scene_and_the_ending():
+func test_all_fragments_open_the_true_ending():
 	for i in Story.FRAGMENTS.size():
 		f.run.flags[Story.fragment_flag(i + 1)] = true
 	var fl := Story.flags(f.run)
 	assert_true(fl["all_frags"])
-	assert_eq(Story.boss_beat_for(Story.DARK_KING, fl), Story.BOSS_BEATS[Story.DARK_KING])
-	assert_eq(Story.ending(fl), Story.TRUE_ENDING)
-	fl["all_frags"] = false
-	assert_eq(Story.ending(fl), Story.BAD_ENDING)
+	assert_true(Story.true_route(fl))
+	f.run.flags.erase(Story.fragment_flag(1))
+	assert_false(Story.true_route(Story.flags(f.run)))
 
 func test_journal_lists_kills_fragments_and_charms():
 	var rows := JournalPanel.bestiary_rows(f.run)

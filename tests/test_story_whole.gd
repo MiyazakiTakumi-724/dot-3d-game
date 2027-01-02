@@ -17,8 +17,6 @@ const PRE_CONFESSION_FORBIDDEN := [
 	"本物の勇者", "元・闇の騎士", "魂を入れ替", "魂の入れ替", "入れ替え", "偽物", "告白",
 ]
 
-const REMOVED_PEOPLE_IDS := ["bell_lv", "sena_fort", "grave_lina", "grave_dan", "grave_rest", "helmet"]
-const REMOVED_TALK_KEYS := ["ruin", "garde_known", "garde_rest", "lava_show", "lava_hide", "lamp_out", "broke", "slept"]
 
 func _non_comment_lines(path: String) -> Array:
 	var out := []
@@ -203,18 +201,6 @@ func test_picking_up_the_crest_plays_crest_found() -> void:
 		assert_lte(rows.size(), 3, page)
 		for row in rows:
 			assert_lte(row.length(), 28, row)
-
-## 旧NPC（bell_lv・sena_fort・grave_*・helmet）と旧talkキーは削除されている。
-func test_removed_legacy_npcs_and_flags_absent() -> void:
-	for area_id in Story.PEOPLE:
-		for p in Story.people(area_id):
-			assert_false(p["id"] in REMOVED_PEOPLE_IDS, "%s に旧NPC %s が残っている" % [area_id, p["id"]])
-			for t in p["talk"]:
-				assert_false(String(t[0]) in REMOVED_TALK_KEYS, "%s の %s に旧条件 %s が残っている" % [area_id, p["id"], t[0]])
-			for k in p:
-				if String(k).begins_with("chat_"):
-					var cond := String(k).trim_prefix("chat_")
-					assert_false(cond in REMOVED_TALK_KEYS, "%s の %s に旧世間話 %s が残っている" % [area_id, p["id"], k])
 
 ## 3-b ①：クリア後の町（cleared / true_end）は告白前のまま（村人は正体を知らない）。
 func test_post_clear_town_is_pre_confession() -> void:

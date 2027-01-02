@@ -81,9 +81,6 @@ func test_beats_hints_and_ending() -> void:
 		assert_ne(Story.gimmick_hint(k), "", "仕掛けのヒント %s" % Gimmick.Kind.keys()[k])
 	assert_eq(Story.GIMMICK_HINTS.size(), Gimmick.Kind.size(), "なくした仕掛けのヒントは残さない")
 	assert_eq(StoryOpening.parts().size(), 2, "プロローグはベッドの目覚めと町での決意の2部")
-	var a := Story.ending({"all_frags": true})
-	var b := Story.ending({"all_frags": false})
-	assert_ne(a, b, "記憶のかけらを すべて集めたかで終わりの言葉が変わる")
 
 func test_people_areas_exist() -> void:
 	var w := Continent.build()
@@ -333,11 +330,11 @@ func test_fragments_are_read_in_order_wherever_picked() -> void:
 func test_bright_speaks_after_each_story_boss_in_turn() -> void:
 	var r := _run()
 	r.on_boss_killed("廃城の主", 0)
-	assert_eq(Story.bright_voice_after("廃城の主", r), Story.BRIGHT_VOICE[0], "どの地方からでも1つ目")
+	assert_eq(Story.voice_number("廃城の主", r), 1, "どの地方からでも1つ目")
 	r.on_boss_killed("岩窟のぬし", 0)
-	assert_eq(Story.bright_voice_after("岩窟のぬし", r), [], "隠しボスでは聞こえない")
+	assert_eq(Story.voice_number("岩窟のぬし", r), 0, "隠しボスでは聞こえない")
 	r.on_boss_killed("岩転がしの巨人", 0)
-	assert_eq(Story.bright_voice_after("岩転がしの巨人", r), Story.BRIGHT_VOICE[1])
+	assert_eq(Story.voice_number("岩転がしの巨人", r), 2)
 	assert_eq(Story.BRIGHT_VOICE.size(), Story.STORY_BOSSES.size())
 	for b in Story.STORY_BOSSES:
 		assert_true(BossKind.DATA.has(b), b)
@@ -372,10 +369,8 @@ func test_sena_moves_to_the_tower() -> void:
 	assert_true(Story.present(town_sena, Story.flags(r)), "終わったら町へ戻る")
 
 func test_endings_depend_on_fragments() -> void:
-	assert_eq(Story.ending({"all_frags": false}), Story.BAD_ENDING)
 	assert_string_contains("".join(Story.BAD_ENDING), "俺は勇者なんかじゃなかった")
 	assert_string_contains("".join(Story.BAD_ENDING), "地図の上")
-	assert_eq(Story.ending({"all_frags": true}), Story.TRUE_ENDING)
 	assert_string_contains("".join(Story.TRUE_ENDING), "キミだって勇者だよ")
 	assert_string_contains("".join(Story.TRUE_ENDING), "俺は勇者じゃない！")
 

@@ -1,5 +1,5 @@
 extends GutTest
-## 平らなドット絵の場面（2026-12-26）：同じ舞台と人を、真上から見た絵で映し、灯りを受け継ぐと立体に変わる。
+## 平らなドット絵の場面（2026-12-26）：同じ舞台と人を、真上から見た絵で映し、遊ぶ人が回すと立体に変わる。
 
 var f
 
@@ -43,11 +43,13 @@ func test_people_walk_round_houses():
 			p = q
 		assert_eq(p, to)
 
-## はじまりと、ブライトの目線の2Dの場面で、だれも家や木をすり抜けない（舞台の外から出入りする人はのぞく）
+## 塔の目が見た2Dの場面で、だれも家や木をすり抜けない（舞台の外から出入りする人はのぞく）
 func test_nobody_walks_through_walls_on_the_flat_stage():
-	for id in ["prologue", "voice:1", "voice:2", "voice:3", "voice:4", "voice:5"]:
-		FieldScenes.play(f, id)
+	for id in ["mt_memory", "gr_memory", "lv_memory", "cs_memory"]:
+		f.enter_area("%s_4" % id.get_slice("_", 0), Continent.START_CELL)
+		f._debug_scene(id)
 		f.cutscene.auto = true
+		var drawn := false
 		var bad := {}
 		for i in 8000:
 			if _ended():
@@ -55,12 +57,14 @@ func test_nobody_walks_through_walls_on_the_flat_stage():
 			f.cutscene.step(0.05)
 			if not f.cutscene.flat.is_on():
 				continue
+			drawn = true
 			for who in f.cutscene._actors:
 				var a: SceneActor = f.cutscene.actor(who)
 				if a.is_walking() and not a.hidden and f.cutscene._map.is_wall(HeightMap.world_to_cell(a.pos)):
 					var c := HeightMap.world_to_cell(a.pos)
 					if c.x > 0 and c.y > 0 and c.x < f.cutscene._map.size.x - 1 and c.y < f.cutscene._map.size.y - 1:
 						bad["%s %s" % [who, c]] = true
+		assert_true(drawn, id + " に平らな絵がある")
 		assert_eq(bad.keys(), [], id)
 		f.cutscene.skip_all()
 
@@ -78,7 +82,7 @@ func test_words_fit_the_retro_box():
 		for st in scene["steps"]:
 			match String(st[0]).trim_suffix("&"):
 				"stage": on = st[1].has("flat")
-				"f_rise", "f_turn": on = false
+				"f_turn": on = false
 				"say":
 					if on:
 						for row in DialogueBox.retro_text(names.get(st[1], ""), st[2]).split("\n"):
@@ -90,7 +94,7 @@ func test_every_picture_exists():
 		assert_eq(FlatMap.tex("who_" + look).get_size(), Vector2(FlatMap.FRAME.x * 9, FlatMap.FRAME.y), look)
 	for look in FlatMap.BIG:
 		assert_not_null(FlatMap.tex("big_%s_f" % look), look)
-	for look in ["king", "giant", "snake", "magma", "roland", "knight"]:  # 横・うしろ・手を上げる
+	for look in ["giant", "roland"]:  # 横・うしろ・手を上げる
 		for side in ["s", "b", "r", "rb"]:
 			assert_not_null(FlatMap.tex("big_%s_%s" % [look, side]), look + side)
 	for th in ["grass", "snow"]:
@@ -99,26 +103,20 @@ func test_every_picture_exists():
 	for n in ["flower", "paving", "tree", "pine", "pine_snow", "rock", "bush", "fire0", "fire1", "house_4_3", "house_3_3", "hut_3_2"]:
 		assert_not_null(FlatMap.tex("tile_" + n), n)
 
-## 平らな絵と立体の世界は、カメラの向き0でぴったり重なる（だから、その場で立体に変われる）
 ## 向きごとの絵を写した大きい物は、足もとの点から下へ出ている高さを持つ（2026-12-29。ないと、下げた剣の分だけ体が浮く）
 func test_drawn_big_things_know_their_feet():
-	for look in ["king", "king_torn", "giant", "giant_free", "snake", "magma", "roland", "knight"]:
+	for look in ["giant", "roland"]:
 		for side in ["f", "s", "b", "r", "rb"]:
 			var name_: String = "%s_%s" % [look, side]
 			assert_has(FlatMap.feet(), name_, name_)
 			assert_lt(float(FlatMap.feet().get(name_, 99.0)), FlatMap.tex("big_" + name_).get_height() * 0.5, name_ + " の足もとは、絵の下の半分")
 
-## 平らな絵の人は、立体の人にもいる（同じ人が、灯りを受け継いだ所で立体に変わる）
+## 平らな絵の人は、立体の人にもいる（同じ人が、絵を回した所で立体に変わる）
 func test_flat_people_have_a_solid_look():
 	for look in FlatMap.PEOPLE:
 		assert_not_null(ActorSprite.sheet_for(look), look)
 
-## 子どものころのミナは、町の子ハナと別の絵（2026-12-29。髪の色が、いまのミナと同じ）
-func test_little_mina_is_not_hana():
-	assert_ne(ActorSprite.sheet_for("mina_kid"), ActorSprite.sheet_for("child"))
-	for script in [StoryOpening, StoryValley, StoryRecall, StoryMina, StoryScenes]:
-		assert_false('"kid1": ["child"' in (script as GDScript).source_code, script.resource_path)
-
+## 平らな絵と立体の世界は、カメラの向き0でぴったり重なる（だから、その場で立体に変われる）
 func test_flat_map_lines_up_with_the_world():
 	f.enter_area("mt_4", Vector2i(6, 6))
 	FieldScenes.play(f, "mt_memory")
@@ -139,7 +137,6 @@ func test_opening_plays_to_the_end():
 	assert_true(_run(5000, _ended))
 	assert_false(f.cutscene.flat.is_on())
 	assert_false(f.cutscene.box.retro)
-	assert_eq(f.camera.rise_r, INF)
 	assert_true(f.player.controllable)
 
 func test_opening_can_be_skipped():
@@ -149,4 +146,3 @@ func test_opening_can_be_skipped():
 	assert_true(_run(200, _ended))
 	assert_false(f.cutscene.flat.is_on())
 	assert_false(f.cutscene.box.retro)
-	assert_eq(f.camera.rise_r, INF)

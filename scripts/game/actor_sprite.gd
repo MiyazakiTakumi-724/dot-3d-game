@@ -9,12 +9,11 @@ extends StackSprite
 const ENEMIES := {"wolf": EnemyKind.Kind.WOLF, "boar": EnemyKind.Kind.CHARGER, "knight": EnemyKind.Kind.DARK_KNIGHT,
 	"slime": EnemyKind.Kind.WEAK, "ghost": EnemyKind.Kind.GHOST}
 ## 浮いていて影だけ落とすもの・向きを変えても回さないもの
-const PROP_LOOKS := ["lantern", "lantern_off", "fire", "grave", "mote_light", "mote_dark", "bread", "plate", "pebble", "boulder"]
-## 地方のぬしと闇の王（look → art/sprites の名前）。小さくもどった蛇と溶岩は、小さく描き直した絵
+const PROP_LOOKS := ["lantern", "fire", "grave", "mote_light", "mote_dark"]
+## 地方のぬしと闇の王（look → art/sprites の名前）
 const BOSSES := {"giant": "mute", "giant_free": "mute_free", "roland": "roland", "roland_rest": "roland_rest", "snake": "snake", "magma": "igna",
-	"bright": "bright", "snakelet": "snakelet", "magmalet": "magmalet", "chrono": "chrono", "lux": "lux", "nox": "nox"}
-const KINGS := {"king": "king_cloak", "king_torn": "king", "king_rest": "king_rest", "king_empty": "king_empty"}
-const LETS := ["snakelet", "magmalet"]
+	"bright": "bright", "chrono": "chrono", "lux": "lux", "nox": "nox"}
+const KINGS := {"king": "king_cloak", "king_torn": "king"}
 ## 場面の姿 → 絵の姿。ぬしや敵には、人と同じ姿の絵がないので、いちばん近い動きを使う
 const BOSS_POSE := {"raise": "wind", "sword": "hit", "reach": "cast", "kneel": "hurt", "down": "hurt"}
 const ENEMY_POSE := {"raise": "wind", "sword": "wind", "reach": "hit", "kneel": "hurt", "down": "hurt"}
@@ -24,8 +23,6 @@ const WALKS := ["step_l", "pass_l", "step_r", "pass_r"]
 var actor: SceneActor
 var armor := ""
 var top_px := 16.0
-## 平らな絵だけに出る人（立体の世界には いない。FlatPlay）
-var paint_only := false
 var _shown_key := ""
 var _anim_t := 0.0
 var _anim := DirAnim.new()
@@ -45,8 +42,6 @@ func setup(a: SceneActor, cam: StackCamera, map: HeightMap, armor_id := "") -> v
 static func scale_of(look: String) -> float:
 	if look == "eye":
 		return 0.8
-	if look == "eyelet":  # 起こした塔の目が、小さくなって ついてくる
-		return 0.26
 	return Props.VOXEL_SCALE
 
 ## 向きごとの絵で描く人か。物（灯り・目・つつみなど）は null。
@@ -79,7 +74,7 @@ static func pose_of(look: String, pose: String, s: DirSheet) -> String:
 		return ENEMY_POSE.get(pose, pose)
 	return pose
 
-## 1コマの模型（投げる物・平らな絵のもと・テスト）。動いている人は sync が、時間で動く絵を選ぶ。
+## 1コマの模型（平らな絵のもと・テスト）。動いている人は sync が、時間で動く絵を選ぶ。
 static func model_for(look: String, pose: String, armor_id := "", frame := 0) -> VoxelModel:
 	var s := sheet_for(look, armor_id)
 	if s != null:
@@ -87,16 +82,10 @@ static func model_for(look: String, pose: String, armor_id := "", frame := 0) ->
 	if StoryProps.has(look):
 		return StoryProps.model(look)
 	match look:
-		"boulder":
-			return BossModels.model("", "boulder")
-		"bread", "plate", "pebble":
-			return ActorModels.thing(look)
-		"eye", "eyelet":
+		"eye":
 			return ActorModels.eye(pose if pose != "" else "open")
 		"lantern":
-			return ActorModels.lantern(true)
-		"lantern_off":
-			return ActorModels.lantern(false)
+			return ActorModels.lantern()
 		"fire":
 			return Props.flame(frame)
 		"grave":
@@ -134,18 +123,18 @@ func sync(delta: float) -> void:
 	world_pos = actor.pos
 	base_height = actor.height
 	lift_px = actor.lift()
-	force_hidden = actor.hidden or actor.alpha <= 0.01 or paint_only
+	force_hidden = actor.hidden or actor.alpha <= 0.01
 	modulate.a = actor.alpha
 
 static func stride_of(look: String) -> float:
-	return 26.0 if BOSSES.has(look) and not look in LETS else STRIDE
+	return 26.0 if BOSSES.has(look) else STRIDE
 
 static func _shadow_of(look: String) -> float:
-	if look in ["fire", "lantern", "lantern_off", "grave", "bread", "plate"] or StoryProps.no_shadow(look):
+	if look in ["fire", "lantern", "grave"] or StoryProps.no_shadow(look):
 		return 0.0
 	if look == "eye":
 		return 14.0
-	return 16.0 if BOSSES.has(look) and not look in LETS else (8.0 if KINGS.has(look) else 4.0)
+	return 16.0 if BOSSES.has(look) else (8.0 if KINGS.has(look) else 4.0)
 
 ## 頭の上（感情の印と名前を出す所。画面の座標）。
 func head() -> Vector2:

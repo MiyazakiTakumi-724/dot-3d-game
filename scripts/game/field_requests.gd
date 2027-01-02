@@ -5,7 +5,6 @@ extends RefCounted
 
 const STEP := 0.25  ## 知らせを確かめる間（秒）
 const CHOICES := ["引き受ける", "また今度"]
-const FIND_COLOR := Color("fff0a8")
 
 ## 頭の上の印を描く（毎フレーム、カメラに合わせて）。
 class Marks extends Node2D:

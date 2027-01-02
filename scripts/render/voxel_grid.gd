@@ -155,12 +155,6 @@ func limb(a: Vector3, b: Vector3, ra: float, rb: float, c: Color) -> void:
 		if any:
 			_used[z] = 1
 
-## 折れ曲がる手足（ひじ・ひざ）。bend は曲げる向きと大きさ。
-func limb2(a: Vector3, b: Vector3, bend: Vector3, ra: float, rb: float, c: Color, c2 := Color(0, 0, 0, 0)) -> void:
-	var mid := (a + b) * 0.5 + bend
-	limb(a, mid, ra, (ra + rb) * 0.5, c)
-	limb(mid, b, (ra + rb) * 0.5, rb, c2 if c2.a > 0.0 else c)
-
 ## 向きのある箱（half は半分の大きさ、rot は向き）。round は角の丸め（px）。
 func box(center: Vector3, half: Vector3, c: Color, rot := Basis.IDENTITY, round_px := 0.0) -> void:
 	var bs := xf.basis * rot
@@ -208,51 +202,6 @@ func box(center: Vector3, half: Vector3, c: Color, rot := Basis.IDENTITY, round_
 				_band[i] = b
 				_used[z] = 1
 
-const FACETS := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1),
-	Vector3(1, 1, 0.8), Vector3(-1, 1, 0.8), Vector3(1, -1, 0.8), Vector3(-1, -1, 0.8)]
-
-## 岩：だ円の玉を、少しずつ向きの違う面で切り落とした、角ばったかたまり。seed_v で形が変わる。
-func rock(center: Vector3, r: Vector3, c: Color, seed_v := 0) -> void:
-	center = xf * center
-	var ramp := _ramp(c)
-	var ns: Array[Vector3] = []
-	var ds := PackedFloat32Array()
-	var bands := PackedByteArray()
-	for k in FACETS.size():
-		var j := Vector3(VoxelDraw.hash3(k, seed_v, 1, 100), VoxelDraw.hash3(k, seed_v, 2, 100), VoxelDraw.hash3(k, seed_v, 3, 100)) / 100.0 - Vector3.ONE * 0.5
-		var n := ((FACETS[k] as Vector3).normalized() + j * 0.55).normalized()
-		ns.append(n)
-		ds.append(0.74 + VoxelDraw.hash3(k, seed_v, 4, 100) * 0.0016)
-		var w := (n / r).normalized()
-		bands.append(_band_of(w.x * LX + w.y * LY + w.z * LZ))
-	var small := minf(r.x, minf(r.y, r.z))
-	var inner := pow(maxf(0.0, 0.72 - 3.5 / small), 2.0)
-	for z in range(maxi(0, ceili(center.z - r.z)), mini(size.z - 1, floori(center.z + r.z)) + 1):
-		var qz := (z - center.z) / r.z
-		for y in range(maxi(0, ceili(center.y - r.y)), mini(size.y - 1, floori(center.y + r.y)) + 1):
-			var qy := (y - center.y) / r.y
-			var x0 := maxi(0, ceili(center.x - r.x))
-			var i := z * _slice + y * _row + x0 - 1
-			for x in range(x0, mini(size.x - 1, floori(center.x + r.x)) + 1):
-				i += 1
-				var qx := (x - center.x) / r.x
-				var q := qx * qx + qy * qy + qz * qz
-				if q > 1.0 or q < inner:
-					continue
-				var best := -9.0
-				var at := 0
-				for k in ns.size():
-					var n := ns[k]
-					var over := qx * n.x + qy * n.y + qz * n.z - ds[k]
-					if over > best:
-						best = over
-						at = k
-				if best > 0.0:
-					continue
-				var b := bands[at]
-				_buf[i] = ramp[b]
-				_band[i] = b
-				_used[z] = 1
 
 ## 立てた筒・円すい・つぼ：profile は [z, 半径] の列（下から）。squash は前後の平たさ。
 func lathe(center: Vector2, profile: Array, c: Color, squash := 1.0) -> void:
@@ -353,35 +302,6 @@ func speckle(c: Color, to: Color, n: int, cell := 2, seed_v := 0) -> void:
 				if v != 0 and v == from[_band[i]] and VoxelDraw.hash3(x / cell + seed_v, y / cell, z / cell, n) == 0:
 					_buf[i] = ramp[_band[i]]
 				i += 1
-
-## あおむけに倒す（後ろへ倒れて横たわる姿）。
-func laid_down() -> VoxelGrid:
-	var y_min := size.y
-	for y in size.y:
-		var hit := false
-		for z in size.z:
-			var i := z * _slice + y * _row
-			for x in size.x:
-				if _buf[i + x] != 0:
-					hit = true
-					break
-			if hit:
-				break
-		if hit:
-			y_min = y
-			break
-	var g := VoxelGrid.new(Vector3i(size.x, size.z, maxi(1, size.y - y_min)))
-	for z in size.z:
-		if _used[z] == 0:
-			continue
-		for y in range(y_min, size.y):
-			var i := z * _slice + y * _row
-			for x in size.x:
-				if _buf[i + x] != 0:
-					var j := (y - y_min) * g._slice + (size.z - 1 - z) * g._row + x
-					g._buf[j] = _buf[i + x]
-					g._used[y - y_min] = 1
-	return g
 
 func model() -> VoxelModel:
 	return VoxelModel.from_sheet(size, _buf.to_byte_array(), _used)

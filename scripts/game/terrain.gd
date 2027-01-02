@@ -19,8 +19,6 @@ extends RefCounted
 ## 浮いた島の断面（土と岩）になる。水の柱の側面は滝として描く。
 
 const WALL_COLOR := Color("8a8f99")
-## 草の上面の色（高さ0〜5）。高い所ほど少し明るい。
-const GRASS_COLORS := [Color("6fb944"), Color("7cc24c"), Color("88ca55"), Color("95d161"), Color("a3d86c"), Color("b0de78")]
 const DIRT_COLORS := [Color("a0703f"), Color("8f6136")]
 const DEEP_COLORS := [Color("7a5236"), Color("6a4630"), Color("5a3c2c")]
 const STONE_COLOR := Color("85807a")
@@ -33,7 +31,6 @@ const LAVA_FALL_COLORS := [Color("d9471c"), Color("ff7a2e"), Color("b8381a"), Co
 ## 背景（島の外）のグラデーション
 const SKY_TOP := Color("1f2438")
 const SKY_BOTTOM := Color("0b0d16")
-const SEA_COLOR := SKY_BOTTOM  ## 互換用（背景の色）
 
 ## 島のふちの断面の深さ（段）。マスごとに FOUNDATION_MIN〜+2 の間で変える。
 const FOUNDATION_MIN := 3

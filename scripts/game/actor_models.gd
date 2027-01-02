@@ -4,16 +4,12 @@ extends RefCounted
 ## 人は、向きごとに描いたドット絵（2026-12-29、ユーザーが「人系は完璧」と言った見た目）。形は tools/dot_mock/ の people.py と folk.py。
 ## 目や灯りのような物は、前のまま輪切りの模型。
 
-const SKIN := Color("f2c8a2")
 const GOLD := Color("f2c14e")
-const STEEL := Color("aab4c4")
-const WOOD := Color("8a5a34")
 
 ## 人の名前（look）→ art/sprites の名前。書いていない人は、同じ名前の絵
 const SHEETS := {"hunter": "sena", "smith": "miro", "child": "hana"}
-const PEOPLE := ["hunter", "elder", "smith", "child", "granny", "mina", "lina", "dan", "garde", "kid", "ancient", "ancient_red", "ancient_blue",
-	"mt_kid", "traveler", "miner", "foreman", "king_kid", "young", "gr_kid", "keeper_old", "keeper_man", "keeper_maid", "raider", "raider2",
-	"old_kid", "dan_kid", "lina_kid", "mina_kid", "baker", "tot", "spirit", "merchant0", "merchant1", "merchant2", "merchant3"]
+const PEOPLE := ["hunter", "elder", "smith", "child", "granny", "mina", "ancient_red", "ancient_blue", "mt_kid", "traveler", "miner", "foreman", "young",
+	"spirit", "merchant0", "merchant1", "merchant2", "merchant3"]
 
 static var _cache := {}
 
@@ -76,9 +72,9 @@ static func eye(state := "open") -> VoxelModel:
 		_cache[key] = m
 	return _cache[key]
 
-## 村の灯り：石の台の上のランプ。lit で火がともる。
-static func lantern(lit := true) -> VoxelModel:
-	var key := "lantern/%s" % lit
+## 村の灯り：石の台の上のランプ。火がともっている。
+static func lantern() -> VoxelModel:
+	var key := "lantern"
 	if not _cache.has(key):
 		var m := VoxelModel.new()
 		m.size = Vector3i(24, 24, 42)
@@ -92,29 +88,9 @@ static func lantern(lit := true) -> VoxelModel:
 		VoxelDraw.cylinder(m, Vector2(11.5, 11.5), 6.5, 32, 33, GOLD)
 		VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 34), Vector3(5, 5, 4), GOLD.darkened(0.15), func(p): return p.z >= 34)
 		m = VoxelShade.apply(m)
-		if lit:
-			VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 25.5), Vector3(3.6, 3.6, 5.0), Color("ff9a2e"))
-			VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 25.0), Vector3(2.6, 3.9, 3.4), Color("fff0a0"))
+		VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 25.5), Vector3(3.6, 3.6, 5.0), Color("ff9a2e"))
+		VoxelDraw.ellipsoid(m, Vector3(11.5, 11.5, 25.0), Vector3(2.6, 3.9, 3.4), Color("fff0a0"))
 		_cache[key] = m
-	return _cache[key]
-
-## 山小屋の場面の小さな物（2026-12-26）：bread パン・plate 木の皿・pebble 投げる小石。
-static func thing(kind: String) -> VoxelModel:
-	var key := "thing/" + kind
-	if not _cache.has(key):
-		var g := VoxelGrid.new(Vector3i(24, 24, 24))
-		var rock := Color("93959c")
-		match kind:
-			"bread":
-				g.ell(Vector3(11.5, 11.5, 4), Vector3(6.5, 4.5, 4), Color("d8944a"))
-				for i in 3:
-					g.paint(Vector3(7.5 + i * 4, 11.5, 7.5), Vector3(1.0, 4, 1.4), Color("f6d8a0"))
-			"plate":
-				g.ell(Vector3(11.5, 11.5, 1.6), Vector3(9, 9, 2.2), WOOD.lightened(0.15))
-				g.paint(Vector3(11.5, 11.5, 3.4), Vector3(6.5, 6.5, 1.6), WOOD.darkened(0.2))
-			_:
-				g.rock(Vector3(5, 5, 5), Vector3(3.6, 3.6, 3.2), rock, 2)
-		_cache[key] = g.model()
 	return _cache[key]
 
 ## 光る小さな玉（灯りのかけら・黒い光のかけら）。

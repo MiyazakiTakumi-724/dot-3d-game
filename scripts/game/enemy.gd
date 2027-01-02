@@ -964,10 +964,6 @@ func _end_act() -> void:
 	_act_wind = 0.0
 	walker.speed_mult = EnemyKind.speed_mult(kind)
 
-## 技のあと（続けて動く・ひっくり返る）。
-func _after_act(was: String, bumped: bool) -> void:
-	EnemyMoves.after_act(self, was, bumped)
-
 ## 弾を撃つ（to へ、主人公の高さへ）。
 func _shoot_at(to: Vector2, speed: float) -> void:
 	if not Damage.can_hit(walker.height, target.mover.height):

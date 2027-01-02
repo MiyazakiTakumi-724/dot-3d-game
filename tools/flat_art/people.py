@@ -301,27 +301,14 @@ def mul(c, k):
 
 BASE = {"o": "#1c1420", "s": "#f8c890", "S": "#d09060", "e": "#201828", "w": "#f0f0f0", "b": "#6a4028"}
 PEOPLE = {
-    "kid": {"hair": "#6a4a3a", "cloth": "#5a74b4", "trim": "#e9d6a6", "kid": True, "scarf": "#cf4440"},
     "hero": {"hair": "#5c4034", "cloth": "#b08848", "trim": "#7a4c30", "hat": "#5470b4", "kind": "beret", "scarf": "#cf3a4c"},
-    "lina": {"hair": "#dc8c34", "cloth": "#7c5090", "trim": "#e8a840", "apron": "#f4ecf4", "skirt": True, "long": True},
-    "dan": {"hair": "#5a4034", "cloth": "#c05c3c", "trim": "#4a3630", "beard": True},
     "child": {"hair": "#e0a94c", "cloth": "#d9607a", "trim": "#fbf1e0", "skirt": True, "kid": True, "twin": True},
-    "mina": {"hair": "#96562f", "cloth": "#e2784a", "trim": "#f8efdc", "apron": "#fbf0d4", "skirt": True, "tail": True},
-    "mina_kid": {"hair": "#96562f", "cloth": "#e2784a", "trim": "#f8efdc", "apron": "#fbf0d4", "skirt": True, "kid": True, "tail": True},
     "granny": {"hair": "#d4d4de", "cloth": "#6c4c78", "trim": "#b04050", "apron": "#d8c8a8", "skirt": True, "bun": True},
     "elder": {"hair": "#e0e0e8", "cloth": "#54448c", "trim": "#d89c38", "beard": "#ececf2", "bald": True},
     "smith": {"hair": "#4a3c3c", "cloth": "#e0d8c8", "trim": "#8a5438", "apron": "#8a5438", "hat": "#d84038", "kind": "band"},
-    "traveler": {"hair": "#5a3e2a", "cloth": "#4c5c98", "trim": "#d0b070", "hat": "#a87c48"},
-    "garde": {"hair": "#94602c", "cloth": "#4a6cb4", "trim": "#f2c14e", "cape": "#b83a3a"},
-    "hunter": {"hair": "#8a3f33", "cloth": "#d6bd86", "trim": "#8a5a3e", "cape": "#2f6f73", "tail": True},
     "miner": {"hair": "#4a3630", "cloth": "#8a7a5a", "trim": "#d8a850", "hat": "#d09a3c", "kind": "helm"},
     "foreman": {"hair": "#7a7068", "cloth": "#9a5a42", "trim": "#5a4234", "beard": True},
     "young": {"hair": "#7a4a34", "cloth": "#b07a5a", "trim": "#e8d0a0", "apron": "#e8dcc0", "skirt": True, "bun": True},
-    "gr_kid": {"hair": "#6e4c30", "cloth": "#4a9a58", "trim": "#e0c880", "kid": True},
-    "king_kid": {"hair": "#d8a860", "cloth": "#f0ead8", "trim": "#f2c14e", "kid": True, "cape": "#a83446", "hat": "#f2c14e", "kind": "crown"},
-    "dan_kid": {"hair": "#5e4030", "cloth": "#907858", "trim": "#6a5846", "kid": True},
-    "baker": {"hair": "#6a4028", "cloth": "#e6d2ac", "trim": "#b8743c", "apron": "#fbf8f0", "hat": "#f6f2ea", "kind": "chef", "beard": True},
-    "lina_kid": {"hair": "#d58f3c", "cloth": "#efe6f2", "trim": "#efb94e", "skirt": True, "kid": True, "tail": True},
     "mt_kid": {"hair": "#6a4830", "cloth": "#5a72a0", "trim": "#d0b070", "kid": True},
 }
 

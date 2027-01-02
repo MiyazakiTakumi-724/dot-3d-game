@@ -39,9 +39,6 @@ func max_level() -> int:
 		h = maxi(h, s[0])
 	return h
 
-func covers(h: int) -> bool:
-	return h < level()
-
 ## もうすぐ高くなるか（ふちが光る・音）。
 func rising_soon() -> bool:
 	var i := _index(time)

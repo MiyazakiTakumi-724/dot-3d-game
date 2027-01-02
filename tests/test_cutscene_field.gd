@@ -51,7 +51,7 @@ func test_ground_is_in_place_on_the_frame_we_return():
 
 ## ひざをつく姿は、体を地面に沈めるのではなく、足を曲げた模型
 func test_people_really_kneel():
-	for look in ["hero", "garde", "lina"]:
+	for look in ["hero", "mina", "ancient_red"]:
 		var m := ActorSprite.model_for(look, "kneel")
 		assert_ne(m, ActorSprite.model_for(look, ""), look)
 		assert_lt(m.non_empty()[-1], ActorSprite.model_for(look, "").non_empty()[-1], look)
@@ -136,6 +136,16 @@ func test_king_reveal_is_followed_by_brights_voice():
 			seen.append(f.cutscene.scene_id)
 			f.cutscene.skip_all()
 	assert_eq(seen, ["king_reveal", "voice:6", "king_alone"], "闇の騎士を倒すと、反転シーン、ブライトの声、ひとりでひざをつく場面へ続く")
+
+## ぬしを低い所から倒すと、場面の中で高い段へ歩く。そのあと昔の絵へ移って終わっても、主人公の高さは立っている床と同じ（前は低いままで、床にうまった）
+func test_hero_stands_on_the_floor_after_walking_to_another_level():
+	f.enter_area("tw_3", Vector2i(8, 4))
+	var low: int = f.player.mover.height
+	FieldScenes.play(f, "king_reveal")
+	assert_true(_run_to_end())
+	var mv: PlayerMover = f.player.mover
+	assert_gt(f.map.get_height(mv.cell()), low, "高い段へ歩いた")
+	assert_eq(mv.height, f.map.get_height(mv.cell()))
 
 func test_first_press_shows_all_the_words_and_second_goes_on():
 	FieldScenes.play(f, "voice:6")

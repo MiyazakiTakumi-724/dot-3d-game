@@ -11,7 +11,6 @@ const FLAG := "light_memory"
 ## 塔の最上階に挑むと決めたことを覚える run.flags のキー
 const RESOLVE := "tower_resolve"
 const NAME := "記憶の残り火"
-const CLUE_NAME := "記憶の断片"
 const WAIT := 1.8  ## 使ってから、次に使えるまでの秒
 ## 地方 → [記憶の断片のあるエリア, その物（Story.PEOPLE の id）]
 const CLUES := {"mt": ["mt_4", "clue_mt"], "gr": ["gr_4", "clue_gr"], "lv": ["lv_4", "clue_lv"], "cs": ["cs_4", "clue_cs"]}

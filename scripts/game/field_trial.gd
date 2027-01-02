@@ -4,7 +4,6 @@ extends RefCounted
 ## 町の門・始める階を選ぶ・階を作って移る・敵をすべて倒したら加護を選ぶ・次の階への光・倒れたら門の前へ戻る。
 ## 挑戦の中身は f.trial（Trial。していなければ null）、今の階は f.trial_floor（TrialFloor）。
 
-const FLOOR_LOOK_AHEAD := 1
 const CLEAR_WAIT := 0.9      ## 最後の敵を倒してから、加護を選ぶ画面が出るまで
 const RESULT_SECONDS := 5.0
 

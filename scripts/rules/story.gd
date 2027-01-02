@@ -19,7 +19,6 @@ const KEEPSAKE_AREA := "mv_4"
 const DARK_KING := "闇の王"
 const GUARDIAN := "らせん塔の番人"
 const BRIGHT := "ブライト"
-const BRIGHT_SPEAKER := "ブライトの声"
 ## 忘却の古砦の手前（mv_4）で黒騎士の割れた紋章を拾ったとき・黒い霧が晴れたとき
 const CREST_FOUND := [
 	"黒くひび割れた、紋章のかけらだ。\n……どうして俺は、\nこれに見覚えがあるんだ。",
@@ -44,10 +43,6 @@ const STORY_BOSSES := ["岩転がしの巨人", "草むらの大蛇", "満ち引
 ## 真エンドへ進むか（記憶のかけらを すべて集めている）。
 static func true_route(flags: Dictionary) -> bool:
 	return flags.get("all_frags", false)
-
-## 進み具合に応じた結末の言葉（真エンド／かけら不足エンド）。
-static func ending(flags: Dictionary) -> Array:
-	return TRUE_ENDING if true_route(flags) else BAD_ENDING
 
 ## 真エンド（かけら12個でブライトを倒した）。本物の勇者の意識と対面し、町で真実を告白する直前でタイトル回収する。
 const TRUE_ENDING := [
@@ -111,11 +106,6 @@ static func voice_number(group: String, run: RunState) -> int:
 	if group in RunState.REGION_BOSSES:
 		return clampi(region_count(run), 1, 4)
 	return {"双子": 5, DARK_KING: 6, GUARDIAN: 7}.get(group, 0)
-
-## ボス group を倒した直後に聞こえる、ブライトの声（STORY_BOSSES でなければ空）。
-static func bright_voice_after(group: String, run: RunState) -> Array:
-	var n := voice_number(group, run)
-	return BRIGHT_VOICE[n - 1] if n > 0 else []
 
 # ---------------------------------------------------------------- 記憶のかけら
 
@@ -198,10 +188,6 @@ static func fragment_count(run_flags: Dictionary) -> int:
 		if run_flags.get(fragment_flag(i + 1), false):
 			n += 1
 	return n
-
-## ボスを倒したあとの言葉。
-static func boss_beat_for(group: String, _f: Dictionary) -> Array:
-	return boss_beat(group)
 
 ## 地方のぬし：山岳・草原・溶岩・廃城
 const GIANT := "岩転がしの巨人"
@@ -360,7 +346,7 @@ const PEOPLE := {
 		]},
 		{"id": "mina", "name": "ミナ", "look": "mina", "anchor": "home", "unless": ["mina_wait"], "talk": [
 			["cleared", ["空、見た？ 青いよ！\n霧が晴れて、みんなの顔も\nすっかり明るくなったね！", "本当にありがとう……。\n無事で帰ってきてくれて、\nわたし、すごく嬉しいよ！"]],
-			["resolved", ["……わたしはここで待ってるからね。\n必ず生きて、帰ってきて。"]],
+			["resolved", ["……帰ってきたら、\n一番にスープを飲んでね。\nちゃんと、温めておくから。"]],
 			["mems", ["……ずいぶん、\n苦しそうな顔してるね。", "何があったか、無理に\n話さなくてもいいけど……。", "わたしはいつでも、\nあなたの味方だからね。"]],
 			["midpoint", ["スープ、もう一度\n作ってみたんだ。\n今度は少し、からくしたよ。", "……あ、全部食べてくれた。\n今のあなたは、\nこっちのほうが好きなんだね。"]],
 			["regions", ["おかえり！\n塔の封印が解けたんだね……。", "すごく怖い場所だけど、\nあなたならきっと大丈夫。"]],
@@ -368,7 +354,7 @@ const PEOPLE := {
 			["", ["スープ、口に合わなかった？\n前は、おかわりまで\nしてくれたんだけど……。", "ううん、いいの。\n好きなものも忘れちゃったなら、\nまた一緒に探そうよ。", "無理しないでね。\nわたし、ずっとここで待ってるから。"]],
 		], "chat": [
 			["?old_day", "えっ、大勢の人が\n逃げていく夢を見たの……？", "それ、きっと目の呪いが\n見せた悪い夢だよ……。", "ひとりで抱えこまないでね。"],
-			["忘却の霧が濃くなって、\n隣の里でも家族の名を忘れる人が\n増えてるんだって……。", "だから、あなたが無事に戻ると\nそれだけでホッとするの。"],
+			["お店の棚にね、品物の名前を\n書いた紙を貼ってるんだ。", "もし忘れちゃっても、\n読めばまた呼べるでしょ？\nあなたの家にも貼っておくね。"],
 			["暗い道って、ひとりで歩くと\nやっぱり怖いよね。", "でも誰かが待ってると思うと、\nちょっとだけ歩ける気がするんだ。"],
 			["はい、おだんご！\n冷めないうちに食べてね。"],
 			["セナさんね、口では厳しいけど、\nずっとあなたの体を\n心配してくれてたんだよ。"],

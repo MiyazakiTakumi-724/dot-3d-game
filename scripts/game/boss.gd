@@ -1500,16 +1500,6 @@ func _special_move(p: Player) -> void:
 func _punish_far(p: Player) -> void:
 	BossSpecials.punish_far(self, p)
 
-func _start_burrow(p: Player) -> void:
-	BossSpecials.start_burrow(self, p)
-
-func _lava_wave(p: Player) -> void:
-	BossSpecials.lava_wave(self, p)
-
-func _queen_dive(p: Player, more: int) -> void:
-	BossSpecials.queen_dive(self, p, more)
-
-
 ## 描く向きと、絵のずれ。体の動きは絵の中にあるので、ここでは、踏みこみ・震えと、体ごと回る技だけ。
 func _anim_pose() -> Array:
 	var rot := turn - camera.angle

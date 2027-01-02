@@ -232,19 +232,6 @@ func activate_item(id: String) -> bool:
 	_items_hint.text = "%s：%s" % [ItemCatalog.name_of(id), ItemCatalog.describe(id)]
 	return true
 
-## 持ち物のページの行（テスト用にも使う）：お金、道具、矢、素材の順。
-func item_lines() -> Array[String]:
-	var inv := run.inventory
-	var out: Array[String] = ["お金 %d" % inv.money]
-	for id in inv.tools():
-		out.append("%s ×%d　%s" % [ItemCatalog.name_of(id), inv.count(id), ItemCatalog.trait_of(id)])
-	for k in Arrow.KINDS:
-		if inv.arrow_count(k) > 0:
-			out.append("%s ×%d" % [Arrow.NAMES[k], inv.arrow_count(k)])
-	for id in inv.materials():
-		out.append("%s ×%d　素材" % [ItemCatalog.name_of(id), inv.count(id)])
-	return out
-
 func _refresh_items() -> void:
 	for c in _cat_buttons:
 		var cat: ItemCatalog.Category = c
@@ -280,9 +267,6 @@ func controls_shown() -> bool:
 func set_sfx_level(v: int) -> void:
 	settings_panel.set_value("sfx_level", v)
 
-func set_fullscreen(v: bool) -> void:
-	settings_panel.set_value("fullscreen", v)
-
 ## 全画面とウィンドウ（使える画面に収まる整数倍のウィンドウ）を切りかえる。画面のない所（テスト）では何もしない。
 static func apply_window(full: bool) -> void:
 	if DisplayServer.get_name() == "headless":
@@ -297,9 +281,6 @@ static func apply_window(full: bool) -> void:
 		var sz := Vector2i(320 * mult, 180 * mult)
 		DisplayServer.window_set_size(sz)
 		DisplayServer.window_set_position(usable.position + (usable.size - sz) / 2)
-
-func set_soft_flash(v: bool) -> void:
-	settings_panel.set_value("soft_flash", v)
 
 func set_easy(v: bool) -> void:
 	settings_panel.set_value("difficulty", GameSettings.EASY if v else GameSettings.NORMAL)

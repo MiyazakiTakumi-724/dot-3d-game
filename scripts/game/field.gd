@@ -344,6 +344,9 @@ const STEP_SOUNDS := {"shrine": "step_stone", "grass": "step_grass", "mountain":
 const TRAIL_THEMES := ["grass", "mountain", "lava", "castle", "mist"]
 
 func _cancel_hook() -> void:
+	# 飛んでいる間は操作を止めているので、途中でやめたら戻す（倒れた・場面・移動のときは、呼んだ側がこのあと止める）
+	if not _hook_pull.is_empty() and area_state.result == AreaState.Result.PLAYING and not is_switching() and is_instance_valid(player):
+		player.controllable = true
 	_hook_pull.clear()
 	if is_instance_valid(hook_rope):
 		hook_rope.visible = false
@@ -795,8 +798,6 @@ var _strikes: Array = []  # [位置, 高さ, 残り秒, 広さ, ダメージ, �
 var strikes_done := 0
 ## 画面の確認（--strikes）で、攻撃の絵をその時のまま止める
 var _fx_frozen := false
-const STRIKE_FALL := 0.3  ## 岩が見えてから落ちるまでの秒数
-const STRIKE_FALL_PX := 90.0  ## 岩が見えはじめる高さ
 func boss_strike(at: Vector2, delay: float, radius: float, dmg: int, model: VoxelModel) -> void:
 	FieldHazards.boss_strike(self, at, delay, radius, dmg, model)
 
@@ -816,10 +817,6 @@ func strikes_count() -> int:
 func _step_strikes(delta: float) -> void:
 	FieldHazards.step_strikes(self, delta)
 
-## 落ちた攻撃の絵：炎はゆらめき、背の高い柱は地面から立ち上がり、岩は土ぼこりを上げる。どれも衝撃の輪が広がる。
-func _strike_landed(model: VoxelModel, at: Vector2, h: int, radius: float) -> void:
-	FieldHazards.strike_landed(self, model, at, h, radius)
-
 ## 広がる衝撃の輪（落ちた攻撃・ボスがまわりを払う・踏みつける）。r まで 0.2 秒で広がって消える。
 func shockwave(at: Vector2, h: int, r: float, tint := Color(1.0, 0.92, 0.75)) -> StackSprite:
 	var frames := [Props.shock_ring(r * 0.4, tint), Props.shock_ring(r * 0.7, tint), Props.shock_ring(r, tint)]
@@ -837,8 +834,6 @@ func _animate(s: StackSprite, frames: Array, step: float, loop: bool) -> void:
 
 ## 転がる大岩（岩転がしの巨人の2段目）。まっすぐ転がり、低い所へは落ち、高い所や壁で止まって砕ける。
 var _rollers: Array = []  # [位置, 向き, 待ち秒, ダメージ, 絵, 高さ]
-const ROLL_SPEED := 90.0
-const ROLL_WAIT := 0.7
 func boss_roll(from: Vector2, dir: Vector2, dmg: int, model: VoxelModel = null) -> void:
 	FieldHazards.boss_roll(self, from, dir, dmg, model)
 
@@ -1156,7 +1151,6 @@ static func body_extra(e) -> float:
 
 ## 攻撃で敵を突き飛ばす距離（px。2026-11-26 独自の開発1）。矢と魔法は押さない（剣・鉄球・爆弾の役目）。
 const KNOCK_DIST := {"sword": 12.0, "ball": 14.0, "bomb": 24.0}
-const KNOCK_THRUST := 22.0
 const KNOCK_FALL_SLASH := 18.0
 const KNOCK_SPIN := 16.0
 
@@ -1773,14 +1767,6 @@ func _fire_arrow(kind: Arrow.Kind, r: float, target: Vector2) -> void:
 func shots_in_flight() -> int:
 	return _shots.size()
 
-## 飛んでいる矢を、今の位置・高さ・傾きに合わせる（傾きの段が変わったときだけ模型を替える）。
-func _place_shot(a: Arrow, s: StackSprite) -> void:
-	FieldMagic.place_shot(a, s)
-
-## 落ちた矢は、少しの間地面に刺さったまま見せる。
-func _stick_arrow(a: Arrow) -> void:
-	FieldMagic.stick_arrow(self, a)
-
 ## 飛んでいる矢を進め、落ちた所の敵（同じ高さ）に当てる。
 func _step_shots(delta: float) -> void:
 	FieldMagic.step_shots(self, delta)
@@ -1788,9 +1774,6 @@ func _step_shots(delta: float) -> void:
 func _bow_range() -> float:
 	var hawk := Charms.HAWK_RANGE if Charms.has(run.inventory, Charms.HAWK) else 1.0
 	return float(run.inventory.equipment.trait_of(Equipment.Slot.BOW, "range", 1.0)) * hawk
-
-func _arrow_landed(a: Arrow, dmg: int, from := Vector2.ZERO) -> void:
-	FieldMagic.arrow_landed(self, a, dmg, from)
 
 ## 毒・やけどのダメージ。
 func _step_poison(delta: float) -> void:
@@ -1882,24 +1865,6 @@ func cast_spell(screen = null) -> bool:
 ## 杖の特色で変わる、魔法のマナの倍率。
 func spell_cost_mult() -> float:
 	return float(run.inventory.equipment.trait_of(Equipment.Slot.STAFF, "cost", 1.0))
-
-## 雷：狙った点に落ちる。自分と同じか低い所の敵に当たる（高い所からでなくてもよい）。
-func _thunder(point: Vector2) -> void:
-	FieldMagic.thunder(self, point)
-
-## 魔法を敵に当てる。from_h は使ったときの段で、それより高い所の敵には当たらない（false を返す）。
-func _hit_enemy(e, spell: int, from_h: int) -> bool:
-	return FieldMagic.hit_enemy(self, e, spell, from_h)
-
-## 無の弾・火の玉：狙った高さへまっすぐ飛ばす。
-func _launch_bolt(spell: int, aim: Dictionary) -> void:
-	FieldMagic.launch_bolt(self, spell, aim)
-
-func bolts_in_flight() -> int:
-	return _bolts.size()
-
-func _place_bolt(p: Pellet, s: StackSprite) -> void:
-	FieldMagic.place_bolt(p, s)
 
 ## 魔法の弾を進める。体に当たった敵にダメージ。火の玉は止まった所で弾けて、まわりも焼く。
 func _step_bolts(delta: float) -> void:
@@ -2035,10 +2000,6 @@ func _on_picked(id: String, amount: int) -> void:
 ## 手に持つ道具（5番、ホイールで替える）を使う。
 func use_tool() -> bool:
 	return FieldMagic.use_tool(self)
-
-## 爆弾を投げる（届くのは4マスまで）。1秒で弾けて、まわりの敵とボスにダメージ。下から上へは届かない。
-func _throw_bomb(point: Vector2, power: int) -> void:
-	FieldMagic.throw_bomb(self, point, power)
 
 func _step_bombs(delta: float) -> void:
 	FieldMagic.step_bombs(self, delta)
@@ -2210,10 +2171,6 @@ func _step_bullets(delta: float) -> void:
 
 func _on_enemy_shot(b: Bullet) -> void:
 	FieldMagic.on_enemy_shot(self, b)
-
-## 弾の絵を弾の高さ（z）に合わせる。
-func _place_bullet_sprite(b: Bullet, s: StackSprite) -> void:
-	FieldMagic.place_bullet_sprite(b, s)
 
 ## これだけ高い所（段）から落とした鉄球で倒すと、大きくほめる
 const PRAISE_LEVELS := 2
@@ -2536,19 +2493,6 @@ func open_gimmick(g: Gimmick) -> void:
 				var dust := ImpactDust.new()
 				dust.setup(camera, HeightMap.cell_center(t), map.get_height(t), 4)
 				_area_root.add_child(dust)
-
-## 地形の絵を作り直す（橋が下りたとき）。
-func _rebuild_terrain() -> void:
-	if _terrain_root != null:
-		_area_root.remove_child(_terrain_root)
-		_terrain_root.queue_free()
-	_terrain_root = Node2D.new()
-	_area_root.add_child(_terrain_root)
-	_area_root.move_child(_terrain_root, 0)
-	FieldGimmicks.before_terrain(self)
-	Terrain.build(map, camera, _terrain_root, _deco)
-	FieldGimmicks.after_terrain(self)
-	_sync_occluder_map()
 
 ## 炎（火の玉・火柱・炎の雨・火の矢・爆弾）が point のまわり radius に当たった。枯れ草の原が燃える。
 func _burn_gimmicks(point: Vector2, radius: float) -> void:
@@ -3466,23 +3410,12 @@ func _screenshot_mode() -> bool:
 			return true
 	return false
 
-func _open_dialogue(name_: String, pages: Array, full := false) -> void:
-	FieldStory.open_dialogue(self, name_, pages, full)
-
 func _on_dialogue_done() -> void:
 	FieldStory.on_dialogue_done(self)
 
 ## 最後の選択（2026-11-27）：目を壊す・瞳で眠らせる。選んだ終わりの言葉を出す。
 func _on_dialogue_chose(i: int) -> void:
 	FieldStory.on_dialogue_chose(self, i)
-
-## 悪い終わりのあと：ブライトは倒れていないことにして、最後に休んだたき火から やり直す。
-func _after_bad_end() -> void:
-	FieldStory.after_bad_end(self)
-
-## 話している間は、敵とボスを止める（地形はカメラに合わせて描きつづける）。
-func _freeze_actors(on: bool) -> void:
-	FieldStory.freeze_actors(self, on)
 
 func _step_story_queue(delta: float) -> void:
 	FieldStory.step_story_queue(self, delta)
@@ -3494,10 +3427,6 @@ func person_here() -> Dictionary:
 ## そばの人と話す・看板を読む（F）。いなければ false。
 func try_talk() -> bool:
 	return FieldStory.try_talk(self)
-
-## 人・看板・墓の模型。
-static func person_model(look: String) -> VoxelModel:
-	return FieldStory.person_model(look)
 
 ## エリアの人・看板・墓を置く（Story.PEOPLE と、仕掛けのヒントの看板）。
 func _place_story(info: Dictionary) -> void:
@@ -3532,19 +3461,6 @@ func shaded_maps() -> Array:
 		out.append(cutscene.stage_map())
 	return out
 
-## 仕掛けのヒントの看板を置いたエリアを覚える flags のキー。
-static func hint_flag(kind: Gimmick.Kind) -> String:
-	return FieldStory.hint_flag(kind)
-
-## 歩きまわる人か（2026-11-27）。看板・墓と、村長のまぼろし（たき火のそばで待っている）は動かない。
-static func walks(look: String) -> bool:
-	return FieldStory.walks(look)
-
-## 人が歩いてよいマス：家から WANDER_RADIUS マスの中で、まわり8マスも同じ高さの平らな所（人がいても道は切れない）。
-const WANDER_RADIUS := 4
-
-func _wander_cells(home: Vector2i, reach: Dictionary, avoid: Dictionary) -> Dictionary:
-	return FieldStory.wander_cells(self, home, reach, avoid)
 
 ## 人を歩かせる（話している間は止まっている。2026-11-27）。歩いている間は、出たマスと向かうマスをふさぐ。
 func _step_people(delta: float) -> void:
@@ -3553,21 +3469,6 @@ func _step_people(delta: float) -> void:
 ## 人が c へ歩きだしてよいか：だれもいない（主人公・敵・鉄球・ほかの人のそば）で、ふさがっていない。
 func _person_can_step(c: Vector2i, w: Wanderer) -> bool:
 	return FieldStory.person_can_step(self, c, w)
-
-func _story_anchor(p: Dictionary, info: Dictionary) -> Vector2i:
-	return FieldStory.story_anchor(self, p, info)
-
-## 人を置かないマス：拾いもの・出口のそば・敵の出る所・ボスのまわり・たき火・仕掛け。
-func _story_avoid(info: Dictionary) -> Dictionary:
-	return FieldStory.story_avoid(self, info)
-
-## anchor に一番近い、置けるマス（anchor からは2マス以上はなす）。なければ (-1, -1)。
-func _story_cell(anchor: Vector2i, reach: Dictionary, used: Dictionary, avoid: Dictionary) -> Vector2i:
-	return FieldStory.story_cell(self, anchor, reach, used, avoid)
-
-## 出口とたき火から歩いて行けるマス（登りは1段、飛び降りは3段まで）。
-func _reachable_cells(info: Dictionary) -> Dictionary:
-	return FieldStory.reachable_cells(self, info)
 
 func _walkable(c: Vector2i) -> bool:
 	return map.in_bounds(c) and not map.is_wall(c) and not map.is_water(c) and not map.is_pit(c) and not map.is_void(c)
@@ -3788,10 +3689,6 @@ func hook_pulling() -> bool:
 
 ## [Boulder, StackSprite, 浮かせる量（落ちた直後の絵）]
 var boulders: Array = []
-## F で押せる距離（px）。押す向きは主人公から岩へ
-const BOULDER_REACH := 20.0
-## 岩を置くエリアの広さ：このマス数ごとに1つ（3つまで）
-const BOULDER_CELLS := 350
 
 ## 崖のふちの高い所に岩を置く。町・たき火・ボスの間（広場）と、敵のいないエリアには置かない。
 func _place_boulders(info: Dictionary) -> void:
@@ -3800,13 +3697,6 @@ func _place_boulders(info: Dictionary) -> void:
 ## 岩を1つ置く（テストでも使う）。
 func add_boulder(c: Vector2i) -> Boulder:
 	return FieldHazards.add_boulder(self, c)
-
-func boulders_rolling() -> int:
-	var n := 0
-	for r in boulders:
-		if r[0].rolling():
-			n += 1
-	return n
 
 ## そばの、押せる岩（同じ高さ）。なければ null。
 func boulder_here() -> Boulder:
@@ -3831,15 +3721,6 @@ func _hit_boulders(point: Vector2, h: int, radius: float, from: Vector2) -> void
 
 func _step_boulders(delta: float) -> void:
 	FieldHazards.step_boulders(self, delta)
-
-## 転がる岩が、同じ高さの敵と主人公に当たる。
-func _boulder_hits(b: Boulder) -> void:
-	FieldHazards.boulder_hits(self, b)
-
-## 砕けた：土ぼこりと音。ひびの岩にぶつかったなら壊す。
-func _boulder_crash(b: Boulder) -> void:
-	FieldHazards.boulder_crash(self, b)
-
 
 # ---------------------------------------------------------------- 幻の橋（2026-11-26 独自の開発1）
 

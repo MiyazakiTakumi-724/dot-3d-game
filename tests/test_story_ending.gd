@@ -38,19 +38,6 @@ func _run_to_end(target, limit := 6000) -> bool:
 		target.cutscene.step(0.1)
 	return false
 
-func test_old_endings_and_choice_prompt_do_not_exist():
-	var ids := StoryScenes.all_ids()
-	for removed in ["end_break", "end_sleep", "true_prelude"]:
-		assert_false(removed in ids, "旧場面IDは残さない: " + removed)
-	var story_consts: Dictionary = load("res://scripts/rules/story.gd").get_script_constant_map()
-	assert_false(story_consts.has("CHOICE_PROMPT"))
-	assert_false(story_consts.has("CHOICES"))
-	assert_false(story_consts.has("TRUE_PRELUDE"))
-	assert_false(story_consts.has("ENDING_BREAK"))
-	assert_false(story_consts.has("ENDING_SLEEP"))
-	assert_false(SceneSets.has("ruin"), "旧舞台 ruin は削除済み")
-	assert_false(SceneSets.has("village_old"), "旧舞台 village_old は削除済み")
-
 func test_bad_end_lines_frames_and_map_guide():
 	var steps := _steps("bad_end", {"got": 7, "near": "奥の森"})
 	var said := _says("bad_end", {"got": 7, "near": "奥の森"})
@@ -61,7 +48,6 @@ func test_bad_end_lines_frames_and_map_guide():
 	assert_eq(_spawned(steps, "frame"), 7, "拾ったかけらの数だけ点灯する")
 	assert_eq(_spawned(steps, "frame_dark"), 5, "未回収の分だけ暗い枠")
 	assert_eq(_spawned(_steps("bad_end", {"got": 12}), "frame_dark"), 1, "悪い終わりは必ず1つ以上欠けている")
-	assert_eq(Story.ending({"all_frags": false}), Story.BAD_ENDING)
 
 func test_bad_end_does_not_change_the_given_context():
 	var ctx := {"got": 12}
@@ -75,12 +61,9 @@ func test_true_end_verbatim_lines_and_title_drop():
 	assert_string_contains(flat, "僕がいなくなってから人々を守ってきたのはキミだ。キミだって勇者だよ。")
 	assert_string_contains(said, "……みんな、聞いてくれ。俺は——勇者じゃないんだ。")
 	assert_true(steps.any(func(s): return String(s[0]).trim_suffix("&") == "title" and s[1] == "俺は勇者じゃない！"), "タイトル回収の title 命令")
-	assert_eq(Story.ending({"all_frags": true}), Story.TRUE_ENDING)
 	for id in ["bad_end", "true_end"]:
 		for st in _steps(id, {"got": 12}):
-			if st[0] == "stage":
-				assert_false(st[1]["set"] in ["ruin", "village_old"], "%s が旧舞台を使っている" % id)
-			elif String(st[0]).trim_suffix("&") == "say":
+			if String(st[0]).trim_suffix("&") == "say":
 				var who := String(st[1])
 				var txt := String(st[2])
 				for ng in FORBIDDEN:

@@ -24,7 +24,7 @@ func _said(id: String) -> String:
 	return out
 
 func _valid_look(look: String) -> bool:
-	return look in ["hero", "eye", "eyelet"] \
+	return look in ["hero", "eye"] \
 		or ActorModels.has_person(look) \
 		or StoryProps.has(look) \
 		or ActorSprite.KINGS.has(look) \

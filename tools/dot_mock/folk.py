@@ -111,33 +111,14 @@ def folk(p, g, o):
         H.sword(sc, b.hand[1], np.asarray(g["sword"], float), L=o.get("blade", 13.5))
     return sc
 
-LIGHT = dict(iris="#4f8f62", trim="#efb94e")      # 灯り守の一族は、緑の目と金のふち
 FOLK = {
-    "garde": dict(cloth="#4a6cb4", trim="#f2c14e", hair="#94602c", cut="back", cape="#b83a3a", armor=1, iris="#3a6ab0", mouth="smile", brow="#6a4222"),
-    # 主人公の子どものころ：いまと同じ、茶色のくせ毛と青い服と赤いえり巻き
-    "kid": dict(cloth="#5a74b4", trim="#e9d6a6", hair="#6a4a3a", cut="mop", kid=1, scarf="#cf5140", iris="#4f7a5a"),
-    "ancient": dict(cloth="#d8ccb0", trim="#a8804c", hair="#5a4a3a", long=1, hood="#bfae8c"),
     "ancient_red": dict(cloth="#b0503a", trim="#e0c080", hair="#4a2a1a", cut="crop", armor=1),
     "ancient_blue": dict(cloth="#3f5fa0", trim="#c0d0f0", hair="#3a3450", cut="crop", armor=1),
     "mt_kid": dict(cloth="#5a72a0", trim="#d0b070", hair="#6a4830", cut="crop", kid=1, iris="#6a4a34"),
     "traveler": dict(cloth="#5a72a0", trim="#d0b070", hair="#5a3e2a", cut="part", hat="#9a6e40", cape="#46547c", collar=1),
     "miner": dict(cloth="#8a7a5a", trim="#d8a850", hair="#4a3630", cut="crop", hat="#d09a3c", hatkind="helm", pants="#5a5460", hold="hammer", sleeve=0.45, arm=1.1),
     "foreman": dict(cloth="#9a5a42", trim="#e0b050", hair="#7a7068", cut="back", beard=0.0, vest="#5a4234", belly=1.12, pants="#4e4650", arm=1.15, sleeve=0.45, brow="#5a5048"),
-    "king_kid": dict(cloth="#f0ead8", trim="#f2c14e", hair="#d8a860", cut="part", kid=1, long=1, cape="#a83446", crown=1, iris="#5a7ab0"),
     "young": dict(cloth="#b07a5a", trim="#e8d0a0", hair="#7a4a34", cut="bun", long=1, apron="#e8dcc0", iris="#6a5a3a"),
-    "gr_kid": dict(cloth="#6a9a58", trim="#e0c880", hair="#6e4c30", cut="mop", kid=1, iris="#5a4a2a"),
-    "keeper_old": dict(LIGHT, cloth="#dcd2e4", hair="#e4e0dc", cut="long", long=1, apron="#8a6a9a", old=True, hunch=0.12),
-    "keeper_man": dict(LIGHT, cloth="#d8d0c4", hair="#a8743a", cut="back", beard=0.0, long=1, vest="#6a5a7a", belly=1.02),
-    "keeper_maid": dict(LIGHT, cloth="#e8dcc8", hair="#8a5a2a", cut="tail", long=1, apron="#5a7a9a"),
-    "raider": dict(cloth="#6e6a68", trim="#a08a68", hair="#4a3c34", cut="mop", beard=0.0, vest="#7e6048", pants="#504a48", cape="#7a6a54", brow="#3a2e28"),
-    "raider2": dict(cloth="#7a6656", trim="#b09a78", hair="#5a4636", hood="#7a705e", pants="#504a48"),
-    "old_kid": dict(cloth="#8a7a66", trim="#c0ae8c", hair="#6a543c", cut="mop", kid=1, scarf="#8c6a5a"),
-    "dan_kid": dict(cloth="#a08a70", trim="#7a6450", hair="#5e4030", cut="mop", kid=1, vest="#6a5846", iris="#6a4a2a"),
-    "lina_kid": dict(LIGHT, cloth="#efe6f2", hair="#d58f3c", cut="tail", kid=1, long=1),
-    # ミナの子どものころ：いまのミナと同じ、赤茶のくせ毛のおさげと、だいだいの服
-    "mina_kid": dict(cloth="#e2784a", trim="#f8efdc", hair="#96562f", cut="tail", kid=1, long=1, apron="#fbf0d4", iris="#a05a2c"),
-    "baker": dict(cloth="#e6d2ac", trim="#b8743c", hair="#6a4028", cut="crop", hat="#f6f2ea", hatkind="chef", apron="#fbf8f0", beard=0.0, belly=1.15, mouth="smile"),
-    "tot": dict(cloth="#6fa8cc", trim="#e8dcb8", hair="#7a4a2a", cut="crop", kid=2, iris="#8a5a2a"),
     "spirit": dict(cloth="#a5c8ee", trim="#e4f2ff", hair="#d4e8ff", cut="long", long=1, skin="#dceeff", iris="#6a9ad0", blush="#c0dcf8"),
     "merchant0": dict(cloth="#5c9048", trim="#e8c878", hair="#6a4028", cut="part", hat="#c09a54", pack=1, belly=1.12, apron="#e8dcc0", mouth="smile"),
     "merchant1": dict(cloth="#a84444", trim="#d8c090", hair="#40343e", cut="back", vest="#6a443c", beard=0.0, belly=1.10, pack=1),

@@ -45,8 +45,6 @@ func test_king_reveal_beats_and_soul_absorption():
 	var ids := StoryScenes.all_ids()
 	assert_has(ids, "king_intro")
 	assert_has(ids, "king_reveal")
-	for old_id in ["charm", "king_fall", "garde", "garde_late"]:
-		assert_false(old_id in ids, "旧場面 %s は残さない" % old_id)
 
 	var pts := {"boss": Vector2i(19, 23), "before": Vector2i(19, 21), "behind": Vector2i(19, 25), "level": 8, "angle": 0.0}
 	var ctx := {"points": pts}

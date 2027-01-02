@@ -69,7 +69,6 @@ func test_make_arrows_in_bundles():
 	inv.add("scrap", 1)
 	assert_true(Recipes.make(inv, _recipe("arrow")))
 	assert_eq(inv.count("arrow"), 10)
-	assert_eq(Recipes.cost_text(_recipe("arrow")), "丈夫な枝1 鉄くず1")
 
 func test_rank5_needs_boss_materials():
 	for r in Recipes.LIST:

@@ -38,10 +38,6 @@ func test_main_scenes_are_visible_and_field_enforces_visibility():
 	assert_true(f2.visible)
 	assert_true(f2.is_visible_in_tree())
 
-	var st = load("res://scenes/stage_01.tscn").instantiate()
-	add_child_autofree(st)
-	assert_true(st.is_visible_in_tree(), "stage_01.tscn も表示状態であること")
-
 func test_title_start_and_continue_keep_world_visible():
 	f.show_title()
 	assert_true(f.is_visible_in_tree(), "タイトル中も背景の世界は見えている")

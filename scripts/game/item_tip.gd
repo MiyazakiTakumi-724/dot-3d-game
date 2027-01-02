@@ -5,7 +5,6 @@ extends ColorRect
 
 const PAD := Vector2(5, 4)
 const MAX_W := 180.0
-const FONT_SIZE := 10
 const OUTLINE_PAD := 2.0  ## outline_size=2 の左右ふち余白
 
 var _title: Label

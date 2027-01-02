@@ -55,7 +55,6 @@ func test_most_enemies_climb_one_step():
 
 func test_old_kinds_keep_their_roles():
 	assert_eq(EnemyKind.climb(EnemyKind.Kind.MELEE), 1)
-	assert_true(EnemyKind.shoots(EnemyKind.Kind.SHOOTER))
 	assert_false(EnemyKind.contact(EnemyKind.Kind.MELEE))
 
 ## 盾持ちは正面の左右60°からの攻撃を防ぐ。背中からは通る

@@ -35,14 +35,10 @@ GEST = {
     "granny": lambda: loop(8, 150, lambda f, i: B(f, rh=(0.4, 5.2, -3.4), lh=(-1.8, 5.0, -3.8), nod=0.16 * max(0, s(f)), bounce=0.4 * s(f - 0.6), tilt=0.05 * s(f))),
     # 町長：ひげをなでる
     "bald": lambda: loop(8, 140, lambda f, i: B(f, rh=(1.4, 4.4, -4.2), lh=(-3.2, 5.6, -0.6 - 2.0 * (0.5 + 0.5 * s(f))), nod=-0.04 + 0.05 * s(f), tilt=0.06 * s(f - 0.8), blink=1 if i == 5 else 0)),
-    # リナ：胸の灯りに手をそえる
-    "lina": lambda: loop(8, 170, lambda f, i: B(f, rh=(-2.8, 4.6, -6.6), lh=(-2.8, 4.8, -6.2), nod=0.06 + 0.05 * s(f), swayx=0.8 * s(f - 0.8), sway=0.4 * c(f), blink=1 if i in (3, 4) else 0)),
-    # ダン：こしに手をあてて、笑う
-    "dan": lambda: loop(8, 110, lambda f, i: B(f, rh=(3.6, 1.0, -5.6), lh=(3.6, 1.0, -5.6), lean=-0.06, nod=-0.10 - 0.04 * abs(s(f)), bounce=0.5 * s(2 * f), sink=0.3 + 0.35 * c(2 * f), blink=1)),
 }
 HOLD = {"granny": dict(rh=(0.4, 5.2, -3.4)), "bald": dict(rh=(1.4, 4.4, -4.2))}
 WALKP = {"hana": dict(n=8, ms=65, stride=4.4, lift=3.4, hop=1.5), "granny": dict(n=8, ms=120, stride=2.6, lift=1.4, hop=0.5, arm=1.6, lean=0.04), "bald": dict(n=8, ms=110, stride=3.2, lift=1.6, hop=0.6, arm=2.0, lean=0.03),
-         "mina": dict(n=8, ms=80, stride=4.6, lift=3.2, hop=1.2), "lina": dict(n=8, ms=95, stride=4.0, lift=2.2, hop=0.7, arm=2.4), "dan": dict(n=8, ms=95, stride=5.4, lift=3.2, hop=0.9)}
+         "mina": dict(n=8, ms=80, stride=4.6, lift=3.2, hop=1.2)}
 
 HERO = dict(idle=idle, walk=walk, slash=slash, slash2=slash2, slash3=slash3, drop=drop, leap=leap, hurt=hurt, shoot=shoot, cast=cast, drink=drink, crouch=crouch, dodge=dodge, die=die)
 # 名前 → [部品のあるファイル, 関数, 動き, 大きさ, 敵か]

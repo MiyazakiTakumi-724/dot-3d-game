@@ -131,6 +131,9 @@ func _jump() -> void:
 		var g: String = BossKind.DATA.keys()[rng.randi() % BossKind.DATA.size()]
 		if g != Story.BRIGHT:
 			r.on_boss_killed(g, 10)
+			if g == Story.DARK_KING:  # 本編と同じ印も付ける（FieldScenes.queue_boss。付けないと、読み込みの直しが「変わった」と出る）
+				r.flags[Story.REVEAL_FLAG] = true
+				r.flags[LightMemory.FLAG] = true
 	f.settings.difficulty = rng.randi() % 3
 	# やりこみ要素（2026-12-24）：試練の階段・ぬしの連戦
 	if rng.randf() < (0.9 if only_trial else 0.06):
@@ -139,7 +142,9 @@ func _jump() -> void:
 		_count("試練")
 		return
 	if rng.randf() < 0.03:
-		for g in BossKind.DATA:
+		for g in BossKind.DATA:  # 本編と同じ印も付ける
+			r.flags[Story.REVEAL_FLAG] = true
+			r.flags[LightMemory.FLAG] = true
 			r.on_boss_killed(g, 0)
 		if FieldAfter.start_rush(f):
 			_count("連戦")
@@ -363,7 +368,17 @@ func _act() -> void:
 		var b: Dictionary = JSON.parse_string(before)
 		for k in b:
 			if k not in ["checkpoint_cell", "bonfires", "visited", "play_time"] and JSON.stringify(b[k], "", true) != JSON.stringify(after[k], "", true):
-				_bad("保存", "%s が変わった：%s → %s" % [k, str(b[k]).left(120), str(after[k]).left(120)])
+				_bad("保存", "%s が変わった：%s" % [k, _changed(b[k], after[k])])
+
+## 変わった所だけを「前 → 後」で書く（辞書は、変わった鍵だけ）
+func _changed(was, now) -> String:
+	if not (was is Dictionary and now is Dictionary):
+		return "%s → %s" % [str(was).left(120), str(now).left(120)]
+	var out := []
+	for k in was.merged(now):
+		if JSON.stringify(was.get(k), "", true) != JSON.stringify(now.get(k), "", true):
+			out.append("%s: %s → %s" % [k, str(was.get(k)).left(60), str(now.get(k)).left(60)])
+	return ", ".join(out)
 
 func _check() -> void:
 	var p: Player = f.player
@@ -414,7 +429,7 @@ func _check() -> void:
 			and not f.dialogue.is_open() and not FieldScenes.playing(f) and not f.in_title:
 		seen_nodes += 1
 		if seen_nodes == 120:
-			_bad("動けない", "操作できないまま2秒")
+			_bad("動けない", "操作できないまま120フレーム 1フレーム%.3f秒 残り%.2f 待ち%s 直前%s" % [root.get_process_delta_time(), f.area_state.get("time_left") if f.area_state.get("time_left") != null else -1.0, str(f._story_queue).left(200), history])
 	else:
 		seen_nodes = 0
 	if Engine.time_scale <= 0.0:

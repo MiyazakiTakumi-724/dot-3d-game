@@ -9,7 +9,6 @@ const VOXEL_SCALE := 0.5  ## = 1 / StackCamera.PIXEL_SCALE
 ## 両手で持った鉄球の場所（体の真ん中から前へ・足もとから上へ、ゲームの座標の px）と半径（絵の点）
 const HAND_FORWARD_PX := 4.5
 const HAND_LIFT_PX := 3.0
-const BALL_RADIUS := 5.0
 
 const POTION := Color("ff6fa8")
 const GLASS_SHINE := Color("ffe6f1")

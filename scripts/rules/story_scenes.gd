@@ -49,10 +49,6 @@ static func on_arrive(area_id: String, seen: Dictionary, boss_alive: bool) -> St
 		return ""
 	return id
 
-## 旧 VillagePlaces トリガーは無効化（互換のため空文字を返す）。
-static func on_spot(_area_id: String, _cell: Vector2i, _seen: Dictionary, _boss_alive: bool, _near_king: bool) -> String:
-	return ""
-
 ## 近づくと始まる、人との場面（人の id → 場面の id）
 const MEET := {"sena_tower": "sena_tower", "mina_gate": "mina_gate"}
 ## 話の条件（Story.talk_key）で場面が変わる人（人の id → {条件: 場面の id}）

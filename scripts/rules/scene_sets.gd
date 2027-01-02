@@ -52,32 +52,6 @@ const VILLAGE := [
 	".P...T........ss........T..P..",
 	"...P..PT......ss......TP..P...",
 ]
-## 家のうらの木の間に、裏口の切れ目がある村（2026-12-26。平らな絵の間は、カメラが届かないので見えない）。
-## 裏口（VillagePlaces.GATE）は、木の列の切れ目に ぴったり はさまる（2026-12-27 のユーザーの指摘「裏口のドアの位置ずれてる」）
-const VILLAGE_BACK := [
-	"....PTPPTP...TPTPPTPTTPPTP....",
-	"..PT.....TP.TP............TP..",
-	".T..........................P.",
-	"T.......HHHH......HHHH.......T",
-	"P.......HHHH......HHHH.......P",
-	"........HHHH..F...HHHH........",
-	".HHH.....s....ss...s......HHH.",
-	".HHH.....sssssssssss.F....HHH.",
-	".HHH........ssssss........HHH.",
-	"..ssssssssssssssssssssssssss..",
-	".F...HHH......ss......HHH..F..",
-	".....HHH.O....ss......HHH.....",
-	"T....HHH......ss......HHH....T",
-	".P....s.......ss.......s....P.",
-	"......ssssssssssssssssss......",
-	".T.......HHH..ss..HHH..ggggg..",
-	"T........HHH..ss..HHH..ggggg.T",
-	"P..F.....HHH..ss..HHH..ggggg.P",
-	"..........s...ss...s...ggggg..",
-	"T..B......ssssssssss........BT",
-	".P...T........ss........T..P..",
-	"...P..PT......ss......TP..P...",
-]
 const TOWER_TOP_H := [
 	"....33333....",
 	"..333333333..",
@@ -303,24 +277,6 @@ const FOOTHILL := [
 	"...R..........P...",
 	"..................",
 ]
-const FOOTHILL_BROKEN := [
-	"....P..P..P.PP....",
-	"..P............P..",
-	".P..............P.",
-	"P................P",
-	"..................",
-	".............HHH..",
-	".............HHH..",
-	"..................",
-	"P................P",
-	"..................",
-	"R................R",
-	"..................",
-	"P................P",
-	"..................",
-	"...R..........P...",
-	"..................",
-]
 ## 溶岩の谷の、昔の町（2026-12-28）。北は火口（塔の目からは けむりで見えない）、南は鐘つき台のある広場。cold は、町が沈んで冷えたあと。
 const BELL_TOWN_H := [
 	"....111111111111....",
@@ -508,7 +464,6 @@ const SETS := {
 	"bedroom": [BEDROOM_H, BEDROOM, "home"],
 	"void": [VOID_H, VOID, "tower"],
 	"village": [VILLAGE_H, VILLAGE, "grass"],
-	"village_back": [VILLAGE_H, VILLAGE_BACK, "grass"],
 	"tower_top": [TOWER_TOP_H, TOWER_TOP, "tower"],
 	"tower_foot": [TOWER_FOOT_H, TOWER_FOOT, "tower"],
 	"plain": [PLAIN_H, PLAIN, "grass"],
@@ -517,7 +472,6 @@ const SETS := {
 	"snake_village": [SNAKE_VILLAGE_H, SNAKE_VILLAGE, "grass"],
 	"king_room": [KING_ROOM_H, KING_ROOM, "castle"],
 	"foothill": [FOOTHILL_H, FOOTHILL, "mountain"],
-	"foothill_broken": [FOOTHILL_H, FOOTHILL_BROKEN, "mountain"],
 	"bell_town": [BELL_TOWN_H, BELL_TOWN, "lava"],
 	"bell_town_cold": [BELL_TOWN_H, BELL_TOWN_COLD, "lava"],
 	"wheat_yard": [WHEAT_YARD_H, WHEAT_YARD, "castle"],

@@ -80,9 +80,6 @@ static func exp_reward(k: Kind, level := 1) -> int:
 static func climb(k: Kind) -> int:
 	return DATA[k][4]
 
-static func shoots(k: Kind) -> bool:
-	return DATA[k][5]
-
 static func contact(k: Kind) -> bool:
 	return DATA[k][6]
 

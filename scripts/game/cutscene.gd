@@ -11,14 +11,12 @@ extends Node
 ##
 ## 命令（steps。名前の終わりに & で待たない）：
 ## stage {set, air, actors, cam, angle, tone, bgm, dark（黒いまま始める）}／walk 人 先 [速さ]／face 人 先／say 人 言葉／emote 人 印 [秒]／hop 人 [回]／
-## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／mount 人 乗る相手／place 人 先／
+## pose 人 姿／spawn 人 見た目 場所 [向き]／hide 人／show 人／vanish 人 秒／appear 人 秒／morph 人 見た目／float 人 px／shiver 人 秒／place 人 先／
 ## ember 人 強さ [すぐか]（胸の小さな灯り。0 で消える。2026-12-26）／
-## throw 元 先 [boulder か pebble] [秒]（物を投げる）／
 ## zoom 倍率 [秒]（寄り。止めるのは 1 か 2 にすると、ドットがそろう。2026-12-26）／
 ## look 角度 案内 [{tol, sec, light}]（遊ぶ人が自分でカメラを回して、その向きから見る。sec 秒迷ったら、ひとりでに回る）／
 ## go 先 案内 [{range, sec}]（遊ぶ人が主人公を歩かせて、そこまで行く。sec 秒たったら、ひとりでに歩く）／
-## cam 先 [秒] [高さの段]／follow 人／turn 角度 [秒]／turn_to 向き [秒]／shake 強さ／flash 秒／fade 明るさ(0〜1) 秒／tone 濃さ 秒／title 言葉 秒／
-## alone（その場の場面で、場面に出ていない町の人をかくす。夜のたき火のそばなど。終わると戻る。2026-12-26）／
+## cam 先 [秒] [高さの段]／follow 人／turn 角度 [秒]／turn_to 向き [秒]／shake 強さ／flash 秒／fade 明るさ(0〜1) 秒／title 言葉 秒／
 ## fx 種類 先（beam 光の柱・dark 闇の柱・ring 輪）／grains 先 色 [数] [広がり] [上がり] [秒]／flow 元 人 色 [数]／light 先 半径（0 で消す）／
 ## sfx 名前／bgm 名前／air 名前／call Callable
 ## 先・場所：Vector2（マス）・人の id・points の名前
@@ -61,7 +59,6 @@ var _points := {}
 var _names := {}
 var _map: HeightMap
 var _on_set := false
-var _away: Array = []  ## alone でかくした町の人の絵
 var _staged := false  ## 舞台から始まる場面か（舞台の場面は stage から始める。その場の場面とは混ぜない）
 var _skipping := false
 var _hold := false
@@ -277,7 +274,7 @@ func _step_world(real: float) -> void:
 	if _on_set:
 		_wind += real
 		Terrain.sway(_map, _wind)
-	SceneListen.watch(_actors.values().map(func(s): return s.actor))
+	SceneListen.watch(everyone())
 	for id in _actors:
 		var s: ActorSprite = _actors[id]
 		s.actor.update(real, _map)
@@ -286,14 +283,13 @@ func _step_world(real: float) -> void:
 		s.sync(real)
 	if not _on_set and _actors.has("hero"):  # 主人公のまわりの明かりが付いてくるように
 		field.player.mover.pos = actor("hero").pos
+		field.player.mover.height = actor("hero").height  # 場面の中で別の段へ歩いたとき、そのあと舞台へ移って終わっても床と合う
 	for f in _fx.duplicate():
 		f[1] -= real
 		if f[1] <= 0.0 or not is_instance_valid(f[0]):
 			if is_instance_valid(f[0]):
 				f[0].queue_free()
 			_fx.erase(f)
-		elif f.size() > 3:
-			_step_thrown(f)
 		else:
 			f[0].modulate.a = clampf(f[1] / 0.3, 0.0, 1.0)
 	if _cam_actor != "" and _actors.has(_cam_actor):
@@ -404,7 +400,6 @@ func _teardown() -> void:
 		p.mover.edge_push = Vector2i.ZERO
 		_return_people()
 	_show_bosses(true)
-	_show_bystanders(true)
 	field.player.force_hidden = false
 	field.ball.force_hidden = false
 	camera.angle = _home_angle
@@ -437,19 +432,6 @@ func _clear_world() -> void:
 	if _set_root != null:
 		_set_root.queue_free()
 		_set_root = null
-
-## 場面に出ていない町の人をかくす・戻す。
-func _show_bystanders(on: bool) -> void:
-	if not on:
-		for e in field._people:
-			if not _people.has(e["person"]["id"]) and not Story.is_object(e["person"]["look"]) and not e["node"].force_hidden:
-				_away.append(e["node"])
-	for n in _away:
-		if is_instance_valid(n):
-			n.force_hidden = not on
-			n.queue_redraw()
-	if on:
-		_away.clear()
 
 func _show_bosses(on: bool) -> void:
 	for b in field.bosses:
@@ -618,7 +600,7 @@ func begin(step: Array) -> Dictionary:
 	if op == "call":
 		step[1].call()
 		return {}
-	if step.size() > 1 and step[1] is String and op in ["walk", "face", "emote", "hop", "pose", "hide", "show", "vanish", "appear", "morph", "float", "shiver", "mount", "place", "ember"]:
+	if step.size() > 1 and step[1] is String and op in ["walk", "face", "emote", "hop", "pose", "hide", "show", "vanish", "appear", "morph", "float", "shiver", "place", "ember"]:
 		if not _actors.has(step[1]):
 			push_error("場面 %s に知らない人 %s がいる" % [scene_id, step[1]])
 			return {}
@@ -633,8 +615,6 @@ func begin(step: Array) -> Dictionary:
 		"still":
 			for id in step[1]:
 				actor(id).still = _arg(step, 2, true)
-		"alone":
-			_show_bystanders(false)
 		"spawn":
 			_spawn(step[1], step[2], _spot(step[3]), step[4] if step.size() > 4 else Vector2.DOWN)
 		"cam":
@@ -660,10 +640,6 @@ func begin(step: Array) -> Dictionary:
 			return _op_look(step[1], _arg(step, 2, ""), _arg(step, 3, {}))
 		"go":
 			return _op_go(step[1], _arg(step, 2, ""), _arg(step, 3, {}))
-		"throw":
-			_op_throw(step[1], step[2], _arg(step, 3, "pebble"), _arg(step, 4, 0.55))
-		"roll":  # 地面をころがす（2026-12-26 の見本）
-			_op_throw(step[1], step[2], _arg(step, 3, "pebble"), _arg(step, 4, 0.8), true)
 		"follow":
 			_cam_actor = step[1]
 		"turn":
@@ -688,9 +664,6 @@ func begin(step: Array) -> Dictionary:
 			var f0 := _fade_rect.color.a
 			var f1 := 1.0 - float(step[1])
 			return _tween(step[2] if step.size() > 2 else FADE, func(k: float): _fade_rect.color.a = lerpf(f0, f1, k))
-		"tone":
-			var t0: float = _tone_mat.get_shader_parameter("amount") if _tone_rect.visible else 0.0
-			return _tween(step[2] if step.size() > 2 else 0.5, func(k: float): _tone(lerpf(t0, step[1], k)))
 		"title":
 			_title.text = step[1]
 			var dark := _fade_rect.color.a > 0.9
@@ -777,8 +750,6 @@ func _actor_op(op: String, s: ActorSprite, step: Array) -> Dictionary:
 			return _tween(_arg(step, 3, 0.8), func(k: float): a.float_px = lerpf(f0, step[2], smoothstep(0.0, 1.0, k)))
 		"shiver":
 			a.shiver(step[2])
-		"mount":  # 肩に乗る（その人と同じ所へ移る。高さは float で）
-			a.place(actor(step[2]).pos, _map)
 		"place":
 			a.place(_spot(step[2]), _map)
 		"ember":  # 胸の小さな灯り（強さ 0〜1。4つめを true にすると、ゆっくりではなく すぐ）
@@ -791,11 +762,7 @@ func _chest(id: String, s: ActorSprite) -> Variant:
 	if s.actor.hidden:
 		return null
 	if flat.is_on():
-		if flat.card.angle == 0.0 and (s.paint_only or id not in flat.card.stage.solid_only):
-			return flat.card.stage.chest(s.actor)
-		return null
-	if s.paint_only:
-		return null
+		return flat.card.stage.chest(s.actor) if flat.card.angle == 0.0 and id not in flat.card.stage.solid_only else null
 	return camera.to_view(s.position - Vector2(0, s.chest_px()))
 
 ## to の人の1マスとなりで、from から一番近い、歩ける所。
@@ -893,15 +860,9 @@ func _tone(k: float) -> void:
 	_tone_mat.set_shader_parameter("vignette", k)
 	_tone_rect.visible = k > 0.01
 
-## その人と同じ世界にいる人たち（平らな絵の場面には、絵だけに出る人と、立体だけに出る人がいる）。
-func _same_world(id: String) -> Array:
-	var side := _world_side(id)
-	return _actors.keys().filter(func(k): return (side == 0 or _world_side(k) in [0, side]) and (flat.is_on() or not _actors[k].paint_only)).map(func(k): return actor(k))
-
-func _world_side(id: String) -> int:
-	if _actors[id].paint_only:
-		return 1
-	return 2 if flat.card != null and flat.card.stage != null and id in flat.card.stage.solid_only else 0
+## いま舞台にいる人たち。
+func everyone() -> Array:
+	return _actors.values().map(func(s: ActorSprite) -> SceneActor: return s.actor)
 
 func _op_say(who: String, text: String) -> Dictionary:
 	if _skipping:
@@ -913,7 +874,7 @@ func _op_say(who: String, text: String) -> Dictionary:
 	_speaker = who if _actors.has(who) else "-"
 	if _actors.has(who):
 		var a := actor(who)
-		turned = SceneListen.listen(_same_world(who), a)
+		turned = SceneListen.listen(everyone(), a)
 		if not a.is_walking() and a.pose in ["", "raise", "reach"]:
 			a.hop()  # 話しはじめに軽くはねて、だれが話しているか分かるように
 	var held := [0.0, 0.0]
@@ -932,7 +893,7 @@ func _op_say(who: String, text: String) -> Dictionary:
 			box.hide_line()
 			_speaker = "")
 
-# ---------------------------------------------------------------- 寄り・自分で回す・自分で歩く・投げる（2026-12-26）
+# ---------------------------------------------------------------- 寄り・自分で回す・自分で歩く（2026-12-26）
 
 ## 言葉の箱をよけて絵を上げる量。寄っているときは人が大きく写るので、頭が切れないように少なめに上げる。
 func _text_lift() -> float:
@@ -967,7 +928,7 @@ func safe_rect() -> Rect2:
 func framed(half := false) -> Array:
 	var out := []
 	var paint := flat.is_on()
-	if paint and (flat.card.angle != 0.0 or flat.card.stage.sky["on"]):
+	if paint and flat.card.angle != 0.0:
 		return out
 	var safe := safe_rect()
 	for id in _actors:
@@ -975,7 +936,7 @@ func framed(half := false) -> Array:
 		var a := s.actor
 		var emote := overlay.has_emote(s)
 		var must: bool = id == _speaker or emote
-		if a.hidden or a.alpha < 0.5 or (s.paint_only and not paint) or (paint and (id in flat.card.stage.solid_only or flat.card.stage.is_unseen(Vector2i((a.pos / 16.0).floor())))):
+		if a.hidden or a.alpha < 0.5 or (paint and (id in flat.card.stage.solid_only or flat.card.stage.is_unseen(Vector2i((a.pos / 16.0).floor())))):
 			continue
 		if not must and (a.is_walking() or not (SceneListen.is_person(a.look) or a.look in SceneListen.NOT_PEOPLE)):
 			continue
@@ -1116,31 +1077,6 @@ func _clear_of_people(p: Vector2, who: SceneActor) -> Vector2:
 			var c := HeightMap.world_to_cell(q)
 			p = q if _map.in_bounds(c) and not _map.is_wall(c) and not _map.is_water(c) and absi(_map.get_height(c) - who.height) <= 1 else who.pos
 	return p
-
-func _op_throw(from, to, kind: String, sec: float, rolling := false) -> void:
-	if _skipping:
-		return
-	var s := StackSprite.new()
-	s.camera = camera
-	s.draw_bias = 5
-	s.voxel_scale = ActorSprite.scale_of(kind)
-	s.set_model(ActorSprite.model_for(kind, ""))
-	s.outline_color = Player.OUTLINE_COLOR
-	s.world_pos = _spot(from)
-	_world.add_child(s)
-	var a := _spot(from)
-	var b := _spot(to)
-	var up := 0.0 if rolling else (22.0 if kind == "boulder" else 8.0)
-	var row := [s, sec, sec, a, b, _level_at(a) * 8.0 + up, _level_at(b) * 8.0, 0.0 if rolling else 26.0, kind]
-	_fx.append(row)
-	_step_thrown(row)
-
-func _step_thrown(f: Array) -> void:
-	var s: StackSprite = f[0]
-	var k := 1.0 - float(f[1]) / float(f[2])
-	s.world_pos = (f[3] as Vector2).lerp(f[4], k)
-	s.lift_px = lerpf(f[5], f[6], k) + float(f[7]) * 4.0 * k * (1.0 - k) + (absf(sin(k * 14.0)) * 1.5 * (1.0 - k) if f[7] == 0.0 else 0.0)
-	s.refresh()
 
 func _op_fx(kind: String, p: Vector2) -> void:
 	if _skipping:

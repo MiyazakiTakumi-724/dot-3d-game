@@ -10,7 +10,7 @@
 |---|---|
 | `body.py`・`parts.py` | 骨組みと、髪・すそ・えり巻きなどの部品 |
 | `hero.py`・`hero_clips.py`・`anim.py` | 主人公の形（b「青い帽子と赤いえり巻き」）と動き |
-| `people.py`・`folk.py`・`scene_clips.py` | 町の人8人（ユーザーが「完璧」と言った。見た目を変えない）・そのほかの人・場面の姿 |
+| `people.py`・`folk.py`・`scene_clips.py` | 町の人6人（ユーザーが「完璧」と言った。見た目を変えない）・そのほかの人・場面の姿 |
 | `foes.py`・`foes2.py`・`foes3.py`・`bosses.py`・`extra.py` | 敵・ぬし・小鬼や かぶとなど |
 | `nature.py` | 木・茂み・岩・枯れ木・炎 |
 | `clips.py`・`game_clips.py` | 敵とぬしの動き（コマ・時間・当たる瞬間） |
@@ -21,7 +21,7 @@
 ```sh
 g++ -O3 -march=native -ffast-math -shared -fPIC -o /tmp/sdf.so tools/dot_mock/sdf.cpp   # はじめに1回
 cd tools/dot_mock
-JOBS=4 python3 export.py mina_kid          # その名前だけ（人は5秒、ぬしは1〜3分。名前を書かないと全部で40分ほど）
+JOBS=4 python3 export.py mt_kid            # その名前だけ（人は5秒、ぬしは1〜3分。名前を書かないと全部で40分ほど）
 JOBS=4 python3 export.py --fresh goblin    # 前に焼いたコマ（/tmp/bake）を捨てて焼き直す。形を直したあとはこれ
 python3 look.py goblin attack 0,4,8 3      # 絵を /tmp/look_goblin_attack.png に並べて見る（向き 0 手前・4 右・8 うしろ・12 左）
 cd ../..; godot --headless --import        # 焼いたあとに必ず

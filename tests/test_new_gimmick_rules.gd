@@ -21,12 +21,6 @@ func test_data_has_direction_and_prize():
 	assert_eq(g.prize, Vector2i(6, 1))
 	assert_eq(Gimmick.from_data(["a:0", "CRACK", [Vector2i(1, 1)], [Vector2i(1, 1)]]).prize, Gimmick.NONE)
 
-func test_same_effect_kinds_are_gone():
-	for k in ["THORNS", "VINES", "BRITTLE", "LEVER", "SEESAW", "DRAIN"]:
-		assert_false(Gimmick.Kind.has(k), k)
-	for k in ["TREE", "LAUNCH", "ARCH", "GRASS", "DAM", "THIEF"]:
-		assert_true(Gimmick.Kind.has(k), k)
-
 # ---------------------------------------------------------------- 倒れる大木
 
 func test_tree_falls_away_from_the_cutter():

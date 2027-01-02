@@ -16,8 +16,6 @@ const NAMES := {
 const WEAPONS := [Slot.BALL, Slot.SWORD, Slot.BOW, Slot.STAFF]
 ## 防具は頭・体・足に分けず、1つの枠だけ（2026-11-24 まさのりさんの指示）
 const ARMOR := [Slot.ARMOR]
-const MIN_RANK := 1
-const MAX_RANK := 5
 ## ランクが1上がるごとに足されるつよさ【調整】（★2..5 の差を手応えある値に）。
 const ATTACK_PER_RANK := 4
 ## 防具のランク1つにつき足される最大いのち【調整】
