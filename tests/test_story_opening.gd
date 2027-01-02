@@ -63,11 +63,14 @@ func test_opening_starts_in_bedroom_with_down_hero_and_five_townspeople():
 	for who in ["mina", "sena", "mayor", "hana", "granny"]:
 		assert_has(actors, who, "町人5人がベッドを囲んでいる（%s）" % who)
 
-func test_opening_has_two_parts_and_valid_stages():
-	assert_eq(StoryOpening.parts().size(), 2, "ベッド目覚め + 町の決意の2部構成")
-	var part1 := StoryOpening.steps(1)
+func test_opening_has_three_parts_and_valid_stages():
+	assert_eq(StoryOpening.parts().size(), 3, "目覚め・町・数日後の模擬戦の3部")
+	var sizes := 0
+	for i in 3:
+		var part := StoryOpening.steps(i + 1)
+		sizes += part.size()
+	assert_eq(sizes, StoryOpening.steps().size())
 	var part2 := StoryOpening.steps(2)
-	assert_eq(part1.size() + part2.size(), StoryOpening.steps().size())
 	assert_eq(part2[0][0], "stage")
 	assert_eq(part2[0][1]["set"], "village", "第2部ははじまりの町")
 	for id in ["bad_end", "true_end"]:
@@ -87,21 +90,59 @@ func test_opening_has_two_parts_and_valid_stages():
 			assert_false(map.is_void(cell), "穴の上でない：%s @ %s" % [id, cell])
 			assert_false(map.is_wall(cell), "壁の中でない：%s @ %s" % [id, cell])
 
-func test_opening_narrative_beats_and_voices():
-	var steps := StoryOpening.steps()
+## 目覚め：何も覚えていない → みんなが驚く → 目のしわざだと推測する → 主人公が、どういうことか尋ねる（2027-01-02 ユーザー）。
+func test_waking_up_goes_from_surprise_to_a_guess_to_a_question():
+	var steps := StoryOpening.steps(1)
+	assert_ne(steps[1][0], "title", "はじめの『数日前…』の字幕は出さない")
 	var said := _said(steps)
-	assert_true("勇者様" in said, "町人が勇者様と呼ぶ")
-	assert_true("俺は勇者なんかじゃない" in said, "主人公の否定セリフ")
-	var hero_lines := steps.filter(func(st): return String(st[0]).begins_with("say") and st[1] == "hero")
-	assert_gt(hero_lines.size(), 2, "主人公自身が俺口調でしゃべる")
-	assert_true(hero_lines.any(func(st): return "俺" in st[2]), "主人公の一人称は俺")
-	# 命に関わる忘却の災厄の説明がある
-	assert_true("記憶" in said, "記憶が奪われる災厄の説明")
-	assert_true("命" in said or "食べ方" in said, "命に関わるシリアスな災厄として語られる")
-	# 町での決意
-	var part2_said := _said(StoryOpening.steps(2))
-	assert_true("守" in part2_said, "町の人を守りたい気持ちが芽生える")
-	assert_true("目" in part2_said, "塔の目を討伐する旅へ出る決意")
+	assert_false("数日前" in said)
+	assert_string_contains(said, "……ここはどこだ？\n頭が割れるみたいに痛い……。")
+	var order := ["ここはどこだ", "誰だ？", "ミナだよ？", "勇者？", "まさか", "塔の目だ", "どういうことだ"]
+	var at := -1
+	for word in order:
+		var i := said.find(word)
+		assert_gt(i, at, "順番：%s" % word)
+		at = i
+	assert_true("息の仕方" in said, "命に関わる病として語られる")
+
+## 町：ハナの顔を見て、さっきのミナも同じ顔をしていたと気づく。こわがらない。守るとはまだ言わない。
+func test_the_town_shows_him_minas_face_not_fear():
+	var said := _said(StoryOpening.steps(2))
+	assert_string_contains(said, "どこの子だい？")
+	assert_string_contains(said, "さっきのお前も、")
+	assert_string_contains(said, "……悪かった。")
+	for word in ["守る", "守りたい", "町のため", "救"]:
+		assert_false(word in _said(StoryOpening.steps()), "まだ町を守るとは言わない：%s" % word)
+
+## 数日後の模擬戦：自信がある → セナの手が一瞬止まる → 黒い画面に、歯が立たなかったと出る → 俺は勇者なんかじゃない。
+func test_the_mock_fight_is_lost_on_a_black_screen():
+	var steps := StoryOpening.steps(3)
+	var titles := steps.filter(func(st): return String(st[0]).begins_with("title")).map(func(st): return st[1])
+	assert_has(titles, "数日後")
+	assert_has(titles, "まったく、歯が立たなかった。")
+	var lost := steps.find_custom(func(st): return st[0] == "title" and st[1] == "まったく、歯が立たなかった。")
+	var dark := false
+	for i in lost:
+		if String(steps[i][0]).begins_with("fade"):
+			dark = steps[i][1] == 0.0
+		if steps[i][0] == "stage":
+			dark = false
+	assert_true(dark, "黒い画面に出す")
+	assert_true(steps.slice(0, lost).any(func(st): return String(st[0]).begins_with("emote") and st[1] == "sena" and st[2] == "dots"), "セナの手が一瞬止まる")
+	assert_string_contains(_said(steps.slice(lost)), "俺は勇者なんかじゃない")
+	assert_string_contains(_said(steps.slice(lost)), "三人だけの話")
+	var on_stage: Dictionary = steps.filter(func(st): return st[0] == "stage")[0][1]["actors"]
+	assert_false(on_stage.has("mayor") or on_stage.has("hana"), "負けたのを知るのは、セナとミナだけ")
+
+## 旅立ちは自分の記憶と力のため。セナは町を離れられず、鉤縄と『高さを使え』をくれる。
+func test_he_leaves_to_take_back_what_was_his():
+	var run := RunState.new("town", Vector2i(10, 10))
+	var sena: Dictionary = Story.people("town").filter(func(p): return p["id"] == "sena")[0]
+	var said := _said(StoryScenes.build("wake", {"pages": Story.lines(sena, Story.flags(run)), "gift": true})["steps"])
+	assert_string_contains(said, "取り返しに行く")
+	assert_string_contains(said, "町を離れられない")
+	assert_string_contains(said, "高さを使え")
+	assert_string_contains(said, "四つの地方のぬし")
 
 func test_opening_has_zero_legacy_lore_and_no_act1_spoilers():
 	var text := _all_text(StoryOpening.steps())
@@ -127,7 +168,7 @@ func test_wake_scene_gives_hook_and_uses_new_names():
 	assert_eq(StoryScenes.NAMES.get("hero"), "主人公")
 	assert_eq(StoryScenes.NAMES.get("real_hero"), "本物の勇者")
 	assert_eq(StoryScenes.NAMES.get("knight"), "闇の騎士")
-	assert_eq(StoryScenes.NAMES.get("eye"), "ブライト")
+	assert_eq(StoryOpening.NAMES.get("eye", "塔の目"), "塔の目")
 	for name_val in StoryScenes.NAMES.values():
 		for word in FORBIDDEN_LEGACY:
 			assert_false(word in String(name_val), "NAMESに旧設定語なし：%s" % name_val)

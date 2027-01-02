@@ -39,6 +39,7 @@ func _run() -> void:
 			for k in 12 if _n < int(_arg("from", "1")) - 1 else 3:  # 写すとき以外は、早送り
 				if not _want and f.cutscene.mode != Cutscene.Mode.NONE:
 					f.cutscene.step(0.05)
+			RenderingServer.render_loop_enabled = _want and wait >= 9  # 写す直前の5コマだけ描く（速くする。--fixed-fps が要る。GPUParticles を使うようになったら外す）
 			await process_frame
 			if _want:
 				wait += 1

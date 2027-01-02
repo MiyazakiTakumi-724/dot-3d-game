@@ -11,7 +11,15 @@ const MIDPOINT_SPOILERS := [
 	"捨て駒", "継ぎ接ぎ", "完璧な存在", "記憶の廃棄場", "勇者の体へ押し込",
 	"黒鎧の中身", "中身は勇者", "偽物の勇者",
 	"引き裂", "器と中身", "お前のものではない", "塔の外へ放り出",
+	"ブライト",  # 名前は、記憶が戻った主人公が自分で口にするまで出さない（2027-01-02）
 ]
+
+## 主人公の言葉は「俺」のまま、少しだけ荒く（2027-01-02 ユーザー）。強すぎる言い方は使わない。
+const TOO_ROUGH := ["ねえよ", "ねえ。", "ねえな", "ねえか", "ねえの", "ねえん", "ねえ）", "ねえし", "ねえ、だ", "みてえ", "やがる", "やがっ", "やがれ", "ひでえ", "ったく", "くそっ", "くだらねえ", "いねえ", "じゃねえ", "きゃいけねえ", "できねえ", "言えるわけが"]
+## 口調と剣の構えには、だれも触れない（2027-01-02 ユーザー）。プレイヤーに気づいてもらう。
+const TONE_TALK := ["口調", "話し方", "しゃべり方", "言葉づかい", "剣の構え", "お前の構え", "『僕』", "『俺』", "荒っぽい", "別人"]
+## 記憶の残り火は、なくした（2027-01-02 ユーザー）。
+const REMOVED := ["残り火"]
 
 const PRE_CONFESSION_FORBIDDEN := [
 	"本物の勇者", "元・闇の騎士", "魂を入れ替", "魂の入れ替", "入れ替え", "偽物", "告白",
@@ -83,6 +91,63 @@ func test_zero_legacy_lore_strings_in_game_scripts() -> void:
 				if text.contains(bad):
 					hits.append("%s:%d [%s] %s" % [path, pair[0], bad, text.strip_edges()])
 	assert_eq(hits, [], "旧設定の文言が残っている:\n" + "\n".join(hits))
+
+## 場面と人の話の、すべての言葉：[場所, 話し手, 言葉]
+func _all_words() -> Array:
+	var out := []
+	for id in StoryScenes.all_ids():
+		var ctx := {"pages": ["……", "……", "……", "……", "……"], "got": 1, "known": true, "gift": true}
+		for known in [true, false]:
+			ctx["known"] = known
+			for st in StoryScenes.build(id, ctx)["steps"]:
+				if String(st[0]).begins_with("say"):
+					out.append([id, st[1], String(st[2])])
+				elif String(st[0]).begins_with("title"):
+					out.append([id, "", String(st[1])])
+	for area_id in Story.PEOPLE:
+		for p in Story.people(area_id):
+			for key in p:
+				if key == "talk":
+					for t in p["talk"]:
+						for page in t[1]:
+							out.append([area_id, p["id"], page])
+				elif String(key).begins_with("chat"):
+					for c in p[key]:
+						for page in c:
+							out.append([area_id, p["id"], page])
+	for r in Requests.LIST:
+		out.append(["request", "", str(r)])
+	return out
+
+func test_the_hero_is_only_a_little_rough() -> void:
+	var hits := []
+	for w in _all_words():
+		if not w[1] in ["hero", ""]:
+			continue
+		for bad in TOO_ROUGH:
+			if w[2].contains(bad):
+				hits.append("%s [%s] %s" % [w[0], bad, w[2].replace("\n", " ")])
+	assert_eq(hits, [], "\n".join(hits))
+
+func test_nobody_talks_about_how_he_speaks_or_holds_his_sword() -> void:
+	var hits := []
+	for w in _all_words():
+		for bad in TONE_TALK:
+			if w[2].contains(bad):
+				hits.append("%s/%s [%s] %s" % [w[0], w[1], bad, w[2].replace("\n", " ")])
+	assert_eq(hits, [], "\n".join(hits))
+
+func test_the_ember_power_is_gone_from_every_screen() -> void:
+	var files: Array = []
+	for root in ["res://scripts/rules", "res://scripts/game", "res://scripts/areas", "res://scripts/render"]:
+		_walk_files(root, files)
+	var hits := []
+	for path in files:
+		for pair in _non_comment_lines(path):
+			for bad in REMOVED:
+				if String(pair[1]).contains(bad):
+					hits.append("%s:%d %s" % [path, pair[0], String(pair[1]).strip_edges()])
+	assert_eq(hits, [], "\n".join(hits))
 
 ## Review Focus #4：tw_3 の闇の騎士を倒す前に、NPC会話・ボス名・回想・かけら1〜12のプレビュー・品物説明・記録画面が正体や魂入れ替えをネタバレしない。
 func test_no_spoilers_before_midpoint_reveal() -> void:

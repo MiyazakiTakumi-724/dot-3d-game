@@ -124,36 +124,38 @@ static func build(id: String, ctx := {}) -> Dictionary:
 
 # ---------------------------------------------------------------- はじまり
 
-## 旅立つ主人公にミナがかける言葉と、主人公の返事（wake のさいご）
+## 旅立ち（wake）：セナの言葉（Story.PEOPLE の sena、はじめの話）の間にはさむ、主人公の返事。番号は、そのページのあと。
+const WAKE_ANSWERS := {
+	0: "記憶も力も、\nあの目に取られたんだろ。\nなら、取り返しに行く。",
+	1: "……なら、そいつらが先だな。",
+}
+## 見送るミナの言葉と、主人公の返事
 const WAKE_MINA := [
-	"あっ、いた！\n……本当に、すぐ出発するんだね。",
-	"無理はしないで。\n記憶が戻るまで、わたしも\nここでちゃんと待ってるから。",
+	"……ほんとに、\n行っちゃうんだね。",
+	"スープ、作って待ってるから。\n……ちゃんと、帰ってきてよ。",
 ]
-const WAKE_HERO := "……ああ。せいぜい気をつけるよ。\n待ってろ。"
+const WAKE_HERO := "……ああ。行ってくる。"
 
 ## ミナが走ってきて、また走っていく所（町の西の通り。家は主人公の家のそば）
 const MINA_FROM := Vector2(9.5, 16)
 
-## プロローグ直後のはじまりの町（その場）。セナから鉤縄を受け取り、ミナに見送られて旅立つ。
+## プロローグ直後のはじまりの町（その場）。自分の記憶と力を取り返すために町を出る。セナから鉤縄を受け取り、ミナに見送られる。
 static func _wake(pages: Array, gift: bool) -> Array:
 	var out := [
-		["bgm", "town"], ["hide", "mina"], ["cam", "hero", 0.01], ["face", "hero", S], ["fade&", 1.0, 1.0], ["title&", "はじまりの町", 2.4], ["wait", 1.0],
-		["emote", "hero", "dots", 1.0],
+		["bgm", "town"], ["hide", "mina"], ["cam", "hero", 0.01], ["face", "hero", S], ["fade&", 1.0, 1.0], ["title&", "次の朝", 2.0], ["wait", 1.0],
 		["walk", "sena", "hero", 48.0], ["face", "sena", "hero"], ["emote&", "hero", "!"], ["face", "hero", "sena"],
 	]
 	for i in pages.size():
-		if i == 1:
-			out.append_array([["face", "sena", S], ["emote&", "sena", "dots", 1.2]])
-		if i == 2:
-			out.append_array([["face", "sena", "hero"], ["emote&", "hero", "dots", 1.2]])
 		if gift and i == pages.size() - 1:
 			out.append_array([["pose", "hero", "raise"], ["sfx", "chest"], ["emote&", "hero", "light", 1.8]])
 		out.append(["say", "sena", pages[i]])
+		if WAKE_ANSWERS.has(i) and i < pages.size() - 1:
+			out.append_array([["emote&", "hero", "dots", 1.0], ["say", "hero", WAKE_ANSWERS[i]]])
 	out.append_array([
 		["pose", "hero", ""], ["place", "mina", MINA_FROM], ["show", "mina"], ["emote&", "mina", "!"],
 		["walk&", "mina", "hero", 84.0], ["wait", 0.6], ["face", "hero", "mina"], ["emote&", "hero", "!"], ["sync"],
-		["say", "mina", WAKE_MINA[0]], ["hop&", "mina"], ["say", "mina", WAKE_MINA[1]],
-		["say", "hero", WAKE_HERO], ["emote&", "mina", "heart", 1.4], ["hop", "mina"],
+		["say", "mina", WAKE_MINA[0]], ["say", "mina", WAKE_MINA[1]],
+		["say", "hero", WAKE_HERO], ["hop", "mina"],
 		["walk", "mina", MINA_FROM, 100.0], ["hide", "mina"],
 	])
 	return out
