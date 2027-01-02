@@ -57,8 +57,8 @@ static func begin(f) -> bool:
 	return true
 
 ## 戦いのはじめから（場面のあと・やり直し）。
-static func restart(f) -> void:
-	f.raid = TownRaid.new()
+static func restart(f, raid: TownRaid = null) -> void:
+	f.raid = raid if raid != null else TownRaid.new()
 	f.enter_area(TownRaid.AREA, TownRaid.START)
 	f.player.set_hp(f.player.max_hp)
 	f._title_time = 0.0
@@ -105,6 +105,10 @@ static func step(f, delta: float) -> void:
 	if raid.wave != was:
 		f.notice(TownRaid.WAVES[raid.wave]["say"], 2.5)
 		Sfx.play("growl", null, -4.0)
+		if was >= 0 and f.player.hp < f.player.max_hp:
+			f.player.set_hp(mini(f.player.max_hp, f.player.hp + ceili(f.player.max_hp * TownRaid.MEDICINE)))
+			f._popup_text(f.player.mover.pos, f.player.mover.height + 2, "ミナの薬", Color("9af08a"))
+			Sfx.play("drink", null, -4.0)
 		f._popup_text(HeightMap.cell_center(TownRaid.HANA), f.map.get_height(TownRaid.HANA) + 2, CHEERS[raid.wave % CHEERS.size()], Color("fff0c0"))
 	var near := []
 	for e: Enemy in _foes(f):
@@ -140,7 +144,7 @@ static func _spawn(f, foe: Array) -> void:
 
 ## ふたりが囲まれて動けなくなった：暗くして、戦いのはじめから。
 static func _fail(f) -> void:
-	f.raid = TownRaid.new()
+	f.raid = f.raid.again()
 	f.notice("……守りきれなかった。\nもう一度だ", 3.0)
 	Sfx.play("die")
 	f._start_switch({"area": TownRaid.AREA, "cell": TownRaid.START})
@@ -149,7 +153,7 @@ static func _fail(f) -> void:
 static func back(f) -> bool:
 	if f.raid == null:
 		return false
-	restart(f)
+	restart(f, f.raid.again())
 	return true
 
 static func _win(f) -> void:

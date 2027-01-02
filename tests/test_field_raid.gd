@@ -89,6 +89,36 @@ func test_foes_come_for_the_two_unless_he_draws_them_off() -> void:
 	_pump(4)
 	assert_true(e.aware.alert)
 
+## 町を出て鍛えられないので、やり直すたびに魔物を少し弱くする（だれでも先へ進めるように）。
+func test_each_retry_is_a_little_easier() -> void:
+	_begin()
+	_pump(60)
+	var first: int = _foes()[0].level
+	assert_gt(first, 1)
+	f.raid.press(1000.0, 1)
+	_pump(100)
+	assert_eq(_foes()[0].level, first - 1, "守りきれなかったあと")
+	f.kill_player(false)
+	_pump(100)
+	assert_eq(_foes()[0].level, maxi(1, first - 2), "やられたあと")
+	f._reset_session()
+	FieldRaid.restart(f)
+	_pump(60)
+	assert_eq(_foes()[0].level, first, "つづきから始めたら、もとの強さ")
+
+## 波をしのぐたびに、ミナが薬を投げてくれる（休めないので）。
+func test_mina_throws_medicine_between_the_waves() -> void:
+	_begin()
+	_pump(60)
+	assert_eq(f.raid.wave, 0)
+	f.player.set_hp(1)
+	for i in 400:
+		_kill_all()
+		f._process(0.05)
+		if f.raid.wave == 1:
+			break
+	assert_eq(f.player.hp, mini(f.player.max_hp, 1 + ceili(f.player.max_hp * TownRaid.MEDICINE)))
+
 func test_losing_the_two_starts_the_fight_again() -> void:
 	_begin()
 	_pump(60)

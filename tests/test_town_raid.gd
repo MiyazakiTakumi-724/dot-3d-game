@@ -86,3 +86,14 @@ func test_the_way_is_open_and_a_ledge_looks_down_on_it() -> void:
 			if map.in_bounds(c) and not map.is_wall(c) and map.get_height(c) - map.get_height(TownRaid.HANA) >= 2:
 				high = true
 	assert_true(high, "そばに、2段以上高い所がある")
+
+func test_later_retries_bring_fewer_foes() -> void:
+	var raid := TownRaid.new()
+	raid.wave = TownRaid.WAVES.size() - 1
+	var full: int = raid.foes().size()
+	raid.tries = 1
+	assert_eq(raid.foes().size(), full, "1回目のやり直しでは、数は同じ")
+	raid.tries = 2
+	assert_eq(raid.foes().size(), full - 1)
+	raid.tries = 9
+	assert_eq(raid.foes().size(), 2, "2体より少なくはならない")

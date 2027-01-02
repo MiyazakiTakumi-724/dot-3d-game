@@ -714,6 +714,8 @@ func spawn_minion(kind: EnemyKind.Kind, at: Vector2, hunt := true) -> Enemy:
 		return null
 	var e := Enemy.new()
 	var lv := Trial.level(trial.floor_no) if trial != null else run.enemy_level(Loot.region_level(area.region))
+	if raid != null:
+		lv = raid.foe_level(lv)
 	e.setup(map, c, Vector2.DOWN, player, camera, kind, Enemy.SHOOT_INTERVAL, lv)
 	e.minion = true
 	e.walker.forbidden = area.entry_safe_cells()

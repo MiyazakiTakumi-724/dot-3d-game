@@ -25,15 +25,16 @@ const GATE_NAMES := {"e": "東", "w": "西"}
 ## 波：say はじめに出す言葉、foes は [種類, 入口, 何秒後]
 const WAVES := [
 	{"say": "東から、魔物が来る", "foes": [
-		[EnemyKind.Kind.WEAK, "e", 0.0], [EnemyKind.Kind.WEAK, "e", 0.8], [EnemyKind.Kind.WEAK, "e", 1.6], [EnemyKind.Kind.WEAK, "e", 4.0]]},
+		[EnemyKind.Kind.WEAK, "e", 0.0], [EnemyKind.Kind.WEAK, "e", 1.0], [EnemyKind.Kind.WEAK, "e", 3.5]]},
 	{"say": "東から、また来る", "foes": [
-		[EnemyKind.Kind.MELEE, "e", 0.0], [EnemyKind.Kind.MELEE, "e", 1.2], [EnemyKind.Kind.WEAK, "e", 2.4]]},
+		[EnemyKind.Kind.MELEE, "e", 0.0], [EnemyKind.Kind.MELEE, "e", 2.0], [EnemyKind.Kind.WEAK, "e", 5.0]]},
 	{"say": "こんどは、西だ", "foes": [
-		[EnemyKind.Kind.MELEE, "w", 0.0], [EnemyKind.Kind.SHADOW, "w", 1.0], [EnemyKind.Kind.WEAK, "w", 2.0], [EnemyKind.Kind.WEAK, "w", 2.8]]},
+		[EnemyKind.Kind.MELEE, "w", 0.0], [EnemyKind.Kind.WEAK, "w", 1.5], [EnemyKind.Kind.MELEE, "w", 5.0]]},
 	{"say": "両方から来る！", "foes": [
-		[EnemyKind.Kind.SHIELD, "e", 0.0], [EnemyKind.Kind.MELEE, "w", 0.5], [EnemyKind.Kind.MELEE, "e", 1.5],
-		[EnemyKind.Kind.WEAK, "w", 2.5], [EnemyKind.Kind.SHADOW, "e", 5.0]]},
+		[EnemyKind.Kind.CHARGER, "e", 0.0], [EnemyKind.Kind.WEAK, "w", 2.0], [EnemyKind.Kind.MELEE, "w", 5.0], [EnemyKind.Kind.WEAK, "e", 8.0]]},
 ]
+## 波をしのぐと、家の窓からミナが薬を投げてくれる（最大いのちのこの割合だけ戻る。この間は休めないので、全部戻す）
+const MEDICINE := 1.0
 ## 波と波の間（はじめは、少し長く待つ）
 const FIRST_WAIT := 2.5
 const WAIT := 2.0
@@ -45,6 +46,8 @@ const CALM := 0.25
 const REACH := 30.0
 
 var wave := -1
+## やり直した回数。町を出て鍛えられないので、1回ごとに魔物のレベルを1つ下げ、2回目からは波ごとの数も減らす（だれでも先へ進めるように）
+var tries := 0
 var _wait := FIRST_WAIT
 var _clock := 0.0
 var _next := 0
@@ -67,15 +70,20 @@ func step(delta: float, alive: int) -> Array:
 		_wait = WAIT
 		_clock = 0.0
 		_next = 0
-	var foes: Array = WAVES[wave]["foes"]
-	while _next < foes.size() and foes[_next][2] <= _clock + 0.0001:
-		out.append(foes[_next])
+	var now := foes()
+	while _next < now.size() and now[_next][2] <= _clock + 0.0001:
+		out.append(now[_next])
 		_next += 1
 	_clock += delta
 	return out
 
 func _cleared(alive: int) -> bool:
-	return wave >= 0 and alive <= 0 and _next >= WAVES[wave]["foes"].size()
+	return wave >= 0 and alive <= 0 and _next >= foes().size()
+
+## いまの波の魔物。2回やり直したら1体、3回なら2体減る（少なくとも2体）。
+func foes() -> Array:
+	var all: Array = WAVES[wave]["foes"]
+	return all.slice(0, maxi(2, all.size() - maxi(0, tries - 1)))
 
 ## i 番目の魔物が囲みに行くマス（近い3つに分かれる）。
 static func ring_cell(from: Vector2, i: int) -> Vector2i:
@@ -91,6 +99,15 @@ func press(delta: float, near: int) -> void:
 	if lost():
 		return
 	_hold = clampf(_hold - delta * near if near > 0 else _hold + delta * CALM, 0.0, HOLD_SECONDS)
+
+## やり直しのあとの戦い（波とゲージは、はじめから）。
+func again() -> TownRaid:
+	var out := TownRaid.new()
+	out.tries = tries + 1
+	return out
+
+func foe_level(base: int) -> int:
+	return maxi(1, base - tries)
 
 func rate() -> float:
 	return _hold / HOLD_SECONDS
